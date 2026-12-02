@@ -3,6 +3,7 @@ package dev.tonatiuham.dotmark.spike
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -61,7 +62,7 @@ data class SpikeArgs(
     val warmupMs: Int = 3000,
 ) {
     companion object {
-        private val scenes = setOf("menu", "blur")
+        private val scenes = setOf("menu", "blur", "springs", "resumen")
         private val backends = setOf("none", "haze", "native")
 
         @Suppress("DEPRECATION")
@@ -128,9 +129,13 @@ class SpikeActivity : ComponentActivity() {
         setContent {
             val dark = isSystemInDarkTheme()
             var args by remember { mutableStateOf(initial) }
+            // Back from a feel scene returns to the menu (the blur scene keeps the default behaviour).
+            BackHandler(enabled = args.scene != "menu" && args.scene != "blur") { args = SpikeArgs() }
             SpikeTheme(dark) {
                 when (args.scene) {
                     "blur" -> SceneBlur(args)
+                    "springs" -> SceneSprings()
+                    "resumen" -> SceneResumen()
                     else -> SpikeMenu(onPick = { args = it })
                 }
             }
@@ -157,5 +162,12 @@ fun SpikeMenu(onPick: (SpikeArgs) -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Blur: $backend") }
         }
+        MenuEntry("Springs y overscroll", "springs", onPick)
+        MenuEntry("Resumen de elecciones", "resumen", onPick)
     }
+}
+
+@Composable
+private fun MenuEntry(label: String, scene: String, onPick: (SpikeArgs) -> Unit) {
+    Button(onClick = { onPick(SpikeArgs(scene = scene)) }, modifier = Modifier.fillMaxWidth()) { Text(label) }
 }
