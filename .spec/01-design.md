@@ -23,7 +23,25 @@ Define el lenguaje visual y de interacción de dotmark: frosted glass inspirado 
 - Se usan en el riel, el "+", el menú de pantallas, las hojas (compositor, edición, filtro), los menús contextuales, los avisos y el panel izquierdo de la pantalla interior.
 - Composición: fondo difuminado + tinte translúcido del color de superficie del tema + borde o brillo sutil + esquinas redondeadas.
 - El contenido debe mantener contraste legible sobre lo que pase por debajo.
-- Valores concretos: salen de la investigación de §8.1.
+- Valores concretos: tabla «Tokens de vidrio» de abajo, salida de la investigación de §8.1 ([research/glass-motion.md](research/glass-motion.md)).
+
+**Tokens de vidrio**
+
+- **Estado del grupo:** Propuesto (pendiente de aprobación)
+
+| Token | Valor | Se aplica a | Motivo y fuente |
+|---|---|---|---|
+| `glass.blur.rail` | 12 dp | Riel, "+", avisos y menús contextuales | Elegido por el usuario; este radio no se midió (las mediciones usan 20/28 dp y 40/40 dp). [research](research/glass-motion.md) §7, §8.1 |
+| `glass.blur.sheet` | 28 dp | Hojas, menú de pantallas y panel izquierdo de la pantalla interior | Elegido por el usuario; coincide con el radio de hoja medido por defecto. [research](research/glass-motion.md) §6.5, §7 |
+| `glass.tint.dark` | 0,72 sobre `Surface0` | Tema oscuro (`Surface0`) | Elegido por el usuario; cumple la legibilidad del caso realista. [research](research/glass-motion.md) §3.6, §7 |
+| `glass.tint.light` | 0,80 sobre `Base` de Latte | Tema claro (`Base` de Latte) | Elegido por el usuario; el tema claro necesita más alfa para leerse. [research](research/glass-motion.md) §3.6, §7 |
+| `glass.tint.accent` | El alfa del tinte del tema activo (`glass.tint.dark` o `glass.tint.light`), aplicado sobre el color `accent` | El "+" | Propuesta del agente: solo el elemento primario lleva tinte. [research](research/glass-motion.md) §2.7 |
+| `glass.noise` | 0,00 (sin ruido) | Todas las superficies de vidrio | Elegido por el usuario al comparar 0,00, 0,05 y 0,15. [research](research/glass-motion.md) §7 |
+| `glass.rim.style` | Degradado vertical | Todas las superficies de vidrio | Elegido por el usuario; borde especular estático, más intenso arriba. [research](research/glass-motion.md) §2.2, §7 |
+| `glass.rim.top` | Alfa 0,35 | Todas las superficies de vidrio | Elegido por el usuario; brillo especular más intenso arriba. [research](research/glass-motion.md) §7 |
+| `glass.rim.side` | Alfa 0,10 | Todas las superficies de vidrio | Elegido por el usuario; los laterales se desvanecen. [research](research/glass-motion.md) §7 |
+| `glass.rim.width` | 1 dp | Todas las superficies de vidrio | Elegido por el usuario; trazo fino. [research](research/glass-motion.md) §7 |
+| `glass.backend.default` | nativo (`RenderEffect`) | Todas las superficies de vidrio (`GlassBackend`, ADR-076) | Menor p90 medible en las dos pantallas; la paridad visual con Haze la confirmó el usuario. [research](research/glass-motion.md) §6.5, §7 |
 
 ## 4. Color (ADR-066, ADR-067)
 Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de estilo oficial de Catppuccin** (ver [references.md](references.md)).
@@ -76,12 +94,42 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 ## 5. Tipografía
 - **Tipografía del sistema** (ADR-023).
 - Jerarquía: título de pantalla, texto de entrada, texto secundario (fecha original, más pequeño), chip de tag (mayúsculas), botones y avisos.
-- La escala concreta sale de la investigación de §8.1, partiendo de la escala de Material 3.
+- La escala concreta es la tabla «Tokens de tipografía» de abajo, salida de la investigación de §8.1 a partir de la escala de Material 3.
+
+**Tokens de tipografía**
+
+- **Estado del grupo:** Propuesto (pendiente de aprobación)
+
+| Token | Valor | Se aplica a | Motivo y fuente |
+|---|---|---|---|
+| `type.screenTitle` | `titleLarge` 22/28 sp, peso 400 | Título de pantalla | Propuesta del agente sobre la línea base de Material 3 impresa en el dispositivo. [research](research/glass-motion.md) §8.3 |
+| `type.entry` | `bodyLarge` 16/24 sp, peso 400 | Texto de la entrada | Propuesta del agente; lectura cómoda. [research](research/glass-motion.md) §8.3 |
+| `type.secondary` | `bodySmall` 12/16 sp, peso 400 | Texto secundario (fecha original) | Propuesta del agente; más pequeño que el texto. [research](research/glass-motion.md) §8.3 |
+| `type.tag` | `labelMedium` 12/16 sp, peso 500, en mayúsculas | Chip de tag | Propuesta del agente; chip en mayúsculas. [research](research/glass-motion.md) §8.3 |
+| `type.label` | `labelLarge` 14/20 sp, peso 500 | Botones y avisos | Propuesta del agente; etiquetas de control. [research](research/glass-motion.md) §8.3 |
 
 ## 6. Espaciado y forma
 - Esquinas redondeadas en superficies, chips, filas, botones y hojas.
 - Objetivos táctiles de al menos 48dp.
-- Escala de espaciado y radios: salen de la investigación de §8.1.
+- Escala de espaciado y radios: tabla «Tokens de espaciado y radios» de abajo, salida de la investigación de §8.1. Es la misma escala en las dos pantallas; la interior gana espacio con los dos paneles.
+
+**Tokens de espaciado y radios**
+
+- **Estado del grupo:** Propuesto (pendiente de aprobación)
+
+| Token | Valor | Se aplica a | Motivo y fuente |
+|---|---|---|---|
+| `space.xs` | 4 dp | Separaciones mínimas, entre icono y texto | Propuesta del agente; cuadrícula de 4 dp. [research](research/glass-motion.md) §8.2 |
+| `space.sm` | 8 dp | Entre chips, relleno interno de controles pequeños | Propuesta del agente; cuadrícula de 4 dp. [research](research/glass-motion.md) §8.2 |
+| `space.md` | 12 dp | Relleno de filas | Propuesta del agente; cuadrícula de 4 dp. [research](research/glass-motion.md) §8.2 |
+| `space.lg` | 16 dp | Márgenes de pantalla y de hojas | Propuesta del agente; cuadrícula de 4 dp. [research](research/glass-motion.md) §8.2 |
+| `space.xl` | 24 dp | Separación entre grupos | Propuesta del agente; cuadrícula de 4 dp. [research](research/glass-motion.md) §8.2 |
+| `space.xxl` | 32 dp | Separación entre bloques grandes | Propuesta del agente; cuadrícula de 4 dp. [research](research/glass-motion.md) §8.2 |
+| `radius.chip` | 8 dp | `TagChip` | Elegido por el usuario frente a la píldora. [research](research/glass-motion.md) §7, §8.2 |
+| `radius.row` | 12 dp | Filas (`TaskRow`, `NoteRow`) | Elegido por el usuario frente a 16 dp. [research](research/glass-motion.md) §7, §8.2 |
+| `radius.surface` | 16 dp | Riel, menús, avisos | Elegido por el usuario frente a 20 dp. [research](research/glass-motion.md) §7, §8.2 |
+| `radius.sheet` | 28 dp | Hojas | Elegido por el usuario frente a 24 dp. [research](research/glass-motion.md) §7, §8.2 |
+| `radius.pill` | La mitad de la altura del control | Botones del riel y "+" | Propuesta del agente; forma de píldora. [research](research/glass-motion.md) §8.2 |
 
 ## 7. Componentes
 | Componente | Descripción | Usado en |
@@ -127,6 +175,53 @@ Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
 | Deshacer | La fila vuelve a su sitio. | — |
 
 - Se respeta la preferencia del sistema de reducir animaciones.
+- Con reducir movimiento, los springs pasan a `spring.reduced` (amortiguamiento crítico y más cortos) y la escala o el desplazamiento se cambian por un fundido `motion.fade.reduced` donde el movimiento no hace falta.
+- Al tocar una superficie de vidrio: escala `press.scale` con `spring.press` y brillo `press.brighten` en el borde y el tinte.
+
+**Tokens de springs y movimiento**
+
+- **Estado del grupo:** Propuesto (pendiente de aprobación)
+
+| Token | Valor | Se aplica a | Motivo y fuente |
+|---|---|---|---|
+| `spring.smooth` | ζ 1,00 · rigidez 157,9 (iOS 0,50 s, bounce 0,00) | Transiciones de pantalla y de menú | Propuesta del agente: preset `.smooth` de Apple, sin rebase. [research](research/glass-motion.md) §4.2 |
+| `spring.snappy` | ζ 0,85 · rigidez 157,9 (iOS 0,50 s, bounce 0,15) | Sin momento asignado en el mapa de spec 01 §8 | Propuesta del agente: preset `.snappy` de Apple; ningún momento lo usa hoy. [research](research/glass-motion.md) §4.2 |
+| `spring.bouncy` | ζ 0,70 · rigidez 157,9 (iOS 0,50 s, bounce 0,30) | Riel y "+" al ocultarse y reaparecer; hojas, menú de pantallas y menús; recolocación de filas | Elegido por el usuario para el riel y las hojas; para recolocar filas eligió ζ 0,75 y rigidez 246,7, que ningún token tiene: decidir en la aprobación. [research](research/glass-motion.md) §4.3, §7 |
+| `spring.press` | ζ 0,90 · rigidez 987,0 (iOS 0,20 s, bounce 0,10) | Respuesta al pulsar | Elegido por el usuario; spring corto y rápido. [research](research/glass-motion.md) §4.8, §7 |
+| `spring.reduced` | ζ 1,00 · rigidez 322,3 (iOS 0,35 s, bounce 0,00) | Todos los springs con movimiento reducido | Elegido por el usuario; críticamente amortiguado y más corto. [research](research/glass-motion.md) §4.6, §7 |
+| `motion.fade` | 180 ms | Fundidos de opacidad | Propuesta del agente; rango de 150 a 200 ms. [research](research/glass-motion.md) §4.7 |
+| `motion.fade.reduced` | 150 ms | Fundido cruzado con movimiento reducido | Propuesta del agente; sustituye escalas y desplazamientos. [research](research/glass-motion.md) §4.6, §4.7 |
+| `motion.overscroll` | Banda elástica de iOS (`OverscrollEffect` propio, c 0,55) | Listas con scroll | Elegido por el usuario frente al estiramiento de Android; exige un `OverscrollEffect` propio. [research](research/glass-motion.md) §4.5, §7 |
+| `press.scale` | 0,96 | Botones de vidrio | Elegido por el usuario entre 0,94, 0,96 y 0,97. [research](research/glass-motion.md) §4.8, §7 |
+| `press.brighten` | +0,10 de alfa | Borde y tinte de los botones de vidrio | Elegido por el usuario frente a +0,06. [research](research/glass-motion.md) §4.8, §7 |
+
+Springs por momento:
+
+| Momento | Token | Con reducir movimiento |
+|---|---|---|
+| Riel al hacer scroll | `spring.bouncy` | `spring.reduced` |
+| Hojas, menú de pantallas y menús | `spring.bouncy` | `spring.reduced` |
+| Marcar o desmarcar | `spring.bouncy` | `spring.reduced` |
+| Swipe migrar o cancelar | `spring.bouncy` (al soltar; el arrastre sigue al dedo) | `spring.reduced` |
+| Migrar (confirmado) | `spring.bouncy` | `spring.reduced` |
+| Entrada nueva | `spring.bouncy` | `spring.reduced` |
+| Recarga por cambio externo | `spring.bouncy` | `spring.reduced` |
+| Deshacer (la fila vuelve a su sitio) | `spring.bouncy` | `spring.reduced` |
+| Navegar entre pantallas | `spring.smooth` (propuesta del agente) | `spring.reduced` |
+| Abrir o cerrar el plegable | `spring.smooth` (propuesta del agente) | `spring.reduced` |
+| Ritual: siguiente tarjeta | `spring.smooth` (propuesta del agente) | `spring.reduced` |
+| Resaltar una tarea (abierta desde el widget) | `motion.fade` | `motion.fade.reduced` |
+
+**Tokens de hápticos**
+
+- **Estado del grupo:** Propuesto (pendiente de aprobación)
+
+| Token | Valor (API 34+) | Alternativa en API 31 a 33 | Momento (ADR-069) | Motivo y fuente |
+|---|---|---|---|---|
+| `haptic.check` | `KEYBOARD_TAP` | La misma (API 8) | Marcar | Elegida por el usuario entre cinco constantes. [research](research/glass-motion.md) §5.4, §7 |
+| `haptic.swipeThreshold` | `GESTURE_THRESHOLD_ACTIVATE` | `CONTEXT_CLICK` | Umbral del swipe | Elegida por el usuario; semántica exacta de "umbral alcanzado". [research](research/glass-motion.md) §5.1, §7 |
+| `haptic.migrate` | `CONTEXT_CLICK` | La misma (API 23) | Migrar (confirmado) | Elegida por el usuario frente a `CONFIRM` y `GESTURE_END`. [research](research/glass-motion.md) §5.4, §7 |
+| `haptic.ritualDecision` | `SEGMENT_TICK` | `CONTEXT_CLICK` | Decisión del ritual | Elegida por el usuario; ligera porque se repite de tarjeta en tarjeta. [research](research/glass-motion.md) §5.4, §7 |
 
 ### 8.1 Investigación obligatoria (ADR-068)
 **Al comenzar el proyecto** (fase 0 del [roadmap](roadmap.md), ADR-098) hay que hacer una **investigación a fondo** y documentarla en `.spec/research/glass-motion.md` sobre:
@@ -176,4 +271,4 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md).
 
 ## 13. Estado
 - **Estado:** Aprobado (los tokens de vidrio, espaciado y movimiento se aprobarán aparte tras la investigación de §8.1)
-- **Última actualización:** 2026-12-01
+- **Última actualización:** 2026-12-02
