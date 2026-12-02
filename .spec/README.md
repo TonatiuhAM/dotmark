@@ -1,0 +1,55 @@
+# `.spec/` — Índice de specs de dotmark
+
+Fuente de verdad del proyecto desde 2026-12-01. El documento original (`../dotmark-idea-spec.md`) queda solo como referencia histórica. Reglas de trabajo para agentes: [`../CLAUDE.md`](../CLAUDE.md).
+
+## Orden recomendado de lectura
+1. [00-overview.md](00-overview.md): qué es la app, objetivos, no-objetivos y criterios de éxito.
+2. [glossary.md](glossary.md): vocabulario del dominio y nombres en el código.
+3. [01-design.md](01-design.md): sistema de diseño.
+4. [02-architecture.md](02-architecture.md): stack, capas y flujo de datos.
+5. [03-markdown-format.md](03-markdown-format.md): formato del archivo, parser e inserción.
+6. [04-file-sync.md](04-file-sync.md): acceso, escritura atómica, cambios externos y conflictos.
+7. El spec de la sección que vayas a tocar (05–16).
+8. [testing.md](testing.md), [decisions.md](decisions.md) y [roadmap.md](roadmap.md).
+
+## Archivos
+| Archivo | Contenido |
+|---|---|
+| [README.md](README.md) | Este índice. |
+| [_template.md](_template.md) | Plantilla para specs nuevos. |
+| [00-overview.md](00-overview.md) | Visión general: problema, funcionamiento, objetivos, no-objetivos y criterios de éxito. |
+| [01-design.md](01-design.md) | Sistema de diseño: frosted glass, Catppuccin, tipografía, componentes, animaciones, estados y comportamiento en el plegable. |
+| [02-architecture.md](02-architecture.md) | Stack, capas, módulos, flujo de datos y dependencias. |
+| [03-markdown-format.md](03-markdown-format.md) | Gramática de tareas, notas, tags y headings; reglas del parser, la reescritura y la inserción. |
+| [04-file-sync.md](04-file-sync.md) | Permisos, selección de archivo, lectura, escritura atómica, detección de cambios externos y conflictos. |
+| [05-views.md](05-views.md) | Pantallas Pendientes (home), Terminadas, Migradas y Canceladas. |
+| [06-task-actions.md](06-task-actions.md) | Acciones: círculo = hecha, texto = editar, swipes migrar/cancelar (toggle), borrar y deshacer. |
+| [07-create-entries.md](07-create-entries.md) | Compositor (interruptor tarea/nota, tags) e hijos de un nivel; siempre con fecha de hoy. |
+| [08-notes.md](08-notes.md) | Pantalla de notas: ver, editar y convertir en tarea. |
+| [09-tags.md](09-tags.md) | Etiquetas `$TAG:`: parseo, agrupación y filtrado. |
+| [10-migration-ritual.md](10-migration-ritual.md) | Ritual de migración BuJo: todas las pendientes anteriores, una a una, sin saltar. |
+| [11-quick-entry.md](11-quick-entry.md) | Tile de Quick Settings y destino de "Compartir". |
+| [12-widget.md](12-widget.md) | Widget de pantalla de inicio (Glance), redimensionable desde 2x2. |
+| [13-notifications.md](13-notifications.md) | Recordatorios de mañana, tarde y noche. |
+| [14-foldable-layout.md](14-foldable-layout.md) | Layout exterior/interior, riel, menú de pantallas (navegación), continuidad y modo zurdo. |
+| [15-settings.md](15-settings.md) | Pantalla de configuración. |
+| [16-dex-keyboard.md](16-dex-keyboard.md) | Samsung DeX: varias ventanas, ratón, menú contextual y atajos vim/convencionales. |
+| [testing.md](testing.md) | Estrategia de pruebas y casos críticos (parser, writer, inserción, sync). |
+| [decisions.md](decisions.md) | Registro de decisiones (ADR cortos). |
+| [glossary.md](glossary.md) | Términos del dominio y su nombre en el código. |
+| [roadmap.md](roadmap.md) | Fases de desarrollo en orden, con enlaces a los specs. |
+| [references.md](references.md) | Enlaces a documentación oficial (Kotlin, Compose, Glance, WindowManager, Haze, Catppuccin). |
+
+## Estados de un spec
+- **Borrador**: escrito, pendiente de aprobación del usuario.
+- **Aprobado**: el usuario lo aprobó; se puede implementar.
+- **Implementado**: código hecho y criterios de aceptación cumplidos.
+
+Todos los specs están en **Aprobado** (2026-12-01, ADR-102).
+
+## Preguntas al usuario
+- [`../PREGUNTAS.md`](../PREGUNTAS.md): primera ronda, **respondida e integrada** en los specs (decisiones ADR-029 a ADR-080).
+- [`../PREGUNTAS-2.md`](../PREGUNTAS-2.md): segunda ronda, **respondida e integrada** (ADR-081 a ADR-101).
+
+## Pendiente de crear
+- `research/glass-motion.md`: investigación de vidrio y movimiento ([01-design.md](01-design.md) §8.1, fase 0 del [roadmap](roadmap.md)).

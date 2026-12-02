@@ -1,0 +1,76 @@
+# 07 — Crear tareas, notas y subtareas
+
+## 1. Propósito
+Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al archivo, con el formato correcto, bajo la fecha de hoy.
+
+## 2. Alcance
+### Incluye
+- **Compositor** con **interruptor tarea / nota**, campo de texto y **campo de tags** (desplegable de tags existentes y escritura libre) (ADR-054).
+- Siempre con fecha de **hoy, en el momento de confirmar** (ADR-017, ADR-056).
+- Crear **hijos** (subtarea o subnota) de una entrada de primer nivel, **un nivel máximo** (ADR-037), desde la edición de la entrada ([06](06-task-actions.md) §3.4, [08](08-notes.md)).
+- Punto de entrada principal: botón **"+"** ([14](14-foldable-layout.md)). También lo reutilizan el tile y "Compartir" ([11](11-quick-entry.md)) y el widget ([12](12-widget.md)).
+
+### No incluye
+- Elegir otra fecha (para otro día se usa migrar).
+- Fechas en la línea (ADR-014).
+
+## 3. Comportamiento detallado y flujos de usuario
+### Flujo: crear tarea o nota
+1. El usuario pulsa "+".
+2. Se abre el `EntryComposer`, con el foco en el texto.
+3. Con el **interruptor** elige **tarea** (el compositor **siempre empieza en tarea**, ADR-094) o **nota**.
+4. Escribe el texto.
+5. **Justo debajo**, el campo de tags: puede elegir uno o varios del **desplegable** (tags existentes en el archivo) o **escribir** uno nuevo. Se convierten a **MAYÚSCULAS**.
+6. Confirma. Se inserta bajo el heading de hoy ([03](03-markdown-format.md) §3.8):
+   - Tarea: `- [ ] $TAG1: $TAG2: texto`.
+   - Nota: `- $TAG1: texto`.
+7. La entrada aparece en Pendientes (y en Notas, si es nota) con animación.
+
+### Flujo: crear hija
+1. En la edición de una tarea o nota **de primer nivel**, el usuario pulsa "añadir subtarea" o "añadir subnota".
+2. Escribe el texto (y tags opcionales) y confirma.
+3. Se inserta debajo del padre, después de sus hijos, con una unidad de indentación más ([03](03-markdown-format.md) §3.8).
+
+### Reglas de texto (ADR-055)
+- **Saltos de línea** en el texto (al pegar): se reemplazan por un espacio. Una entrada es siempre **una sola línea**, para que no se rompa la estructura del archivo.
+- **Texto que empieza con `$NOMBRE: `:** se interpreta como tag (igual que si lo hubiera escrito en el archivo) y se pasa a mayúsculas. Así se acepta escribir los tags a mano en el propio texto.
+- **Texto que parece sintaxis** (`[x] algo`): se deja tal cual como parte del texto (`- [ ] [x] algo`).
+- No se permite confirmar con el texto vacío o solo con espacios.
+
+## 4. UI e interacción
+- `AddButton`, `EntryComposer` (con interruptor y `TagField` con desplegable) ([01-design.md](01-design.md) §7). Animación de apertura desde el "+" (§8).
+- Con teclado físico, Enter confirma ([16](16-dex-keyboard.md)).
+
+## 5. Datos y dependencias
+- Inserción: [03](03-markdown-format.md) §3.8. Escritura: [04](04-file-sync.md).
+- Tags existentes: [09](09-tags.md).
+- Reutilizado por [11](11-quick-entry.md) y [12](12-widget.md).
+
+## 6. Casos límite y manejo de errores
+| Caso | Comportamiento esperado |
+|---|---|
+| Texto vacío | El botón de confirmar está desactivado. |
+| Texto pegado con saltos de línea | Se unen con espacios. |
+| Tag escrito en minúsculas | Se guarda en mayúsculas. |
+| No existe el heading de hoy o el año | Se crean ([03](03-markdown-format.md) §3.8). |
+| Heading de hoy mal formado | Se crea el correcto. |
+| El archivo cambió mientras se escribía | La inserción se reintenta sobre el contenido nuevo ([04](04-file-sync.md) §3.5). |
+| Se confirma pasada la medianoche | Se usa la fecha del momento de confirmar. |
+| Hija de una subtarea | No se ofrece. |
+
+## 7. Criterios de aceptación
+- [ ] "+" abre el compositor con el foco en el texto.
+- [ ] Un interruptor elige entre tarea y nota.
+- [ ] El campo de tags debajo del texto ofrece un desplegable y escritura libre; los tags se guardan en mayúsculas.
+- [ ] La línea insertada sigue el formato exacto, bajo el heading de hoy (creado si falta).
+- [ ] No hay selector de fecha; se usa la fecha al confirmar.
+- [ ] Se pueden crear hijos de un solo nivel desde la edición de una entrada de primer nivel.
+- [ ] Los saltos de línea se reemplazan por espacios.
+- [ ] No cambia ninguna otra línea del archivo.
+
+## 8. Preguntas abiertas
+- Ninguna por ahora.
+
+## 9. Estado
+- **Estado:** Aprobado
+- **Última actualización:** 2026-12-01

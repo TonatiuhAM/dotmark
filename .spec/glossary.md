@@ -1,0 +1,53 @@
+# Glosario
+
+Términos del dominio y su nombre en el código. Los nombres de código son **propuestas** de convención (inglés, Kotlin) y se pueden cambiar al implementar, registrándolo en [decisions.md](decisions.md).
+
+| Término (dominio) | Definición | Nombre en código |
+|---|---|---|
+| **BuJo** (Bullet Journal) | Método de diario con viñetas: tareas, notas y migración diaria. El archivo markdown del usuario sigue este método. | `bujo` (prefijo o paquete), p. ej. `BujoFile` |
+| **Archivo / archivo activo** | El único `.md` seleccionado que la app lee y escribe. Es la fuente de verdad. | `JournalFile`, `activeFilePath` |
+| **Línea** | Unidad mínima del archivo. El archivo se trata como lista de líneas. | `Line`, `lines: List<String>` |
+| **Entrada** | Una tarea o una nota. | `Entry` (sealed: `Task`, `Note`) |
+| **Tarea** | Línea `- [c] texto` con checkbox. | `Task` |
+| **Hijo / subtarea / subnota** | Entrada (tarea o nota) indentada bajo la entrada anterior con menor indentación. Desde la app se crea un solo nivel. | `Entry.parent`, `Entry.children`, `depth` |
+| **Unidad de indentación** | Un tab o 4 espacios por nivel. | `IndentUnit` |
+| **Formato incorrecto** | Entrada con indentación no válida o heading de fecha inválido; se muestra con aviso y acción corregir. | `MalformedEntry`, `MalformedDayHeading`, `fixMalformed()` |
+| **Nota** | Línea `- texto` sin checkbox. No es interactiva como tarea. | `Note` |
+| **Estado** | Carácter dentro de `[ ]`. | `TaskState` (enum) |
+| Pendiente | `[ ]`: por hacer. | `TaskState.PENDING` |
+| Hecha / terminada | `[x]`: completada. | `TaskState.DONE` |
+| Migrada / forward | `[>]`: movida a otro día. Al migrar, la original (y sus subtareas pendientes) queda `[>]` y se crea una copia `[ ]` bajo mañana. | `TaskState.MIGRATED` |
+| Cancelada | `[-]` o `[/]`: ya no se hará (la app escribe `-`). | `TaskState.CANCELLED` |
+| Desconocido | Cualquier otro carácter (`[X]`, `[?]`…): icono genérico; admite las acciones de una pendiente. | `TaskState.UNKNOWN` |
+| Agendada | **Fuera de alcance** (ADR-029). | — |
+| **Migrar** | Acción BuJo: llevar una tarea pendiente a hoy. | `migrate()` |
+| **Ritual de migración** | Pantalla que recorre todas las pendientes anteriores a hoy, de la más reciente a la más antigua, para migrar o cancelar cada una (sin saltar). | `MigrationRitual`, `MigrationScreen` |
+| **Tag / etiqueta** | Uno o varios prefijos `$NOMBRE: ` al inicio del texto (`A–Z`, dígitos y `_`), siempre en MAYÚSCULAS. Tags efectivos de una hija = los suyos ∪ los del padre. | `Tag`, `Entry.tags`, `Entry.effectiveTags` |
+| **Filtro booleano** | Condición de tags combinados (Y/O/NO) que filtra las listas. No se guarda. | `TagFilter` |
+| **Fecha destino** | Fecha bajo la que se inserta: hoy al crear; mañana al migrar. | `targetDate` |
+| **Copia de migración** | Primera tarea de primer nivel con el mismo texto que una `[>]`, en un día posterior. | `findMigrationCopy()` |
+| **Heading de año** | Línea `# AAAA` (p. ej. `# 2026`). | `YearHeading` |
+| **Heading de día** | Línea `## DD.Mmm.Ddd` (p. ej. `## 30.Nov.Lun`). | `DayHeading` |
+| **Sección de día** | Líneas entre un heading de día y el siguiente heading. | `DaySection` |
+| **Fecha original** | Fecha del heading de día bajo el que está una entrada. | `Entry.date` |
+| `==SECCION==` | Marcador antiguo de sección (p. ej. `==PSICOLOGA==`). Ya no se usa: no se muestra, pero se preserva. | `LegacySectionLine` *(o línea opaca)* |
+| **Línea opaca** | Cualquier línea que no es tarea, nota ni heading válido. Se preserva tal cual. | `OpaqueLine` |
+| **Ida y vuelta** (round-trip) | Leer y escribir sin cambios produce un archivo idéntico byte a byte. | test `roundTrip_*` |
+| **Escritura atómica** | Escribir en un archivo temporal y renombrarlo sobre el original. | `AtomicWriter` |
+| **Cambio externo** | Modificación del archivo hecha fuera de la app (nvim vía Syncthing). | `ExternalChange`, `FileWatcher` |
+| **Pendientes (home)** | Pantalla principal con las tareas no terminadas. | `PendingScreen` / `HomeScreen` |
+| **Riel de acciones** | Columna flotante (pantallas, filtrar, configuración) abajo a la derecha, o a la izquierda en modo zurdo; se oculta al hacer scroll. | `ActionRail` |
+| **Menú de pantallas** | Panel lateral de vidrio para navegar entre pantallas y el ritual. | `ScreensMenu` |
+| **Deshacer** | Revertir la última acción con el aviso "Deshacer". | `undo()`, `UndoSnackbar` |
+| **Archivos recientes** | Lista de archivos usados para alternar rápido. | `recentFiles` |
+| **Archivo temporal** | `.<nombre>.dotmark-tmp`, usado para la escritura atómica. | `AtomicWriter` |
+| **GlassBackend** | Abstracción del blur (Haze o nativo). | `GlassBackend` |
+| **Botón agregar** | Botón "+" separado del riel. | `AddButton` / `AddFab` |
+| **Pantalla exterior** | Pantalla de cubierta del Z Fold, con el teléfono cerrado ("modo pasaporte"). | `CoverLayout` / `compact` |
+| **Pantalla interior** | Pantalla grande con el teléfono abierto: dos paneles. | `UnfoldedLayout` / `expanded` |
+| **Modo zurdo** | Opción que pone el riel y el "+" del lado izquierdo. | `leftHanded` |
+| **Frosted glass** | Superficie translúcida con blur, inspirada en Liquid Glass pero esmerilada. | `GlassSurface` |
+| **Quick Settings tile** | Botón del panel de ajustes rápidos para agregar tarea. | `AddTaskTileService` |
+| **Compartir (share target)** | Opción en "Compartir" de otras apps que crea una tarea. | `ShareReceiverActivity` |
+| **Widget** | Widget 2x2 de pantalla de inicio (Glance). | `TasksWidget` |
+| **Fixture** | Copia del archivo real del usuario para tests (no versionada) y archivos sintéticos. | `core/src/test/resources/fixtures/` (`private/` en `.gitignore`) |

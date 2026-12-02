@@ -1,0 +1,384 @@
+# Registro de decisiones (ADR)
+
+Formato corto: **Decisión**, **Alternativas descartadas**, **Motivo**. Origen: respuestas ya resueltas en `dotmark-idea-spec.md` (2026-12-01). Las decisiones nuevas se añaden al final con número correlativo y fecha.
+
+---
+
+### ADR-001 — App nativa en Kotlin + Jetpack Compose
+- **Decisión:** Kotlin con Jetpack Compose para la UI.
+- **Descartadas:** Flutter, React Native, Capacitor.
+- **Motivo:** los widgets de Android son nativos (RemoteViews); con otro framework habría que escribirlos aparte en Kotlin y mantener dos stacks. Además, Kotlin y Compose tienen mucha documentación, lo que da mejores resultados al programar con IA.
+
+### ADR-002 — Widgets con Jetpack Glance
+- **Decisión:** Jetpack Glance.
+- **Descartadas:** RemoteViews a mano.
+- **Motivo:** permite widgets interactivos (marcar una tarea sin abrir la app) con sintaxis parecida a Compose.
+
+### ADR-003 — Adaptación al plegable con Jetpack WindowManager
+- **Decisión:** `WindowSizeClass` y postura del dispositivo vía WindowManager.
+- **Motivo:** es la API estándar para detectar pantalla exterior/interior y adaptar el layout.
+
+### ADR-004 — Android 12 (API 31) como versión mínima
+- **Decisión:** minSdk 31.
+- **Descartadas:** versiones anteriores con blur simulado.
+- **Motivo:** el blur nativo (`RenderEffect`/`Modifier.blur`) requiere Android 12+.
+
+### ADR-005 — Solo Android, target Galaxy Z Fold
+- **Decisión:** solo Android, optimizado para el Galaxy Z Fold (pantalla exterior e interior).
+- **Descartadas:** iOS, web, escritorio.
+- **Motivo:** dispositivo del usuario; foco en el formato plegable tipo pasaporte.
+
+### ADR-006 — Sin backend ni cuentas: el archivo es la única fuente de datos
+- **Decisión:** no hay base de datos de tareas, servidor ni login. La app lee y escribe solo el `.md`.
+- **Motivo:** el archivo se edita también en el PC con nvim y se sincroniza con Syncthing.
+
+### ADR-007 — Sin relación con mdroid
+- **Decisión:** dotmark no comparte parser ni librería con mdroid.
+- **Descartadas:** librería común de parser en Kotlin.
+- **Motivo:** mdroid es otra app (edición de markdown al estilo nvim) con otro propósito.
+
+### ADR-008 — Acceso total al almacenamiento (no SAF)
+- **Decisión:** pedir acceso total al almacenamiento (`MANAGE_EXTERNAL_STORAGE`).
+- **Descartadas:** Storage Access Framework (permisos limitados).
+- **Motivo:** permite escritura atómica con archivo temporal + `rename` en el mismo directorio, que SAF no garantiza.
+
+### ADR-009 — Detección de cambios: FileObserver y recarga al volver a la app
+- **Modificada por ADR-062** (sin vigilancia con la app cerrada).
+- **Decisión:** usar ambos mecanismos.
+- **Descartadas:** solo uno de ellos.
+- **Motivo:** los cambios externos deben reflejarse lo antes posible, también en el widget, casi en tiempo real.
+
+### ADR-010 — Edición por línea; nunca regenerar el archivo
+- **Decisión:** el archivo es una lista de líneas. Solo se modifican o insertan las líneas de la acción; todo lo demás se copia byte a byte.
+- **Descartadas:** serializar el archivo desde un modelo de datos.
+- **Motivo:** regenerar borra o altera lo que no es tarea (`==resaltados==`, notas, emojis, tabs, espacios iniciales/finales) y provoca conflictos con nvim y archivos `.sync-conflict` de Syncthing.
+
+### ADR-011 — Escritura atómica con verificación previa
+- **Decisión:** toda escritura va a un temporal + rename. Antes de escribir se relee el archivo y se verifica que la línea objetivo no cambió.
+- **Motivo:** evitar pérdida de datos y archivos a medio escribir mientras Syncthing sincroniza.
+- **Nota:** queda abierto qué hacer si cambió ("no escribir" o "reintentar"); ver [04-file-sync.md](04-file-sync.md).
+
+### ADR-012 — Estados estilo bullet journal
+- **Ampliada por ADR-030** (`[/]` = cancelada; desconocidos con icono genérico).
+- **Decisión:** `[ ]` pendiente, `[x]` hecha, `[>]` migrada, `[-]` cancelada.
+- **Motivo:** coinciden con el BuJo que el usuario ya lleva en el archivo.
+
+### ADR-013 — Tags `$TAG:` en lugar de `==SECCION==`
+- **Decisión:** las etiquetas se escriben como prefijo del texto (`- [ ] $PSICO: …`, `- $NAVIDAD: …`). Las líneas `==SECCION==` ya no se muestran ni se usan como agrupador (pero se preservan en el archivo).
+- **Descartadas:** usar `==SECCION==` como agrupador; tags `#tag` estilo Obsidian.
+- **Motivo:** decisión del usuario; un prefijo simple es fácil de escribir en nvim y de parsear.
+
+### ADR-014 — Sin fechas ni metadatos en línea (por ahora)
+- **Decisión:** no se implementan fechas tipo `📅 2026-12-01` en la línea.
+- **Motivo:** no hace falta por ahora; se puede reconsiderar en el futuro.
+
+### ADR-015 — Formato de fechas: `# AAAA` y `## DD.Mmm.Ddd`, sin acentos
+- **Decisión:** días `Lun Mar Mie Jue Vie Sab Dom`; meses `Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic`; fechas más recientes arriba.
+- **Descartadas:** abreviaturas con acentos (`Mié`, `Sáb`).
+- **Motivo:** escritura más simple.
+
+### ADR-016 — Sin indentación con espacio inicial ambiguo
+- **Reemplazada por ADR-031.**
+- **Decisión:** no aceptar tareas con un espacio inicial (` - [ ]`) como tareas normales.
+- **Motivo:** el parser debe distinguir sin errores entre tareas, subtareas y notas.
+- **Nota:** convive de forma ambigua con "espacios/tabs opcionales = subtarea"; ver preguntas abiertas en [03](03-markdown-format.md).
+
+### ADR-017 — Solo se crean entradas con fecha de hoy
+- **Decisión:** las tareas y notas nuevas siempre se insertan bajo el heading de hoy.
+- **Descartadas:** selector de fecha al crear.
+- **Motivo:** para llevar algo a otro día se usa migrar (forward).
+
+### ADR-018 — Migrar copia la tarea a hoy
+- **Reemplazada por ADR-041** (migrar al siguiente día).
+- **Decisión:** al migrar, la original pasa a `[>]` y se inserta una copia `[ ]` bajo el heading de hoy.
+- **Motivo:** así funciona el BuJo físico.
+
+### ADR-019 — Swipe derecha = migrar, swipe izquierda = cancelar
+- **Decisión:** como en el título.
+- **Motivo:** preferencia del usuario.
+
+### ADR-020 — Ritual de migración sugerido, no obligatorio
+- **Decisión:** se sugiere cada mañana (notificación); el usuario puede ignorarlo.
+
+### ADR-021 — Un solo archivo activo, intercambiable
+- **Decisión:** una vista por archivo; un archivo activo a la vez; el cambio de archivo está en configuración.
+- **Descartadas:** vista combinada de varios archivos.
+- **Motivo:** el usuario lleva todo en un solo archivo.
+
+### ADR-022 — Frosted glass inspirado en Liquid Glass
+- **Decisión:** lenguaje y comportamiento de Liquid Glass (Apple), pero con vidrio esmerilado (blur). En widgets no hay blur real, solo fondo translúcido.
+- **Motivo:** preferencia estética; Glance/RemoteViews no admite blur.
+
+### ADR-023 — Catppuccin Mocha, temas claro y oscuro, tipografía del sistema
+- **Decisión:** temas claro y oscuro con acentos de la paleta Catppuccin Mocha; fuente del sistema.
+- **Descartadas:** fuente propia.
+
+### ADR-024 — Riel de acciones a la derecha, sin barra inferior
+- **Ampliada por ADR-050 y ADR-065** (botón de pantallas; el riel se oculta al hacer scroll).
+- **Decisión:** "+" separado; debajo o junto a él, un riel con filtrar y configuración. Abajo a la derecha, en la zona del pulgar (estilo Surface Duo). Configurable para zurdos. Cambiar de archivo va en configuración.
+- **Descartadas:** barra inferior de navegación.
+- **Motivo:** no perder espacio vertical en la pantalla exterior estrecha.
+
+### ADR-025 — Continuidad al plegar/desplegar; sin modo tabletop
+- **Decisión:** mantener posición y selección al abrir o cerrar. No hay modo tabletop.
+- **Motivo:** experiencia seamless; el dispositivo no soporta tabletop.
+
+### ADR-026 — Soporte completo para Samsung DeX
+- **Decisión:** la app debe funcionar completa en DeX (ventanas redimensionables, teclado y ratón).
+
+### ADR-027 — Desarrollo spec-driven con fixture real
+- **Decisión:** la spec se completa antes del código. Repositorio en GitHub (ya asignado). Los tests usan una copia del archivo real que entrega el usuario antes de usar el verdadero.
+
+### ADR-028 — Specs en `.spec/` como fuente de verdad (2026-12-01)
+- **Decisión:** `dotmark-idea-spec.md` se divide en specs autocontenidos en `.spec/`, que pasan a ser la fuente de verdad; el original queda como referencia histórica. Reglas de agentes en `CLAUDE.md`, y `AGENTS.md` remite a él.
+- **Motivo:** cada sección se puede implementar leyendo solo su spec y los specs base.
+
+---
+
+## Ronda de respuestas del 2026-12-01 (`../PREGUNTAS.md`)
+Las decisiones marcadas como **(agente)** las tomó el agente porque el usuario respondió "tu criterio" o equivalente; se pueden revisar.
+
+### ADR-029 — Agendar queda fuera de alcance
+- **Decisión:** no existe la acción ni el estado "agendada". Se mantienen migrar, cancelar y hecha.
+- **Motivo:** no hace falta por ahora; quizá se añadan más opciones en el futuro.
+
+### ADR-030 — `[/]` = cancelada; los estados desconocidos se muestran con icono genérico
+- **Modificada por ADR-081** (las `UNKNOWN` sí admiten acciones).
+- **Decisión:** `[-]` y `[/]` son canceladas (la app escribe `-`). Cualquier otro carácter (incluido `[X]`) es `UNKNOWN`: icono genérico y sin acciones de estado.
+- **Descartadas:** ignorarlos; tratar `[X]` como hecha.
+
+### ADR-031 — Indentación: un tab o N espacios por nivel; las mal indentadas se muestran con aviso
+- **Decisión:** se aceptan ambos tipos de unidad. Una línea con indentación no válida se muestra con aviso de "formato incorrecto" y una acción para corregirla.
+- **Reemplaza:** ADR-016.
+
+### ADR-032 — Tags: varios por línea, espacio obligatorio, mayúsculas y herencia
+- **Decisión:** `$A: $B: texto`; espacio obligatorio tras `:`; sin distinguir mayúsculas al leer; se muestran y escriben en MAYÚSCULAS; las hijas sin tags heredan los del padre.
+
+### ADR-033 — Headings: dos dígitos y día de la semana validado
+- **Decisión:** `DD` siempre con dos dígitos; un día de la semana que no corresponde a la fecha invalida el heading. Los headings inválidos se muestran con aviso y corrección (con confirmación).
+
+### ADR-034 — Entradas sin heading válido
+- **Decisión:** las entradas bajo un heading mal formado pertenecen al último heading válido de arriba; sin ninguno, no se muestran.
+
+### ADR-035 — Líneas de tarea incompletas
+- **Decisión:** `- [ ]` sin texto y `- [ ]texto` son tareas y se pueden editar.
+
+### ADR-036 — Jerarquía también para notas
+- **Decisión:** las notas indentadas son hijas de la tarea o nota anterior con menor indentación, y se muestran.
+
+### ADR-037 — Un solo nivel de hijos desde la app
+- **Decisión:** desde la app solo se crean hijos de entradas de primer nivel. El parser lee cualquier profundidad.
+
+### ADR-038 — Inserción tras la última línea no vacía de la sección
+- **Decisión:** las líneas en blanco en medio de la sección no cortan la sección.
+
+### ADR-039 — Formato del bloque de un heading nuevo
+- **Decisión:** una línea en blanco antes del heading, la entrada justo debajo y una línea en blanco después del bloque.
+
+### ADR-040 — Año nuevo antes del primer `# AAAA` existente
+- **Decisión:** el contenido sin fecha al inicio (`TAGS:`) se queda arriba. Confirmado en la ronda 2.
+
+### ADR-041 — Migrar al siguiente día
+- **Decisión:** la copia de una tarea migrada va al "siguiente día" (no a hoy).
+- **Reemplaza:** ADR-018. "Siguiente día" = **mañana** (el día siguiente a hoy), confirmado en la ronda 2.
+
+### ADR-042 — Migrar arrastra las subtareas pendientes
+- **Decisión:** las subtareas no completadas se migran y copian junto con el padre; las hechas y canceladas se quedan.
+
+### ADR-043 — Finales de línea y codificación (agente)
+- **Decisión:** las líneas nuevas usan el separador dominante del archivo (LF si no hay ninguno); UTF-8 con BOM preservado; un archivo no UTF-8 se abre en solo lectura.
+- **Motivo:** no altera el estilo del archivo y nunca corrompe una codificación desconocida. Se revisará con el fixture real.
+
+### ADR-044 — Tap en el círculo = hecha; tap en la tarea o el texto = editar
+- **Descartadas:** pulsación larga para el menú.
+
+### ADR-045 — Los estados vuelven atrás con el mismo gesto
+- **Decisión:** el swipe a la derecha sobre una migrada y el swipe a la izquierda sobre una cancelada la devuelven a pendiente.
+
+### ADR-046 — Deshacer
+- **Decisión:** aviso con "Deshacer" tras completar, migrar o cancelar; revierte exactamente lo escrito, con verificación.
+
+### ADR-047 — Editar y borrar tareas
+- **Decisión:** las tareas (y notas) se pueden editar por completo y borrar con un botón específico en la edición.
+
+### ADR-048 — Terminadas recientes por fecha de heading
+- **Decisión:** el home muestra las N terminadas de los días más nuevos (N = 5 por defecto, configurable). El botón "ver todas" se oculta si no hay ninguna.
+- **Descartadas:** "más frecuentes"; orden de marcado en la sesión.
+
+### ADR-049 — Las migradas originales aparecen en Pendientes con icono
+- **Decisión:** las `[>]` se muestran en el home con una flecha `→` (icono elegido por el agente); la copia aparece aparte como pendiente.
+
+### ADR-050 — Menú de pantallas en el riel
+- **Decisión:** un botón del riel abre a un lado un panel de vidrio con Pendientes, Terminadas, Migradas, Canceladas, Notas y el ritual.
+- **Descartadas:** pestañas; estados dentro del filtro.
+
+### ADR-051 — Listas planas con la fecha bajo cada tarea
+- **Descartadas:** encabezados por día.
+
+### ADR-052 — Los hijos siempre bajo su padre
+- **Decisión:** un hijo pendiente aparece bajo su padre aunque el padre tenga otro estado (el padre se muestra como contexto).
+
+### ADR-053 — Notas del día en Pendientes y pantalla propia de notas
+- **Decisión:** la pantalla Notas muestra todas; las notas del día se muestran junto a las tareas (ajuste "Mostrar notas en las listas").
+
+### ADR-054 — Compositor con interruptor y campo de tags
+- **Decisión:** un interruptor elige tarea o nota; debajo, un campo de tags con desplegable y escritura libre.
+
+### ADR-055 — Reglas de texto al crear (agente)
+- **Decisión:** los saltos de línea se reemplazan por espacios (una entrada = una línea); un `$TAG: ` inicial escrito en el texto se trata como tag; el resto de texto que parece sintaxis se deja tal cual; no se permite el texto vacío.
+- **Motivo:** proteger la estructura del archivo sin sorprender al usuario.
+
+### ADR-056 — Fecha al confirmar
+- **Decisión:** la entrada nueva usa la fecha del momento de confirmar.
+
+### ADR-057 — Notas: edición completa y no vacías
+- **Decisión:** se puede editar el texto y los tags, convertir en tarea (conserva la fecha original) y borrar; no se puede guardar una nota vacía.
+
+### ADR-058 — Tags: filtro booleano, agrupación activable y colores automáticos
+- **Decisión:** el filtro combina tags con lógica booleana y no se recuerda al cerrar la app; los tags salen del archivo; agrupar por tag es un modo que se activa; a cada tag se le asigna un acento de Mocha (se pueden repetir).
+
+### ADR-059 — Ritual: todas las anteriores, de la más reciente a la más antigua, sin saltar
+- **Decisión:** se recorren todas las pendientes anteriores a hoy, de la más reciente a la más antigua; no hay "saltar"; la app recuerda si el ritual ya se hizo.
+
+### ADR-060 — Tile y "Compartir" abren el compositor; requieren archivo
+- **Decisión:** "Compartir" siempre abre el compositor prellenado; el tile abre la app en el compositor; sin archivo configurado no se escribe ni se guarda el texto.
+
+### ADR-061 — Widget: pendientes, máximo 5 con scroll, mínimo 2x2
+- **Decisión:** muestra tareas pendientes (máximo 5, con scroll); al marcar, la tarea desaparece al momento; tocar una tarea abre la app; redimensionable desde 2x2; sin configuración por ahora.
+
+### ADR-062 — El widget se actualiza al abrir la app (sin servicio en segundo plano)
+- **Decisión:** no se vigila el archivo con la app cerrada. El widget se actualiza al abrir la app, tras cualquier escritura y con la app abierta (`FileObserver`).
+- **Descartadas:** servicio en segundo plano; actualización periódica.
+- **Modifica:** ADR-009.
+
+### ADR-063 — Notificaciones a las 9:00, 14:00 y 19:00
+- **Decisión:** las horas son configurables y cada una se puede desactivar; se envían siempre; texto genérico.
+- **Nota:** reemplaza "después de las 6 pm" del documento original por las 19:00.
+
+### ADR-064 — Panel izquierdo de la pantalla interior (agente)
+- **Decisión:** pantallas, tags, fechas y archivos recientes. Pendiente de aprobación ([14](14-foldable-layout.md)).
+
+### ADR-065 — El riel se oculta al hacer scroll
+- **Decisión:** se oculta y reaparece con un spring bouncy y estética de vidrio.
+
+### ADR-066 — Tema claro con acentos de Mocha; tema elegido en configuración
+- **Decisión:** fondos claros con los acentos de Mocha (no Latte completo). En configuración se elige claro, oscuro o automático.
+
+### ADR-067 — Roles de color según la guía oficial de Catppuccin (agente)
+- **Decisión:** la tabla de [01](01-design.md) §4.2. El acento por defecto es Mauve (configurable); migrada, Blue; cancelada, Maroon.
+
+### ADR-068 — Investigación obligatoria de vidrio y movimiento
+- **Decisión:** antes de fijar los tokens de vidrio, espaciado, tipografía, springs y hápticos se hace una investigación a fondo (`.spec/research/glass-motion.md`) para reproducir el comportamiento de Liquid Glass.
+
+### ADR-069 — Feedback háptico
+- **Decisión:** al marcar, al pasar el umbral del swipe, al migrar y en las decisiones del ritual.
+
+### ADR-070 — Política de conflictos según el tipo de acción
+- **Decisión:** las inserciones se reintentan; los cambios sobre una línea se reintentan solo si la línea sigue igual (si no, se descartan y se avisa); las acciones compuestas son todo o nada.
+- **Resuelve:** la contradicción entre "no escribir" y "reintentar".
+
+### ADR-071 — Temporal oculto y regla en `.stignore`
+- **Decisión:** `.<nombre>.dotmark-tmp` en el mismo directorio; el usuario añade `.*.dotmark-tmp` al `.stignore`.
+
+### ADR-072 — Avisar de `.sync-conflict`
+- **Decisión:** la app avisa si existe un `.sync-conflict` del archivo activo; no lo toca.
+
+### ADR-073 — Archivos recientes
+- **Decisión:** la app recuerda los archivos recientes para alternar entre ellos (útil si el usuario usa un archivo por año).
+
+### ADR-074 — Opciones de configuración
+- **Decisión:** archivo y recientes, modo zurdo, tema, color de acento, notificaciones (activar y hora), mostrar notas en las listas, número de terminadas recientes y permiso de almacenamiento.
+
+### ADR-075 — DeX completo
+- **Decisión:** atajos estilo vim y convencionales, clic derecho = menú contextual, arrastre = swipe y varias ventanas.
+
+### ADR-076 — Blur intercambiable
+- **Decisión:** la abstracción `GlassBackend` tiene implementaciones Haze y nativa, y se cambia en un solo punto del código.
+- **Motivo:** el usuario quiere poder probar una y pasar a la otra fácilmente.
+
+### ADR-077 — Módulos `core` (JVM puro) y `app` (agente)
+- **Descartadas:** un solo módulo; cuatro módulos (`core`, `data`, `app`, `widget`).
+- **Motivo:** aísla y testea lo crítico sin añadir complejidad innecesaria.
+
+### ADR-078 — Inyección de dependencias manual (agente)
+- **Descartadas:** Hilt, Koin.
+- **Motivo:** app pequeña; menos dependencias y magia; fácil de migrar después si hace falta.
+
+### ADR-079 — Fixture fuera de git, repositorio público, sin CI
+- **Decisión:** el fixture real se entrega al iniciar el proyecto y va en una carpeta incluida en `.gitignore`; el repositorio es público; no hay GitHub Actions por ahora (los tests locales siguen siendo obligatorios).
+
+### ADR-080 — Tile, "Compartir", notificaciones y DeX, después de que la app sea funcional
+- **Decisión:** van en la fase 6 del [roadmap](roadmap.md), **antes** del pulido visual (fase 7), según la ronda 2.
+
+---
+
+## Ronda de respuestas 2 (2026-12-01, `../PREGUNTAS-2.md`)
+
+### ADR-081 — Las tareas `UNKNOWN` admiten todas las acciones
+- **Decisión:** aparecen en Pendientes con icono genérico, se pueden editar y cambiar de estado como una pendiente.
+- **Modifica:** ADR-030.
+
+### ADR-082 — Un nivel = un tab o 4 espacios
+- **Decisión:** las hijas creadas desde la app usan la unidad dominante del archivo; tab si el archivo no tiene indentación (esto último es propuesta del agente, no objetada).
+
+### ADR-083 — Corrección de formato
+- **Decisión:** una entrada mal indentada ofrece "pasar a nivel superior" o "hacer subtarea de la anterior". Los headings mal formados se avisan en un `Banner` ("Hay N problemas de formato") con una lista y un botón corregir; la corrección recalcula el día de la semana y pide confirmación.
+
+### ADR-084 — Borrar elimina también los hijos
+- **Decisión:** borrar una tarea o nota elimina también sus hijos.
+
+### ADR-085 — Tags: solo caracteres en inglés; herencia por unión
+- **Decisión:** el nombre del tag solo admite `A–Z`, dígitos y `_` (sin acentos ni `Ñ`). Los tags efectivos de una hija son la unión de los suyos y los de su padre (la unión es criterio del agente; la herencia la pidió el usuario).
+
+### ADR-086 — Relación original–copia (agente)
+- **Decisión:** la copia de una `[>]` es la primera tarea de primer nivel con el mismo texto exacto en un día posterior. Se deduce del archivo; no se guarda.
+- **Motivo:** la necesitan el home (C1) y des-migrar (B1) sin añadir metadatos al archivo.
+
+### ADR-087 — Des-migrar y tap en estados no pendientes
+- **Decisión:** des-migrar borra la copia si no se modificó (si cambió, se conserva y se avisa). El tap en el círculo de una migrada o cancelada la marca como hecha.
+
+### ADR-088 — Borrar sin confirmación, con "Deshacer"
+- **Decisión:** como dice el título.
+
+### ADR-089 — Completar o cancelar un padre arrastra a sus hijos pendientes
+- **Decisión:** los hijos pendientes toman el mismo estado; al revertir el padre, solo cambia el padre.
+
+### ADR-090 — Migradas y notas en las listas
+- **Decisión:** las `[>]` aparecen en el home solo mientras su copia siga pendiente. Las notas de cada día aparecen junto a las tareas de ese día. Que solo se muestren las de los días con tareas visibles es criterio del agente.
+
+### ADR-091 — Paneles con proporción fija; reaparición del riel (agente en los valores)
+- **Decisión:** los paneles de la pantalla interior tienen proporción fija (1/3 – 2/3, valor del agente). El riel reaparece al subir y al detener el scroll (criterio del agente).
+
+### ADR-092 — Filtro y agrupación
+- **Decisión:** tags incluidos (Y u O) y excluidos (NO), sin anidación; el filtro aplica solo a la pantalla actual. En el modo agrupar, una entrada aparece en todos sus grupos. El color del tag se deriva del nombre (siempre el mismo).
+
+### ADR-093 — Ritual: salir a medias, marca "✓ hecho hoy" y marcar como hecha
+- **Decisión:** como dice el título.
+
+### ADR-094 — El compositor siempre empieza en tarea; el título lo escribe el usuario
+- **Decisión:** el tile y "Compartir" abren el compositor en tarea. "Compartir" prellena solo el texto o el enlace; el título lo escribe el usuario.
+
+### ADR-095 — Widget: como máximo 5 tareas de primer nivel; tocar una la resalta
+- **Decisión:** como máximo 5 pendientes de primer nivel, con scroll si no caben; tocar una abre Pendientes con esa tarea resaltada. La interpretación de "5 con scroll" como "como máximo 5" es del agente.
+
+### ADR-096 — Notificaciones inexactas; textos del agente
+- **Decisión:** se acepta un margen de minutos (sin permiso de alarmas exactas). Los textos los propone el agente ([13](13-notifications.md)).
+
+### ADR-097 — Configuración: rango de terminadas, tema y `.stignore`
+- **Decisión:** terminadas de 0 a 20 (0 oculta el bloque); tema automático por defecto; la regla de `.stignore` solo se documenta.
+
+### ADR-098 — La investigación de vidrio y movimiento se hace al comenzar el proyecto
+- **Decisión:** fase 0 del roadmap.
+
+### ADR-099 — Atajos aprobados; las ventanas de DeX comparten archivo
+- **Decisión:** se aprueba la tabla de atajos de [16](16-dex-keyboard.md). Todas las ventanas usan el mismo archivo activo.
+
+### ADR-100 — Tests, orden de fases, rendimiento y avisos de conflicto
+- **Decisión:** los tests locales son obligatorios y exhaustivos (sin CI). Las fases extra van antes del pulido. Rendimiento: referencia de ~1.000 líneas y objetivo de 10.000 sin retraso perceptible (el objetivo es del agente). El aviso de una acción descartada ofrece "Ver qué pasó".
+
+### ADR-101 — Las notas no tienen swipe (agente)
+- **Decisión:** todas las acciones sobre notas se hacen desde la edición.
+- **Motivo:** quedaba una pregunta abierta en [08](08-notes.md) que no entró en la ronda 2; los swipes de tareas (migrar y cancelar) no tienen sentido en notas.
+
+### ADR-102 — Todos los specs aprobados
+- **Decisión:** el usuario aprueba todos los specs de `.spec/` (2026-12-01). Pasan de Borrador a Aprobado. Los tokens de vidrio, espaciado y movimiento de [01](01-design.md) siguen pendientes de la investigación de §8.1.

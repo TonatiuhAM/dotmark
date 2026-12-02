@@ -1,0 +1,76 @@
+# 09 — Etiquetas (tags)
+
+## 1. Propósito
+Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`) mediante prefijos en el texto, filtrarlas con expresiones booleanas y agruparlas cuando haga falta.
+
+## 2. Alcance
+### Incluye
+- Sintaxis en el archivo: uno o varios `$NOMBRE: ` al inicio del texto ([03](03-markdown-format.md) §3.7).
+- Mostrar los tags en **MAYÚSCULAS** como chips de color.
+- **Filtro booleano** por tags en todas las pantallas de entradas (ADR-058).
+- **Modo "agrupar por tag"**, que se activa a mano (ADR-058).
+- Tags al crear y editar ([07](07-create-entries.md)).
+- Lista de tags en el panel izquierdo de la pantalla interior ([14](14-foldable-layout.md)).
+
+### No incluye
+- Tags estilo Obsidian (`#tag`) ni metadatos en línea.
+- `==SECCION==` como agrupador (ADR-013).
+- Gestión masiva de tags (renombrar o borrar en todo el archivo).
+- Recordar el filtro al cerrar la app.
+
+## 3. Comportamiento detallado y flujos de usuario
+### 3.1 Sintaxis (resumen de [03](03-markdown-format.md) §3.7)
+- `- [ ] $PSICO: Tarea 1 de psico`; `- $NAVIDAD: Posibles regalos son...`; `- [ ] $CASA: $URGENTE: Pagar luz`.
+- Espacio obligatorio tras `:`. Al leer no se distinguen mayúsculas; se muestran y escriben en MAYÚSCULAS.
+- Una hija sin tags propios **hereda** los de su padre.
+
+### 3.2 Origen de los tags
+- La lista de tags disponibles se **extrae de las entradas del archivo** (no se guarda en otro sitio). Un tag que ya no está en ninguna entrada **desaparece** de la lista y de cualquier filtro activo.
+
+### 3.3 Filtro booleano
+1. El usuario pulsa **filtrar** en el riel ([14](14-foldable-layout.md)).
+2. Construye la condición (ADR-092): elige tags **incluidos**, que se combinan con **Y** (todos) u **O** (alguno), y tags **excluidos** (**NO**). Sin paréntesis ni anidación.
+3. La pantalla muestra solo las entradas (con tags propios o heredados) que cumplen la condición.
+4. El filtro activo se ve claramente y se puede quitar.
+5. El filtro aplica **solo a la pantalla actual** (cada pantalla tiene el suyo) y **no se recuerda** al cerrar la app (ADR-092).
+
+### 3.4 Agrupar por tag
+- Modo que se **activa a mano** (no es la vista por defecto).
+- Con el modo activo, la lista se divide en secciones por tag, con un grupo "sin tag". Una entrada con varios tags (propios o heredados) **aparece en cada uno de sus grupos** (ADR-092).
+
+### 3.5 Colores
+- A cada tag se le **asigna automáticamente** un color de los acentos de **Catppuccin Mocha**. Los colores **se pueden repetir** si hay más tags que colores (ADR-058; detalle en [01](01-design.md) §4).
+- La asignación es **estable**: el color se **deriva del nombre** (hash del nombre en mayúsculas → índice en la lista de acentos), así que el mismo tag tiene siempre el mismo color, en cualquier dispositivo y sesión (ADR-092).
+
+## 4. UI e interacción
+- `TagChip`, `TagFilterSheet`, `SectionHeader` y el botón filtrar del `ActionRail` ([01-design.md](01-design.md) §7).
+- Estado "vacío por filtro" ([01-design.md](01-design.md) §9).
+
+## 5. Datos y dependencias
+- Parseo: [03](03-markdown-format.md). Pantallas: [05](05-views.md) y [08](08-notes.md). Creación: [07](07-create-entries.md).
+
+## 6. Casos límite y manejo de errores
+| Caso | Comportamiento esperado |
+|---|---|
+| `$` en medio del texto | No es tag. |
+| `$PSICO:texto` sin espacio | No es tag. |
+| `$psico: ` y `$PSICO: ` | Mismo tag, mostrado `PSICO`. |
+| Tag filtrado que desaparece | Se quita del filtro. |
+| Hija sin tags bajo un padre con tags | Hereda los del padre al filtrar y agrupar. |
+
+## 7. Criterios de aceptación
+- [ ] Reconoce uno o varios `$NOMBRE: ` al inicio, con espacio obligatorio.
+- [ ] Los tags se muestran en MAYÚSCULAS como chips de color.
+- [ ] Filtro con incluidos (Y u O) y excluidos (NO), disponible en todas las pantallas de entradas y aplicado solo a la pantalla actual.
+- [ ] El filtro no se recuerda al cerrar la app.
+- [ ] El modo agrupar se activa a mano.
+- [ ] Los tags se extraen del archivo; los que desaparecen salen del filtro.
+- [ ] Colores de Catppuccin Mocha derivados del nombre del tag (siempre el mismo).
+- [ ] En el modo agrupar, una entrada con varios tags aparece en todos sus grupos.
+
+## 8. Preguntas abiertas
+- Ninguna por ahora.
+
+## 9. Estado
+- **Estado:** Aprobado
+- **Última actualización:** 2026-12-01

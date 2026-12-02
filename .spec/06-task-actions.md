@@ -1,0 +1,96 @@
+# 06 — Acciones sobre tareas
+
+## 1. Propósito
+Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, editarla o borrarla, y que cada cambio quede escrito en el archivo markdown modificando solo las líneas afectadas, con posibilidad de deshacer.
+
+## 2. Alcance
+### Incluye
+- **Tap en el círculo** (checkbox): alternar pendiente ↔ hecha.
+- **Tap en la tarea o su texto:** abrir la **edición** de la tarea (ADR-044).
+- **Swipe a la derecha:** **migrar** (y des-migrar, en toggle).
+- **Swipe a la izquierda:** **cancelar** (y des-cancelar, en toggle).
+- **Edición:** texto, tags, crear subtarea o subnota, y **borrar** con un botón específico (ADR-047).
+- **Deshacer** tras completar, migrar o cancelar (ADR-046).
+- Feedback háptico ([01](01-design.md) §8).
+- Menú contextual con clic derecho (DeX, [16](16-dex-keyboard.md)).
+
+### No incluye
+- **Agendar** (fuera de alcance, ADR-029).
+- Ritual guiado: [10](10-migration-ritual.md).
+- Crear entradas nuevas desde "+": [07](07-create-entries.md).
+
+## 3. Comportamiento detallado y flujos de usuario
+### 3.1 Tap en el círculo: hecha ↔ pendiente
+- `[ ]` → `[x]` y `[x]` → `[ ]`. Solo cambia el carácter de estado ([03](03-markdown-format.md) §3.4).
+- Vibración y animación de marcado. Aparece "Deshacer" (al completar).
+- Sobre una **migrada** o **cancelada**: la marca como **hecha** `[x]` (ADR-087).
+- Sobre una `UNKNOWN`: la marca como hecha `[x]`, igual que una pendiente (ADR-081).
+- **Padre con hijos:** al completar un padre, sus hijos **pendientes** también pasan a `[x]`; al desmarcarlo, solo cambia el padre (ADR-089).
+
+### 3.2 Swipe derecha: migrar ↔ pendiente (toggle)
+- Sobre una pendiente: **migrar** ([03](03-markdown-format.md) §3.8.1):
+  - La original y sus subtareas pendientes pasan a `[>]`.
+  - Se insertan copias `[ ]` (padre + subtareas pendientes + notas hijas) bajo **mañana**, el día siguiente a hoy (ADR-041).
+- Sobre una migrada `[>]`: **la devuelve a pendiente** `[ ]` con el mismo gesto (ADR-045), y también a sus subtareas que se migraron con ella. Además **se borra la copia** (con sus hijos), siempre que no se haya modificado. Si la copia cambió (texto, estado o hijos), se deja como está y se avisa (ADR-087). Relación original–copia: [03](03-markdown-format.md) §3.9.1.
+- Vibración al superar el umbral. Aparece "Deshacer".
+
+### 3.3 Swipe izquierda: cancelar ↔ pendiente (toggle)
+- Sobre una pendiente (o `UNKNOWN`): → `[-]`. Sus hijos **pendientes** también pasan a `[-]` (ADR-089).
+- Sobre una cancelada (`[-]` o `[/]`): → `[ ]` (ADR-045). Solo cambia esa tarea.
+- Vibración al superar el umbral. Aparece "Deshacer".
+
+### 3.4 Edición (tap en la tarea o su texto)
+1. Se abre la hoja de edición de vidrio con el texto y los tags.
+2. El usuario puede:
+   - Cambiar el texto (no puede quedar vacío) y los tags (en mayúsculas).
+   - **Añadir subtarea o subnota** (solo si la tarea es de primer nivel: un nivel máximo, ADR-037).
+   - **Borrar** la tarea **y sus hijos** con un botón específico. **Sin confirmación**: aparece el aviso "Deshacer" (ADR-084, ADR-088).
+   - Corregir el formato, si la entrada está mal formada ([03](03-markdown-format.md) §3.9).
+3. Al guardar, se reescribe la línea ([03](03-markdown-format.md) §3.11).
+
+### 3.5 Deshacer (ADR-046)
+- Tras completar, migrar, cancelar o **borrar**, aparece un aviso breve con **"Deshacer"** (ADR-088).
+- Deshacer revierte **exactamente** las líneas que escribió esa acción (incluidas las copias insertadas al migrar), usando el mismo pipeline verificado ([04](04-file-sync.md)). Si esas líneas cambiaron por fuera, el deshacer se descarta y se avisa.
+
+### 3.6 Dónde aplican
+- En todas las pantallas de tareas ([05](05-views.md)), el ritual ([10](10-migration-ritual.md)) y, el tap en el círculo, en el widget ([12](12-widget.md)).
+
+## 4. UI e interacción
+- `TaskRow`, `SwipeBackground`, `EditSheet`, `UndoSnackbar` y `ContextMenu` ([01-design.md](01-design.md) §7).
+- Animaciones y hápticos: [01-design.md](01-design.md) §8.
+- Teclado y ratón: [16](16-dex-keyboard.md).
+
+## 5. Datos y dependencias
+- Ediciones: [03](03-markdown-format.md) §3.4, §3.8.1 y §3.11. Escritura y conflictos: [04](04-file-sync.md) §3.4–§3.5.
+- Pantallas: [05](05-views.md). Widget: [12](12-widget.md).
+
+## 6. Casos límite y manejo de errores
+| Caso | Comportamiento esperado |
+|---|---|
+| La línea cambió por fuera | Se descarta y se avisa ([04](04-file-sync.md) §3.5). |
+| Swipe soltado antes del umbral | Vuelve a su sitio; no se escribe nada. |
+| Guardar la edición con texto vacío | No se permite. |
+| Añadir hija a una subtarea | No se ofrece (un nivel máximo). |
+| Fallo de escritura | La UI vuelve al estado anterior y se muestra el error. |
+| Tarea `UNKNOWN` | Admite todos los gestos y la edición, como una pendiente. |
+| Des-migrar con la copia modificada | Solo cambia la original; la copia se queda y se avisa. |
+
+## 7. Criterios de aceptación
+- [ ] El tap en el círculo alterna `[ ]` ↔ `[x]`; sobre una migrada, cancelada o `UNKNOWN` la marca como hecha.
+- [ ] Completar o cancelar un padre aplica el mismo estado a sus hijos pendientes.
+- [ ] Des-migrar borra la copia si no se modificó.
+- [ ] El tap en la tarea o el texto abre la edición.
+- [ ] El swipe a la derecha migra (original y subtareas pendientes a `[>]`, copias bajo mañana); sobre una `[>]`, la devuelve a pendiente.
+- [ ] El swipe a la izquierda cancela; sobre una cancelada, la devuelve a pendiente.
+- [ ] La edición permite cambiar el texto y los tags, añadir una hija (un nivel) y borrar con un botón específico.
+- [ ] "Deshacer" aparece tras completar, migrar, cancelar o borrar, y revierte exactamente lo escrito.
+- [ ] Borrar no pide confirmación y elimina también los hijos.
+- [ ] Hay feedback háptico al marcar, al pasar el umbral del swipe y al migrar.
+- [ ] Soltar antes del umbral no escribe nada.
+
+## 8. Preguntas abiertas
+- Ninguna por ahora.
+
+## 9. Estado
+- **Estado:** Aprobado
+- **Última actualización:** 2026-12-01

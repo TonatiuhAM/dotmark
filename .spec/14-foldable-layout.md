@@ -1,0 +1,96 @@
+# 14 — Layout para plegable (pantalla exterior e interior) y navegación
+
+## 1. Propósito
+Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exterior estrecha todo debe quedar al alcance del pulgar sin perder espacio; en la pantalla interior se aprovecha el ancho con dos paneles. Al abrir o cerrar el teléfono, la transición debe ser continua. Este spec también define cómo se navega entre pantallas.
+
+## 2. Alcance
+### Incluye
+- Detección del layout por tamaño de ventana con WindowManager (`WindowSizeClass`, ADR-003).
+- Pantalla exterior: botón "+" y riel de acciones.
+- **Menú de pantallas** (ADR-050).
+- Pantalla interior: dos paneles.
+- **Continuidad** de posición y selección al abrir o cerrar.
+- **Ocultar el riel al hacer scroll** (ADR-065).
+- **Modo zurdo**.
+
+### No incluye
+- **Modo tabletop** (ADR-025).
+- DeX y teclado: [16](16-dex-keyboard.md).
+- Estilos visuales: [01-design.md](01-design.md).
+
+## 3. Comportamiento detallado y flujos de usuario
+### 3.1 Pantalla exterior (cerrado, "modo pasaporte")
+- Lista a **pantalla completa**, **sin barra inferior**.
+- Abajo a la derecha (zona del pulgar), al estilo Surface Duo:
+  - Botón **"+"** (agregar), **separado** del riel.
+  - **Riel vertical** flotante con:
+    1. **Pantallas:** abre el menú de pantallas (§3.2).
+    2. **Filtrar** ([09](09-tags.md)).
+    3. **Configuración** ([15](15-settings.md)). El cambio de archivo está aquí.
+
+### 3.2 Menú de pantallas (ADR-050)
+- Se abre **a un lado** (desde el borde del riel) como un panel de vidrio, con el mismo lenguaje visual y las mismas animaciones que el resto de la app ([01](01-design.md) §8).
+- Entradas:
+  - Pendientes (home)
+  - Terminadas
+  - Migradas
+  - Canceladas
+  - Notas
+  - Ritual de migración
+- Al elegir una, el menú se cierra con animación y se muestra la pantalla.
+
+### 3.3 Ocultar el riel al hacer scroll (ADR-065)
+- Al hacer scroll hacia abajo en una lista, el "+" y el riel **se ocultan** con una animación elástica (bouncy, tipo spring de Android), con la estética de vidrio. **Reaparecen** al hacer scroll hacia arriba **y** cuando el scroll se detiene (ADR-091).
+
+### 3.4 Pantalla interior (abierto)
+- **Dos paneles:**
+  - **Izquierda** (navegación, ADR-064):
+    1. **Pantallas** (las mismas del menú de §3.2).
+    2. **Tags** (tocar uno aplica el filtro de ese tag; [09](09-tags.md)).
+    3. **Fechas** (días con entradas; tocar uno muestra solo las entradas de ese día).
+    4. **Archivos recientes** (tocar uno cambia el archivo activo; [04](04-file-sync.md) §3.2).
+  - **Derecha:** el contenido de lo seleccionado.
+- **Proporción fija** de los paneles: izquierdo **1/3** y derecho **2/3** del ancho; no se redimensionan (ADR-091).
+- La entrada "Ritual de migración" muestra "✓ hecho hoy" cuando corresponde ([10](10-migration-ritual.md)).
+- El **mismo riel** a la derecha (o a la izquierda en modo zurdo), con el mismo comportamiento.
+
+### 3.5 Continuidad al abrir o cerrar
+- Se **mantienen** la pantalla actual, la posición de scroll, la selección, el filtro activo y las hojas abiertas, para que el cambio sea lo más seamless posible.
+- Al cerrar: se vuelve al layout de un panel con el contenido que estaba en el panel derecho.
+
+### 3.6 Modo zurdo
+- Opción en [15](15-settings.md): el "+", el riel y el lado desde donde se abre el menú de pantallas pasan a la **izquierda**, en ambas pantallas.
+
+## 4. UI e interacción
+- `AddButton`, `ActionRail`, `ScreensMenu` y `GlassSurface` ([01-design.md](01-design.md) §7); resumen visual en §10.
+- El contenido de la lista deja margen para no quedar tapado por el "+" y el riel.
+
+## 5. Datos y dependencias
+- Contiene las pantallas: [05](05-views.md), [08](08-notes.md) y [10](10-migration-ritual.md).
+- Filtro: [09](09-tags.md). Configuración: [15](15-settings.md). Archivos recientes: [04](04-file-sync.md).
+- El estado de la UI sobrevive a los cambios de configuración ([02](02-architecture.md)).
+
+## 6. Casos límite y manejo de errores
+| Caso | Comportamiento esperado |
+|---|---|
+| Abrir o cerrar con una hoja abierta | La hoja se conserva con su contenido. |
+| Abrir o cerrar a mitad de un swipe | El gesto se cancela sin escribir. |
+| Multiventana o pantalla dividida | El layout depende del tamaño de la ventana, no del dispositivo. |
+| La selección del panel izquierdo deja de existir (tag o día eliminados por fuera) | Se vuelve a Pendientes sin filtro. |
+| La lista es tan corta que no hay scroll | El riel siempre está visible. |
+
+## 7. Criterios de aceptación
+- [ ] Pantalla exterior: lista a pantalla completa, sin barra inferior, con el "+" separado y el riel (pantallas, filtrar, configuración) abajo a la derecha.
+- [ ] El menú de pantallas se abre a un lado con vidrio y animación, e incluye las 5 pantallas y el ritual.
+- [ ] El riel y el "+" se ocultan al hacer scroll hacia abajo y reaparecen al subir o al detenerse, con animación elástica.
+- [ ] Los paneles tienen proporción fija 1/3 – 2/3.
+- [ ] Pantalla interior: panel izquierdo con pantallas, tags, fechas y archivos recientes; contenido a la derecha; mismo riel.
+- [ ] Al abrir o cerrar se conservan la pantalla, el scroll, la selección, el filtro y las hojas abiertas.
+- [ ] El modo zurdo pasa el "+", el riel y el menú a la izquierda.
+
+## 8. Preguntas abiertas
+- Ninguna por ahora.
+
+## 9. Estado
+- **Estado:** Aprobado
+- **Última actualización:** 2026-12-01

@@ -1,0 +1,121 @@
+# 04 — Acceso al archivo y sincronización
+
+## 1. Propósito
+Garantizar que la app lea y escriba el archivo markdown del usuario sin perder ni corromper datos, aunque el mismo archivo se edite en el PC con nvim y llegue al teléfono por Syncthing, y que los cambios externos se vean en la app (y en el widget al abrirla).
+
+## 2. Alcance
+### Incluye
+- Permiso de acceso total al almacenamiento, selección del archivo activo y **lista de archivos recientes**.
+- Lectura del archivo.
+- Escritura atómica (temporal oculto + rename) con verificación previa.
+- Política de conflictos al escribir (según el tipo de acción).
+- Detección de cambios externos con `FileObserver` (app abierta) y recarga al volver a primer plano.
+- Actualización del widget.
+- Aviso de archivos `.sync-conflict`.
+
+### No incluye
+- Formato y reglas de edición: [03-markdown-format.md](03-markdown-format.md).
+- La sincronización en sí (la hace Syncthing).
+- UI de configuración: [15-settings.md](15-settings.md).
+- Servicio en segundo plano para detectar cambios con la app cerrada (descartado, ADR-062).
+
+## 3. Comportamiento detallado
+
+### 3.1 Permiso y selección del archivo (primer uso)
+1. Al abrir la app por primera vez, se explica por qué hace falta acceso total al almacenamiento: para escribir de forma atómica con `rename` en la carpeta de Syncthing (ADR-008).
+2. Se abre la pantalla del sistema para conceder "Acceso a todos los archivos" (`MANAGE_EXTERNAL_STORAGE`).
+3. Con el permiso concedido, el usuario elige **un** archivo `.md`.
+4. La ruta se guarda como archivo activo y se añade a la lista de **recientes** (ADR-073).
+5. Si el permiso se revoca, la app muestra el error correspondiente con acceso para concederlo de nuevo.
+
+### 3.2 Archivos recientes
+- La app recuerda los archivos usados recientemente para alternar rápido entre ellos ([15](15-settings.md); en la pantalla interior, [14](14-foldable-layout.md)). Es útil porque el usuario podría usar **un archivo por año**.
+- Solo hay **un archivo activo** a la vez (ADR-021).
+- Un reciente que ya no existe se marca como no disponible y se puede quitar de la lista.
+
+### 3.3 Lectura
+- Se leen los **bytes** y se pasan al parser ([03](03-markdown-format.md)), que permite reconstruir el archivo byte a byte.
+- Se guarda una **huella** de la versión leída (hash del contenido) para detectar cambios.
+- El parseo se hace **fuera del hilo principal**. Volumen de referencia: **~1.000 líneas** hoy, con margen para crecer (posible archivo por año). Objetivo: leer, parsear y mostrar un archivo de 10.000 líneas sin retraso perceptible (ADR-100).
+- Si el archivo no es UTF-8 válido: **solo lectura** con error ([03](03-markdown-format.md) §3.10).
+
+### 3.4 Escritura
+1. La acción produce una edición concreta: línea objetivo y su **contenido esperado**, o punto de inserción.
+2. **Se relee el archivo** justo antes de escribir.
+3. **Se verifica** según la política de conflictos (§3.5).
+4. Se aplica la edición sobre el contenido **recién leído** y se escribe a un **temporal oculto en el mismo directorio** (§3.6).
+5. **Rename** atómico del temporal sobre el original.
+6. Se actualiza la huella y se notifica a la UI y al **widget**.
+
+Las escrituras se **serializan** (una a la vez).
+
+### 3.5 Política de conflictos (ADR-070)
+Si el archivo cambió desde la última lectura:
+- **Inserciones** (crear entrada, copia de migrar): se **reintentan** sobre el contenido nuevo, aplicando de nuevo el algoritmo de inserción ([03](03-markdown-format.md) §3.8).
+- **Cambios sobre una línea concreta** (marcar, cancelar, migrar la original, editar, borrar, corregir): se buscan de nuevo en el contenido nuevo.
+  - Si la línea **sigue exactamente igual**, se reintenta.
+  - Si **cambió o desapareció**, la acción **se descarta**, la UI se recarga y se **avisa** al usuario con un `Banner` que tiene la acción **"Ver qué pasó"**. Esa acción muestra qué se intentó hacer, la línea tal como estaba y cómo está ahora (o que ya no existe) (ADR-100).
+- **Acciones compuestas** (migrar = cambiar la original + insertar la copia): se validan completas antes de escribir; si la parte de línea concreta falla, no se escribe ninguna parte.
+
+### 3.6 Archivo temporal y Syncthing (ADR-071)
+- Nombre del temporal: **oculto**, en el mismo directorio del archivo: `.<nombre-del-archivo>.dotmark-tmp` (p. ej. `.bujo.md.dotmark-tmp`).
+- El usuario añade al `.stignore` de su carpeta de Syncthing la regla:
+  ```
+  .*.dotmark-tmp
+  ```
+- La regla **solo se documenta** (en este spec y en el README del proyecto); la app no la muestra (ADR-097).
+- Un temporal huérfano (si la app murió a mitad) se borra en el siguiente arranque.
+
+### 3.7 Detección de cambios externos (ADR-009, ADR-062)
+- **Con la app abierta:** `FileObserver` sobre el archivo **y su directorio** (Syncthing reemplaza con rename). Ante un cambio: relectura, comparación de huella y re-parseo si cambió. Se actualizan la UI y el widget.
+- **Al abrir o volver a la app** (resume): relectura y comparación de huella; se actualizan la UI y **el widget**.
+- **Con la app cerrada:** no se vigila. El widget muestra lo último conocido hasta que se abra la app o hasta que el propio widget, el tile o "Compartir" escriban (ADR-062).
+- Las escrituras propias se reconocen por la huella y no disparan recargas innecesarias.
+- La pantalla y el scroll se mantienen tras una recarga en lo posible.
+
+### 3.8 Archivos `.sync-conflict` (ADR-072)
+- Al leer (y en cada cambio del directorio con la app abierta), la app busca en el directorio archivos `*.sync-conflict-*` que correspondan al archivo activo.
+- Si hay alguno, muestra un **aviso** con el nombre o nombres. La app **no** los abre, ni los fusiona, ni los borra.
+
+## 4. UI e interacción
+- Pantalla de primer uso y estados de error: [01-design.md](01-design.md) §9.
+- Aviso de acción descartada por conflicto y aviso de `.sync-conflict`: avisos no bloqueantes de vidrio ([01](01-design.md)).
+
+## 5. Datos y dependencias
+- Depende de [03](03-markdown-format.md) y [02](02-architecture.md).
+- La usan todas las features que leen o escriben: [05](05-views.md)–[13](13-notifications.md).
+- Preferencias locales: archivo activo, recientes y ajustes de [15](15-settings.md). Nunca datos de tareas.
+
+## 6. Casos límite y manejo de errores
+| Caso | Comportamiento esperado |
+|---|---|
+| Permiso no concedido o revocado | Pantalla de error con botón para concederlo. |
+| Archivo activo borrado o movido | Error "archivo no encontrado" con opción de elegir otro o un reciente. |
+| La línea objetivo cambió entre leer y escribir | Se descarta la acción, se recarga y se avisa con "Ver qué pasó" (§3.5). |
+| Inserción con el archivo cambiado | Se reintenta sobre el contenido nuevo. |
+| Syncthing reemplaza el archivo durante la escritura | El rename deja una versión completa; la siguiente detección recarga. |
+| Fallo de disco o espacio | Sin rename; original intacto; error visible; el temporal se borra. |
+| La app muere antes del rename | Original intacto; el temporal huérfano se limpia al arrancar. |
+| Varias acciones rápidas | Serializadas, cada una con su verificación. |
+| Escritura desde el widget, el tile o "Compartir" | Mismo pipeline. |
+| Aparece un `.sync-conflict` | Aviso; nada más. |
+| Archivo no UTF-8 | Solo lectura y error. |
+
+## 7. Criterios de aceptación
+- [ ] La app pide acceso total al almacenamiento y explica por qué.
+- [ ] Se recuerda el archivo activo y una lista de recientes.
+- [ ] Toda escritura usa el temporal oculto `.<nombre>.dotmark-tmp` + rename.
+- [ ] La política de conflictos se aplica según el tipo de acción (§3.5); cuando se descarta, el aviso permite ver qué pasó.
+- [ ] Un archivo de 10.000 líneas se abre y se muestra sin retraso perceptible.
+- [ ] Con la app abierta, un cambio externo se refleja sin intervención.
+- [ ] Al abrir o volver a la app, se recarga y se actualiza el widget.
+- [ ] Se avisa si existen `.sync-conflict` del archivo activo.
+- [ ] Un fallo de escritura nunca deja el original truncado o modificado.
+- [ ] El parseo no bloquea la UI.
+
+## 8. Preguntas abiertas
+- Ninguna por ahora.
+
+## 9. Estado
+- **Estado:** Aprobado
+- **Última actualización:** 2026-12-01

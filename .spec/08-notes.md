@@ -1,0 +1,70 @@
+# 08 — Pantalla de notas
+
+## 1. Propósito
+Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modificarlas: cambiar el texto y los tags, convertirlas en tarea o borrarlas.
+
+## 2. Alcance
+### Incluye
+- Pantalla con **todas** las notas del archivo, con su fecha original (lista plana).
+- **Editar** el texto (no puede quedar vacío).
+- **Cambiar los tags.**
+- **Convertir en tarea** (`- texto` → `- [ ] texto`), conservando su fecha original.
+- **Borrar** la nota.
+- Añadir **subnota o subtarea** a una nota de primer nivel (un nivel máximo; ADR-036, ADR-037).
+- Filtrado y agrupación por tag ([09](09-tags.md)).
+
+### No incluye
+- Crear notas desde "+": [07](07-create-entries.md).
+- Marcar notas como hechas: las notas no son interactivas como tareas.
+- Mostrar las notas de hoy en Pendientes: [05](05-views.md) (ajuste en [15](15-settings.md)).
+
+## 3. Comportamiento detallado y flujos de usuario
+### Flujo: ver notas
+1. El usuario abre "Notas" desde el menú de pantallas ([14](14-foldable-layout.md)).
+2. Ve todas las notas, más recientes arriba, con su fecha en pequeño, sus tags y sus hijas indentadas.
+
+### Flujo: editar
+1. Tap en la nota → hoja de edición.
+2. Cambia el texto y/o los tags (en mayúsculas). No se puede guardar vacía.
+3. Al guardar se reescribe la línea ([03](03-markdown-format.md) §3.11).
+
+### Flujo: convertir en tarea
+1. En la edición, "convertir en tarea".
+2. La línea pasa a `- [ ] texto`; la entrada sale de Notas y aparece en Pendientes con su **fecha original** (ADR-057).
+
+### Flujo: borrar
+1. En la edición, el botón "borrar".
+2. Se eliminan la línea **y sus hijas**, sin confirmación; aparece "Deshacer" (ADR-084, ADR-088).
+
+## 4. UI e interacción
+- `NoteRow`, `TagChip` y `EditSheet` ([01-design.md](01-design.md) §7).
+- Estados vacío y error: [01-design.md](01-design.md) §9.
+
+## 5. Datos y dependencias
+- Modelo `Note` (texto, tags, fecha, jerarquía): [03](03-markdown-format.md).
+- Ediciones: [03](03-markdown-format.md) §3.11. Escritura: [04](04-file-sync.md).
+
+## 6. Casos límite y manejo de errores
+| Caso | Comportamiento esperado |
+|---|---|
+| Guardar vacía | No se permite. |
+| La nota cambió por fuera | Se descarta, se recarga y se avisa ([04](04-file-sync.md) §3.5). |
+| `==resaltado==` o emojis | Se muestran y editan como texto. |
+| Nota con hijas | Las hijas se muestran bajo ella; al borrar la nota se borran también. |
+| Sin notas | Estado vacío. |
+
+## 7. Criterios de aceptación
+- [ ] Existe una pantalla con todas las notas, su fecha y sus hijas.
+- [ ] Se pueden editar el texto y los tags; no se puede guardar vacía.
+- [ ] Convertir en tarea solo inserta `[ ] ` y conserva la fecha.
+- [ ] Se puede borrar una nota (con sus hijas), con "Deshacer" y sin confirmación.
+- [ ] Las notas no tienen gestos de swipe; todo se hace desde la edición.
+- [ ] Filtrado y agrupación por tag.
+- [ ] Las notas no tienen checkbox ni gestos de estado.
+
+## 8. Preguntas abiertas
+- Ninguna por ahora.
+
+## 9. Estado
+- **Estado:** Aprobado
+- **Última actualización:** 2026-12-01
