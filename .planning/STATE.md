@@ -1,43 +1,43 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 01
-current_phase_name: Glass and Motion Research
-status: verifying
-stopped_at: Completed 01-07-PLAN.md
-last_updated: "2026-12-02T17:02:34.553Z"
-last_activity: 2026-12-01
-last_activity_desc: Phase 01 execution started
-state_head: d9262e740c663b16893925be03025bc910ded090
+current_phase: 2
+current_phase_name: Parser and Writer
+status: planning
+stopped_at: Phase 1 complete, ready to plan Phase 2
+last_updated: "2026-12-02T17:27:11.951Z"
+last_activity: 2026-12-02
+last_activity_desc: Phase 1 complete, transitioned to Phase 2
+state_head: ede61ea3b93e31ca938dd665be3977a373fa42cf
 progress:
   total_phases: 8
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 7
   completed_plans: 7
-  percent: 0
+  percent: 13
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-01)
+See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** The user's markdown file is never corrupted and never altered outside the lines of each action.
-**Current focus:** Phase 01 — Glass and Motion Research
+**Current focus:** Phase 2 — Parser and Writer
 
 ## Current Position
 
-Phase: 01 (Glass and Motion Research) — EXECUTING
-Plan: 7 of 7
-Status: Phase complete — ready for verification
-Last activity: 2026-12-01 — Phase 01 execution started
+Phase: 2 — Parser and Writer
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-02 — Phase 1 complete, transitioned to Phase 2
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█░░░░░░░░░] 13%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
+- Total plans completed: 7
 - Average duration: - min
 - Total execution time: 0.0 hours
 
@@ -45,7 +45,7 @@ Progress: [░░░░░░░░░░] 0%
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 1 | 7 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -68,7 +68,7 @@ Progress: [░░░░░░░░░░] 0%
 
 ### Decisions
 
-Decisions are logged in PROJECT.md (`<decisions>` blocks and Key Decisions table); full text in `.spec/decisions.md` (ADR-001 to ADR-102).
+Decisions are logged in PROJECT.md (`<decisions>` blocks and Key Decisions table); full text in `.spec/decisions.md` (ADR-001 to ADR-107).
 Recent decisions affecting current work:
 
 - [Roadmap]: Phase N = spec roadmap Fase N-1 ("Fase" = `.spec/roadmap.md`, "Phase" = `.planning/ROADMAP.md`); a bare Phase 0 is a GSD sentinel and would be untracked.
@@ -92,7 +92,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- [Phase 1] Writing the research and token proposals modifies `.spec/` (spec 01); each change needs user approval per `CLAUDE.md`.
+- [Phase 1] R8 `packageScope` in the app release build crashed the spike at startup; open question in spec 02 §10, to settle before the app release build is set up.
 - [Phase 2] The user's real fixture is not in the repository yet (expected in `core/src/test/resources/fixtures/private/`, not versioned); SC-01 cannot close without it, and ADR-043 (agent-chosen line endings and encoding) is to be reviewed against it. `.gitignore` does not yet exclude `fixtures/private/`.
 - [Phase 2/3] Boundary to confirm: migrate tests are listed under writer tests (testing §4.3, Fase 1) but the migration copy is in §3.8.1 (Fase 2); mapped to Phase 3 (INS-05).
 - [Phase 4] Boundary to confirm: functional app states (01 §9) and theme/accent selection are needed before Fase 7 (spec 01); mapped to Phase 4 (STATE-01, SET-01) with glass and tokens kept in Phase 8. First-use screen (04 §3.1) is in Phase 4, repository side in Phase 3.
@@ -109,6 +109,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T17:02:34.513Z
-Stopped at: Completed 01-07-PLAN.md
+Last session: 2026-12-02T17:30:00Z
+Stopped at: Phase 1 complete, ready to plan Phase 2
 Resume file: None

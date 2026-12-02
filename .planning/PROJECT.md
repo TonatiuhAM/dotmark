@@ -32,11 +32,10 @@ Full list, spec references and phase traceability: `.planning/REQUIREMENTS.md` (
 
 ### Validated
 
-(None yet — no feature code exists; the repository holds only the stock Android Studio scaffold.)
+- ✓ Glass and motion research documented and its tokens approved (RSRCH) — Phase 1 (`.spec/research/glass-motion.md`; ADR-103 to ADR-107, 2026-12-02)
 
 ### Active
 
-- [ ] Glass and motion research documented and its tokens approved (RSRCH) — `.spec/01-design.md` §8.1
 - [ ] Parser and line-based writer proven by byte-for-byte round trip (PARSE, EDIT, SC-01) — `.spec/03-markdown-format.md`, `.spec/testing.md` §4.1–§4.3
 - [ ] Insertion under the correct date and atomic, conflict-aware file I/O (INS, SYNC, ARCH-01) — `.spec/03-markdown-format.md` §3.8, `.spec/04-file-sync.md`, `.spec/testing.md` §4.4–§4.5
 - [ ] Outer-screen app: Pendientes, Terminadas, Migradas, Canceladas, Notas, actions, creation, tags, migration ritual, settings (VIEW, ACT, CRE, NOTE, TAG, RIT, LAY-01..03, SET, STATE) — specs 05–10, 14 §3.1–§3.3, 15
@@ -86,7 +85,7 @@ Source: `.spec/00-overview.md` §2 "No incluye", plus the ADRs cited.
 - **Format**: file grammar, tags, indentation and insertion rules are fixed by `.spec/03-markdown-format.md`; the app creates only one child level; the parser reads any depth. — ADR-031, 036, 037, 082, 085
 - **Performance**: ~1,000-line reference file with margin to grow; a 10,000-line file must read, parse (off the main thread) and show without perceptible delay. — `.spec/04-file-sync.md` §3.3; ADR-100 (target is agent-chosen)
 - **Testing**: local tests are mandatory and exhaustive; no CI; the real fixture is never pushed; `core` tests run on the JVM without an emulator; Phases 2 and 3 are not done without `.spec/testing.md` §4.1–§4.4 green locally. — `.spec/testing.md` §3, §6; ADR-079, 100
-- **Visual tokens**: glass, spacing, typography, spring and haptic tokens stay provisional until the Phase 1 research is written and the user approves it. — `.spec/01-design.md` §8.1, §12, §13; ADR-068, 098, 102
+- **Visual tokens**: glass, spacing, typography, spring and haptic tokens are approved (ADR-103 to ADR-107, 2026-12-02) and fixed in `.spec/01-design.md`; code uses those values only. — `.spec/01-design.md` §3.1, §5, §6, §8; ADR-068, 098, 102, 103–107
 - **Process**: spec-driven; no spec, no code; open questions block implementation; contradictions stop work and go to the user. — `/home/tona/repos/dotmark/CLAUDE.md`; ADR-027, 028
 
 ## Working Rules (from CLAUDE.md, apply to every phase)
@@ -113,7 +112,8 @@ Headline decisions that shape the roadmap. The complete current set is in the `<
 | Migrate copies to tomorrow, carrying pending subtasks (ADR-041, 042) | Matches the physical BuJo forward migration; supersedes ADR-018 | — Pending |
 | Pure-JVM `core` + `app` modules (ADR-077, agent-chosen) | Isolates and tests the critical part without an emulator | ⚠️ Revisit if friction |
 | Phase order: research, parser/writer, insertion/IO, outer UI, inner UI, widget, extras, polish (ADR-080, 098, 100) | Integrity first, polish last | — Pending |
-| Frosted glass behind interchangeable `GlassBackend` (ADR-076) | User wants to try Haze and native and switch easily | — Pending |
+| Frosted glass behind interchangeable `GlassBackend` (ADR-076) | User wants to try Haze and native and switch easily | — Pending (Phase 1 recommends native `RenderEffect` as default: lower p90 than Haze on both screens) |
+| Design tokens approved: glass, spacing/radii, typography, springs/motion, haptics (ADR-103 to ADR-107) | Phase 1 research plus the user's on-device picks; "aprobar todo" 2026-12-02 | ✓ Good (Phase 1) |
 
 ## Decisions
 
@@ -171,7 +171,8 @@ The ingest found places where the lower-precedence text in `.spec/` still says s
 
 No spec lists a formal open question. These are the items that are provisional or that the roadmapper had to judge; none was resolved silently:
 
-- **Visual tokens are provisional**: glass, spacing, typography, motion and haptic tokens await the Phase 1 research and the user's separate approval (`.spec/01-design.md` §12, §13; ADR-102).
+- ~~Visual tokens are provisional~~ — resolved in Phase 1: all five token groups approved (ADR-103 to ADR-107, 2026-12-02).
+- **R8 `packageScope` in the app release build**: crashed the spike at startup; open question in `.spec/02-architecture.md` §10 (raised in 01-07), to settle before the app's release build is configured.
 - **Real fixture not yet present**: needed to close Phase 2 (SC-01) and to review ADR-043.
 - **Migrate tests vs insertion boundary**: `.spec/testing.md` §4.3 lists migrate among writer tests (Fase 1) while the migration copy (`.spec/03-markdown-format.md` §3.8.1) belongs to §3.8, which the roadmap assigns to Fase 2. Mapped to Phase 3 (INS-05); confirm at planning time.
 - **Spec 01 is assigned to Fase 7 as a whole**, but the outer-screen app (Fase 3) needs the functional states of `.spec/01-design.md` §9 and the theme/accent choice of `.spec/15-settings.md`. Mapped to Phase 4 (STATE-01, SET-01); glass, approved tokens and the animation catalogue stay in Phase 8. Confirm.
@@ -198,4 +199,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state.
 
 ---
-*Last updated: 2026-12-01 after roadmap creation from ingested specs (mode: new-project-from-ingest)*
+*Last updated: 2026-12-02 after Phase 1*
