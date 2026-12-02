@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Glass and Motion Research
 status: executing
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-12-02T15:23:04.234Z"
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-12-02T15:27:31.213Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01 execution started
-state_head: ad953bd7f8c2efd903f8f6e7818ed86f6c43df07
+state_head: b2db80bc4564109652826671c6f798609b1f6d2d
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 7
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 ## Current Position
 
 Phase: 01 (Glass and Motion Research) — EXECUTING
-Plan: 2 of 7
+Plan: 3 of 7
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01 execution started
 
@@ -57,6 +57,7 @@ Progress: [░░░░░░░░░░] 0%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 01 P01 | ~1d wall (few tens of min active) | 2 tasks | 10 files |
+| Phase 01 P02 | 9 min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -71,6 +72,7 @@ Recent decisions affecting current work:
 - [Spec]: Nothing in `.spec/` was edited by the roadmapper; five spec-drift items await user approval (see PROJECT.md "Pending Spec Corrections").
 - [Core]: File integrity is the overriding invariant (ADR-010, ADR-011, ADR-070): line-based edits only, atomic write, verify before writing.
 - [Phase 01]: Haze pinned to 1.7.2 in the spike (2.x needs Kotlin 2.4/Compose 1.12); spike-glass is throwaway (D-05)
+- [Phase 01]: Spring conversion mass 1: stiffness (2pi/duration)^2, dampingRatio 1-bounce; refraction documented only, no token (D-13); spring.bouncy start zeta 0,80, ADR must clarify 'bouncy' if the user lands on 0,85
 
 ### Pending Todos
 
@@ -95,6 +97,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T15:23:04.195Z
-Stopped at: Completed 01-01-PLAN.md
+Last session: 2026-12-02T15:27:31.175Z
+Stopped at: Completed 01-02-PLAN.md
 Resume file: None
