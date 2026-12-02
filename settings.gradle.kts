@@ -24,3 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "dotmark"
 include(":app")
+
+include(":spike-glass") // temporal (D-05), se borra en el plan 01-07
