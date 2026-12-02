@@ -63,12 +63,23 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 7 plans (throwaway spike `spike-glass/` for the Haze-vs-native comparison and the feel session; deleted in 01-07, spike code is not product code)
 
 Plans:
+**Wave 1**
 - [ ] 01-01-PLAN.md — Tracer: spike module, glass backends (none/Haze/native), blur scene and measurement scripts (wave 1)
 - [ ] 01-02-PLAN.md — Desk research written into `.spec/research/glass-motion.md` with the device/session tables (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-03-PLAN.md — Spike scenes for springs, overscroll, press, reduce motion, haptics, glass look and pick logging (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 01-04-PLAN.md — Device connect and outer-screen measurement, device conditions and type baseline (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 01-05-PLAN.md — Inner-screen measurement, conclusions and the user's feel session (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 01-06-PLAN.md — Picks into the research doc and proposed token tables into spec 01 §3.1, §5, §6, §8 (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 01-07-PLAN.md — Per-group approval with ADRs, spec bookkeeping and spike removal (wave 6)
 
 ### Phase 2: Parser and Writer
