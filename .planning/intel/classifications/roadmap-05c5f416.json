@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/roadmap.md",
+  "type": "DOC",
+  "confidence": "low",
+  "manifest_override": false,
+  "title": "Roadmap de desarrollo",
+  "summary": "Development roadmap sequencing phases 0 to 7 and mapping each phase to the spec files that govern it; no open questions.",
+  "scope": ["development roadmap", "phases 0-7", "specs 01-16", "testing", "glass motion research", "widget", "quick entry", "notifications", "DeX keyboard", "foldable layout"],
+  "cross_refs": ["01-design.md", "03-markdown-format.md", "testing.md", "04-file-sync.md", "05-views.md", "06-task-actions.md", "07-create-entries.md", "08-notes.md", "09-tags.md", "10-migration-ritual.md", "14-foldable-layout.md", "15-settings.md", "12-widget.md", "11-quick-entry.md", "13-notifications.md", "16-dex-keyboard.md", ".spec/research/glass-motion.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "No path or filename signal (not under adr/prd/spec/rfc). No ADR structure (no Context/Decision/Consequences), no user stories or acceptance criteria, no endpoint or schema content. Best fit is DOC as planning context; it sets sequencing and completion conditions but records no decisions or requirements of its own. The 'Estado: Aprobado' field is a spec-workflow status, not an ADR status, so locked is false. The source_hash in the filename could not be computed (no hashing tool available), so the file is written as roadmap-unhashed.json and must be renamed to roadmap-{first 8 hex of SHA-256 of the source path}.json before synthesis. cross_refs are link targets as written; ADR-098 and ADR-080 are mentioned by ID only, not as paths."
+}

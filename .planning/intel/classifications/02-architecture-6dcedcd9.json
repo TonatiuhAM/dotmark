@@ -1,0 +1,31 @@
+{
+  "manifest_override": false,
+  "locked": false,
+  "precedence": null,
+  "source_path": "/home/tona/repos/dotmark/.spec/02-architecture.md",
+  "type": "SPEC",
+  "confidence": "medium",
+  "title": "02 — Arquitectura",
+  "summary": "Defines dotmark's stack, layers, Gradle modules, data flows for read/write/external change/undo, and acceptance criteria.",
+  "scope": [
+    "Kotlin",
+    "Jetpack Compose",
+    "Jetpack Glance",
+    "GlassBackend (Haze/native)",
+    "core module",
+    "app module",
+    "repository layer",
+    "AppContainer",
+    "FileObserver",
+    "undo stack"
+  ],
+  "cross_refs": [
+    "03-markdown-format.md",
+    "04-file-sync.md",
+    "01-design.md",
+    "14-foldable-layout.md",
+    "13-notifications.md",
+    "15-settings.md"
+  ],
+  "notes": "Architecture and technical contracts; no ADR sections."
+}

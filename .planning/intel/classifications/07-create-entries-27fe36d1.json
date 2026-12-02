@@ -1,0 +1,31 @@
+{
+  "manifest_override": false,
+  "locked": false,
+  "precedence": null,
+  "source_path": "/home/tona/repos/dotmark/.spec/07-create-entries.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "title": "07 — Crear tareas, notas y subtareas",
+  "summary": "Specifies creating task and note entries and one-level child entries from the \"+\" composer, with tags, date set to today, and single-line text rules.",
+  "scope": [
+    "EntryComposer",
+    "task/note toggle",
+    "tags field",
+    "\"+\" button",
+    "subtasks and subnotes",
+    "markdown line insertion under today's heading"
+  ],
+  "cross_refs": [
+    "06-task-actions.md",
+    "08-notes.md",
+    "14-foldable-layout.md",
+    "11-quick-entry.md",
+    "12-widget.md",
+    "03-markdown-format.md",
+    "04-file-sync.md",
+    "09-tags.md",
+    "01-design.md",
+    "16-dex-keyboard.md"
+  ],
+  "notes": "Behavior-focused: flows, acceptance criteria, edge cases."
+}

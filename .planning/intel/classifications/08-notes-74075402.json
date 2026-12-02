@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/08-notes.md",
+  "type": "SPEC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "08 — Pantalla de notas",
+  "summary": "Feature spec for the Notes screen: listing, editing text and tags, converting notes to tasks, deleting, and adding sub-items.",
+  "scope": ["Notes screen", "Note model", "NoteRow", "TagChip", "EditSheet", "tags", "markdown file sync"],
+  "cross_refs": ["03-markdown-format.md", "04-file-sync.md", "01-design.md", "07-create-entries.md", "05-views.md", "15-settings.md", "14-foldable-layout.md", "09-tags.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "No path or frontmatter type signal (.spec/ is not a SPEC path in the heuristics; the file is a numbered screen spec). Content mixes acceptance criteria and user flows (PRD-like) with UI components, data model and edge-case tables (SPEC-like). Classified as SPEC because it defines implementation-facing behavior and data references; PRD is the runner-up. Source is in Spanish. Output filename uses placeholder HASH_PENDING because no shell or hashing tool was available to compute the SHA-256 path prefix; rename to 08-notes-<first 8 hex of sha256('/home/tona/repos/dotmark/.spec/08-notes.md')>.json."
+}

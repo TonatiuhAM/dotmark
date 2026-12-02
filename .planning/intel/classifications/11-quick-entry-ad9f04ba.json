@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/11-quick-entry.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "11 — Entradas rápidas: Quick Settings y \"Compartir\"",
+  "summary": "Defines capturing quick entries from the Quick Settings tile or the Android share target, opening the composer prefilled with shared text or links.",
+  "scope": ["Quick Settings tile", "Compartir (share target)", "EntryComposer", "compositor", "archivo configurado", "permisos de escritura"],
+  "cross_refs": ["12-widget.md", "07-create-entries.md", "03-markdown-format.md", "roadmap.md", "04-file-sync.md", "01-design.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Dominant signals are user flows, behavior rules, and acceptance criteria checklist, which fit PRD. No endpoint or schema contracts found, so not SPEC. No ADR status field; references to ADR-060 and ADR-094 are inline citations only, so locked is false. Source is in .spec/, which does not match the heuristic path patterns. source_hash could not be computed because this agent has no shell or hashing tool, so the filename uses a placeholder suffix instead of the SHA-256 prefix."
+}

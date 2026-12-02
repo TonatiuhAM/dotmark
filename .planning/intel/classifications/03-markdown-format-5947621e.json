@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/03-markdown-format.md",
+  "type": "SPEC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "03 — Formato markdown, parser y writer",
+  "summary": "Defines the markdown line grammar, date headings, task states, indentation, tags, insertion and write rules the app must honor byte-for-byte.",
+  "scope": ["markdown line grammar", "year and day headings", "tasks and task states", "notes", "indentation and hierarchy", "tags", "insertion algorithm", "migration copy", "malformed-entry correction", "line endings and UTF-8 encoding", "writer edit operations"],
+  "cross_refs": ["04-file-sync.md", "05-views.md", "01-design.md", "06-task-actions.md", "07-create-entries.md", "08-notes.md", "09-tags.md", "10-migration-ritual.md", "11-quick-entry.md", "12-widget.md", "02-architecture.md", "testing.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "No frontmatter. Path is .spec/ (not matched by the spec/specs/rfc heuristic), so classification rests on content: grammar tables, state tables, data-model outputs and acceptance criteria point to SPEC. It cites ADR-0xx decisions by ID but is not itself an ADR and has no Accepted ADR status, so locked is false. Output filename uses slug only: the SHA-256 source_hash suffix could not be computed because this agent has no shell tool."
+}

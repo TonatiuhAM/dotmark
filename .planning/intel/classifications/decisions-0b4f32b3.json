@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/decisions.md",
+  "type": "ADR",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Registro de decisiones (ADR)",
+  "summary": "Log of numbered architecture decisions ADR-001 to ADR-102 for dotmark, each with decision, rejected alternatives, and rationale.",
+  "scope": ["Kotlin", "Jetpack Compose", "Jetpack Glance", "WindowManager", "Galaxy Z Fold", "minSdk 31", "markdown file as data source", "Syncthing", "atomic file writes", "tags", "task states", "date headings", "widget", "notifications", "ritual", "DeX", "glass UI theme", "module layout", "testing policy"],
+  "cross_refs": ["dotmark-idea-spec.md", "../PREGUNTAS.md", "../PREGUNTAS-2.md", "03-markdown-format.md", "04-file-sync.md", "01-design.md", "roadmap.md", "08-notes.md", "13-notifications.md", "14-foldable-layout.md", "16-dex-keyboard.md", ".spec/research/glass-motion.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Document is a registry of many ADRs rather than a single decision, so it is classified as ADR with medium confidence. No frontmatter and no per-entry status field (Accepted/Proposed) exists, so locked is false by the rule that only an explicit Accepted status counts. Several entries are superseded or amended by later entries (e.g., ADR-009 by ADR-062, ADR-016 by ADR-031, ADR-030 by ADR-081, ADR-018 by ADR-041); the synthesizer should resolve these. Some entries are marked as agent-chosen (agente) and not user-approved. Output filename uses a placeholder suffix because the SHA-256 hash could not be computed with the available tools (Read, Write, Grep, Glob)."
+}

@@ -1,0 +1,23 @@
+{
+  "manifest_override": false,
+  "locked": false,
+  "precedence": null,
+  "source_path": "/home/tona/repos/dotmark/.spec/references.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "title": "Referencias",
+  "summary": "Curated list of official external documentation links (Kotlin, Jetpack Compose, Android APIs, Catppuccin) for implementing dotmark; adds no requirements.",
+  "scope": [
+    "Kotlin",
+    "Jetpack Compose",
+    "Android",
+    "WindowManager",
+    "Glance",
+    "Catppuccin",
+    "Bullet Journal",
+    "Haze",
+    "dotmark"
+  ],
+  "cross_refs": [],
+  "notes": "Link-only reference list; states it adds no requirements."
+}

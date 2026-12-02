@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/04-file-sync.md",
+  "type": "SPEC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "04 — Acceso al archivo y sincronización",
+  "summary": "Specifies how the app reads and atomically writes the user's markdown file, handles conflicts, temp files, Syncthing, and external change detection.",
+  "scope": ["file access", "active file", "recent files", "atomic write", "temporary file", "Syncthing", "FileObserver", "conflict policy", ".sync-conflict files", "widget update"],
+  "cross_refs": ["03-markdown-format.md", "02-architecture.md", "01-design.md", "05-views.md", "13-notifications.md", "14-foldable-layout.md", "15-settings.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Technical behavior contract (write pipeline, temp-file naming, rename, conflict algorithm, FileObserver), so SPEC. Also contains acceptance criteria and status 'Aprobado', which carry PRD-like signals, but no user stories. Not an ADR: no ADR Status/Context/Decision/Consequences structure; ADR numbers are only cited inline. Filename does not match the spec/ path heuristic because the directory is '.spec', so classification relies on content. Source hash could not be computed (no shell or hashing tool available to this agent); file is named with a placeholder suffix and needs re-keying to the SHA-256 path hash."
+}

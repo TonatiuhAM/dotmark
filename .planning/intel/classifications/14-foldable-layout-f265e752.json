@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/14-foldable-layout.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "14 — Layout para plegable (pantalla exterior e interior) y navegación",
+  "summary": "Defines foldable-phone layout: full-screen outer list with a thumb-reach action rail, a fixed 1/3–2/3 two-panel inner layout, state continuity, and left-handed mode.",
+  "scope": ["foldable layout", "outer screen", "inner screen", "action rail", "add button", "screens menu", "scroll-hide behavior", "left-handed mode", "navigation"],
+  "cross_refs": ["16-dex-keyboard.md", "01-design.md", "09-tags.md", "15-settings.md", "05-views.md", "08-notes.md", "10-migration-ritual.md", "04-file-sync.md", "02-architecture.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Filename uses the '.spec/' directory, which does not match the '**/spec/**' heuristic, so classification is content-based. Content is user-facing behavior flows and acceptance criteria with no endpoint, schema, or protocol definitions, which points to PRD rather than SPEC. The document is titled as a spec and cites ADR-003, ADR-025, ADR-050, ADR-064, ADR-065, ADR-091 by ID only; no ADR content is included, so it is not an ADR. Status reads 'Aprobado' (not an ADR status), so locked is false. Output filename uses the slug only: the SHA-256 path-hash suffix could not be computed because this agent has no shell or hashing tool."
+}

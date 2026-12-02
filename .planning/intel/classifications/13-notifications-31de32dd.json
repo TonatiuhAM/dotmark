@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/13-notifications.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "13 — Notificaciones de revisión",
+  "summary": "Defines three daily review notifications (9:00, 14:00, 19:00) with generic text, configurable times, and tap destinations.",
+  "scope": ["review notifications", "migration ritual", "Pendientes view", "daily reminders", "POST_NOTIFICATIONS permission", "Android alarms", "settings"],
+  "cross_refs": ["10-migration-ritual.md", "05-views.md", "roadmap.md", "01-design.md", "15-settings.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "No ADR/SPEC type signals in filename or frontmatter. Dominant content is user flow, scope, and acceptance criteria (PRD pattern). Contains some technical detail (inexact alarms, POST_NOTIFICATIONS, reschedule on reboot), but no endpoint or schema tables. Status field reads 'Aprobado' (not an ADR status). References ADR-063 and ADR-096 by ID only, with no file links, so they are not recorded in cross_refs. Filename hash omitted: no shell was available to compute the SHA-256 of the source path, so the file is written without the hash suffix."
+}

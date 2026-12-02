@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/05-views.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "05 — Pantallas de tareas (Pendientes, Terminadas, Migradas, Canceladas)",
+  "summary": "Defines the task list screens (Pendientes home, Terminadas, Migradas, Canceladas): contents, ordering, flat lists with original dates, and acceptance criteria.",
+  "scope": ["Pendientes home screen", "Terminadas screen", "Migradas screen", "Canceladas screen", "daily notes in lists", "task hierarchy display", "recent completed tasks block", "format warnings and unknown-state tasks"],
+  "cross_refs": ["01-design.md", "03-markdown-format.md", "04-file-sync.md", "06-task-actions.md", "08-notes.md", "09-tags.md", "12-widget.md", "14-foldable-layout.md", "15-settings.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Filename is under .spec/ (not a spec/ directory), so no path heuristic applied. Content is user-facing behavior with user flows, edge-case table and acceptance criteria, with no endpoints, schemas or protocol definitions, which favors PRD over SPEC. The file is titled as a spec in the project convention and carries 'Estado: Aprobado' at the bottom, which is not an ADR status field, so locked is false. Ambiguity: PRD vs SPEC; PRD chosen. Hash suffix for filename not applied: no hashing tool was available in this run, so this file is named without the 8-char SHA-256 suffix and needs renaming by the orchestrator."
+}

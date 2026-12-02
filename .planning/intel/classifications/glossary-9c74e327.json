@@ -1,0 +1,30 @@
+{
+  "manifest_override": false,
+  "locked": false,
+  "precedence": null,
+  "source_path": "/home/tona/repos/dotmark/.spec/glossary.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "title": "Glosario",
+  "summary": "Domain glossary for the BuJo markdown task app: defines entries, task states, migration, tags, UI terms, and their code names.",
+  "scope": [
+    "BuJo",
+    "journal file",
+    "task",
+    "note",
+    "task states",
+    "migration ritual",
+    "tags",
+    "filters",
+    "fixtures",
+    "glass UI",
+    "Z Fold layouts",
+    "widget",
+    "quick settings tile",
+    "share target"
+  ],
+  "cross_refs": [
+    "decisions.md"
+  ],
+  "notes": "Term table; no decisions or requirements. Written in Spanish."
+}

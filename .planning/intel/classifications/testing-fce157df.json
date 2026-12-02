@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/testing.md",
+  "type": "SPEC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Estrategia de pruebas",
+  "summary": "Defines mandatory test coverage for dotmark's core parser, writer, file sync, and UI, centered on byte-exact preservation of the user's markdown file.",
+  "scope": ["core parser", "core writer", "insertion", "file repository", "atomic write", "conflict policy", "observer", "fixtures", "UI", "widget"],
+  "cross_refs": ["03-markdown-format.md", "04-file-sync.md", "02-architecture.md", "roadmap.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Filename and path carry no SPEC/ADR/PRD convention. Content is a test strategy with checklist acceptance criteria and the requirement that the system honor byte-exact round-trips, which fits SPEC best. Could also be read as DOC (process/strategy) or PRD (acceptance criteria). Status reads Aprobado, but locked is false because only ADRs with Accepted status lock. ADR-079 and ADR-100 are referenced by ID only, with no path, so they are not in cross_refs. The SHA-256 source hash could not be computed (no shell tool available), so this file uses the slug without the hash suffix."
+}

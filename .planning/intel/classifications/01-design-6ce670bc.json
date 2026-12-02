@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/01-design.md",
+  "type": "SPEC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "01 — Sistema de diseño",
+  "summary": "Defines dotmark's visual system: frosted glass surfaces, Catppuccin Mocha color roles, typography, components, animations, haptics, and UI states.",
+  "scope": ["frosted glass", "GlassSurface", "GlassBackend", "Catppuccin Mocha", "color roles", "typography", "spacing and shape", "components", "animations", "haptics", "empty/loading/error states", "foldable layout", "light and dark themes"],
+  "cross_refs": ["14-foldable-layout.md", "12-widget.md", "15-settings.md", "03-markdown-format.md", "04-file-sync.md", "05-views.md", "06-task-actions.md", "07-create-entries.md", "08-notes.md", "09-tags.md", "10-migration-ritual.md", "11-quick-entry.md", "16-dex-keyboard.md", "references.md", "roadmap.md", ".spec/research/glass-motion.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "No ADR numbering, Status: Accepted, or Context/Decision/Consequences structure; ADR-NNN numbers are cited only as references. No user stories or acceptance-style requirements in PRD form. Dominant signals are endpoint-free but contract-like: token tables with hex values, component contracts, state definitions, and acceptance criteria checklist, so classified SPEC. Document-level 'Estado: Aprobado' is a doc status, not an ADR lock, so locked is false. Could reasonably be DOC (design guidance); synthesizer should confirm. Filename hash suffix could not be computed (no hashing tool available to this classifier); file written as 01-design-UNHASHED.json and needs renaming to the standard {slug}-{sha256[:8]} pattern."
+}

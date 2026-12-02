@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/12-widget.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "12 — Widget de pantalla de inicio",
+  "summary": "Widget de pantalla de inicio con Jetpack Glance para ver y completar tareas pendientes y crear entradas rápidas sin abrir la app.",
+  "scope": ["widget de pantalla de inicio", "Jetpack Glance", "tareas pendientes", "checkbox interactivo", "entrada rápida", "actualización del widget"],
+  "cross_refs": ["01-design.md", "03-markdown-format.md", "04-file-sync.md", "06-task-actions.md", "07-create-entries.md", "11-quick-entry.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Mixed signals: dominant PRD signals are user flows (Flujo), scope Incluye/No incluye, and acceptance criteria checklist. Also contains a technical edge-case table and sizing/update behavior, which are SPEC-like but secondary. Doc references ADR-002, ADR-022, ADR-061, ADR-062, ADR-095 by number only, with no ADR file links, so cross_refs lists only file paths. Status is Aprobado, which is not an ADR status, so locked is false. Hash deviation: no shell tool is available to compute SHA-256 of the source path, so the filename uses NOHASH instead of the 8-char hash. Rename once a hash is computed."
+}

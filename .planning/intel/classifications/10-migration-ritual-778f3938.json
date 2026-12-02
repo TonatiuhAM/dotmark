@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/10-migration-ritual.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "10 — Ritual de migración (BuJo)",
+  "summary": "Defines the BuJo migration ritual: a one-by-one review of past pending tasks where each can be migrated, cancelled, or marked done, with no skip option.",
+  "scope": ["migration ritual", "MigrationCard", "pending tasks", "migrate action", "cancel action", "done action", "daily 9:00 notification", "screen menu entry", "local ritual completion date"],
+  "cross_refs": ["01-design.md", "03-markdown-format.md", "04-file-sync.md", "06-task-actions.md", "13-notifications.md", "14-foldable-layout.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Filename is not a PRD/SPEC convention match (path is .spec/, not **/spec/**). Content is user-facing behavior: user flows, UI interaction, edge cases, and acceptance criteria checklist, with no endpoints, schemas, or protocol definitions, so PRD over SPEC. Not an ADR (no Status: Accepted field); it cites ADR numbers in prose only. Hash suffix in filename is a placeholder: no shell/hash tool was available to compute the SHA-256 of the source path, so the file must be renamed with the correct 8-hex-char suffix."
+}

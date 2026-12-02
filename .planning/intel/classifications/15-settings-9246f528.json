@@ -1,0 +1,31 @@
+{
+  "manifest_override": false,
+  "locked": false,
+  "precedence": null,
+  "source_path": "/home/tona/repos/dotmark/.spec/15-settings.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "title": "15 — Configuración",
+  "summary": "Defines the app settings screen: active file, theme, accent color, notifications, list notes, finished-task count, and storage permission, with defaults and acceptance criteria.",
+  "scope": [
+    "settings screen",
+    "active file",
+    "recent files",
+    "left-handed mode",
+    "theme",
+    "accent color",
+    "notifications",
+    "list notes display",
+    "finished tasks on home",
+    "storage permission"
+  ],
+  "cross_refs": [
+    "04-file-sync.md",
+    "14-foldable-layout.md",
+    "13-notifications.md",
+    "05-views.md",
+    "01-design.md",
+    "12-widget.md"
+  ],
+  "notes": "Feature-level requirements with defaults and acceptance criteria."
+}

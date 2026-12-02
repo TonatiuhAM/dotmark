@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/09-tags.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "09 — Etiquetas (tags)",
+  "summary": "Defines $NAME tag prefixes in entries, with chip display, boolean filtering, group-by-tag mode, and stable Catppuccin Mocha colors.",
+  "scope": ["tags", "entry prefix syntax", "boolean tag filter", "group by tag mode", "tag colors", "TagChip", "TagFilterSheet", "SectionHeader", "ActionRail", "tag list in left panel"],
+  "cross_refs": ["03-markdown-format.md", "04-file-sync.md", "01-design.md", "05-views.md", "08-notes.md", "07-create-entries.md", "14-foldable-layout.md", "roadmap.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Feature spec with user-facing behavior, numbered acceptance criteria, and user flows; this matches PRD hallmarks (behavior and acceptance criteria, no endpoint or schema contracts). It also names UI components and color derivation rules, which could read as SPEC; PRD chosen as the dominant signal. Status is Aprobado. Path is .spec/ rather than a spec/ directory, so no filename or path heuristic applied. source_hash could not be computed (no shell or hashing tool available), so the output file uses the placeholder suffix HASH_UNAVAILABLE instead of the first 8 hex chars of SHA-256 of the source path."
+}

@@ -1,0 +1,170 @@
+# Roadmap: dotmark
+
+## Overview
+
+dotmark is built in the order fixed by `.spec/roadmap.md` (ADR-080, ADR-098, ADR-100): the integrity of the user's markdown file comes first, the interface grows on top of it, and visual polish comes last. We start with the mandatory glass and motion research (it gates only the visual tokens), then prove the pure-Kotlin core — a parser and line-based writer whose round trip is byte-for-byte identical on the user's real file — then add insertion under the correct date and atomic, conflict-aware file I/O. With that safe foundation the outer-screen app delivers the whole daily BuJo workflow (views, actions, creation, notes, tags, migration ritual, settings); the inner screen, the widget, and the extras (Quick Settings tile, "Compartir", notifications, DeX) follow, and the frosted-glass finish closes the project. The overriding invariant in every phase: nothing outside the action's own lines is ever altered in the user's file.
+
+Governing specs: `.spec/00-overview.md`, `.spec/roadmap.md`, and the section spec cited in each phase. All specs are Aprobado (2026-12-01, ADR-102). Requirements and traceability: `.planning/REQUIREMENTS.md`. Project context, decisions and pending spec corrections: `.planning/PROJECT.md`.
+
+## Spec Mapping and Boundary Notes
+
+**Phase numbering map (explicit).** `.spec/roadmap.md` numbers its phases 0–7 ("Fase N"). This roadmap numbers the same eight phases 1–8: **Phase N = Fase N-1**. Reason: GSD tooling treats a bare `Phase 0` as a pre-milestone sentinel (excluded from progress, stats and milestone-completion counts), so a literal Phase 0 would be invisible to tracking. Terminology rule used everywhere in `.planning/`: "Fase N" = spec roadmap, "Phase N" = this roadmap. Spec text that says "fases 1 y 2" (`.spec/testing.md` §6) means Phases 2 and 3.
+
+- Phase 1 = Fase 0 — Glass and Motion Research
+- Phase 2 = Fase 1 — Parser and Writer
+- Phase 3 = Fase 2 — Insertion and Atomic File I/O
+- Phase 4 = Fase 3 — Outer-Screen App
+- Phase 5 = Fase 4 — Inner Screen
+- Phase 6 = Fase 5 — Widget
+- Phase 7 = Fase 6 — Quick Entry, Notifications and DeX
+- Phase 8 = Fase 7 — Frosted Glass and Visual Polish
+
+**Granularity.** There is no `config.json` in `.planning/` yet, so the default (standard, 4–6 phases) would apply; the 8 phases here are an explicit exception because the user-approved spec roadmap fixes this exact order and content. No phase was split or merged.
+
+**Boundary notes — judgments the roadmapper made where the spec roadmap is coarse. Confirm with the user at planning time (`CLAUDE.md` rule 3); none was resolved by inventing behavior.**
+
+1. **Migrate: writer tests vs insertion.** `.spec/testing.md` §4.3 lists migrate among the writer tests (Fase 1), but the migration copy (`.spec/03-markdown-format.md` §3.8.1) is part of §3.8, which the spec roadmap assigns to Fase 2. Phase 2 therefore covers single-line edits (EDIT-01 to EDIT-05) and Phase 3 covers migrate/un-migrate (INS-05).
+2. **Spec 01 is assigned to Fase 7 as a whole**, but Phase 4 cannot run without the functional app states of `.spec/01-design.md` §9 (first use, loading, errors, banners) or the theme and accent choice that `.spec/15-settings.md` puts in Fase 3. Phase 4 delivers them functionally (STATE-01, SET-01) on a baseline presentation; Phase 8 owns glass, the approved tokens, the full animation catalogue and verifies the `.spec/01-design.md` §11 criteria.
+3. **First-use screen vs repository.** `.spec/04-file-sync.md` §3.1 (explain, grant, choose file) is in Fase 2, but its screen is UI. The repository side (active file, recents, permission state) is Phase 3 (SYNC-01); the screen is Phase 4 (STATE-01).
+4. **Cross-phase behaviors.** Left-handed mode is a setting stored in Phase 4 but its effect on the layout lands in Phase 5 (LAY-06). Notification times and activation are settings in Phase 4; rescheduling and the 9:00 ritual entry point land in Phase 7 (NOT-01, NOT-02). The widget highlight of a tapped task is delivered with the widget in Phase 6 (WID-02); a widget refresh after a file switch is WID-03. Overview success criteria SC-01 to SC-07 are assigned to the phase that completes each one.
+5. **Phase 1 modifies `.spec/`** (it writes `.spec/research/glass-motion.md` and proposes tokens in spec 01 §3.1, §5, §6, §8). Per `CLAUDE.md` those changes need the user's approval. Phase 1 has no technical dependency on Phase 2 or 3, so code work is not blocked while the user reviews the tokens; Phase 4 and Phase 8 do depend on the approved tokens.
+6. **Real fixture.** Closing Phase 2 (SC-01) needs the user's real fixture in `core/src/test/resources/fixtures/private/` (not versioned, ADR-079). It is not in the repository as of 2026-12-01. ADR-043 (line endings and encoding, agent-chosen) is to be reviewed against it.
+
+**Pending spec corrections** (stale glossary/PRD wording vs later ADRs) are listed in `.planning/PROJECT.md` and need user approval; planning follows the ADRs.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work (Phase N = spec roadmap Fase N-1)
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Glass and Motion Research** - Documented research and user-approved tokens before any glass, spacing, typography, spring or haptic value is fixed (Fase 0)
+- [ ] **Phase 2: Parser and Writer** - Pure-JVM `core` that reads the journal and applies single-line edits, with a byte-for-byte round trip on the real file (Fase 1)
+- [ ] **Phase 3: Insertion and Atomic File I/O** - Entries land under the right date; every write goes through one atomic, conflict-aware repository (Fase 2)
+- [ ] **Phase 4: Outer-Screen App** - The full daily workflow on the closed Z Fold: views, actions, creation, notes, tags, ritual, settings (Fase 3)
+- [ ] **Phase 5: Inner Screen** - Two-panel layout, fold/unfold continuity and left-handed mode (Fase 4)
+- [ ] **Phase 6: Widget** - Interactive Glance widget with pending tasks and quick entry (Fase 5)
+- [ ] **Phase 7: Quick Entry, Notifications and DeX** - Quick Settings tile, "Compartir", daily notifications, DeX mouse, keyboard and multi-window (Fase 6)
+- [ ] **Phase 8: Frosted Glass and Visual Polish** - Real blur behind `GlassBackend`, color roles, animation catalogue and design acceptance (Fase 7)
+
+## Phase Details
+
+### Phase 1: Glass and Motion Research
+**Goal**: The look-and-feel decisions of the app rest on documented, user-approved research instead of guesses: how Liquid Glass behaves, how to reproduce frosted glass in Compose on both Z Fold screens, which springs and haptics to use, and the resulting spacing, radius, type, opacity and spring tokens.
+**Depends on**: Nothing (first phase)
+**Spec phase**: Fase 0 — `.spec/01-design.md` §8.1 (ADR-068, ADR-098). Spec done-when: `.spec/research/glass-motion.md` written and tokens approved.
+**Requirements**: RSRCH-01, RSRCH-02
+**Success Criteria** (what must be TRUE):
+  1. `.spec/research/glass-motion.md` exists and covers the four research areas of `.spec/01-design.md` §8.1: Liquid Glass behavior, frosted glass in Compose (Haze vs `RenderEffect`, performance on the Z Fold's outer and inner screens, blur radii, tint, noise, borders, behavior over scrolling lists), motion (iOS spring response/damping mapped to Compose `spring(dampingRatio, stiffness)`, overscroll, durations) and haptics (`HapticFeedbackConstants` per moment of the §8 table with per-API alternatives).
+  2. The resulting spacing, radii, type scale, opacities and spring tokens are written into spec 01 (§3.1, §5, §6, §8) as concrete proposed values.
+  3. The user has reviewed and approved those tokens, and spec 01's Estado and date reflect it; until then no code fixes a glass, spacing, typography, spring or haptic value.
+**Plans**: TBD (the Haze-vs-native performance comparison on the Z Fold may need a throwaway spike; spike code is not product code)
+
+### Phase 2: Parser and Writer
+**Goal**: The user's real journal can be read into a line model and every single-line action can be computed as an edit that touches only its own lines — proven on a pure Kotlin/JVM `core` module, with no UI, before anything can write to the real file.
+**Depends on**: Nothing
+**Spec phase**: Fase 1 — `.spec/03-markdown-format.md` (all, except §3.8 insertion), `.spec/testing.md` §4.1–§4.3. Spec done-when: byte-for-byte round trip with the real fixture; writer green.
+**Requirements**: TEST-01, PARSE-01, PARSE-02, PARSE-03, PARSE-04, PARSE-05, PARSE-06, PARSE-07, SC-01, EDIT-01, EDIT-02, EDIT-03, EDIT-04, EDIT-05
+**Success Criteria** (what must be TRUE):
+  1. Parsing the user's real fixture and writing it back unchanged produces a byte-identical file, and so does every synthetic fixture (CRLF, mixed separators, no final newline, BOM, tabs and spaces, emojis, `==highlights==`, malformed lines) — a non-UTF-8 file is refused as read-only and never written.
+  2. Each line of the fixtures is classified into exactly one type, with headings validated (two digits, matching weekday, existing date), states `[ ]` `[x]` `[>]` `[-]` `[/]` plus UNKNOWN (`[X]`, `[?]`) recognized, indentation and note/task hierarchy resolved, tags parsed with union inheritance, and the original-copy relation of a migrated task deduced from the file (found, not found, chains).
+  3. Every writer action — toggle done, cancel and un-cancel, completing or cancelling a parent with pending children, edit, convert note to task, delete with children, fix a malformed entry or heading — changes exactly the expected lines (diff tests show nothing else changed), and applying its recorded inverse restores the previous content exactly.
+  4. The `core` test suite (testing §4.1–§4.3) runs green locally on the JVM with no emulator; tests that need the real fixture are skipped, not failed, when it is absent; `.gitignore` excludes `fixtures/private/`.
+**Plans**: TBD
+
+### Phase 3: Insertion and Atomic File I/O
+**Goal**: New entries, child entries and migration copies are inserted under the correct date with the exact format, and every write reaches the user's file through one repository that re-reads, verifies, writes atomically and handles Syncthing conflicts — so the file cannot be corrupted or left half-written.
+**Depends on**: Phase 2
+**Spec phase**: Fase 2 — `.spec/03-markdown-format.md` §3.8 (incl. §3.8.1), `.spec/04-file-sync.md`, `.spec/testing.md` §4.4–§4.5. Spec done-when: insertion and repository tests green.
+**Requirements**: INS-01, INS-02, INS-03, INS-04, INS-05, SYNC-01, SYNC-02, SYNC-03, SYNC-04, SYNC-05, SYNC-06, ARCH-01, SC-02
+**Success Criteria** (what must be TRUE):
+  1. An inserted entry lands under the right heading in every case of testing §4.4 — existing day (after the last non-empty line, first of duplicate headings), missing day at its chronological position with the blank-line block format, missing year before the first `# AAAA` with undated top content kept, 31 December to 1 January, empty file, malformed heading for today (correct one created, malformed one untouched) — and a diff shows no other line changed.
+  2. Migrating a task turns the original and its pending subtasks into `[>]` and inserts the copy (parent, pending subtasks, child notes) under tomorrow; un-migrating restores them and deletes the copy only if it was not modified — all-or-nothing in one write, per `.spec/03-markdown-format.md` §3.8.1 and §3.9.1.
+  3. Every write goes through a re-read, the conflict policy, a hidden `.<name>.dotmark-tmp` file and an atomic rename; a failure before the rename leaves the original untouched, an orphan temp is deleted at next start, and concurrent writes are serialized.
+  4. A changed file is handled by action type (insertions retried; single-line changes retried only if the line is unchanged, else discarded with the data for "Ver qué pasó"; compound actions all-or-nothing); external changes are detected on open, on resume and by a file-and-directory observer without reloading for the app's own writes; `.sync-conflict` files of the active file are reported and never touched.
+  5. The repository tests (testing §4.4–§4.5) pass locally, a 10,000-line synthetic file parses without perceptible delay, and there is no write path outside the repository.
+**Plans**: TBD (the repository is Android code in `app`; planning should decide how to cover the observer and rename behavior locally, since `core` tests are JVM-only)
+
+### Phase 4: Outer-Screen App
+**Goal**: On the closed Z Fold the user can run the whole daily bullet-journal workflow against the real file — see tasks and notes, create, edit, complete, migrate, cancel, delete and undo, filter by tag, walk the migration ritual and change settings — with the actions reachable by thumb.
+**Depends on**: Phase 1, Phase 3
+**Spec phase**: Fase 3 — `.spec/05-views.md`, `.spec/06-task-actions.md`, `.spec/07-create-entries.md`, `.spec/08-notes.md`, `.spec/09-tags.md`, `.spec/10-migration-ritual.md`, `.spec/14-foldable-layout.md` §3.1–§3.3, `.spec/15-settings.md`, plus the functional states of `.spec/01-design.md` §9 (see boundary notes 2 and 3). Spec done-when: acceptance criteria of each spec.
+**Requirements**: ARCH-02, VIEW-01, VIEW-02, VIEW-03, ACT-01, ACT-02, ACT-03, ACT-04, ACT-05, CRE-01, CRE-02, CRE-03, NOTE-01, NOTE-02, NOTE-03, TAG-01, TAG-02, TAG-03, RIT-01, RIT-02, LAY-01, LAY-02, LAY-03, SET-01, SET-02, STATE-01, SC-03, SC-04
+**Success Criteria** (what must be TRUE):
+  1. First launch explains why full storage access is needed, takes the user to grant it and to choose the `.md`; afterwards the app always opens on Pendientes, shows each state of `.spec/01-design.md` §9 when it applies (loading, empty, empty by filter, no permission, file not found, read/write error, read-only, discarded-write notice with "Ver qué pasó", `.sync-conflict` warning, "Hay N problemas de formato" banner), and an edit made in nvim and synced by Syncthing appears on opening the app, or immediately if it is open.
+  2. From the screens menu the user reaches Pendientes (all pending and unknown tasks plus migrated originals whose copy is still pending, newest first, original date under each task, children under their parent, each day's notes, N recent done tasks and a "ver todas" button), Terminadas, Migradas, Canceladas and Notas — each a flat list with the original dates and the empty states of the spec.
+  3. The user can complete a task by its circle, edit it by tapping its text (change text and tags, add a one-level child, delete with children and no confirmation), migrate or un-migrate by swiping right, cancel or un-cancel by swiping left, and undo each of these with "Deshacer", with haptic feedback and with each action changing only its expected lines; "+" creates a task or note under today in the exact format (tags uppercased, line breaks turned into spaces, empty text not confirmable); notes are edited, converted to tasks (date kept) and deleted from their edit sheet only, with no swipe.
+  4. The user can filter any entry screen by tags (included AND/OR, excluded NOT; per screen, not remembered), switch group-by-tag mode with stable per-tag colors, and walk the migration ritual (all earlier first-level pending tasks, most recent first, migrate / cancel / done, no skip, exit midway, "✓ hecho hoy" afterwards), each decision written immediately.
+  5. The closed-fold layout is a full-screen list with no bottom bar, a separate "+" and a rail (screens, filter, settings) at the bottom right that hides on scrolling down and returns on scrolling up or stopping, and the settings screen offers every option with its default (including switching the active file), applying changes immediately and keeping them between sessions.
+**Plans**: TBD (large phase: expected to be decomposed into several plans, for example by spec — navigation shell and states, views, actions and undo, creation and notes, tags, ritual, settings)
+**UI hint**: yes
+
+### Phase 5: Inner Screen
+**Goal**: On the unfolded Z Fold the app uses the width with two panels, and folding or unfolding the phone keeps the user exactly where they were; left-handed users get the mirrored layout.
+**Depends on**: Phase 4
+**Spec phase**: Fase 4 — `.spec/14-foldable-layout.md` §3.4–§3.6. Spec done-when: two panels, continuity and left-handed mode.
+**Requirements**: LAY-04, LAY-05, LAY-06, SC-06, SC-07
+**Success Criteria** (what must be TRUE):
+  1. Unfolded, the app shows two panels with a fixed 1/3 – 2/3 proportion: the left panel lists Screens (the ritual showing "✓ hecho hoy" when due), Tags (tap applies that tag's filter), Dates (tap shows only that day's entries) and Recent files (tap switches the active file); the right panel shows the selection, settings open there, and the same rail sits on the right.
+  2. Folding or unfolding keeps the current screen, scroll position, selection, active filter and any open sheet; closing returns to one panel with what was in the right panel; a swipe in progress is cancelled without writing; if the left-panel selection disappears from the file the app returns to Pendientes without filter.
+  3. Left-handed mode moves "+", the rail, the screens-menu side and the ritual's thumb-zone buttons to the left on both screens, so the main actions are within reach of the right or the left thumb.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 6: Widget
+**Goal**: The user can see and tick off their next pending tasks from the home screen and jump into quick entry without opening the app.
+**Depends on**: Phase 4
+**Spec phase**: Fase 5 — `.spec/12-widget.md`. Spec done-when: acceptance criteria met.
+**Requirements**: WID-01, WID-02, WID-03
+**Success Criteria** (what must be TRUE):
+  1. A Glance widget of at least 2x2, resizable, lists at most 5 first-level pending tasks, most recent first, with scroll when they do not fit, on a translucent background without blur that follows the app's light or dark theme.
+  2. Ticking a task's checkbox marks it done without opening the app and the task disappears immediately; if the write is discarded by the verified pipeline the task reappears.
+  3. The widget's add button opens the app on the composer; tapping a task opens Pendientes scrolled to that task with a brief highlight; with no permission or file the widget says so and opens initial setup; with no pending tasks it shows an empty state with the add button.
+  4. The widget refreshes after any write, when the app opens or returns, when the active file is switched and on external changes detected while the app is open; with the app closed it may show the last known state.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 7: Quick Entry, Notifications and DeX
+**Goal**: With the app already functional, the user can capture from anywhere (Quick Settings tile, "Compartir"), get the three daily reminders, and use the app fully with mouse, keyboard and several windows in Samsung DeX.
+**Depends on**: Phase 4, Phase 5
+**Spec phase**: Fase 6 (ADR-080) — `.spec/11-quick-entry.md`, `.spec/13-notifications.md`, `.spec/16-dex-keyboard.md`. Spec done-when: acceptance criteria met.
+**Requirements**: QE-01, QE-02, NOT-01, NOT-02, DEX-01, DEX-02, DEX-03, SC-05
+**Success Criteria** (what must be TRUE):
+  1. Tapping the Quick Settings tile opens the app on the composer, and sharing text or a link from another app to dotmark opens the composer (on task) pre-filled with it; confirming inserts the entry under today in the correct format on the outer or inner screen; with no configured file the composer does not open, a message leads to setup and nothing is written.
+  2. Three daily notifications arrive by default at 9:00, 14:00 and 19:00 with generic text, each can be disabled and retimed in settings (which reschedules it), the 9:00 one opens the migration ritual and the others open Pendientes, they keep working after a reboot or an app update, and a denied notification permission leaves the app working with settings indicating it.
+  3. In DeX the app runs in resizable windows with visible hover; right-click on an entry opens a context menu with mark/unmark, migrate, cancel, edit, add child and delete; dragging a row with the mouse imitates swipe right (migrate) and left (cancel) with the same threshold.
+  4. The whole app is navigable by keyboard with visible focus using the approved vim-style and conventional shortcuts (including `?` for the help dialog), and single-letter shortcuts never fire while typing in a text field.
+  5. Several dotmark windows can be open in DeX sharing the same active file, a change in one shows in the others, and switching file in one switches it in all.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 8: Frosted Glass and Visual Polish
+**Goal**: The app looks and moves as designed: real frosted glass over content, the Catppuccin Mocha color roles in light and dark, system typography, and the fluid, haptic-backed animations of the design table — using the tokens the user approved in Phase 1.
+**Depends on**: Phase 1, Phase 7
+**Spec phase**: Fase 7 — `.spec/01-design.md`. Spec done-when: design acceptance criteria (§11) met.
+**Requirements**: DSGN-01, DSGN-02, DSGN-03, DSGN-04
+**Success Criteria** (what must be TRUE):
+  1. The rail, "+", screens menu, sheets (composer, edit, filter), context menus, notices and the inner screen's left panel show real blur behind a translucent tint with a subtle border and rounded corners, legible over scrolling content, and switching between the Haze and native `GlassBackend` implementations changes a single point in the code; the widget stays translucent without blur.
+  2. Light, dark and automatic themes follow the color-role tables of `.spec/01-design.md` §4.2–§4.3 (light uses Mocha accents as fills with dark content), the accent is configurable with Mauve as default, text uses system typography at the approved scale, original dates are smaller in Subtext0, recent done tasks are Overlay1 and struck through, migrated tasks show the arrow, unknown ones the generic icon, and every touch target is at least 48dp.
+  3. Animations and haptics follow the `.spec/01-design.md` §8 table with the approved spring tokens — marking, swipe thresholds, migrate, new entry, sheets and menus from their origin, the bouncy rail, screen transitions, fold/unfold without jumps, animated external reload without flicker, ritual cards, highlight flash and undo — and the system's reduce-animations preference is respected.
+  4. Every acceptance criterion of `.spec/01-design.md` §11 is met and the implemented tokens are the ones approved in Phase 1.
+**Plans**: TBD
+**UI hint**: yes
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Phase 1 and Phases 2–3 have no technical dependency on each other; Phases 4 and 8 need the approved Phase 1 tokens)
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Glass and Motion Research | 0/TBD | Not started | - |
+| 2. Parser and Writer | 0/TBD | Not started | - |
+| 3. Insertion and Atomic File I/O | 0/TBD | Not started | - |
+| 4. Outer-Screen App | 0/TBD | Not started | - |
+| 5. Inner Screen | 0/TBD | Not started | - |
+| 6. Widget | 0/TBD | Not started | - |
+| 7. Quick Entry, Notifications and DeX | 0/TBD | Not started | - |
+| 8. Frosted Glass and Visual Polish | 0/TBD | Not started | - |

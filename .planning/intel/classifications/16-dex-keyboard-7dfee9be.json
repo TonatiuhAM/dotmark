@@ -1,0 +1,27 @@
+{
+  "manifest_override": false,
+  "locked": false,
+  "precedence": null,
+  "source_path": "/home/tona/repos/dotmark/.spec/16-dex-keyboard.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "title": "16 — Samsung DeX, teclado y ratón",
+  "summary": "Full Samsung DeX support (windows, mouse, context menu) and physical keyboard with vim-style and conventional shortcuts.",
+  "scope": [
+    "Samsung DeX",
+    "multi-window",
+    "mouse",
+    "context menu",
+    "keyboard shortcuts",
+    "vim keys"
+  ],
+  "cross_refs": [
+    "14-foldable-layout.md",
+    "06-task-actions.md",
+    "07-create-entries.md",
+    "04-file-sync.md",
+    "01-design.md",
+    "roadmap.md"
+  ],
+  "notes": "User flows, shortcut table, acceptance criteria. Cites ADR-075 and ADR-099 in prose."
+}

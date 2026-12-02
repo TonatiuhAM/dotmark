@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/tona/repos/dotmark/.spec/06-task-actions.md",
+  "type": "PRD",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "06 — Acciones sobre tareas",
+  "summary": "Task actions in the markdown task list: toggle completion, migrate, cancel, edit, delete, and undo, with exact-line file writes.",
+  "scope": ["tareas", "migración", "cancelación", "edición", "borrado", "deshacer", "swipe gestures", "checkbox", "TaskRow", "SwipeBackground", "EditSheet", "UndoSnackbar", "ContextMenu", "feedback háptico"],
+  "cross_refs": ["01-design.md", "03-markdown-format.md", "04-file-sync.md", "05-views.md", "07-create-entries.md", "10-migration-ritual.md", "12-widget.md", "16-dex-keyboard.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Dominant signals are user-facing gestures, user flows, edge-case table, and acceptance criteria, which match PRD. Title and filename use 'spec' and status is 'Aprobado', but the document defines no API, schema, or protocol contracts, so SPEC was not chosen. Not an ADR: no Status Accepted field, and ADR-NNN references are IDs rather than document paths, so they are not in cross_refs. Output file is named with the UNHASHED suffix because no shell or hashing tool was available to compute the required 8-hex SHA-256 of the source path; the orchestrator must rename it to {slug}-{hash8}.json."
+}
