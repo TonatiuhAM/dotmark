@@ -236,15 +236,15 @@ Carácter buscado: seco y ligero (clics y tics cortos, como el impacto ligero de
 ### 6.1 Dispositivo y condiciones
 | Propiedad | Valor |
 |---|---|
-| Modelo | POR_MEDIR |
-| Android (versión y SDK) | POR_MEDIR |
-| One UI | POR_MEDIR |
-| Frecuencia de refresco durante las mediciones | POR_MEDIR |
-| Pantalla exterior (px, densidad, dp) | POR_MEDIR |
+| Modelo | SM-F971B (Samsung Galaxy Z Fold 8, modelo ancho) |
+| Android (versión y SDK) | Android 17, SDK 37 |
+| One UI | `ro.build.version.oneui` = 90000 |
+| Frecuencia de refresco durante las mediciones | 120 Hz (`mActiveRenderFrameRate` 120,00002; ajuste "Adaptable" con rango de 1 a 120 Hz, así que la frecuencia real puede bajar con poca actividad). Valor usado en `--refresh-hz`: 120 |
+| Pantalla exterior (px, densidad, dp) | 1248 × 1972 px, 420 dpi, 475,4 × 751,2 dp (px × 160 / 420) |
 | Pantalla interior (px, densidad, dp) | POR_MEDIR |
-| Fluidez de movimientos | POR_MEDIR |
-| Ahorro de batería | POR_MEDIR |
-| Estado térmico al empezar (exterior) | POR_MEDIR |
+| Fluidez de movimientos | Adaptable (leído del dispositivo: `refresh_rate_mode` = 1; el usuario respondió "listo" a la instrucción de dejarlo en Adaptable) |
+| Ahorro de batería | Apagado (`settings get global low_power` = 0) |
+| Estado térmico al empezar (exterior) | `Thermal Status: 0` antes de la primera ronda y tras la última |
 | Estado térmico al empezar (interior) | POR_MEDIR |
 
 ### 6.2 Método de medición
@@ -265,15 +265,19 @@ Carácter buscado: seco y ligero (clics y tics cortos, como el impacto ligero de
 - Regla de empate: si la diferencia de p90 entre Haze y nativo no supera la mayor de sus dispersiones, se informa "sin diferencia medible".
 - Condiciones fijas: pantalla encendida y desbloqueada, ahorro de batería apagado, mismo brillo, frecuencia de refresco fija, mismo estado térmico (reposo entre corridas). Si la línea base sin blur ya muestra más del 30 % de frames con jank, la medición no vale (suele indicar una compilación de depuración o una frecuencia mal fijada).
 - Perfetto queda como recurso solo si un número necesita explicación.
+- Formato real del dispositivo (Z Fold 8, Android 17): la cabecera de `framestats` es `Flags,FrameTimelineVsyncId,IntendedVsync,Vsync,InputEventId,…,FrameCompleted,…` (nombres en CamelCase) y el resumen agregado trae `Total frames rendered`, `Janky frames: N (x.xx%)` y `90th gpu percentile: Nms`. El analizador los lee tal cual; la GPU se informa en ms enteros porque `dumpsys` la da así.
+- Compilación medida: `perf` con R8 sobre todo el APK (sin `packageScope`). Con `packageScope = androidx/kotlin/kotlinx` el APK se cerraba al arrancar (`IllegalAccessError` en `ProcessLifecycleInitializer`), así que todas las cifras son de R8 completo, no de R8 acotado a paquetes.
+- Rondas exteriores: 3 rondas, cada una con los 5 brazos en el orden `base`, `haze-def`, `native-def`, `haze-max`, `native-max` y 30 s de reposo. Tres corridas (`haze-def` 1, `native-max` 2 y `base` 3) quedaron incompletas (la captura cubría 12 a 18 s de los 20 s, con frames faltantes) y se descartaron y repitieron; las tablas solo usan corridas con captura de unos 20 s.
+- La corrida `base` 1 incluye un parón de 0,9 s en los primeros 0,2 s de la captura, durante el calentamiento (antes de que empiece el scroll); se conserva porque la captura está completa y un solo parón no cambia el p90.
 
 ### 6.3 Resultados
 | Pantalla | Brazo | Radios riel/hoja (dp) | Ruido | Corridas | Frames por corrida (mediana) | p50 (ms) | p90 (ms) | p95 (ms) | p99 (ms) | % > 1 vsync | GPU p90 (ms) | Janky % (sistema) | Dispersión p90 (ms, mín–máx) | Δ p90 vs base (ms) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| exterior | base | sin blur | 0 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
-| exterior | haze-def | 20/28 | 0 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
-| exterior | native-def | 20/28 | 0 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
-| exterior | haze-max | 40/40 | 0,15 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
-| exterior | native-max | 40/40 | 0,15 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
+| exterior | base | sin blur | 0 | 3 | 2401,0 | 4,4 | 5,4 | 6,1 | 7,3 | 0,2 | 2,0 | 0,2 | 5,3–5,4 | — |
+| exterior | haze-def | 20/28 | 0 | 3 | 2400,0 | 7,0 | 8,2 | 9,1 | 10,9 | 9,3 | 3,0 | 0,9 | 8,2–8,3 | 2,9 |
+| exterior | native-def | 20/28 | 0 | 3 | 2401,0 | 5,7 | 6,9 | 7,8 | 10,1 | 3,8 | 3,0 | 0,8 | 6,8–7,1 | 1,6 |
+| exterior | haze-max | 40/40 | 0,15 | 3 | 2399,0 | 8,1 | 9,4 | 10,0 | 12,1 | 35,9 | 4,0 | 0,9 | 9,3–9,4 | 4,0 |
+| exterior | native-max | 40/40 | 0,15 | 3 | 2399,0 | 6,1 | 7,4 | 8,3 | 10,6 | 5,0 | 3,0 | 0,9 | 7,1–7,4 | 2,0 |
 | interior | base | sin blur | 0 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
 | interior | haze-def | 20/28 | 0 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
 | interior | native-def | 20/28 | 0 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
@@ -281,7 +285,23 @@ Carácter buscado: seco y ligero (clics y tics cortos, como el impacto ligero de
 | interior | native-max | 40/40 | 0,15 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
 
 ### 6.4 Detalle por corrida
-POR_MEDIR
+- **exterior** (cada línea sale de `summarize.py`; "frames" son frames válidos deduplicados de la captura, "total sistema" es el contador de `dumpsys gfxinfo`):
+  - exterior base run1: frames 2407, p50 4,4, p90 5,4, janky 0,1 % (total sistema 2408, GPU p90 2,0)
+  - exterior haze-def run1: frames 2396, p50 7,0, p90 8,2, janky 1,0 % (total sistema 2396, GPU p90 3,0)
+  - exterior haze-max run1: frames 2399, p50 8,1, p90 9,4, janky 0,9 % (total sistema 2399, GPU p90 4,0)
+  - exterior native-def run1: frames 2401, p50 5,7, p90 6,9, janky 0,8 % (total sistema 2401, GPU p90 3,0)
+  - exterior native-max run1: frames 2399, p50 5,9, p90 7,1, janky 0,8 % (total sistema 2399, GPU p90 3,0)
+  - exterior base run2: frames 2401, p50 4,3, p90 5,3, janky 0,2 % (total sistema 2401, GPU p90 2,0)
+  - exterior haze-def run2: frames 2400, p50 7,0, p90 8,3, janky 0,9 % (total sistema 2400, GPU p90 3,0)
+  - exterior haze-max run2: frames 2401, p50 8,0, p90 9,3, janky 0,8 % (total sistema 2401, GPU p90 4,0)
+  - exterior native-def run2: frames 2401, p50 5,4, p90 6,8, janky 0,6 % (total sistema 2401, GPU p90 3,0)
+  - exterior native-max run2: frames 2399, p50 6,1, p90 7,4, janky 0,9 % (total sistema 2399, GPU p90 3,0)
+  - exterior base run3: frames 2401, p50 4,4, p90 5,4, janky 0,2 % (total sistema 2401, GPU p90 2,0)
+  - exterior haze-def run3: frames 2401, p50 6,9, p90 8,2, janky 0,8 % (total sistema 2401, GPU p90 3,0)
+  - exterior haze-max run3: frames 2399, p50 8,1, p90 9,4, janky 0,9 % (total sistema 2399, GPU p90 4,0)
+  - exterior native-def run3: frames 2400, p50 5,7, p90 7,1, janky 0,8 % (total sistema 2400, GPU p90 3,0)
+  - exterior native-max run3: frames 2399, p50 6,1, p90 7,4, janky 0,9 % (total sistema 2399, GPU p90 3,0)
+- **interior**: POR_MEDIR
 
 ### 6.5 Conclusiones
 POR_MEDIR
@@ -358,15 +378,35 @@ Cada token lleva **un valor recomendado** con su motivo y su fuente (D-16). Hay 
 El objetivo táctil mínimo de 48 dp ya está en [01-design.md](../01-design.md) §6 y no cambia.
 
 ### 8.3 Tipografía (01 §5)
-Tipografía del sistema (ADR-023), partiendo de la escala de Material 3. Los valores son candidatos de memoria que el *spike* debe confirmar imprimiendo `MaterialTheme.typography` de `material3` 1.4.0.
+Tipografía del sistema (ADR-023), partiendo de la escala de Material 3. Los valores de los cinco tokens son los que imprimió el *spike* en el dispositivo desde `MaterialTheme.typography` de `material3` 1.4.0 (confirman las candidatas de memoria).
+
+Base Material 3 (material3 1.4.0) impresa por el spike en el dispositivo:
+
+| Estilo | Tamaño / interlineado (sp) | Peso | Espaciado entre letras (sp) |
+|---|---|---|---|
+| `displayLarge` | 57 / 64 | 400 | -0,2 |
+| `displayMedium` | 45 / 52 | 400 | 0,0 |
+| `displaySmall` | 36 / 44 | 400 | 0,0 |
+| `headlineLarge` | 32 / 40 | 400 | 0,0 |
+| `headlineMedium` | 28 / 36 | 400 | 0,0 |
+| `headlineSmall` | 24 / 32 | 400 | 0,0 |
+| `titleLarge` | 22 / 28 | 400 | 0,0 |
+| `titleMedium` | 16 / 24 | 500 | 0,2 |
+| `titleSmall` | 14 / 20 | 500 | 0,1 |
+| `bodyLarge` | 16 / 24 | 400 | 0,5 |
+| `bodyMedium` | 14 / 20 | 400 | 0,2 |
+| `bodySmall` | 12 / 16 | 400 | 0,4 |
+| `labelLarge` | 14 / 20 | 500 | 0,1 |
+| `labelMedium` | 12 / 16 | 500 | 0,5 |
+| `labelSmall` | 11 / 16 | 500 | 0,5 |
 
 | Token | Valor propuesto | Se aplica a | Motivo | Fuente |
 |---|---|---|---|---|
-| `type.screenTitle` | POR_MEDIR — confirmar con la tipografía de material3 1.4.0 impresa por el spike (candidata `titleLarge` 22/28 sp) | Título de pantalla | Jerarquía más alta. | Línea base de M3 |
-| `type.entry` | POR_MEDIR — confirmar con la tipografía de material3 1.4.0 impresa por el spike (candidata `bodyLarge` 16/24 sp) | Texto de la entrada | Lectura cómoda. | Línea base de M3 |
-| `type.secondary` | POR_MEDIR — confirmar con la tipografía de material3 1.4.0 impresa por el spike (candidata `bodySmall` 12/16 sp) | Fecha original | Más pequeña que el texto (spec 01 §5). | Línea base de M3 |
-| `type.tag` | POR_MEDIR — confirmar con la tipografía de material3 1.4.0 impresa por el spike (candidata `labelMedium` 12/16 sp, en mayúsculas) | `TagChip` | Chip en mayúsculas. | Línea base de M3 |
-| `type.label` | POR_MEDIR — confirmar con la tipografía de material3 1.4.0 impresa por el spike (candidata `labelLarge` 14/20 sp) | Botones y avisos | Etiquetas de control. | Línea base de M3 |
+| `type.screenTitle` | `titleLarge` 22/28 sp, peso 400 (impreso por el spike en el dispositivo) | Título de pantalla | Jerarquía más alta. | Línea base de M3 |
+| `type.entry` | `bodyLarge` 16/24 sp, peso 400 (impreso por el spike en el dispositivo) | Texto de la entrada | Lectura cómoda. | Línea base de M3 |
+| `type.secondary` | `bodySmall` 12/16 sp, peso 400 (impreso por el spike en el dispositivo) | Fecha original | Más pequeña que el texto (spec 01 §5). | Línea base de M3 |
+| `type.tag` | `labelMedium` 12/16 sp, peso 500, en mayúsculas (impreso por el spike en el dispositivo) | `TagChip` | Chip en mayúsculas. | Línea base de M3 |
+| `type.label` | `labelLarge` 14/20 sp, peso 500 (impreso por el spike en el dispositivo) | Botones y avisos | Etiquetas de control. | Línea base de M3 |
 
 ### 8.4 Springs y movimiento (01 §8)
 | Token | Valor propuesto | Se aplica a | Motivo | Fuente |
