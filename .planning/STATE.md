@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Glass and Motion Research
 status: executing
-stopped_at: Completed 01-04-PLAN.md
-last_updated: "2026-12-02T16:17:19.899Z"
+stopped_at: Completed 01-05-PLAN.md
+last_updated: "2026-12-02T16:50:33.585Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01 execution started
-state_head: 9f0bb959bc84d42a99fa9b39b86bfb57bd5055c5
+state_head: 6869ea3adfbdb85acaadddd46a7c7722218049aa
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 7
-  completed_plans: 4
+  completed_plans: 5
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 ## Current Position
 
 Phase: 01 (Glass and Motion Research) — EXECUTING
-Plan: 5 of 7
+Plan: 6 of 7
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01 execution started
 
@@ -60,6 +60,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P02 | 9 min | 2 tasks | 1 files |
 | Phase 01 P03 | 6 min | 2 tasks | 6 files |
 | Phase 01 P04 | 85 min | 2 tasks | 1 files |
+| Phase 01 P05 | 30 min | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -77,6 +78,7 @@ Recent decisions affecting current work:
 - [Phase 01]: Spring conversion mass 1: stiffness (2pi/duration)^2, dampingRatio 1-bounce; refraction documented only, no token (D-13); spring.bouncy start zeta 0,80, ADR must clarify 'bouncy' if the user lands on 0,85
 - [Phase 01]: Overscroll demo lives in its own tab of SceneSprings (a list inside a scrolling page hands edge delta to the page); BackHandler returns to the spike menu for feel scenes
 - [Phase 01]: 01-04: outer-screen measurements are on whole-APK R8 (packageScope removed, b0a47ea); runs with truncated capture (span under ~19 s) are discarded and repeated
+- [Phase 01]: glass.backend.default recommended: native RenderEffect (measurably lower p90 than Haze on both screens and both settings; conditional on user's visual parity pick; ADR-076 keeps both)
 
 ### Pending Todos
 
@@ -101,6 +103,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T16:17:19.862Z
-Stopped at: Completed 01-04-PLAN.md
+Last session: 2026-12-02T16:50:33.542Z
+Stopped at: Completed 01-05-PLAN.md
 Resume file: None
