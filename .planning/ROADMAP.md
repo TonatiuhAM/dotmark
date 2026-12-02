@@ -92,7 +92,29 @@ Plans:
   2. Each line of the fixtures is classified into exactly one type, with headings validated (two digits, matching weekday, existing date), states `[ ]` `[x]` `[>]` `[-]` `[/]` plus UNKNOWN (`[X]`, `[?]`) recognized, indentation and note/task hierarchy resolved, tags parsed with union inheritance, and the original-copy relation of a migrated task deduced from the file (found, not found, chains).
   3. Every writer action — toggle done, cancel and un-cancel, completing or cancelling a parent with pending children, edit, convert note to task, delete with children, fix a malformed entry or heading — changes exactly the expected lines (diff tests show nothing else changed), and applying its recorded inverse restores the previous content exactly.
   4. The `core` test suite (testing §4.1–§4.3) runs green locally on the JVM with no emulator; tests that need the real fixture are skipped, not failed, when it is absent; `.gitignore` excludes `fixtures/private/`.
-**Plans**: TBD
+**Plans**: 9 plans (02-03 and 02-09 have blocking user checkpoints; 02-09 must run in the main checkout, where the git-ignored real fixture exists)
+
+Plans:
+**Wave 1**
+- [ ] 02-01-PLAN.md — Tracer: `core` JVM module, lossless line codec and byte-exact round trip; all synthetic fixtures, fixture integrity and fuzz (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 02-02-PLAN.md — Edit primitives: line ops with expected content, all-or-nothing apply, exact inverse, shared diff test helpers (wave 2)
+- [ ] 02-03-PLAN.md — Spanish date tables and day-heading validation; user decision on trailing characters after the weekday (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 02-04-PLAN.md — Line classification, task states, indentation validity, own tags and original date (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 02-05-PLAN.md — Hierarchy, effective tags, dominant indent unit and migration copy relation (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 02-06-PLAN.md — State edits (toggle, cancel, un-cancel) and parent drag of pending descendants (wave 5)
+- [ ] 02-07-PLAN.md — Edit, convert note to task and delete with descendants, with shared text normalization and re-parse check (wave 5)
+- [ ] 02-08-PLAN.md — Format fixes: malformed entry (top level / child of previous) and malformed day heading (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 02-09-PLAN.md — Exhaustive action sweep on the real journal, ADRs and spec bookkeeping, user review (wave 6)
 
 ### Phase 3: Insertion and Atomic File I/O
 **Goal**: New entries, child entries and migration copies are inserted under the correct date with the exact format, and every write reaches the user's file through one repository that re-reads, verifies, writes atomically and handles Syncthing conflicts — so the file cannot be corrupted or left half-written.
