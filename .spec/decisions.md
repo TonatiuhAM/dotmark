@@ -382,3 +382,32 @@ Las decisiones marcadas como **(agente)** las tomó el agente porque el usuario 
 
 ### ADR-102 — Todos los specs aprobados
 - **Decisión:** el usuario aprueba todos los specs de `.spec/` (2026-12-01). Pasan de Borrador a Aprobado. Los tokens de vidrio, espaciado y movimiento de [01](01-design.md) siguen pendientes de la investigación de §8.1.
+
+## Tokens de diseño de la fase 0 (2026-12-02, [research/glass-motion.md](research/glass-motion.md))
+
+El usuario vio los cinco grupos de tokens de [01](01-design.md) (con su origen: elección suya, medición o propuesta del agente) y respondió «aprobar todo» (2026-12-02). Cada grupo tiene su ADR (D-19). Ningún valor cambió respecto a la propuesta.
+
+### ADR-103 — Tokens de vidrio aprobados
+- **Decisión:** el usuario aprueba la tabla «Tokens de vidrio» de [01](01-design.md) §3.1 (2026-12-02): `glass.blur.rail` 12 dp, `glass.blur.sheet` 28 dp, `glass.tint.dark` 0,72 sobre `Surface0`, `glass.tint.light` 0,80 sobre `Base` de Latte, `glass.tint.accent` (el alfa del tema activo sobre `accent`, solo el "+"), `glass.noise` 0,00, borde `glass.rim.style` degradado vertical con `glass.rim.top` 0,35, `glass.rim.side` 0,10 y `glass.rim.width` 1 dp, y `glass.backend.default` = nativo (`RenderEffect`). Las dos implementaciones siguen detrás de `GlassBackend` (ADR-076); Haze se conserva como segunda.
+- **Descartadas:** radio del riel de 20, 28 y 40 dp; radio de hoja de 20 y 40 dp; tinte oscuro 0,55, 0,65 y 0,80; tinte claro 0,65, 0,72 y 0,88; ruido 0,05 y 0,15; borde de barrido; alfa superior 0,25 y 0,50; alfa lateral 0,06 y 0,15; trazo de 0,5 dp; Haze como backend por defecto.
+- **Motivo:** los valores del vidrio son elecciones del usuario en el Z Fold 8, salvo `glass.tint.accent` (propuesta del agente, aceptada) y `glass.backend.default`, que sale de las mediciones de la §6.5: el nativo tiene menor p90 de forma medible en las dos pantallas y en los dos ajustes, y el usuario confirmó que Haze y nativo se ven iguales. Quedan dos límites registrados: el radio de 12 dp del riel no se midió, y aun el nativo supera el presupuesto de 8,33 ms a 120 Hz en la pantalla interior (p90 8,8 ms); no se midieron 60 Hz ni API 31/32.
+
+### ADR-104 — Tokens de espaciado y radios aprobados
+- **Decisión:** el usuario aprueba la tabla «Tokens de espaciado y radios» de [01](01-design.md) §6 (2026-12-02): `space.xs` 4, `space.sm` 8, `space.md` 12, `space.lg` 16, `space.xl` 24 y `space.xxl` 32 dp; `radius.chip` 8, `radius.row` 12, `radius.surface` 16 y `radius.sheet` 28 dp; `radius.pill` la mitad de la altura del control. Es la misma escala en las dos pantallas.
+- **Descartadas:** `radius.chip` en píldora; `radius.row` 16 dp; `radius.surface` 20 dp; `radius.sheet` 24 dp.
+- **Motivo:** los cuatro radios son elecciones del usuario en el Z Fold 8. La escala de espaciado y `radius.pill` son propuestas del agente (cuadrícula de 4 dp) que el usuario aprobó sin comentarios.
+
+### ADR-105 — Tokens de tipografía aprobados
+- **Decisión:** el usuario aprueba la tabla «Tokens de tipografía» de [01](01-design.md) §5 (2026-12-02), sobre la escala de Material 3 (ADR-023): `type.screenTitle` `titleLarge` 22/28 sp peso 400, `type.entry` `bodyLarge` 16/24 sp peso 400, `type.secondary` `bodySmall` 12/16 sp peso 400, `type.tag` `labelMedium` 12/16 sp peso 500 en mayúsculas y `type.label` `labelLarge` 14/20 sp peso 500.
+- **Descartadas:** otros estilos de la escala de Material 3 impresa en el dispositivo (`displayLarge` a `labelSmall`, §8.3).
+- **Motivo:** las cinco son propuestas del agente sobre la línea base de Material 3 1.4.0; el usuario no dejó comentarios sobre tipografía en la sesión y las aprobó tal cual.
+
+### ADR-106 — Tokens de springs y movimiento aprobados
+- **Decisión:** el usuario aprueba la tabla «Tokens de springs y movimiento» y el mapa de springs por momento de [01](01-design.md) §8 (2026-12-02): `spring.smooth` ζ 1,00 · rigidez 157,9; `spring.snappy` ζ 0,85 · 157,9; `spring.bouncy` ζ 0,70 · 157,9; `spring.press` ζ 0,90 · 987,0; `spring.reduced` ζ 1,00 · 322,3; `motion.fade` 180 ms; `motion.fade.reduced` 150 ms; `motion.overscroll` banda elástica de iOS con `OverscrollEffect` propio (c 0,55); `press.scale` 0,96; `press.brighten` +0,10. Dos puntos de la propuesta quedan aprobados tal como estaban escritos: la recolocación de filas usa `spring.bouncy` (el usuario eligió ζ 0,75 · rigidez 246,7 para ese momento, que no se convierte en token), y `spring.snappy` se conserva aunque ningún momento lo use hoy.
+- **Descartadas:** un sexto token con ζ 0,75 · 246,7 para la recolocación; quitar `spring.snappy`; `smooth`, `snappy`, `sutil-0.80` y `sutil-0.75` para riel y hojas; `press-0.15` y `press-0.25`; `reducido-0.30` (rigidez 438,6); escala al pulsar 0,94 y 0,97; brillo +0,06; estiramiento de Android como overscroll.
+- **Motivo:** riel, hojas, pulsación, movimiento reducido, overscroll, `press.scale` y `press.brighten` son elecciones del usuario; `spring.smooth`, `spring.snappy` y los dos fundidos son propuestas del agente. Aclaración de «bouncy» (D-07): `spring.bouncy` tiene ζ 0,70, por debajo de 0,85, así que «bouncy» de [01](01-design.md) §8 y ADR-065 conserva su sentido literal; el rebase (4,6 %) es mayor que el «sutil, como `.snappy`» que pedía D-07, y el usuario lo aceptó al aprobar. El overscroll elástico exige un `OverscrollEffect` propio en la Fase 8, con el vidrio fuera del nodo que lo recibe.
+
+### ADR-107 — Tokens de hápticos aprobados
+- **Decisión:** el usuario aprueba la tabla «Tokens de hápticos» de [01](01-design.md) §8 (2026-12-02): `haptic.check` `KEYBOARD_TAP`, `haptic.swipeThreshold` `GESTURE_THRESHOLD_ACTIVATE` (en API 31 a 33, `CONTEXT_CLICK`), `haptic.migrate` `CONTEXT_CLICK` y `haptic.ritualDecision` `SEGMENT_TICK` (en API 31 a 33, `CONTEXT_CLICK`). Los momentos son los de ADR-069.
+- **Descartadas:** para marcar, `CONFIRM`, `TOGGLE_ON`, `CONTEXT_CLICK` y `CLOCK_TICK`; para el umbral, `SEGMENT_TICK`, `CLOCK_TICK` y `CONTEXT_CLICK`; para migrar, `CONFIRM` y `GESTURE_END`; para el ritual, `CONFIRM`, `CONTEXT_CLICK` y `REJECT`.
+- **Motivo:** las cuatro constantes son elecciones del usuario en el Z Fold 8 (`haptic.check` y `haptic.ritualDecision` confirmadas el 2026-12-02). Ninguna quedó marcada como «no vibra», así que no hay conflicto. En API 31 a 33, el umbral del swipe y el ritual caen en `CONTEXT_CLICK`, la misma constante que usa migrar.

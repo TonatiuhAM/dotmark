@@ -27,7 +27,7 @@ Define el lenguaje visual y de interacción de dotmark: frosted glass inspirado 
 
 **Tokens de vidrio**
 
-- **Estado del grupo:** Propuesto (pendiente de aprobación)
+- **Estado del grupo:** Aprobado (ADR-103, 2026-12-02)
 
 | Token | Valor | Se aplica a | Motivo y fuente |
 |---|---|---|---|
@@ -98,7 +98,7 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 
 **Tokens de tipografía**
 
-- **Estado del grupo:** Propuesto (pendiente de aprobación)
+- **Estado del grupo:** Aprobado (ADR-105, 2026-12-02)
 
 | Token | Valor | Se aplica a | Motivo y fuente |
 |---|---|---|---|
@@ -115,7 +115,7 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 
 **Tokens de espaciado y radios**
 
-- **Estado del grupo:** Propuesto (pendiente de aprobación)
+- **Estado del grupo:** Aprobado (ADR-104, 2026-12-02)
 
 | Token | Valor | Se aplica a | Motivo y fuente |
 |---|---|---|---|
@@ -180,13 +180,13 @@ Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
 
 **Tokens de springs y movimiento**
 
-- **Estado del grupo:** Propuesto (pendiente de aprobación)
+- **Estado del grupo:** Aprobado (ADR-106, 2026-12-02)
 
 | Token | Valor | Se aplica a | Motivo y fuente |
 |---|---|---|---|
 | `spring.smooth` | ζ 1,00 · rigidez 157,9 (iOS 0,50 s, bounce 0,00) | Transiciones de pantalla y de menú | Propuesta del agente: preset `.smooth` de Apple, sin rebase. [research](research/glass-motion.md) §4.2 |
 | `spring.snappy` | ζ 0,85 · rigidez 157,9 (iOS 0,50 s, bounce 0,15) | Sin momento asignado en el mapa de spec 01 §8 | Propuesta del agente: preset `.snappy` de Apple; ningún momento lo usa hoy. [research](research/glass-motion.md) §4.2 |
-| `spring.bouncy` | ζ 0,70 · rigidez 157,9 (iOS 0,50 s, bounce 0,30) | Riel y "+" al ocultarse y reaparecer; hojas, menú de pantallas y menús; recolocación de filas | Elegido por el usuario para el riel y las hojas; para recolocar filas eligió ζ 0,75 y rigidez 246,7, que ningún token tiene: decidir en la aprobación. [research](research/glass-motion.md) §4.3, §7 |
+| `spring.bouncy` | ζ 0,70 · rigidez 157,9 (iOS 0,50 s, bounce 0,30) | Riel y "+" al ocultarse y reaparecer; hojas, menú de pantallas y menús; recolocación de filas | Elegido por el usuario para el riel y las hojas; para recolocar filas eligió ζ 0,75 y rigidez 246,7, que ningún token tiene; el usuario aprobó (ADR-106) mantener esa recolocación en este token. [research](research/glass-motion.md) §4.3, §7 |
 | `spring.press` | ζ 0,90 · rigidez 987,0 (iOS 0,20 s, bounce 0,10) | Respuesta al pulsar | Elegido por el usuario; spring corto y rápido. [research](research/glass-motion.md) §4.8, §7 |
 | `spring.reduced` | ζ 1,00 · rigidez 322,3 (iOS 0,35 s, bounce 0,00) | Todos los springs con movimiento reducido | Elegido por el usuario; críticamente amortiguado y más corto. [research](research/glass-motion.md) §4.6, §7 |
 | `motion.fade` | 180 ms | Fundidos de opacidad | Propuesta del agente; rango de 150 a 200 ms. [research](research/glass-motion.md) §4.7 |
@@ -214,7 +214,7 @@ Springs por momento:
 
 **Tokens de hápticos**
 
-- **Estado del grupo:** Propuesto (pendiente de aprobación)
+- **Estado del grupo:** Aprobado (ADR-107, 2026-12-02)
 
 | Token | Valor (API 34+) | Alternativa en API 31 a 33 | Momento (ADR-069) | Motivo y fuente |
 |---|---|---|---|---|
