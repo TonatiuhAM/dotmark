@@ -39,6 +39,7 @@ Fuente de verdad del proyecto desde 2026-12-01. El documento original (`../dotma
 | [glossary.md](glossary.md) | Términos del dominio y su nombre en el código. |
 | [roadmap.md](roadmap.md) | Fases de desarrollo en orden, con enlaces a los specs. |
 | [references.md](references.md) | Enlaces a documentación oficial (Kotlin, Compose, Glance, WindowManager, Haze, Catppuccin). |
+| [research/glass-motion.md](research/glass-motion.md) | Investigación de vidrio y movimiento (fase 0): Liquid Glass, Haze frente a nativo medido en el Z Fold 8, springs y hápticos; origen de los tokens de [01](01-design.md) (ADR-103 a ADR-107). |
 
 ## Estados de un spec
 - **Borrador**: escrito, pendiente de aprobación del usuario.
@@ -52,4 +53,4 @@ Todos los specs están en **Aprobado** (2026-12-01, ADR-102).
 - [`../PREGUNTAS-2.md`](../PREGUNTAS-2.md): segunda ronda, **respondida e integrada** (ADR-081 a ADR-101).
 
 ## Pendiente de crear
-- `research/glass-motion.md`: investigación de vidrio y movimiento ([01-design.md](01-design.md) §8.1, fase 0 del [roadmap](roadmap.md)).
+- Nada pendiente por ahora.

@@ -491,5 +491,5 @@ Ninguna constante quedó marcada como "no vibra" en la sesión (`haptic.silent`,
 - [ ] ¿Se revisa ADR-022/ADR-076 cuando el proyecto suba a Kotlin 2.4 para valorar Haze 2.x y su efecto de refracción? No bloquea esta fase.
 
 ## 10. Estado
-- **Estado:** Borrador
+- **Estado:** Aprobado
 - **Última actualización:** 2026-12-02

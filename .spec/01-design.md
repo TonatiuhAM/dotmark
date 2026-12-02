@@ -263,12 +263,12 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md).
 - [ ] Sin barra inferior; "+" y riel flotantes en la zona del pulgar, que se ocultan al hacer scroll con spring bouncy.
 - [ ] Objetivos táctiles de al menos 48dp.
 - [ ] Animaciones y hápticos de la tabla de §8; se respeta la preferencia de reducir movimiento.
-- [ ] Existe `.spec/research/glass-motion.md` y sus tokens están aprobados.
+- [x] Existe `.spec/research/glass-motion.md` y sus tokens están aprobados.
 - [ ] Existen todos los estados de §9.
 
 ## 12. Preguntas abiertas
-- Ninguna por ahora. Los valores de vidrio, espaciado, tipografía y movimiento saldrán de la investigación de §8.1, que se hace al empezar el proyecto, y se presentarán para aprobación.
+- Ninguna por ahora.
 
 ## 13. Estado
-- **Estado:** Aprobado (los tokens de vidrio, espaciado y movimiento se aprobarán aparte tras la investigación de §8.1)
+- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107)
 - **Última actualización:** 2026-12-02
