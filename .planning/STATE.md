@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 01
 current_phase_name: Glass and Motion Research
 status: executing
-stopped_at: Completed 01-03-PLAN.md
-last_updated: "2026-12-02T15:35:20.891Z"
+stopped_at: Completed 01-04-PLAN.md
+last_updated: "2026-12-02T16:17:19.899Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01 execution started
-state_head: 057d779376bb6ae451363e78ce69ce7a8271a0db
+state_head: 9f0bb959bc84d42a99fa9b39b86bfb57bd5055c5
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 7
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 ## Current Position
 
 Phase: 01 (Glass and Motion Research) — EXECUTING
-Plan: 4 of 7
+Plan: 5 of 7
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01 execution started
 
@@ -59,6 +59,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P01 | ~1d wall (few tens of min active) | 2 tasks | 10 files |
 | Phase 01 P02 | 9 min | 2 tasks | 1 files |
 | Phase 01 P03 | 6 min | 2 tasks | 6 files |
+| Phase 01 P04 | 85 min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -75,6 +76,7 @@ Recent decisions affecting current work:
 - [Phase 01]: Haze pinned to 1.7.2 in the spike (2.x needs Kotlin 2.4/Compose 1.12); spike-glass is throwaway (D-05)
 - [Phase 01]: Spring conversion mass 1: stiffness (2pi/duration)^2, dampingRatio 1-bounce; refraction documented only, no token (D-13); spring.bouncy start zeta 0,80, ADR must clarify 'bouncy' if the user lands on 0,85
 - [Phase 01]: Overscroll demo lives in its own tab of SceneSprings (a list inside a scrolling page hands edge delta to the page); BackHandler returns to the spike menu for feel scenes
+- [Phase 01]: 01-04: outer-screen measurements are on whole-APK R8 (packageScope removed, b0a47ea); runs with truncated capture (span under ~19 s) are discarded and repeated
 
 ### Pending Todos
 
@@ -99,6 +101,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-02T15:35:20.854Z
-Stopped at: Completed 01-03-PLAN.md
+Last session: 2026-12-02T16:17:19.862Z
+Stopped at: Completed 01-04-PLAN.md
 Resume file: None
