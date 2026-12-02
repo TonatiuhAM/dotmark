@@ -1,6 +1,6 @@
 # Investigación de vidrio y movimiento
 
-> Investigación obligatoria de [01-design.md](../01-design.md) §8.1 (ADR-068, ADR-098). Los valores que dependen del dispositivo o del gusto del usuario figuran como `POR_MEDIR` (se rellenan con las mediciones del Z Fold 8) o `POR_DECIDIR` (se rellenan con las elecciones del usuario en la sesión). Ningún número de esos huecos está inventado.
+> Investigación obligatoria de [01-design.md](../01-design.md) §8.1 (ADR-068, ADR-098). Los valores que dependen del dispositivo ya están medidos en el Z Fold 8 (§6); los que dependen del gusto del usuario figuran como `POR_DECIDIR` (se rellenan con las elecciones del usuario en la sesión). Ningún número de esos huecos está inventado.
 
 ## 1. Propósito y método
 Este documento reúne la investigación que exige [01-design.md](../01-design.md) §8.1 (ADR-068) antes de fijar los tokens de vidrio, espaciado, tipografía, springs y hápticos. Se hace al empezar el proyecto (ADR-098): es la Fase 0 del [roadmap](../roadmap.md), que en `.planning` corresponde a la Fase 1.
@@ -241,11 +241,11 @@ Carácter buscado: seco y ligero (clics y tics cortos, como el impacto ligero de
 | One UI | `ro.build.version.oneui` = 90000 |
 | Frecuencia de refresco durante las mediciones | 120 Hz (`mActiveRenderFrameRate` 120,00002; ajuste "Adaptable" con rango de 1 a 120 Hz, así que la frecuencia real puede bajar con poca actividad). Valor usado en `--refresh-hz`: 120 |
 | Pantalla exterior (px, densidad, dp) | 1248 × 1972 px, 420 dpi, 475,4 × 751,2 dp (px × 160 / 420) |
-| Pantalla interior (px, densidad, dp) | POR_MEDIR |
+| Pantalla interior (px, densidad, dp) | 2448 × 1848 px, 420 dpi, 932,6 × 704,0 dp (px × 160 / 420) |
 | Fluidez de movimientos | Adaptable (leído del dispositivo: `refresh_rate_mode` = 1; el usuario respondió "listo" a la instrucción de dejarlo en Adaptable) |
 | Ahorro de batería | Apagado (`settings get global low_power` = 0) |
 | Estado térmico al empezar (exterior) | `Thermal Status: 0` antes de la primera ronda y tras la última |
-| Estado térmico al empezar (interior) | POR_MEDIR |
+| Estado térmico al empezar (interior) | `Thermal Status: 0` antes de la primera ronda interior y tras la última; las 15 corridas interiores registran `Thermal Status: 0` en su archivo de metadatos |
 
 ### 6.2 Método de medición
 - Compilación `perf`: no depurable y `profileable` (una compilación de depuración distorsiona los tiempos de Compose). Nada de emulador.
@@ -268,6 +268,7 @@ Carácter buscado: seco y ligero (clics y tics cortos, como el impacto ligero de
 - Formato real del dispositivo (Z Fold 8, Android 17): la cabecera de `framestats` es `Flags,FrameTimelineVsyncId,IntendedVsync,Vsync,InputEventId,…,FrameCompleted,…` (nombres en CamelCase) y el resumen agregado trae `Total frames rendered`, `Janky frames: N (x.xx%)` y `90th gpu percentile: Nms`. El analizador los lee tal cual; la GPU se informa en ms enteros porque `dumpsys` la da así.
 - Compilación medida: `perf` con R8 sobre todo el APK (sin `packageScope`). Con `packageScope = androidx/kotlin/kotlinx` el APK se cerraba al arrancar (`IllegalAccessError` en `ProcessLifecycleInitializer`), así que todas las cifras son de R8 completo, no de R8 acotado a paquetes.
 - Rondas exteriores: 3 rondas, cada una con los 5 brazos en el orden `base`, `haze-def`, `native-def`, `haze-max`, `native-max` y 30 s de reposo. Tres corridas (`haze-def` 1, `native-max` 2 y `base` 3) quedaron incompletas (la captura cubría 12 a 18 s de los 20 s, con frames faltantes) y se descartaron y repitieron; las tablas solo usan corridas con captura de unos 20 s.
+- Rondas interiores: el teléfono desplegado (`wm size` 2448x1848 en las 15 corridas; el panel exterior queda apagado), mismos ajustes que en la pantalla exterior (Adaptable, ahorro de batería apagado, `refresh_rate_mode` = 1). 3 rondas con los 5 brazos en el mismo orden y 30 s de reposo. Ninguna corrida se descartó: las 15 capturas cubren 20,2 s y unos 2400 frames (unos 119 fotogramas por segundo, coherente con 120 Hz), y se usó `--refresh-hz 120` como en la pantalla exterior.
 - La corrida `base` 1 incluye un parón de 0,9 s en los primeros 0,2 s de la captura, durante el calentamiento (antes de que empiece el scroll); se conserva porque la captura está completa y un solo parón no cambia el p90.
 
 ### 6.3 Resultados
@@ -278,11 +279,11 @@ Carácter buscado: seco y ligero (clics y tics cortos, como el impacto ligero de
 | exterior | native-def | 20/28 | 0 | 3 | 2401,0 | 5,7 | 6,9 | 7,8 | 10,1 | 3,8 | 3,0 | 0,8 | 6,8–7,1 | 1,6 |
 | exterior | haze-max | 40/40 | 0,15 | 3 | 2399,0 | 8,1 | 9,4 | 10,0 | 12,1 | 35,9 | 4,0 | 0,9 | 9,3–9,4 | 4,0 |
 | exterior | native-max | 40/40 | 0,15 | 3 | 2399,0 | 6,1 | 7,4 | 8,3 | 10,6 | 5,0 | 3,0 | 0,9 | 7,1–7,4 | 2,0 |
-| interior | base | sin blur | 0 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
-| interior | haze-def | 20/28 | 0 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
-| interior | native-def | 20/28 | 0 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
-| interior | haze-max | 40/40 | 0,15 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
-| interior | native-max | 40/40 | 0,15 | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR | POR_MEDIR |
+| interior | base | sin blur | 0 | 3 | 2402,0 | 4,8 | 6,0 | 6,7 | 7,8 | 0,4 | 3,0 | 0,2 | 5,9–6,0 | — |
+| interior | haze-def | 20/28 | 0 | 3 | 2403,0 | 8,0 | 9,4 | 10,0 | 11,8 | 32,6 | 5,0 | 0,7 | 9,3–9,4 | 3,4 |
+| interior | native-def | 20/28 | 0 | 3 | 2402,0 | 7,0 | 8,8 | 9,9 | 11,4 | 11,8 | 4,0 | 0,7 | 8,8–8,8 | 2,8 |
+| interior | haze-max | 40/40 | 0,15 | 3 | 2403,0 | 9,3 | 10,6 | 11,2 | 13,7 | 78,9 | 5,0 | 0,8 | 10,5–10,9 | 4,6 |
+| interior | native-max | 40/40 | 0,15 | 3 | 2402,0 | 7,6 | 9,2 | 10,4 | 11,9 | 18,2 | 5,0 | 0,8 | 9,1–9,3 | 3,2 |
 
 ### 6.4 Detalle por corrida
 - **exterior** (cada línea sale de `summarize.py`; "frames" son frames válidos deduplicados de la captura, "total sistema" es el contador de `dumpsys gfxinfo`):
@@ -301,10 +302,58 @@ Carácter buscado: seco y ligero (clics y tics cortos, como el impacto ligero de
   - exterior haze-max run3: frames 2399, p50 8,1, p90 9,4, janky 0,9 % (total sistema 2399, GPU p90 4,0)
   - exterior native-def run3: frames 2400, p50 5,7, p90 7,1, janky 0,8 % (total sistema 2400, GPU p90 3,0)
   - exterior native-max run3: frames 2399, p50 6,1, p90 7,4, janky 0,9 % (total sistema 2399, GPU p90 3,0)
-- **interior**: POR_MEDIR
+- **interior** (cada línea sale de `summarize.py`; mismas definiciones que en el bloque exterior):
+  - interior base run1: frames 2404, p50 4,8, p90 6,0, janky 0,2 % (total sistema 2404, GPU p90 3,0)
+  - interior haze-def run1: frames 2401, p50 8,0, p90 9,3, janky 0,8 % (total sistema 2401, GPU p90 5,0)
+  - interior haze-max run1: frames 2403, p50 9,3, p90 10,9, janky 0,7 % (total sistema 2403, GPU p90 5,0)
+  - interior native-def run1: frames 2402, p50 7,1, p90 8,8, janky 0,8 % (total sistema 2402, GPU p90 4,0)
+  - interior native-max run1: frames 2402, p50 7,5, p90 9,1, janky 0,8 % (total sistema 2402, GPU p90 5,0)
+  - interior base run2: frames 2401, p50 4,8, p90 6,0, janky 0,3 % (total sistema 2401, GPU p90 3,0)
+  - interior haze-def run2: frames 2403, p50 8,0, p90 9,4, janky 0,7 % (total sistema 2403, GPU p90 4,0)
+  - interior haze-max run2: frames 2401, p50 9,3, p90 10,6, janky 0,8 % (total sistema 2401, GPU p90 5,0)
+  - interior native-def run2: frames 2401, p50 7,0, p90 8,8, janky 0,7 % (total sistema 2401, GPU p90 4,0)
+  - interior native-max run2: frames 2400, p50 7,6, p90 9,2, janky 0,8 % (total sistema 2400, GPU p90 5,0)
+  - interior base run3: frames 2402, p50 4,8, p90 5,9, janky 0,2 % (total sistema 2402, GPU p90 3,0)
+  - interior haze-def run3: frames 2405, p50 8,0, p90 9,4, janky 0,7 % (total sistema 2405, GPU p90 5,0)
+  - interior haze-max run3: frames 2403, p50 9,3, p90 10,5, janky 0,8 % (total sistema 2403, GPU p90 5,0)
+  - interior native-def run3: frames 2406, p50 7,0, p90 8,8, janky 0,6 % (total sistema 2406, GPU p90 4,0)
+  - interior native-max run3: frames 2403, p50 7,6, p90 9,3, janky 0,7 % (total sistema 2403, GPU p90 5,0)
 
 ### 6.5 Conclusiones
-POR_MEDIR
+Todas las cifras de esta sección salen de las filas de la §6.3 (producidas por `summarize.py`); no hay ninguna medida a mano ni tomada de otra fuente. Presupuesto por frame: 8,33 ms a 120 Hz (la frecuencia a la que se midió) y 16,67 ms a 60 Hz. Las 10 filas de la §6.3 y la §6.4 son de una sola compilación (`perf`, R8 de todo el APK, ver §6.2) y de un solo teléfono.
+
+**Coste del blur frente a no tener blur (p90 en ms; GPU p90 en ms enteros porque `dumpsys` los da así; "janky" es el contador del sistema, "> 1 vsync" es la proporción de frames que superan el presupuesto de 8,33 ms).**
+
+| Pantalla | Brazo | p90 | Δ p90 vs base | GPU p90 | Janky % | % > 1 vsync |
+|---|---|---|---|---|---|---|
+| exterior | `base` | 5,4 | — | 2,0 | 0,2 | 0,2 |
+| exterior | `haze-def` | 8,2 | 2,9 | 3,0 | 0,9 | 9,3 |
+| exterior | `native-def` | 6,9 | 1,6 | 3,0 | 0,8 | 3,8 |
+| interior | `base` | 6,0 | — | 3,0 | 0,2 | 0,4 |
+| interior | `haze-def` | 9,4 | 3,4 | 5,0 | 0,7 | 32,6 |
+| interior | `native-def` | 8,8 | 2,8 | 4,0 | 0,7 | 11,8 |
+
+- **Pantalla exterior (120 Hz):** el blur cuesta 2,9 ms de p90 con Haze y 1,6 ms con el nativo. El p90 de Haze (8,2 ms) queda justo por debajo del presupuesto de 8,33 ms y el del nativo (6,9 ms) con 1,4 ms de margen; la proporción de frames que superan el presupuesto es 9,3 % con Haze y 3,8 % con el nativo. El janky del sistema se queda por debajo de 1 % en los tres brazos.
+- **Pantalla interior (120 Hz):** el blur cuesta 3,4 ms de p90 con Haze y 2,8 ms con el nativo; ambos p90 (9,4 y 8,8 ms) superan el presupuesto de 8,33 ms a 120 Hz, con 32,6 % y 11,8 % de frames fuera de presupuesto. Incluso sin blur la pantalla interior es más lenta (p90 6,0 frente a 5,4 ms) y tiene unas 1,8 veces los píxeles de la exterior (2448 × 1848 frente a 1248 × 1972); no se ha medido si eso explica la diferencia. Esta fase no midió a 60 Hz (presupuesto 16,67 ms), así que no afirma nada sobre ese caso.
+
+**Haze frente a nativo (regla de empate de la §6.2: "sin diferencia medible" si |p90 Haze − p90 nativo| ≤ la mayor de las dos dispersiones, siendo cada dispersión máx − mín de los p90 de sus 3 corridas).**
+
+| Pantalla | Ajuste | p90 Haze | p90 nativo | Diferencia | Mayor dispersión | Veredicto |
+|---|---|---|---|---|---|---|
+| exterior | por defecto (20/28 dp, sin ruido) | 8,2 | 6,9 | 1,3 | 0,3 | el nativo es más rápido (medible) |
+| exterior | máximo (40/40 dp, ruido 0,15) | 9,4 | 7,4 | 2,0 | 0,3 | el nativo es más rápido (medible) |
+| interior | por defecto | 9,4 | 8,8 | 0,6 | 0,1 | el nativo es más rápido (medible) |
+| interior | máximo | 10,6 | 9,2 | 1,4 | 0,4 | el nativo es más rápido (medible) |
+
+No hay ninguna pantalla ni ajuste con "sin diferencia medible": en los cuatro casos la diferencia supera con holgura la dispersión entre corridas, y el nativo es más rápido en p90, en GPU p90 (igual o menor) y en frames fuera de presupuesto. La ventaja del nativo es menor en la pantalla interior en el ajuste por defecto (0,6 ms) que en la exterior (1,3 ms).
+
+**Sensibilidad al radio 40 dp más ruido 0,15** (el brazo `max` cambia el radio y el ruido a la vez, así que no se puede repartir el coste entre los dos): sube el p90 de Haze en 1,2 ms en las dos pantallas (8,2 a 9,4 exterior; 9,4 a 10,6 interior) y el de nativo en 0,5 ms en la exterior (6,9 a 7,4) y 0,4 ms en la interior (8,8 a 9,2). La proporción de frames fuera de presupuesto de Haze pasa de 9,3 % a 35,9 % en la exterior y de 32,6 % a 78,9 % en la interior; la del nativo, de 3,8 % a 5,0 % y de 11,8 % a 18,2 %. Con Haze, el ajuste máximo supera el presupuesto de 120 Hz en las dos pantallas (en la interior ya lo supera el ajuste por defecto); con el nativo lo supera solo en la interior (9,2 ms) y no en la exterior (7,4 ms).
+
+**API 31/32: no medido.** El Z Fold 8 ejecuta Android 17 (SDK 37), así que nada de lo anterior vale para esas versiones. Sobre Haze en API 31/32 solo se citan las dos afirmaciones en tensión de la §3.4; el respaldo sin blur sigue siendo obligatorio (D-14).
+
+**Referencia externa.** El benchmark de Haze en un Pixel 6 (P90 de 7,5 ms sin blur frente a 9,7 ms con blur, §3.8) es una referencia externa y no se mezcla con las cifras de arriba.
+
+**Recomendación para `glass.backend.default`: nativo (`RenderEffect`).** Regla aplicada: se elige el backend de menor p90 cuando la diferencia es medible en al menos una pantalla y no es peor de forma medible en la otra. Aquí el nativo tiene menor p90 de forma medible en las dos pantallas y en los dos ajustes, y no es peor en ninguna. Es solo el criterio de rendimiento: la paridad visual (`glass.parity`) la decide el usuario en la sesión de la §7, y la recomendación se mantiene salvo que esa sesión muestre que el nativo se ve peor que Haze. ADR-076 mantiene las dos implementaciones detrás de `GlassBackend` en cualquier caso, y el nativo no resuelve por sí solo la invalidación, el ruido ni los casos límite que Haze ya cubre (RESEARCH, "Don't Hand-Roll"); eso queda como coste de implementación de la Fase 8, no como dato de rendimiento.
 
 ## 7. Sesión en el dispositivo
 El usuario decide por sensación, en las dos pantallas, los valores que no se pueden deducir de un número (D-04, D-08, D-12): springs, desbordamiento al final de la lista, hápticos y aspecto del vidrio. Cada fila registra la elección, lo descartado y notas. Las claves marcadas "(observado)" no son una elección sino algo que se anota al probar.
@@ -343,7 +392,7 @@ El usuario decide por sensación, en las dos pantallas, los valores que no se pu
 | `comentarios.tipografia` | POR_DECIDIR | POR_DECIDIR | Comentarios libres sobre la tipografía. |
 
 ## 8. Tokens resultantes
-Cada token lleva **un valor recomendado** con su motivo y su fuente (D-16). Hay una sola escala de espaciado y tipografía para las dos pantallas: la pantalla interior gana espacio con dos paneles ([14-foldable-layout.md](../14-foldable-layout.md)), no con tokens más grandes (D-17). Estas tablas las copia el plan 01-06 a [01-design.md](../01-design.md) (§3.1, §5, §6, §8; D-18) y se aprueban **por grupo** tras la sesión en el dispositivo, cada una con su ADR (D-19). Los valores marcados `POR_DECIDIR` se rellenan con la sesión de la §7 y los marcados `POR_MEDIR` con las mediciones de la §6. No existe ningún token de lente ni de refracción (D-13).
+Cada token lleva **un valor recomendado** con su motivo y su fuente (D-16). Hay una sola escala de espaciado y tipografía para las dos pantallas: la pantalla interior gana espacio con dos paneles ([14-foldable-layout.md](../14-foldable-layout.md)), no con tokens más grandes (D-17). Estas tablas las copia el plan 01-06 a [01-design.md](../01-design.md) (§3.1, §5, §6, §8; D-18) y se aprueban **por grupo** tras la sesión en el dispositivo, cada una con su ADR (D-19). Los valores marcados `POR_DECIDIR` se rellenan con la sesión de la §7; los que dependen del rendimiento ya vienen de las mediciones de la §6. No existe ningún token de lente ni de refracción (D-13).
 
 ### 8.1 Vidrio (01 §3.1)
 | Token | Valor propuesto | Se aplica a | Motivo | Fuente |
@@ -358,7 +407,7 @@ Cada token lleva **un valor recomendado** con su motivo y su fuente (D-16). Hay 
 | `glass.rim.top` | POR_DECIDIR — punto de partida alfa 0,35; candidatas 0,25 a 0,5 | Borde superior | Brillo especular más intenso arriba. | §3.7 |
 | `glass.rim.side` | POR_DECIDIR — punto de partida alfa 0,10; candidatas 0,06 a 0,15 | Bordes laterales e inferior | Se desvanece al rodear las esquinas. | §3.7 |
 | `glass.rim.width` | POR_DECIDIR — punto de partida 1 dp; candidatas 0,5 y 1 | Borde | Trazo fino. | §3.7 |
-| `glass.backend.default` | POR_MEDIR — se decide con las mediciones de §6 | `GlassBackend` (ADR-076) | Haze o nativo según el rendimiento medido y la paridad visual. | §6.5 |
+| `glass.backend.default` | nativo (`RenderEffect`) — sujeto a la paridad visual de la sesión (`glass.parity`) | `GlassBackend` (ADR-076) | Menor p90 medible en las dos pantallas y en los dos ajustes (exterior 6,9 frente a 8,2 ms; interior 8,8 frente a 9,4 ms por defecto); Haze se mantiene como segunda implementación (ADR-076). | §6.5 |
 
 ### 8.2 Espaciado y radios (01 §6)
 | Token | Valor propuesto | Se aplica a | Motivo | Fuente |
