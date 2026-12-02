@@ -123,7 +123,113 @@ Haze publica un benchmark en un Pixel 6: P90 de 7,5 ms sin blur frente a 9,7 ms 
 
 ## 4. Movimiento
 
+### 4.1 Springs de iOS
+Los tres presets de SwiftUI están definidos por duración y rebote (`duration` y `bounce`), documentados por Apple:
+- `.smooth`: duración 0,5 s, bounce 0.
+- `.snappy`: duración 0,5 s, bounce 0,15.
+- `.bouncy`: duración 0,5 s, bounce 0,30.
+- `spring(response:dampingFraction:)` por defecto: response 0,5 y dampingFraction 0,825.
+
+### 4.2 Conversión a Compose (D-06)
+Con masa 1:
+- `stiffness` (rigidez) = (2π / duración)²
+- `dampingRatio` = 1 − bounce (para bounce ≥ 0)
+- `response` = duración y `dampingFraction` = `dampingRatio`. Es decir, la formulación "response + dampingFraction" de D-06 y la de duración + bounce de Apple son la misma.
+
+**Comprobación con el ejemplo de Apple:** la página de `Spring` da, para duración 0,5 y bounce 0,3, rigidez 157,9 y amortiguación 17,6. Con la fórmula: rigidez = (2π / 0,5)² = 157,9; amortiguación = 4π · 0,7 / 0,5 = 17,6. Coincide.
+
+El `SpringSimulation` de Compose tiene masa 1 (`naturalFreq = sqrt(stiffness)`, `c = 2 · naturalFreq · dampingRatio`), de modo que la equivalencia es exacta y no una aproximación. El rebase (overshoot) máximo de un spring subamortiguado es exp(−ζπ / √(1−ζ²)).
+
+| Preset / candidata | Duración | Bounce | `dampingRatio` | Rigidez (`stiffness`) | Rebase |
+|---|---|---|---|---|---|
+| `.smooth` | 0,5 s | 0 | 1,00 | 157,9 | 0 % |
+| `.snappy` | 0,5 s | 0,15 | 0,85 | 157,9 | 0,6 % |
+| sutil-0,80 | 0,45 s | 0,20 | 0,80 | 195,0 | 1,5 % |
+| sutil-0,75 | 0,40 s | 0,25 | 0,75 | 246,7 | 2,8 % |
+| `.bouncy` | 0,5 s | 0,30 | 0,70 | 157,9 | 4,6 % |
+| pulsación A | 0,20 s | 0,10 | 0,90 | 987,0 | 0,2 % |
+| pulsación B | 0,15 s | 0,15 | 0,85 | 1754,6 | 0,6 % |
+| pulsación C | 0,25 s | 0,10 | 0,90 | 631,7 | 0,2 % |
+| reducido A | 0,30 s | 0 | 1,00 | 438,6 | 0 % |
+| reducido B | 0,35 s | 0 | 1,00 | 322,3 | 0 % |
+
+Referencia: el `spring()` heredado (response 0,5, dampingFraction 0,825) rebasa alrededor de un 1,0 %.
+
+### 4.3 "Bouncy" (D-07 frente a ADR-065)
+- ADR-065 y [01-design.md](../01-design.md) §8 dicen que el riel usa un spring **bouncy**; D-07 pide un rebase sutil "como `.snappy`".
+- `.snappy` de iOS rebasa solo un 0,6 %, casi invisible; `.bouncy` rebasa un 4,6 %. "Sutil pero visible" cae entre ambos.
+- El *spike* muestra ζ 0,70, 0,75, 0,80 y 0,85 lado a lado y el usuario elige. Esto se anota como pregunta de redacción, no como contradicción: **si la elección cae en ζ 0,85, el ADR de springs debe aclarar que "bouncy" de §8 designa ese valor** (aclaración de texto, que se presenta para aprobación, regla 3 de CLAUDE.md).
+
+### 4.4 Constantes de Compose y por qué los tokens son números explícitos
+`StiffnessMedium` 1500, `StiffnessMediumLow` 400, `StiffnessLow` 200 y `StiffnessVeryLow` 50; `DampingRatioNoBouncy` 1,0, `DampingRatioLowBouncy` 0,75, `DampingRatioMediumBouncy` 0,5 y `DampingRatioHighBouncy` 0,2. La rigidez 157,9 de los presets de iOS queda entre `StiffnessLow` y `StiffnessVeryLow`, así que los tokens son **números explícitos** y no constantes de Compose. El comportamiento del spring es lineal: el mismo par (ζ, k) da el mismo tiempo sea cual sea el rango animado, pero el umbral de visibilidad (`visibilityThreshold`, por defecto `Spring.DefaultDisplacementThreshold` = 0,01) lo termina antes en rangos pequeños.
+
+### 4.5 Overscroll (D-08)
+| | Estiramiento de Android | Banda elástica (iOS) |
+|---|---|---|
+| Implementación | Efecto por defecto de Compose en API 31+; cero código. | `OverscrollEffect` propio (`applyToScroll`, `applyToFling`, `isInProgress`, `node`), asignado con `Modifier.overscroll`. |
+| Coste | Barato en GPU, coherente con la plataforma. | Hay que ser dueño del scroll anidado y del traspaso al fling. |
+| Aspecto | Deforma (estira) el contenido. | Traslada el contenido como UIKit. |
+| Fórmula | — | `(1 − 1 / (x · c / d + 1)) · d` con c = 0,55, aproximación muy citada, **no documentada por Apple**. |
+
+El vidrio (riel, "+", hojas) debe quedar **fuera** del nodo con overscroll, porque ambos efectos deforman o mueven todo lo que contiene (ver §3.5). Para sustituir o desactivar el efecto de plataforma se usa `LocalOverscrollFactory`; `LocalOverscrollConfiguration` está obsoleto. El usuario elige en el *spike* (`motion.overscroll`).
+
+### 4.6 Movimiento reducido (D-09)
+- Los springs pasan a críticamente amortiguados (ζ 1,00) y más cortos, por los mismos caminos. Escalas y desplazamientos se convierten en fundidos cuando el movimiento no es necesario para entender el cambio.
+- Compose lee `Settings.Global.ANIMATOR_DURATION_SCALE` e instala un `MotionDurationScale`. Con escala 0 las animaciones terminan al instante. Para aplicar D-09 ("críticamente amortiguado y más corto") la app tiene que leer **el mismo ajuste** por su cuenta, por ejemplo con `Settings.Global.getFloat(contentResolver, ANIMATOR_DURATION_SCALE, 1f)`.
+- Que el interruptor "Quitar animaciones" de Samsung escriba esa clave es una suposición: se confirma en la sesión (`reduceMotion.systemScale`).
+
+### 4.7 Duraciones
+Fundidos de 150 a 200 ms, fundidos cortos de 100 ms y fundido reducido de 150 ms. Todo lo espacial usa springs, así que no hay tokens de duración salvo los fundidos.
+
+### 4.8 Respuesta al pulsar (D-15)
+Escala hacia abajo de 0,94, 0,96 o 0,97 con el spring de pulsación (§4.2), más un brillo del borde y del tinte de +0,06 o +0,10 de alfa. Se implementa con un `IndicationNodeFactory` propio y un `Modifier.Node` de dibujo que anima con `Animatable(1f)` y `spring()` (hay que llamar siempre a `drawContent()`). Es una propuesta que entra en el spec con la aprobación del grupo de springs y movimiento.
+
 ## 5. Hápticos
+
+### 5.1 Constantes disponibles
+| Constante | API | Valor | Notas |
+|---|---|---|---|
+| `LONG_PRESS` | API 3 | 0 | — |
+| `VIRTUAL_KEY` | API 5 | 1 | — |
+| `KEYBOARD_TAP` | API 8 | 3 | — |
+| `CLOCK_TICK` | API 21 | 4 | Tic ligero. |
+| `CONTEXT_CLICK` | API 23 | 6 | — |
+| `KEYBOARD_PRESS` / `KEYBOARD_RELEASE` / `VIRTUAL_KEY_RELEASE` / `TEXT_HANDLE_MOVE` | API 27 | 3 / 7 / 8 / 9 | — |
+| `CONFIRM` | API 30 | 16 | "confirmation or successful completion". |
+| `REJECT` | API 30 | 17 | — |
+| `GESTURE_START` / `GESTURE_END` | API 30 | 12 / 13 | — |
+| `TOGGLE_ON` / `TOGGLE_OFF` | API 34 | 21 / 22 | — |
+| `GESTURE_THRESHOLD_ACTIVATE` / `GESTURE_THRESHOLD_DEACTIVATE` | API 34 | 23 / 24 | "eligible at a certain threshold": es justo la semántica del umbral del swipe. |
+| `DRAG_START` | API 34 | 25 | — |
+| `SEGMENT_TICK` / `SEGMENT_FREQUENT_TICK` | API 34 | 26 / 27 | `SEGMENT_FREQUENT_TICK` es "expected to be very soft": el dispositivo puede no vibrar. |
+| `NO_HAPTICS` | API 34 | -1 | — |
+
+### 5.2 Alternativas para API 31 a 33
+El proyecto tiene minSdk 31, así que las constantes de API 30 (`CONFIRM`, `REJECT`, `GESTURE_START`, `GESTURE_END`) existen de forma nativa en todas las versiones. Las de API 34 necesitan alternativa. `androidx.core.view.HapticFeedbackConstantsCompat` codifica la tabla, que aplican `ViewCompat.performHapticFeedback` y el `PlatformHapticFeedback` de Compose:
+
+| Constante de API 34 | Alternativa en API 31 a 33 |
+|---|---|
+| `DRAG_START` | `LONG_PRESS` |
+| `TOGGLE_ON`, `SEGMENT_TICK`, `GESTURE_THRESHOLD_ACTIVATE` | `CONTEXT_CLICK` |
+| `TOGGLE_OFF`, `SEGMENT_FREQUENT_TICK`, `GESTURE_THRESHOLD_DEACTIVATE` | `CLOCK_TICK` |
+
+### 5.3 Tipos de Compose
+`HapticFeedbackType` ofrece `Confirm`, `Reject`, `ToggleOn`, `ToggleOff`, `GestureThresholdActivate`, `SegmentTick`, `SegmentFrequentTick`, `ContextClick` y `GestureEnd` desde Compose UI 1.8 (`LongPress`, `TextHandleMove` y `VirtualKey` ya estaban; `KeyboardTap` llega en 1.9). **No** hay tipo de Compose para `GestureThresholdDeactivate` ni `DragStart`: se usa el constructor `HapticFeedbackType(Int)` o `view.performHapticFeedback`. Antes de apoyarse en `HapticFeedbackConstantsCompat` hay que comprobar qué versión de `androidx.core` resuelve el proyecto (el catálogo fija `coreKtx` 1.10.1 y Compose 1.10.4 puede traer una más nueva).
+
+### 5.4 Candidatos por momento de ADR-069 (D-10)
+Carácter buscado: seco y ligero (clics y tics cortos, como el impacto ligero de iOS). Solo estos cuatro momentos (ADR-069).
+
+| Momento (ADR-069) | Candidato principal | Alternativas a comparar |
+|---|---|---|
+| Marcar | `CONFIRM` | `TOGGLE_ON`, `CONTEXT_CLICK`, `CLOCK_TICK`, `KEYBOARD_TAP` |
+| Umbral del swipe | `GESTURE_THRESHOLD_ACTIVATE` | `SEGMENT_TICK`, `CLOCK_TICK`, `CONTEXT_CLICK` |
+| Migrar (confirmado) | `CONFIRM` | `GESTURE_END`, `CONTEXT_CLICK` |
+| Decisión del ritual | `CONFIRM` / `CONTEXT_CLICK` | `SEGMENT_TICK`; `REJECT` para cancelar probablemente es demasiado fuerte |
+
+### 5.5 Advertencias
+- La forma de onda y la fuerza reales las decide el HAL de hápticos del fabricante y los ajustes de vibración del usuario; en Samsung, la intensidad del "feedback táctil" puede silenciar algunas constantes (suposición sin probar). La elección final es del usuario en el Z Fold 8 (`haptic.silent` anota las que no vibran).
+- `VibrationEffect` y el permiso `VIBRATE` no se proponen salvo que el usuario rechace todas las constantes: añadirían un permiso al producto.
+- `FLAG_IGNORE_GLOBAL_SETTING` está obsoleto desde API 33 y no se puede usar para forzar hápticos.
 
 ## 6. Mediciones en el dispositivo
 
@@ -185,38 +291,104 @@ El usuario decide por sensación, en las dos pantallas, los valores que no se pu
 
 | Clave | Elección | Alternativas descartadas | Notas |
 |---|---|---|---|
-| `spring.rail` | POR_DECIDIR | | Riel y "+" al ocultarse y reaparecer. |
-| `spring.sheet` | POR_DECIDIR | | Apertura de hojas y menús. |
-| `spring.reflow` | POR_DECIDIR | | Recolocación de filas. |
-| `spring.press` | POR_DECIDIR | | Respuesta al pulsar. |
-| `spring.reduced` | POR_DECIDIR | | Movimiento reducido (D-09). |
-| `press.scale` | POR_DECIDIR | | Escala al pulsar. |
-| `press.brighten` | POR_DECIDIR | | Subida de brillo del borde y del tinte al pulsar. |
-| `motion.overscroll` | POR_DECIDIR | | Estiramiento de Android o banda elástica (D-08). |
-| `reduceMotion.systemScale` | POR_DECIDIR | | (observado) Qué escala escribe el interruptor de Samsung. |
-| `haptic.check` | POR_DECIDIR | | Marcar. |
-| `haptic.swipeThreshold` | POR_DECIDIR | | Umbral del swipe. |
-| `haptic.migrate` | POR_DECIDIR | | Migrar. |
-| `haptic.ritualDecision` | POR_DECIDIR | | Decisión del ritual. |
-| `haptic.silent` | POR_DECIDIR | | (observado) Constantes que no vibran en el dispositivo. |
-| `glass.blur.rail` | POR_DECIDIR | | |
-| `glass.blur.sheet` | POR_DECIDIR | | |
-| `glass.tint.dark` | POR_DECIDIR | | |
-| `glass.tint.light` | POR_DECIDIR | | |
-| `glass.rim.style` | POR_DECIDIR | | Degradado vertical o de barrido. |
-| `glass.rim.top` | POR_DECIDIR | | |
-| `glass.rim.side` | POR_DECIDIR | | |
-| `glass.rim.width` | POR_DECIDIR | | |
-| `glass.noise` | POR_DECIDIR | | D-12. |
-| `glass.parity` | POR_DECIDIR | | (observado) Si Haze y nativo se ven iguales con el mismo ajuste. |
-| `radius.chip` | POR_DECIDIR | | |
-| `radius.row` | POR_DECIDIR | | |
-| `radius.surface` | POR_DECIDIR | | |
-| `radius.sheet` | POR_DECIDIR | | |
-| `comentarios.espaciado` | POR_DECIDIR | | Comentarios libres sobre el espaciado. |
-| `comentarios.tipografia` | POR_DECIDIR | | Comentarios libres sobre la tipografía. |
+| `spring.rail` | POR_DECIDIR | POR_DECIDIR | Riel y "+" al ocultarse y reaparecer. |
+| `spring.sheet` | POR_DECIDIR | POR_DECIDIR | Apertura de hojas y menús. |
+| `spring.reflow` | POR_DECIDIR | POR_DECIDIR | Recolocación de filas. |
+| `spring.press` | POR_DECIDIR | POR_DECIDIR | Respuesta al pulsar. |
+| `spring.reduced` | POR_DECIDIR | POR_DECIDIR | Movimiento reducido (D-09). |
+| `press.scale` | POR_DECIDIR | POR_DECIDIR | Escala al pulsar. |
+| `press.brighten` | POR_DECIDIR | POR_DECIDIR | Subida de brillo del borde y del tinte al pulsar. |
+| `motion.overscroll` | POR_DECIDIR | POR_DECIDIR | Estiramiento de Android o banda elástica (D-08). |
+| `reduceMotion.systemScale` | POR_DECIDIR | POR_DECIDIR | (observado) Qué escala escribe el interruptor de Samsung. |
+| `haptic.check` | POR_DECIDIR | POR_DECIDIR | Marcar. |
+| `haptic.swipeThreshold` | POR_DECIDIR | POR_DECIDIR | Umbral del swipe. |
+| `haptic.migrate` | POR_DECIDIR | POR_DECIDIR | Migrar. |
+| `haptic.ritualDecision` | POR_DECIDIR | POR_DECIDIR | Decisión del ritual. |
+| `haptic.silent` | POR_DECIDIR | POR_DECIDIR | (observado) Constantes que no vibran en el dispositivo. |
+| `glass.blur.rail` | POR_DECIDIR | POR_DECIDIR | Sin notas todavía. |
+| `glass.blur.sheet` | POR_DECIDIR | POR_DECIDIR | Sin notas todavía. |
+| `glass.tint.dark` | POR_DECIDIR | POR_DECIDIR | Sin notas todavía. |
+| `glass.tint.light` | POR_DECIDIR | POR_DECIDIR | Sin notas todavía. |
+| `glass.rim.style` | POR_DECIDIR | POR_DECIDIR | Degradado vertical o de barrido. |
+| `glass.rim.top` | POR_DECIDIR | POR_DECIDIR | Sin notas todavía. |
+| `glass.rim.side` | POR_DECIDIR | POR_DECIDIR | Sin notas todavía. |
+| `glass.rim.width` | POR_DECIDIR | POR_DECIDIR | Sin notas todavía. |
+| `glass.noise` | POR_DECIDIR | POR_DECIDIR | D-12. |
+| `glass.parity` | POR_DECIDIR | POR_DECIDIR | (observado) Si Haze y nativo se ven iguales con el mismo ajuste. |
+| `radius.chip` | POR_DECIDIR | POR_DECIDIR | Sin notas todavía. |
+| `radius.row` | POR_DECIDIR | POR_DECIDIR | Sin notas todavía. |
+| `radius.surface` | POR_DECIDIR | POR_DECIDIR | Sin notas todavía. |
+| `radius.sheet` | POR_DECIDIR | POR_DECIDIR | Sin notas todavía. |
+| `comentarios.espaciado` | POR_DECIDIR | POR_DECIDIR | Comentarios libres sobre el espaciado. |
+| `comentarios.tipografia` | POR_DECIDIR | POR_DECIDIR | Comentarios libres sobre la tipografía. |
 
 ## 8. Tokens resultantes
+Cada token lleva **un valor recomendado** con su motivo y su fuente (D-16). Hay una sola escala de espaciado y tipografía para las dos pantallas: la pantalla interior gana espacio con dos paneles ([14-foldable-layout.md](../14-foldable-layout.md)), no con tokens más grandes (D-17). Estas tablas las copia el plan 01-06 a [01-design.md](../01-design.md) (§3.1, §5, §6, §8; D-18) y se aprueban **por grupo** tras la sesión en el dispositivo, cada una con su ADR (D-19). Los valores marcados `POR_DECIDIR` se rellenan con la sesión de la §7 y los marcados `POR_MEDIR` con las mediciones de la §6. No existe ningún token de lente ni de refracción (D-13).
+
+### 8.1 Vidrio (01 §3.1)
+| Token | Valor propuesto | Se aplica a | Motivo | Fuente |
+|---|---|---|---|---|
+| `glass.blur.rail` | POR_DECIDIR — punto de partida 20 dp; candidatas 12, 20, 28, 40 | Riel, "+", avisos | Valor por defecto de Haze; las superficies pequeñas difuminan poco fondo. | §3.7; `HazeDefaults` |
+| `glass.blur.sheet` | POR_DECIDIR — punto de partida 28 dp; candidatas 20, 28, 40 | Hojas, panel izquierdo, menú de pantallas | Superficie grande: más fondo que suavizar bajo el texto. | §3.7 |
+| `glass.tint.dark` | POR_DECIDIR — punto de partida 0,72 sobre `Surface0`; candidatas 0,55, 0,65, 0,72, 0,80 | Superficies de vidrio en tema oscuro | Legibilidad primero (D-14): cumple el caso realista con margen. | §3.6 (cálculo WCAG) |
+| `glass.tint.light` | POR_DECIDIR — punto de partida 0,80 sobre `Base` de Latte; candidatas 0,65, 0,72, 0,80, 0,88 | Superficies de vidrio en tema claro | Igual; el tema claro necesita más alfa. | §3.6 |
+| `glass.tint.accent` | El alfa del tinte del tema activo (`glass.tint.dark` o `glass.tint.light`), aplicado sobre el color `accent` | Solo el "+" | Liquid Glass tiñe solo los elementos primarios. | WWDC25-219 (§2.7) |
+| `glass.noise` | POR_DECIDIR — sin punto de partida; decide el usuario comparando 0, 0,05 y 0,15 | Todas las superficies de vidrio | Solo aspecto (D-12). | §3.7 |
+| `glass.rim.style` | POR_DECIDIR — punto de partida degradado vertical; candidatas vertical y de barrido | Borde de todas las superficies de vidrio | El vertical es la aproximación más barata de "más intenso arriba" (D-11). | §2.2, §3.7 |
+| `glass.rim.top` | POR_DECIDIR — punto de partida alfa 0,35; candidatas 0,25 a 0,5 | Borde superior | Brillo especular más intenso arriba. | §3.7 |
+| `glass.rim.side` | POR_DECIDIR — punto de partida alfa 0,10; candidatas 0,06 a 0,15 | Bordes laterales e inferior | Se desvanece al rodear las esquinas. | §3.7 |
+| `glass.rim.width` | POR_DECIDIR — punto de partida 1 dp; candidatas 0,5 y 1 | Borde | Trazo fino. | §3.7 |
+| `glass.backend.default` | POR_MEDIR — se decide con las mediciones de §6 | `GlassBackend` (ADR-076) | Haze o nativo según el rendimiento medido y la paridad visual. | §6.5 |
+
+### 8.2 Espaciado y radios (01 §6)
+| Token | Valor propuesto | Se aplica a | Motivo | Fuente |
+|---|---|---|---|---|
+| `space.xs` | 4 dp | Separaciones mínimas, entre icono y texto | Cuadrícula de 4 dp. | RESEARCH §5 |
+| `space.sm` | 8 dp | Entre chips, relleno interno de controles pequeños | Cuadrícula de 4 dp. | RESEARCH §5 |
+| `space.md` | 12 dp | Relleno de filas | Cuadrícula de 4 dp. | RESEARCH §5 |
+| `space.lg` | 16 dp | Márgenes de pantalla y de hojas | Cuadrícula de 4 dp. | RESEARCH §5 |
+| `space.xl` | 24 dp | Separación entre grupos | Cuadrícula de 4 dp. | RESEARCH §5 |
+| `space.xxl` | 32 dp | Separación entre bloques grandes | Cuadrícula de 4 dp. | RESEARCH §5 |
+| `radius.chip` | POR_DECIDIR — punto de partida 8 dp; candidatas 8 y 12 | `TagChip` | Chips pequeños. | Sesión de aspecto |
+| `radius.row` | POR_DECIDIR — punto de partida 12 dp; candidatas 8, 12 y 16 | Filas (`TaskRow`, `NoteRow`) | Esquina de fila. | Sesión de aspecto |
+| `radius.surface` | POR_DECIDIR — punto de partida 16 dp; candidatas 16, 20 y 24 | Riel, menús, avisos | Coincide con la esquina continua por defecto de Haze 2.x. | CHANGELOG de Haze (Unreleased) |
+| `radius.sheet` | POR_DECIDIR — punto de partida 24 dp; candidatas 24 y 28 | Hojas | Esquinas más grandes en la superficie mayor. | Sesión de aspecto |
+| `radius.pill` | La mitad de la altura del control | Botones del riel y "+" | Forma de píldora. | RESEARCH §5 |
+
+El objetivo táctil mínimo de 48 dp ya está en [01-design.md](../01-design.md) §6 y no cambia.
+
+### 8.3 Tipografía (01 §5)
+Tipografía del sistema (ADR-023), partiendo de la escala de Material 3. Los valores son candidatos de memoria que el *spike* debe confirmar imprimiendo `MaterialTheme.typography` de `material3` 1.4.0.
+
+| Token | Valor propuesto | Se aplica a | Motivo | Fuente |
+|---|---|---|---|---|
+| `type.screenTitle` | POR_MEDIR — confirmar con la tipografía de material3 1.4.0 impresa por el spike (candidata `titleLarge` 22/28 sp) | Título de pantalla | Jerarquía más alta. | Línea base de M3 |
+| `type.entry` | POR_MEDIR — confirmar con la tipografía de material3 1.4.0 impresa por el spike (candidata `bodyLarge` 16/24 sp) | Texto de la entrada | Lectura cómoda. | Línea base de M3 |
+| `type.secondary` | POR_MEDIR — confirmar con la tipografía de material3 1.4.0 impresa por el spike (candidata `bodySmall` 12/16 sp) | Fecha original | Más pequeña que el texto (spec 01 §5). | Línea base de M3 |
+| `type.tag` | POR_MEDIR — confirmar con la tipografía de material3 1.4.0 impresa por el spike (candidata `labelMedium` 12/16 sp, en mayúsculas) | `TagChip` | Chip en mayúsculas. | Línea base de M3 |
+| `type.label` | POR_MEDIR — confirmar con la tipografía de material3 1.4.0 impresa por el spike (candidata `labelLarge` 14/20 sp) | Botones y avisos | Etiquetas de control. | Línea base de M3 |
+
+### 8.4 Springs y movimiento (01 §8)
+| Token | Valor propuesto | Se aplica a | Motivo | Fuente |
+|---|---|---|---|---|
+| `spring.smooth` | ζ 1,00, rigidez 157,9 (`.smooth`) | Transiciones de pantalla y de menú | Sin rebase; transición tranquila. | §4.2 |
+| `spring.snappy` | ζ 0,85, rigidez 157,9 (`.snappy`) | Recolocación de filas | Rebase del 0,6 %: asienta rápido. | §4.2 |
+| `spring.bouncy` | POR_DECIDIR — punto de partida ζ 0,80 y rigidez 195,0; candidatas ζ 0,70, 0,75, 0,80 y 0,85 | Riel y "+" al ocultarse, apertura de hojas | Rebase sutil pero visible (D-07). | §4.3 |
+| `spring.press` | POR_DECIDIR — punto de partida ζ 0,90 y rigidez 987,0; candidatas 987,0, 1754,6 (ζ 0,85) y 631,7 | Respuesta al pulsar | Spring corto y rápido. | §4.2, §4.8 |
+| `spring.reduced` | POR_DECIDIR — punto de partida ζ 1,00 y rigidez 438,6; candidata ζ 1,00 y rigidez 322,3 | Todos los springs con movimiento reducido | Críticamente amortiguado y más corto (D-09). | §4.6 |
+| `motion.fade` | 180 ms | Fundidos de opacidad | Rango de 150 a 200 ms. | §4.7 |
+| `motion.fade.reduced` | 150 ms | Fundido cruzado con movimiento reducido | Sustituye escalas y desplazamientos. | §4.6, §4.7 |
+| `motion.overscroll` | POR_DECIDIR — punto de partida estiramiento de Android; candidatas estiramiento y banda elástica (c 0,55) | Listas con scroll | Cero código frente a sensación iOS. | §4.5 |
+| `press.scale` | POR_DECIDIR — punto de partida 0,96; candidatas 0,94, 0,96 y 0,97 | Botones de vidrio | Respuesta táctil (D-15). | §4.8 |
+| `press.brighten` | POR_DECIDIR — punto de partida +0,06 de alfa; candidatas +0,06 y +0,10 | Borde y tinte de los botones de vidrio | Iluminación al pulsar (D-15). | §4.8 |
+
+### 8.5 Hápticos (01 §8)
+| Token | Constante (API 34+) | Alternativa en API 31 a 33 | Momento (ADR-069) | Motivo | Fuente |
+|---|---|---|---|---|---|
+| `haptic.check` | POR_DECIDIR — punto de partida `CONFIRM`; candidatas `TOGGLE_ON`, `CONTEXT_CLICK`, `CLOCK_TICK`, `KEYBOARD_TAP` | `CONFIRM` es nativa desde API 30; `TOGGLE_ON` pasa a `CONTEXT_CLICK` | Marcar | Confirmación seca y ligera (D-10). | §5.4 |
+| `haptic.swipeThreshold` | POR_DECIDIR — punto de partida `GESTURE_THRESHOLD_ACTIVATE`; candidatas `SEGMENT_TICK`, `CLOCK_TICK`, `CONTEXT_CLICK` | `CONTEXT_CLICK` | Umbral del swipe | Semántica exacta de "umbral alcanzado". | §5.1, §5.4 |
+| `haptic.migrate` | POR_DECIDIR — punto de partida `CONFIRM`; candidatas `GESTURE_END`, `CONTEXT_CLICK` | Nativa desde API 30 | Migrar (confirmado) | Acción confirmada. | §5.4 |
+| `haptic.ritualDecision` | POR_DECIDIR — punto de partida `CONFIRM` o `CONTEXT_CLICK`; candidata `SEGMENT_TICK` | Nativa / `CONTEXT_CLICK` | Decisión del ritual | Ligera, porque se repite tarjeta a tarjeta. | §5.4 |
 
 ## 9. Preguntas abiertas
 - [ ] ¿Se quiere un háptico al volver por debajo del umbral del swipe (GESTURE_THRESHOLD_DEACTIVATE)? No está en ADR-069, así que no se propone como token.
