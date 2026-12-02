@@ -95,7 +95,7 @@ fun fmt(value: Float, decimals: Int = 1): String =
 
 /** Horizontal row of selectable chips; the caller keeps the selection state. */
 @Composable
-fun ChoiceChips(options: List<String>, selected: String, onSelect: (String) -> Unit) {
+fun ChoiceChips(options: List<String>, selected: String, enabled: Boolean = true, onSelect: (String) -> Unit) {
     Row(
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -103,6 +103,7 @@ fun ChoiceChips(options: List<String>, selected: String, onSelect: (String) -> U
         options.forEach { option ->
             FilterChip(
                 selected = option == selected,
+                enabled = enabled,
                 onClick = { onSelect(option) },
                 label = { Text(option) },
             )
@@ -112,8 +113,8 @@ fun ChoiceChips(options: List<String>, selected: String, onSelect: (String) -> U
 
 /** "Elegir" button used next to every candidate. */
 @Composable
-fun PickButton(onClick: () -> Unit, label: String = "Elegir") {
-    OutlinedButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text(label) }
+fun PickButton(onClick: () -> Unit, label: String = "Elegir", enabled: Boolean = true) {
+    OutlinedButton(onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text(label) }
 }
 
 /** Shows the latest stored pick of a key under a control (recomposes when picks change). */

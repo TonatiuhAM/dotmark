@@ -62,7 +62,7 @@ data class SpikeArgs(
     val warmupMs: Int = 3000,
 ) {
     companion object {
-        private val scenes = setOf("menu", "blur", "springs", "resumen")
+        private val scenes = setOf("menu", "blur", "springs", "haptics", "look", "resumen")
         private val backends = setOf("none", "haze", "native")
 
         @Suppress("DEPRECATION")
@@ -135,6 +135,8 @@ class SpikeActivity : ComponentActivity() {
                 when (args.scene) {
                     "blur" -> SceneBlur(args)
                     "springs" -> SceneSprings()
+                    "haptics" -> SceneHaptics()
+                    "look" -> SceneLook()
                     "resumen" -> SceneResumen()
                     else -> SpikeMenu(onPick = { args = it })
                 }
@@ -163,6 +165,8 @@ fun SpikeMenu(onPick: (SpikeArgs) -> Unit) {
             ) { Text("Blur: $backend") }
         }
         MenuEntry("Springs y overscroll", "springs", onPick)
+        MenuEntry("Hápticos", "haptics", onPick)
+        MenuEntry("Vidrio y muestra", "look", onPick)
         MenuEntry("Resumen de elecciones", "resumen", onPick)
     }
 }
