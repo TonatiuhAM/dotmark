@@ -114,8 +114,8 @@ nvim → Syncthing reemplaza el archivo → `FileObserver` (app abierta) o resum
 - [ ] El fixture real no está versionado.
 
 ## 10. Preguntas abiertas
-- Ninguna por ahora.
+- [ ] La compilación `release` de `app/` (`app/build.gradle.kts`) activa R8 con `optimization { packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**") }`. En el spike de la fase 0, esa misma configuración hizo que el APK se cerrara al arrancar en el Z Fold 8 (Android 17) con `IllegalAccessError` en `ProcessLifecycleInitializer` (una clase de `kotlin.collections` reubicada dejó de ser accesible desde su subclase de la app); se resolvió quitando `packageScope` del spike ([research/glass-motion.md](research/glass-motion.md) §6.2). No se ha comprobado si la compilación `release` de la app real falla igual. ¿Se prueba la `release` en el dispositivo y se mantiene, se cambia o se quita `packageScope`? Descubierto al cerrar la fase 0; el agente no ha tocado `app/` (CLAUDE.md, regla 6).
 
 ## 11. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-01
+- **Última actualización:** 2026-12-02
