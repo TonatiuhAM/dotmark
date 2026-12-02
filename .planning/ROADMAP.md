@@ -60,7 +60,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. `.spec/research/glass-motion.md` exists and covers the four research areas of `.spec/01-design.md` §8.1: Liquid Glass behavior, frosted glass in Compose (Haze vs `RenderEffect`, performance on the Z Fold's outer and inner screens, blur radii, tint, noise, borders, behavior over scrolling lists), motion (iOS spring response/damping mapped to Compose `spring(dampingRatio, stiffness)`, overscroll, durations) and haptics (`HapticFeedbackConstants` per moment of the §8 table with per-API alternatives).
   2. The resulting spacing, radii, type scale, opacities and spring tokens are written into spec 01 (§3.1, §5, §6, §8) as concrete proposed values.
   3. The user has reviewed and approved those tokens, and spec 01's Estado and date reflect it; until then no code fixes a glass, spacing, typography, spring or haptic value.
-**Plans**: 6/7 plans executed (throwaway spike `spike-glass/` for the Haze-vs-native comparison and the feel session; deleted in 01-07, spike code is not product code)
+**Plans**: 7/7 plans executed (throwaway spike `spike-glass/` for the Haze-vs-native comparison and the feel session; deleted in 01-07, spike code is not product code)
 
 Plans:
 **Wave 1**
@@ -80,7 +80,7 @@ Plans:
 - [x] 01-06-PLAN.md — Picks into the research doc and proposed token tables into spec 01 §3.1, §5, §6, §8 (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 01-07-PLAN.md — Per-group approval with ADRs, spec bookkeeping and spike removal (wave 6)
+- [x] 01-07-PLAN.md — Per-group approval with ADRs, spec bookkeeping and spike removal (wave 6)
 
 ### Phase 2: Parser and Writer
 **Goal**: The user's real journal can be read into a line model and every single-line action can be computed as an edit that touches only its own lines — proven on a pure Kotlin/JVM `core` module, with no UI, before anything can write to the real file.
@@ -180,7 +180,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Glass and Motion Research | 6/7 | In Progress | - |
+| 1. Glass and Motion Research | 7/7 | In Progress | - |
 | 2. Parser and Writer | 0/TBD | Not started | - |
 | 3. Insertion and Atomic File I/O | 0/TBD | Not started | - |
 | 4. Outer-Screen App | 0/TBD | Not started | - |
