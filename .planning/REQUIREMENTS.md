@@ -13,7 +13,7 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 
 ### Design Research
 
-- [ ] **RSRCH-01**: The glass and motion research is written in `.spec/research/glass-motion.md` and covers Liquid Glass behavior (refraction/lens, specular highlights, control morphing, background adaptation, touch interaction), frosted glass in Compose (Haze vs `RenderEffect`, performance on both Z Fold screens, blur radii, tint, noise, borders, behavior over scrolling lists), motion (iOS spring response/damping and Compose `spring(dampingRatio, stiffness)` equivalents, Android overscroll, transition durations) and haptics (`HapticFeedbackConstants` per moment and per-API alternatives). — `.spec/01-design.md` §8.1 items 1–4, §11; ADR-068, ADR-098
+- [x] **RSRCH-01**: The glass and motion research is written in `.spec/research/glass-motion.md` and covers Liquid Glass behavior (refraction/lens, specular highlights, control morphing, background adaptation, touch interaction), frosted glass in Compose (Haze vs `RenderEffect`, performance on both Z Fold screens, blur radii, tint, noise, borders, behavior over scrolling lists), motion (iOS spring response/damping and Compose `spring(dampingRatio, stiffness)` equivalents, Android overscroll, transition durations) and haptics (`HapticFeedbackConstants` per moment and per-API alternatives). — `.spec/01-design.md` §8.1 items 1–4, §11; ADR-068, ADR-098
 - [ ] **RSRCH-02**: The resulting tokens (spacing, radii, type scale, opacities, springs) are written into spec 01 (§3.1, §5, §6, §8) and approved by the user; no glass, spacing, typography, spring or haptic value is fixed in code before that approval. — `.spec/01-design.md` §8.1 item 5, §12, §13; ADR-102
 
 ### Core Module and Test Infrastructure
@@ -185,7 +185,7 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| RSRCH-01 | Phase 1 | Pending |
+| RSRCH-01 | Phase 1 | Complete |
 | RSRCH-02 | Phase 1 | Pending |
 | TEST-01 | Phase 2 | Pending |
 | PARSE-01 | Phase 2 | Pending |
