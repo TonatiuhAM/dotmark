@@ -12,6 +12,28 @@ object Fixtures {
 
     /** Every versioned synthetic fixture, sorted. FixtureIntegrityTest keeps it equal to the directory. */
     val SYNTHETIC: List<String> = listOf(
+        "before-first-year.md",
+        "bom-only.md",
+        "bom.md",
+        "children.md",
+        "crlf.md",
+        "emojis-highlights.md",
+        "empty-task.md",
+        "empty.md",
+        "indent-invalid.md",
+        "indent-valid.md",
+        "malformed-headings.md",
+        "migration-chain.md",
+        "mixed-eol.md",
+        "no-final-newline.md",
+        "non-utf8.md",
+        "section-marker.md",
+        "spec-example.md",
+        "states.md",
+        "tabs.md",
+        "tags.md",
+        "trailing-spaces.md",
+        "two-years.md",
         "year-only.md",
     )
 }
