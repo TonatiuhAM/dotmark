@@ -18,7 +18,7 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 
 ### Core Module and Test Infrastructure
 
-- [ ] **TEST-01**: `core` exists as a pure Kotlin/JVM Gradle module (parser, model, edits, insertion, dates; no Android) whose JUnit tests run on the JVM without an emulator. Synthetic fixtures are versioned under `core/src/test/resources/fixtures/` (empty, year only, content before first year, `==SECCION==`, emojis, tabs, trailing spaces, CRLF, no final newline, malformed headings, states `[/]` `[X]` `[?]`, tab and 4-space indentation, invalid indentation, children of tasks and notes, several tags, lowercase tags, `- [ ]` with no text, non-UTF-8). The real fixture lives in `fixtures/private/`, excluded by `.gitignore`; tests using it are skipped (not failed) when absent. "Today" is injected through a fake clock. Every parser or writer bug is reproduced first with a test. — `.spec/02-architecture.md` §5, §9; `.spec/testing.md` §3, §6, §7; ADR-077, ADR-079
+- [x] **TEST-01**: `core` exists as a pure Kotlin/JVM Gradle module (parser, model, edits, insertion, dates; no Android) whose JUnit tests run on the JVM without an emulator. Synthetic fixtures are versioned under `core/src/test/resources/fixtures/` (empty, year only, content before first year, `==SECCION==`, emojis, tabs, trailing spaces, CRLF, no final newline, malformed headings, states `[/]` `[X]` `[?]`, tab and 4-space indentation, invalid indentation, children of tasks and notes, several tags, lowercase tags, `- [ ]` with no text, non-UTF-8). The real fixture lives in `fixtures/private/`, excluded by `.gitignore`; tests using it are skipped (not failed) when absent. "Today" is injected through a fake clock. Every parser or writer bug is reproduced first with a test. — `.spec/02-architecture.md` §5, §9; `.spec/testing.md` §3, §6, §7; ADR-077, ADR-079
 
 ### Parser (`core`)
 
@@ -28,8 +28,8 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 - [ ] **PARSE-04**: Indentation and hierarchy: a valid level is one tab or 4 spaces (all levels of the same type); anything else (one space, non-multiples, tab/space mix) is `MalformedEntry`. An indented entry (task or note) is a child of the nearest previous entry with lower indentation. The parser reads any depth. — `.spec/03-markdown-format.md` §3.5; ADR-031, ADR-036, ADR-037, ADR-082
 - [ ] **PARSE-05**: Tags are one or several `$NAME: ` prefixes at the start of the text with a mandatory space; names admit only `A-Z`, digits and `_`; read case-insensitively; `$PSICO:texto`, `$CAFÉ:` and a mid-text `$` are not tags. A child's effective tags are the union of its own and its parent's; nothing is written to the file for inheritance. — `.spec/03-markdown-format.md` §3.7; ADR-032, ADR-085
 - [ ] **PARSE-06**: The copy of a `[>]` task of day d is the first first-level task with the exact same text (tags included) on a later day than d; it is deduced from the file, never stored, and handles chains of migrations and the "no copy" case (e.g. migrated by hand in nvim). — `.spec/03-markdown-format.md` §3.9.1; ADR-086
-- [ ] **PARSE-07**: Line endings and encoding: existing lines keep their exact separator (LF, CRLF or mixed) and the presence or absence of a final newline; new lines use the file's dominant separator (LF if none); a UTF-8 BOM is preserved; a non-UTF-8 file opens read-only, shows an error and is never written. — `.spec/03-markdown-format.md` §3.10; ADR-043 (agent-chosen: review with the real fixture)
-- [ ] **SC-01**: Reading the file and writing it back unchanged gives a byte-for-byte identical file, with the user's real fixture and with every synthetic fixture; malformed lines are not modified on read or write. — `.spec/00-overview.md` §5; `.spec/03-markdown-format.md` §3.1, §7; `.spec/testing.md` §4.1
+- [x] **PARSE-07**: Line endings and encoding: existing lines keep their exact separator (LF, CRLF or mixed) and the presence or absence of a final newline; new lines use the file's dominant separator (LF if none); a UTF-8 BOM is preserved; a non-UTF-8 file opens read-only, shows an error and is never written. — `.spec/03-markdown-format.md` §3.10; ADR-043 (agent-chosen: review with the real fixture)
+- [x] **SC-01**: Reading the file and writing it back unchanged gives a byte-for-byte identical file, with the user's real fixture and with every synthetic fixture; malformed lines are not modified on read or write. — `.spec/00-overview.md` §5; `.spec/03-markdown-format.md` §3.1, §7; `.spec/testing.md` §4.1
 
 ### Writer: Single-Line Edits (`core`)
 
@@ -187,15 +187,15 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 |-------------|-------|--------|
 | RSRCH-01 | Phase 1 | Complete |
 | RSRCH-02 | Phase 1 | Complete |
-| TEST-01 | Phase 2 | Pending |
+| TEST-01 | Phase 2 | Complete |
 | PARSE-01 | Phase 2 | Pending |
 | PARSE-02 | Phase 2 | Pending |
 | PARSE-03 | Phase 2 | Pending |
 | PARSE-04 | Phase 2 | Pending |
 | PARSE-05 | Phase 2 | Pending |
 | PARSE-06 | Phase 2 | Pending |
-| PARSE-07 | Phase 2 | Pending |
-| SC-01 | Phase 2 | Pending |
+| PARSE-07 | Phase 2 | Complete |
+| SC-01 | Phase 2 | Complete |
 | EDIT-01 | Phase 2 | Pending |
 | EDIT-02 | Phase 2 | Pending |
 | EDIT-03 | Phase 2 | Pending |
