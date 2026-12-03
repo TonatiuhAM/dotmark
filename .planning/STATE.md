@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Parser and Writer
 status: executing
-stopped_at: Completed 02-01-PLAN.md
-last_updated: "2026-12-03T03:24:03.557Z"
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-12-03T03:28:12.786Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase 02 execution started
-state_head: 71d49f3a4210d4883ec0ccef585d1d4f5a55e3a5
+state_head: 959a288b709babfe1fb491793154b17971f8a4d9
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 16
-  completed_plans: 8
+  completed_plans: 9
   percent: 13
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: 02 (Parser and Writer) — EXECUTING
-Plan: 2 of 9
+Plan: 3 of 9
 Status: Ready to execute
 Last activity: 2026-12-02 — Phase 02 execution started
 
@@ -64,6 +64,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 01 P06 | 25 min | 2 tasks | 2 files |
 | Phase 01 P07 | 3 min | 3 tasks | 20 files |
 | Phase 02 P01 | 15min | 2 tasks | 34 files |
+| Phase 02 P02 | 12min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -87,6 +88,7 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-07: user approved all five token groups ('aprobar todo', 2026-12-02): ADR-103 to ADR-107; reflow stays on spring.bouncy, spring.snappy kept with no moment; spike-glass deleted
 - [Phase 01]: 01-07: open question in spec 02 section 10 on R8 packageScope in the app release build (crashed the spike at startup); app/ untouched
 - [Phase 02]: 02-01: Document is a plain immutable class (defensive list copy, value equality) rather than a data class; ParseResult.ReadOnly holds copies of bytes and exposes no Document
+- [Phase 02]: 02-02: ReplaceStateChar validates single code points and from-at-offset in init; a written line breaking a RawLine invariant maps to InvalidResult in EditApplier
 
 ### Pending Todos
 
@@ -111,6 +113,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T03:24:03.500Z
-Stopped at: Completed 02-01-PLAN.md
+Last session: 2026-12-03T03:28:12.730Z
+Stopped at: Completed 02-02-PLAN.md
 Resume file: None
