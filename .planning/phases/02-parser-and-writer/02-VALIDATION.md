@@ -84,7 +84,7 @@ Per-task map (commands are prefixed with `JAVA_HOME=/usr/local/android-studio/jb
 | 02-08-03 | 08 | 5 | EDIT-04 | T-02-21 | unit + diff | `--tests '*FixTest*'` | ✅ | ✅ green (FixTest) |
 | 02-09-01 | 09 | 6 | SC-01, EDIT-05, TEST-01 | T-02-22 | sweep + full suite | `JAVA_HOME=/usr/local/android-studio/jbr ./gradlew :core:test :app:help` + every XML `skipped="0"` and `failures="0"` | ✅ | ✅ green (RealFixtureSweepTest + full suite skipped=0) |
 | 02-09-02 | 09 | 6 | (CLAUDE.md rule 5) | T-02-23 | shell | spec hash guards + ADR existence loop (plan 02-09 Task 2 verify) | ✅ | ✅ green (spec hash guards + ADR loop) |
-| 02-09-03 | 09 | 6 | — | T-02-24 | checkpoint:human-verify | n/a (user review) | — | ⬜ pending |
+| 02-09-03 | 09 | 6 | — | T-02-24 | checkpoint:human-verify | n/a (user review) | — | ✅ green (user replied "aprobado" 2026-12-03) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 

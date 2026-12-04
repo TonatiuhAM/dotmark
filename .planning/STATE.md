@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Parser and Writer
-status: executing
-stopped_at: Completed 02-08-PLAN.md
-last_updated: "2026-12-04T04:13:57.171Z"
+status: verifying
+stopped_at: Completed 02-09-PLAN.md
+last_updated: "2026-12-04T04:35:33.027Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase 02 execution started
-state_head: 3f811eb5654fed5e217effe9d3f34a08557368eb
+state_head: bceb47216f9616a71fbad43c6ff7ec1b96181e3a
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 16
-  completed_plans: 15
+  completed_plans: 16
   percent: 13
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 
 Phase: 02 (Parser and Writer) — EXECUTING
 Plan: 9 of 9
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-02 — Phase 02 execution started
 
 Progress: [█░░░░░░░░░] 13%
@@ -71,6 +71,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P06 | 10min | 3 tasks | 3 files |
 | Phase 02 P07 | 12min | 3 tasks | 4 files |
 | Phase 02 P08 | 20 min | 3 tasks | 2 files |
+| Phase 02 P09 | 45min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -102,6 +103,7 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-06: tapCircle on MIGRATED/CANCELLED writes x and drags like PENDING (A7, D-09); cancel only from PENDING/UNKNOWN writes - (never /); unlisted transitions are TRANSITION_NOT_SUPPORTED. 03 3.12.2 drift (subtask also completes) left to plan 02-09.
 - [Phase 02]: 02-07: a trailing $NAME: in trimmed text counts as a tag prefix so tag-only text is EMPTY_TEXT; convertNoteToTask and deleteEntry (descendant runs, descending DeleteLines) re-parse/verify per D-14, D-07, D-10
 - [Phase 02]: 02-08: heading fix drops trailing whitespace (option A); a ## line before the first year is opaque so fixDayHeading answers NOT_MALFORMED there; makeChildOfPrevious scope is ended only by Year or Day headings
+- [Phase 02]: 02-09: user approved ADR-108..119; ADR-120 records year heading not resetting the date and opaque lines before the first year as user-confirmed readings; ADR-113 tag-only text confirmed EMPTY_TEXT
 
 ### Pending Todos
 
@@ -110,7 +112,7 @@ None yet.
 ### Blockers/Concerns
 
 - [Phase 1] R8 `packageScope` in the app release build crashed the spike at startup; open question in spec 02 §10, to settle before the app release build is set up.
-- [Phase 2] The user's real fixture is not in the repository yet (expected in `core/src/test/resources/fixtures/private/`, not versioned); SC-01 cannot close without it, and ADR-043 (agent-chosen line endings and encoding) is to be reviewed against it. `.gitignore` does not yet exclude `fixtures/private/`.
+- [Phase 2] Resolved 2026-12-03 (plan 02-09): the real fixture is in `fixtures/private/` (git-ignored), SC-01 closed on it, ADR-043 reviewed against it (ADR-108). Open item: spec wording "fixture real" (testing.md, spec 03, ADR-027, ADR-079) vs ADR-119 (de-personalised copy) awaits the user's decision.
 - [Phase 2/3] Boundary to confirm: migrate tests are listed under writer tests (testing §4.3, Fase 1) but the migration copy is in §3.8.1 (Fase 2); mapped to Phase 3 (INS-05).
 - [Phase 4] Boundary to confirm: functional app states (01 §9) and theme/accent selection are needed before Fase 7 (spec 01); mapped to Phase 4 (STATE-01, SET-01) with glass and tokens kept in Phase 8. First-use screen (04 §3.1) is in Phase 4, repository side in Phase 3.
 - [Spec drift] Glossary "Migrar" (today vs tomorrow), tag inheritance wording (09-tags vs ADR-085 union), "today's notes" (00-overview, 08-notes vs ADR-090), glossary ritual actions (vs ADR-093) and glossary widget "2x2" await user approval before the spec text changes.
@@ -126,6 +128,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T04:13:57.112Z
-Stopped at: Completed 02-08-PLAN.md
+Last session: 2026-12-04T04:35:32.947Z
+Stopped at: Completed 02-09-PLAN.md
 Resume file: None

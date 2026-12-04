@@ -92,7 +92,7 @@ Plans:
   2. Each line of the fixtures is classified into exactly one type, with headings validated (two digits, matching weekday, existing date), states `[ ]` `[x]` `[>]` `[-]` `[/]` plus UNKNOWN (`[X]`, `[?]`) recognized, indentation and note/task hierarchy resolved, tags parsed with union inheritance, and the original-copy relation of a migrated task deduced from the file (found, not found, chains).
   3. Every writer action — toggle done, cancel and un-cancel, completing or cancelling a parent with pending children, edit, convert note to task, delete with children, fix a malformed entry or heading — changes exactly the expected lines (diff tests show nothing else changed), and applying its recorded inverse restores the previous content exactly.
   4. The `core` test suite (testing §4.1–§4.3) runs green locally on the JVM with no emulator; tests that need the real fixture are skipped, not failed, when it is absent; `.gitignore` excludes `fixtures/private/`.
-**Plans**: 8/9 plans executed (02-03 and 02-09 have blocking user checkpoints; 02-09 must run in the main checkout, where the git-ignored real fixture exists)
+**Plans**: 9/9 plans executed (02-03 and 02-09 have blocking user checkpoints; 02-09 must run in the main checkout, where the git-ignored real fixture exists)
 
 Plans:
 **Wave 1**
@@ -114,7 +114,7 @@ Plans:
 - [x] 02-08-PLAN.md — Format fixes: malformed entry (top level / child of previous) and malformed day heading (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 02-09-PLAN.md — Exhaustive action sweep on the real journal, ADRs and spec bookkeeping, user review (wave 6)
+- [x] 02-09-PLAN.md — Exhaustive action sweep on the real journal, ADRs and spec bookkeeping, user review (wave 6)
 
 ### Phase 3: Insertion and Atomic File I/O
 **Goal**: New entries, child entries and migration copies are inserted under the correct date with the exact format, and every write reaches the user's file through one repository that re-reads, verifies, writes atomically and handles Syncthing conflicts — so the file cannot be corrupted or left half-written.
@@ -203,7 +203,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Glass and Motion Research | 7/7 | Complete    | 2026-12-02 |
-| 2. Parser and Writer | 8/9 | In Progress | - |
+| 2. Parser and Writer | 9/9 | In Progress | - |
 | 3. Insertion and Atomic File I/O | 0/TBD | Not started | - |
 | 4. Outer-Screen App | 0/TBD | Not started | - |
 | 5. Inner Screen | 0/TBD | Not started | - |
