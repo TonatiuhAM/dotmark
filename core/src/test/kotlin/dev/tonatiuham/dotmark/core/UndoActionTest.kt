@@ -161,9 +161,8 @@ class UndoActionTest {
         val a = RawLine("- [ ] A", "\n")
         val b = RawLine("- [ ] B", "\n")
         val edit = Edit(listOf(LineOp.InsertLines(4, listOf(a)), LineOp.InsertLines(5, listOf(b))))
-        val after = JournalParser.parse(applied(before.document, edit))
-        val fresh = withLine(after.document, 0, "texto externo")
-        val action = EditAction(AttemptedAction(ActionKind.UNDO, null), after, edit)
+        val fresh = withLine(before.document, 0, "texto externo")
+        val action = EditAction(AttemptedAction(ActionKind.UNDO, null), before, edit)
         val result = applied(fresh.document, readyEdit(ConflictResolver.resolve(action, fresh)))
         assertEquals(
             listOf("texto externo", "# 2026", "", day, "- [ ] a", "- [ ] A", "- [ ] B"),
