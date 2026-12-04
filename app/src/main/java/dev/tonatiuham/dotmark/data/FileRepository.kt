@@ -10,14 +10,18 @@ import dev.tonatiuham.dotmark.core.parse.JournalParser
 import dev.tonatiuham.dotmark.core.parse.LosslessCodec
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
@@ -28,6 +32,11 @@ import java.nio.file.Paths
  * The single owner of the active file (spec 04, spec 02 section 4). Every public function runs inside one [Mutex]
  * in the repository's own [scope], so reads and writes are serialized and a cancelled caller never leaves a write
  * half done. Blocking file work runs on [ioDispatcher] (through [scope]), never on the caller's thread.
+ *
+ * While observing (between [startObserving] and [stopObserving]) one [FileWatcher] watches the active file and its
+ * directory. Its callback only enqueues the event name; a consumer coroutine coalesces bursts after [debounceMillis]
+ * and refreshes under the same mutex, so the repository's own writes are recognized by fingerprint and publish
+ * nothing (spec 04 section 3.7).
  *
  * Between the re-read of a write and its rename there is no suspension point: the helpers below are plain
  * functions and never take the lock (the mutex is not reentrant). Nothing here logs or exposes journal content.
@@ -59,6 +68,9 @@ class FileRepository(
     // Guarded by [mutex].
     private var activePath: String? = null
     private var lastFingerprint: String? = null
+    private var observing = false
+    private var watchEvents: Channel<String?>? = null
+    private var consumer: Job? = null
 
     /** Loads the stored active file and the recents (spec 04 section 3.1 step 5: permission is checked here too). */
     suspend fun start() {
@@ -67,6 +79,7 @@ class FileRepository(
             lastFingerprint = null
             publishRecents()
             loadLocked(cleanOrphanTemp = true)
+            if (observing) restartWatcherLocked()
         }
     }
 
@@ -78,6 +91,7 @@ class FileRepository(
             lastFingerprint = null
             publishRecents()
             loadLocked(cleanOrphanTemp = true)
+            if (observing) restartWatcherLocked()
         }
     }
 
@@ -89,12 +103,29 @@ class FileRepository(
         }
     }
 
-    /** Placeholder until the observer lands (plan 03-08 task 1, GREEN step). */
+    /**
+     * Starts watching the active file and its directory for external changes (SYNC-05, spec 04 section 3.7). The app
+     * calls it when it enters the foreground (Phase 4); nothing is watched otherwise, there is no background service
+     * (ADR-062). [refresh] stays the resume hook.
+     */
     suspend fun startObserving() {
+        serialized {
+            observing = true
+            endConsumerLocked()
+            val events = Channel<String?>(Channel.UNLIMITED)
+            watchEvents = events
+            consumer = scope.launch { consume(events) }
+            armWatcherLocked()
+        }
     }
 
-    /** Placeholder until the observer lands (plan 03-08 task 1, GREEN step). */
+    /** Stops watching and discards pending events; called when the app leaves the foreground (ADR-062). */
     suspend fun stopObserving() {
+        serialized {
+            observing = false
+            endConsumerLocked()
+            watcher.stop()
+        }
     }
 
     /** Removes [path] from the recents only (spec 04 section 3.2); the active file is not changed. */
@@ -193,6 +224,62 @@ class FileRepository(
         } catch (_: IOException) {
             emptyList()
         }
+    }
+
+    // ---- observer (all of it under [mutex] except the consumer's wait) ------------------------------------------
+
+    private fun endConsumerLocked() {
+        consumer?.cancel()
+        consumer = null
+        watchEvents?.close()
+        watchEvents = null
+    }
+
+    /** Watches the directory and the file; the callback only enqueues the name (no I/O on the observer thread). */
+    private fun armWatcherLocked() {
+        val events = watchEvents ?: return
+        val file = activePath?.let { Paths.get(it) } ?: return
+        val directory = file.parent ?: return
+        val name = file.fileName?.toString() ?: return
+        watcher.start(directory, name) { eventName -> events.trySend(eventName) }
+    }
+
+    /** A replaced inode is no longer watched, so the watch is dropped and set again (RESEARCH Pitfall 3). */
+    private fun restartWatcherLocked() {
+        watcher.stop()
+        armWatcherLocked()
+    }
+
+    /** Waits for the first event, lets the burst settle for [debounceMillis], then handles it as one batch. */
+    private suspend fun consume(events: Channel<String?>) {
+        for (first in events) {
+            delay(debounceMillis)
+            val batch = ArrayList<String?>()
+            batch += first
+            while (true) {
+                val next = events.tryReceive()
+                if (!next.isSuccess) break
+                batch += next.getOrNull()
+            }
+            mutex.withLock { refreshForEventsLocked(batch) }
+        }
+    }
+
+    /**
+     * Names are only compared, never opened (spec 04 section 3.8): the active file (or a null name from the file
+     * watch) triggers the read and a re-arm; a conflict name of the active file recomputes the conflict list through
+     * the same read; temp names and unrelated files are ignored. The read publishes only when the fingerprint
+     * changed, so an own write publishes nothing.
+     */
+    private fun refreshForEventsLocked(batch: List<String?>) {
+        if (!observing) return
+        val file = activePath?.let { Paths.get(it) } ?: return
+        val name = file.fileName?.toString() ?: return
+        val namesActiveFile = batch.any { it == null || it == name }
+        val relevant = namesActiveFile || batch.any { it != null && SyncConflictMatcher.matches(name, it) }
+        if (!relevant) return
+        loadLocked()
+        if (namesActiveFile) restartWatcherLocked()
     }
 
     private suspend fun publishRecents() {
