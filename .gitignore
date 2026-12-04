@@ -16,3 +16,6 @@ local.properties
 
 # Real fixture: private data, never versioned (ADR-079)
 **/fixtures/private/
+
+# Kotlin compiler session data
+.kotlin/
