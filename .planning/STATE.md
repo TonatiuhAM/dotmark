@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Parser and Writer
-status: verifying
-stopped_at: Completed 02-09-PLAN.md
-last_updated: "2026-12-04T04:35:33.027Z"
-last_activity: 2026-12-02
+status: executing
+stopped_at: Completed 02-10-PLAN.md
+last_updated: "2026-12-04T05:26:40.190Z"
+last_activity: 2026-12-03
 last_activity_desc: Phase 02 execution started
-state_head: bceb47216f9616a71fbad43c6ff7ec1b96181e3a
+state_head: 5e00706920ed44c3713a2a0da16de6ac53e7912f
 progress:
   total_phases: 8
   completed_phases: 1
-  total_plans: 16
-  completed_plans: 16
+  total_plans: 18
+  completed_plans: 17
   percent: 13
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: 02 (Parser and Writer) — EXECUTING
-Plan: 9 of 9
-Status: Phase complete — ready for verification
-Last activity: 2026-12-02 — Phase 02 execution started
+Plan: 11 of 11
+Status: Ready to execute
+Last activity: 2026-12-03 — Phase 02 execution started
 
 Progress: [█░░░░░░░░░] 13%
 
@@ -72,6 +72,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P07 | 12min | 3 tasks | 4 files |
 | Phase 02 P08 | 20 min | 3 tasks | 2 files |
 | Phase 02 P09 | 45min | 3 tasks | 5 files |
+| Phase 02 P10 | 2 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -104,6 +105,8 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-07: a trailing $NAME: in trimmed text counts as a tag prefix so tag-only text is EMPTY_TEXT; convertNoteToTask and deleteEntry (descendant runs, descending DeleteLines) re-parse/verify per D-14, D-07, D-10
 - [Phase 02]: 02-08: heading fix drops trailing whitespace (option A); a ## line before the first year is opaque so fixDayHeading answers NOT_MALFORMED there; makeChildOfPrevious scope is ended only by Year or Day headings
 - [Phase 02]: 02-09: user approved ADR-108..119; ADR-120 records year heading not resetting the date and opaque lines before the first year as user-confirmed readings; ADR-113 tag-only text confirmed EMPTY_TEXT
+- [Phase 02]: ADR-121 supersedes ADR-117: «hacer subtarea de la anterior» leaves the malformed entry one level below the previous entry of its day, in the file's dominant unit (G-02-1)
+- [Phase 02]: Spec wording «fixture real» updated to the de-personalised copy of ADR-119; ADR-027 and ADR-079 marked «Matizada por ADR-119» (G-02-2)
 
 ### Pending Todos
 
@@ -112,7 +115,7 @@ None yet.
 ### Blockers/Concerns
 
 - [Phase 1] R8 `packageScope` in the app release build crashed the spike at startup; open question in spec 02 §10, to settle before the app release build is set up.
-- [Phase 2] Resolved 2026-12-03 (plan 02-09): the real fixture is in `fixtures/private/` (git-ignored), SC-01 closed on it, ADR-043 reviewed against it (ADR-108). Open item: spec wording "fixture real" (testing.md, spec 03, ADR-027, ADR-079) vs ADR-119 (de-personalised copy) awaits the user's decision.
+- [Phase 2] Resolved 2026-12-03 (plan 02-09): the real fixture is in `fixtures/private/` (git-ignored), SC-01 closed on it, ADR-043 reviewed against it (ADR-108). Spec wording "fixture real" (testing.md, spec 03, ADR-027, ADR-079) vs ADR-119 (de-personalised copy): resolved 2026-12-03 by plan 02-10 (G-02-2).
 - [Phase 2/3] Boundary to confirm: migrate tests are listed under writer tests (testing §4.3, Fase 1) but the migration copy is in §3.8.1 (Fase 2); mapped to Phase 3 (INS-05).
 - [Phase 4] Boundary to confirm: functional app states (01 §9) and theme/accent selection are needed before Fase 7 (spec 01); mapped to Phase 4 (STATE-01, SET-01) with glass and tokens kept in Phase 8. First-use screen (04 §3.1) is in Phase 4, repository side in Phase 3.
 - [Spec drift] Glossary "Migrar" (today vs tomorrow), tag inheritance wording (09-tags vs ADR-085 union), "today's notes" (00-overview, 08-notes vs ADR-090), glossary ritual actions (vs ADR-093) and glossary widget "2x2" await user approval before the spec text changes.
@@ -128,6 +131,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T04:35:32.947Z
-Stopped at: Completed 02-09-PLAN.md
+Last session: 2026-12-04T05:26:40.061Z
+Stopped at: Completed 02-10-PLAN.md
 Resume file: None
