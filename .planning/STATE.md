@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Parser and Writer
 status: executing
-stopped_at: Completed 02-04-PLAN.md
-last_updated: "2026-12-04T18:27:28.852Z"
+stopped_at: Completed 02-05-PLAN.md
+last_updated: "2026-12-04T18:31:52.211Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 02 execution started
-state_head: df50692eb24347e000f3ac803b32e819b02f707a
+state_head: 20061fe67d2f4527b0f5a9e93311108e56b048c6
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 28
-  completed_plans: 11
+  completed_plans: 12
   percent: 13
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: 02 (Parser and Writer) — EXECUTING
-Plan: 5 of 9
+Plan: 6 of 9
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 02 execution started
 
@@ -67,6 +67,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P02 | 5 min | 2 tasks | 7 files |
 | Phase 02 P03 | 25min | 3 tasks | 3 files |
 | Phase 02 P04 | 15min | 3 tasks | 10 files |
+| Phase 02 P05 | 12min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -95,6 +96,7 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-02: EditOutcome (Ready, NoChange, Rejected) and RejectReason (11 constants) are defined once in core/edit for the writer plans; insertion after a last line without eol is InvalidResult, so writers must pair it with a ReplaceLine giving that line an eol
 - [Phase 02]: 02-03: trailing whitespace after a day heading weekday token is MalformedDayHeading (fix drops it); other trailing text is OpaqueLine (user answer: A)
 - [Phase 02]: 02-04: a year heading does not reset the original date (literal 03 3.3); only entries carry dateOf; flagged for 02-09 checkpoint
+- [Phase 02]: 02-05: JournalModel takes the parents IntArray from Hierarchy.parents; copy comparison is exact rawText equality, which ignores only the one optional space after the bracket (flagged for 02-09)
 
 ### Pending Todos
 
@@ -119,6 +121,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T18:27:28.784Z
-Stopped at: Completed 02-04-PLAN.md
+Last session: 2026-12-04T18:31:52.146Z
+Stopped at: Completed 02-05-PLAN.md
 Resume file: None
