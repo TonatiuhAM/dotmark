@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 03 (Insertion and Atomic File I/O) — EXECUTING
-Plan: 11 of 12
-Status: Ready to execute
-Last activity: 2026-12-04 — Phase 03 execution started
+Plan: 10 of 12 complete (01–08, 11, 12); next: 03-09 (Z Fold device checkpoint), then 03-10
+Status: Paused — 03-09 needs the Z Fold attached over USB (user away from device)
+Last activity: 2026-12-04 — Phase 03 waves 1–5 executed; paused before 03-09
 
 Progress: [███░░░░░░░] 25%
 
@@ -161,5 +161,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-04T20:29:31.634Z
-Stopped at: Completed 03-08-PLAN.md
-Resume file: None
+Stopped at: Completed 03-08-PLAN.md; paused before 03-09 (device not attached)
+Resume file: None — resume with /gsd-execute-phase 3
