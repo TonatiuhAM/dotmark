@@ -9,6 +9,7 @@ import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.LineKind
 import dev.tonatiuham.dotmark.core.model.RawLine
 import dev.tonatiuham.dotmark.core.parse.DayHeadingParse
+import dev.tonatiuham.dotmark.core.parse.EntryScanner
 import dev.tonatiuham.dotmark.core.parse.HeadingParser
 import java.time.DateTimeException
 import java.time.LocalDate
@@ -57,11 +58,55 @@ object FixEdits {
         return HeadingFixOutcome.Ready(preview, edit)
     }
 
-    /** RED stub: replaced by the real fix in the next commit. */
+    /** "Pasar a nivel superior": removes the whole invalid indentation, so the entry is first level (03 section 3.9). */
     fun hoistMalformedEntry(model: JournalModel, index: Int): EditOutcome =
-        EditOutcome.Rejected(RejectReason.NOT_MALFORMED)
+        rewriteMalformedEntry(model, index, expectedLevel = 0, requirePrevious = false) { "" }
 
-    /** RED stub: replaced by the real fix in the next commit. */
+    /**
+     * "Hacer subtarea de la anterior": replaces the invalid indentation with exactly one unit of the file's
+     * dominant indentation (tab on a tie or when there is none, D-18), making it a child of the previous entry.
+     * Rejected when no Task or Note precedes it since the last valid heading; a malformed day heading in between
+     * does not end that scope and a MalformedEntry is not an entry (D-08, D-10, D-18).
+     */
     fun makeChildOfPrevious(model: JournalModel, index: Int): EditOutcome =
-        EditOutcome.Rejected(RejectReason.NOT_MALFORMED)
+        rewriteMalformedEntry(model, index, expectedLevel = 1, requirePrevious = true) { it.dominantIndentUnit.prefix }
+
+    private fun rewriteMalformedEntry(
+        model: JournalModel,
+        index: Int,
+        expectedLevel: Int,
+        requirePrevious: Boolean,
+        newIndent: (JournalModel) -> String,
+    ): EditOutcome {
+        if (index !in 0 until model.size) return EditOutcome.Rejected(RejectReason.INDEX_OUT_OF_RANGE)
+        val kind = model.kindAt(index) as? LineKind.MalformedEntry ?: return EditOutcome.Rejected(RejectReason.NOT_MALFORMED)
+        if (requirePrevious && !hasPreviousEntry(model, index)) return EditOutcome.Rejected(RejectReason.NO_PREVIOUS_ENTRY)
+
+        val old = model.document.lines[index]
+        val replacement = RawLine(newIndent(model) + old.text.substring(kind.indent.length), old.eol)
+
+        val inner = kind.inner
+        val after = EntryScanner.scan(replacement.text)
+        val sameEntry = when {
+            inner is LineKind.Task && after is LineKind.Task -> after.stateChar == inner.stateChar
+            inner is LineKind.Note && after is LineKind.Note -> true
+            else -> false
+        }
+        if (!sameEntry || after !is LineKind.Entry || after.level != expectedLevel || after.rawText != inner.rawText) {
+            return EditOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
+        }
+        return EditOutcome.Ready(Edit(listOf(LineOp.ReplaceLine(index, old, replacement))))
+    }
+
+    /** A Task or Note above [index] with no year or valid day heading in between. */
+    private fun hasPreviousEntry(model: JournalModel, index: Int): Boolean {
+        for (i in index - 1 downTo 0) {
+            when (model.kindAt(i)) {
+                is LineKind.Entry -> return true
+                is LineKind.YearHeading, is LineKind.DayHeading -> return false
+                else -> Unit
+            }
+        }
+        return false
+    }
 }
