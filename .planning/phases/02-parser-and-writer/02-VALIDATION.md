@@ -3,10 +3,11 @@ phase: "02"
 slug: "parser-and-writer"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-status: draft
+status: validated
 nyquist_compliant: true
 wave_0_complete: true
 created: "2026-12-02"
+validated: "2026-12-04"
 ---
 
 # Phase 02 — Validation Strategy
@@ -20,7 +21,7 @@ created: "2026-12-02"
 | Property | Value |
 |----------|-------|
 | **Framework** | JUnit 4.13.2 (`libs.junit`), `Assume` for skips, `Parameterized` for per-fixture tests |
-| **Config file** | `core/build.gradle.kts` (none yet — Wave 0 installs) |
+| **Config file** | `core/build.gradle.kts` |
 | **Quick run command** | `JAVA_HOME=/usr/local/android-studio/jbr ./gradlew :core:test --tests '*<ClassName>*'` |
 | **Full suite command** | `JAVA_HOME=/usr/local/android-studio/jbr ./gradlew :core:test` |
 | **Estimated runtime** | ~30 seconds (warm Gradle daemon) |
@@ -53,7 +54,7 @@ Requirement → test class map (from RESEARCH.md, adjusted to the plans):
 | EDIT-01 | State char edits only change the state char | unit + diff | `--tests '*StateEditTest*'` | ✅ | ✅ green |
 | EDIT-02 | Parent drag of PENDING/UNKNOWN descendants (D-09); revert parent only | unit + diff | `--tests '*ParentDragTest*'` | ✅ | ✅ green |
 | EDIT-03 | Edit (D-12/D-13/D-14/D-16), convert, delete with descendants (D-07) | unit + diff | `--tests '*TextNormalizerTest*' --tests '*EntryEditTest*'` | ✅ | ✅ green |
-| EDIT-04 | Fix entry (D-18) and heading (D-15) rewrite only that line | unit + diff | `--tests '*FixTest*'` | ✅ | ✅ green |
+| EDIT-04 | Fix entry (D-18, ADR-121: make-child leaves the line as a real child of the previous entry) and heading (D-15) rewrite only that line | unit + diff | `--tests '*FixTest*'` | ✅ | ✅ green |
 | EDIT-05 | Inverse restores bytes; apply rejects mismatched expected content | unit + sweep | `--tests '*EditInverseTest*' --tests '*RealFixtureSweepTest*'` | ✅ | ✅ green |
 
 Per-task map (commands are prefixed with `JAVA_HOME=/usr/local/android-studio/jbr ./gradlew :core:test` unless shown in full):
@@ -85,6 +86,11 @@ Per-task map (commands are prefixed with `JAVA_HOME=/usr/local/android-studio/jb
 | 02-09-01 | 09 | 6 | SC-01, EDIT-05, TEST-01 | T-02-22 | sweep + full suite | `JAVA_HOME=/usr/local/android-studio/jbr ./gradlew :core:test :app:help` + every XML `skipped="0"` and `failures="0"` | ✅ | ✅ green (RealFixtureSweepTest + full suite skipped=0) |
 | 02-09-02 | 09 | 6 | (CLAUDE.md rule 5) | T-02-23 | shell | spec hash guards + ADR existence loop (plan 02-09 Task 2 verify) | ✅ | ✅ green (spec hash guards + ADR loop) |
 | 02-09-03 | 09 | 6 | — | T-02-24 | checkpoint:human-verify | n/a (user review) | — | ✅ green (user replied "aprobado" 2026-12-03) |
+| 02-10-01 | 10 | 7 | EDIT-04, TEST-01 | T-02-25 | shell | ADR-121 / spec 03 §3.9 / REQUIREMENTS hash and grep guards (plan 02-10 Task 1 verify) | ✅ | ✅ green (re-run 2026-12-04) |
+| 02-10-02 | 10 | 7 | TEST-01 | T-02-25, T-02-26 | shell | «fixture real» wording guards on testing.md, spec 03, glossary, ADR-027/079 marks (plan 02-10 Task 2 verify) | ✅ | ✅ green (re-run 2026-12-04) |
+| 02-11-01 | 11 | 8 | EDIT-04 | T-02-27 | tracer | `--tests '*FixTest*'` + `Hierarchy.parents` in FixEdits, no fixed level 1 | ✅ | ✅ green (FixTest) |
+| 02-11-02 | 11 | 8 | EDIT-04 | T-02-27 | unit + diff | `--tests '*FixTest*'` (parent-pinning matrix, ≥24 tests, NO_PREVIOUS_ENTRY) | ✅ | ✅ green (FixTest) |
+| 02-11-03 | 11 | 8 | EDIT-05, EDIT-04 | T-02-28, T-02-29 | sweep + full suite | `JAVA_HOME=/usr/local/android-studio/jbr ./gradlew :core:test :app:help` + every XML `skipped="0"`, `failures="0"`, `errors="0"` | ✅ | ✅ green (RealFixtureSweepTest + full suite: 170 tests, 0 skipped) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -116,4 +122,12 @@ Per-task map (commands are prefixed with `JAVA_HOME=/usr/local/android-studio/jb
 - [x] Feedback latency < 60s
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** validated 2026-12-04 (full suite 170 tests green, real fixture present, 0 skipped)
+
+## Validation Audit 2026-12-04
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
