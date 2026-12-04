@@ -23,7 +23,7 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 ### Parser (`core`)
 
 - [ ] **PARSE-01**: Every line is classified into exactly one type, in this order: `YearHeading`, `DayHeading`, `MalformedDayHeading`, `Task`, `Note`, `MalformedEntry`, `OpaqueLine`. Opaque lines (blank, `==SECCION==`, prose, other `##`, other bullets, content before the first `# AAAA`) are never shown and always preserved. — `.spec/03-markdown-format.md` §3.2, §6; ADR-013
-- [ ] **PARSE-02**: Dates follow `# AAAA` and `## DD.Mmm.Ddd` with the fixed accent-free abbreviations (days `Lun Mar Mie Jue Vie Sab Dom`, months `Ene … Dic`), two-digit `DD`, a weekday that matches the date and a date that exists; otherwise the heading is `MalformedDayHeading`. An entry's original date is the nearest valid `DayHeading` above; entries under a malformed heading belong to the last valid heading above, and with none they are not shown; duplicate valid headings are both read. — `.spec/03-markdown-format.md` §3.3, §6; ADR-015, ADR-033, ADR-034
+- [x] **PARSE-02**: Dates follow `# AAAA` and `## DD.Mmm.Ddd` with the fixed accent-free abbreviations (days `Lun Mar Mie Jue Vie Sab Dom`, months `Ene … Dic`), two-digit `DD`, a weekday that matches the date and a date that exists; otherwise the heading is `MalformedDayHeading`. An entry's original date is the nearest valid `DayHeading` above; entries under a malformed heading belong to the last valid heading above, and with none they are not shown; duplicate valid headings are both read. — `.spec/03-markdown-format.md` §3.3, §6; ADR-015, ADR-033, ADR-034
 - [ ] **PARSE-03**: Task states: `[ ]` pending, `[x]` done, `[>]` migrated, `[-]` and `[/]` cancelled, any other character (including `[X]` and `[?]`) `UNKNOWN`, which behaves as pending for actions. `- [ ]` with no text and `- [ ]texto` are tasks. Notes are `- text` lines without checkbox. — `.spec/03-markdown-format.md` §3.4, §3.6; ADR-012, ADR-030, ADR-035, ADR-081
 - [ ] **PARSE-04**: Indentation and hierarchy: a valid level is one tab or 4 spaces (all levels of the same type); anything else (one space, non-multiples, tab/space mix) is `MalformedEntry`. An indented entry (task or note) is a child of the nearest previous entry with lower indentation. The parser reads any depth. — `.spec/03-markdown-format.md` §3.5; ADR-031, ADR-036, ADR-037, ADR-082
 - [ ] **PARSE-05**: Tags are one or several `$NAME: ` prefixes at the start of the text with a mandatory space; names admit only `A-Z`, digits and `_`; read case-insensitively; `$PSICO:texto`, `$CAFÉ:` and a mid-text `$` are not tags. A child's effective tags are the union of its own and its parent's; nothing is written to the file for inheritance. — `.spec/03-markdown-format.md` §3.7; ADR-032, ADR-085
@@ -189,7 +189,7 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | RSRCH-02 | Phase 1 | Complete |
 | TEST-01 | Phase 2 | Complete |
 | PARSE-01 | Phase 2 | Pending |
-| PARSE-02 | Phase 2 | Pending |
+| PARSE-02 | Phase 2 | Complete |
 | PARSE-03 | Phase 2 | Pending |
 | PARSE-04 | Phase 2 | Pending |
 | PARSE-05 | Phase 2 | Pending |
