@@ -27,15 +27,19 @@ sealed interface DayHeadingParse {
 /** Year and day heading grammar, independent of line context. Patterns are anchored and linear (T-02-08). */
 object HeadingParser {
     private val YEAR = Regex("^# ([0-9]{4})$")
-    private val DAY_SHAPE = Regex("^## ([0-9]{1,2})\\.([^.\\s]+)\\.([^.\\s]+)$")
+    private val DAY_SHAPE = Regex("^## ([0-9]{1,2})\\.([^.\\s]+)\\.([^.\\s]+)([ \\t]*)$")
 
     /** `# ` followed by exactly 4 ASCII digits and nothing else. */
     fun parseYear(text: String): Int? = YEAR.matchEntire(text)?.groupValues?.get(1)?.toInt()
 
-    /** The date shape of a `##` line, or null when the line does not have one. */
+    /**
+     * The date shape of a `##` line, or null when the line does not have one. Trailing spaces or tabs after the
+     * weekday token keep the shape (user decision at the plan 02-03 checkpoint, option A); any other trailing text
+     * does not, so the line falls to OpaqueLine.
+     */
     fun dayShape(text: String): DayShape? {
         val m = DAY_SHAPE.matchEntire(text) ?: return null
-        return DayShape(m.groupValues[1], m.groupValues[2], m.groupValues[3], "")
+        return DayShape(m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4])
     }
 
     fun classifyDay(text: String, year: Int): DayHeadingParse {
