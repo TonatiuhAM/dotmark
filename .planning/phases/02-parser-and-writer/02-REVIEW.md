@@ -47,25 +47,25 @@ Full text of the carried-forward items is kept below so none is lost.
 
 ## Info
 
-### IN-01 (carried): Tautological assertions that do not test what their names claim
+### IN-01: Tautological assertions that do not test what their names claim (carried)
 
 **File:** `core/src/test/kotlin/dev/tonatiuham/dotmark/core/ClassificationTest.kt:95-103` (`everySyntheticFixtureHasOneKindPerLine`), `core/src/test/kotlin/dev/tonatiuham/dotmark/core/RoundTripTest.kt:79`
 **Issue:** In `ClassificationTest`, `counts.values.sum()` of `groupingBy{...}.eachCount()` always equals `m.size`, so `assertEquals(name, m.size, counts.values.sum())` cannot fail. "Each line has exactly one kind" is guaranteed by the type system (`kindAt` returns a single `LineKind`); the only real check is the first `assertEquals` on sizes. In `RoundTripTest.mixedEolPreserved`, `assertEquals("a\r", RawLine("a\r", "\r\n").text)` only tests the data class constructor.
 **Fix:** Drop the tautologies. If a "classification is exhaustive and order-correct" check is wanted, assert specific expected kinds per fixture line.
 
-### IN-02 (carried): Fixture directory check depends on the process working directory
+### IN-02: Fixture directory check depends on the process working directory (carried)
 
 **File:** `core/src/test/kotlin/dev/tonatiuham/dotmark/core/FixtureIntegrityTest.kt:271`
 **Issue:** `File("src/test/resources/fixtures")` is relative. It works because Gradle runs a module's tests with the module directory as cwd, but it throws `NullPointerException` (`listFiles()!!`) when run from the IDE with a different working directory or from the repo root.
 **Fix:** Resolve the directory from the classpath, e.g. `File(Fixtures::class.java.getResource("/fixtures")!!.toURI())`, or set `tasks.test { workingDir = projectDir }` in `core/build.gradle.kts`.
 
-### IN-03 (carried): Deleting a last line without a final newline changes the file's final-newline state; the decision is not recorded
+### IN-03: Deleting a last line without a final newline changes the file's final-newline state; the decision is not recorded (carried)
 
 **File:** `core/src/main/kotlin/dev/tonatiuham/dotmark/core/writer/EntryEdits.kt:74-94` (asserted by `EntryEditTest.deleteLastLineWithoutFinalNewline`)
 **Issue:** For a file `...\nb` (no final newline), deleting `b` gives `...\n`, so the file now ends with a newline where it did not before. 03 §3.10 says existing lines keep "la presencia o ausencia de salto de línea final". The behaviour is defensible (the alternative strips the previous line's eol, a byte change outside the action), the inverse restores bytes exactly, and the test pins it. But no ADR or spec text records the choice (CLAUDE.md rule 5).
 **Fix:** Add a short ADR (or a clause in 03 §3.10) stating that deleting the final line without eol leaves the previous line's eol untouched.
 
-### IN-04 (new): The ADR-121 parent check is a mandated guard that can never fire, and the `REPARSE_MISMATCH` doc no longer describes it
+### IN-04: The ADR-121 parent check is a mandated guard that can never fire, and the `REPARSE_MISMATCH` doc no longer describes it (new)
 
 **File:** `core/src/main/kotlin/dev/tonatiuham/dotmark/core/writer/FixEdits.kt:126-132` (doc of the reason at `core/src/main/kotlin/dev/tonatiuham/dotmark/core/edit/EditOutcome.kt:43-44`)
 **Issue:** As traced above, `previousEntryInDay` returns the nearest `Entry`, with no heading between. `Hierarchy.parents` therefore has that entry on top of its stack, and its level is strictly below the candidate's. So `parents[index] == previous` for every input that reaches the check, and the `Rejected(REPARSE_MISMATCH)` branch at lines 129-131 is unreachable today. It is not a necessity defect: ADR-121 explicitly requires the re-read ("Comprobación"), and the guard protects against a future change to `Hierarchy` or `previousEntryInDay` drifting apart. Two small quality points follow. (a) No test can exercise the branch, so it is untested; the sweep invariant `checkMakeChildResult` covers the same property from the outside. (b) `RejectReason.REPARSE_MISMATCH` is documented as "the line produced by the writer does not re-parse to the intended entry (D-14)"; it now also means "its parent is not the intended entry".
