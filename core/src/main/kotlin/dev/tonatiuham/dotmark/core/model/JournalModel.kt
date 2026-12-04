@@ -82,4 +82,39 @@ class JournalModel(
 
     /** True for an Entry (Task or Note) with no parent. */
     fun isFirstLevel(i: Int): Boolean = kinds[i] is LineKind.Entry && parents[i] < 0
+
+    /**
+     * Own tags followed by the parent's effective tags, transitively through every ancestor, exact duplicates
+     * dropped keeping the first (ADR-085, D-19). A MalformedEntry has only its inner own tags (D-10); every other
+     * kind has none. Derived on each call; nothing is written anywhere.
+     */
+    fun effectiveTagsOf(i: Int): List<String> = when (val kind = kinds[i]) {
+        is LineKind.Entry -> {
+            val out = LinkedHashSet<String>()
+            var cur = i
+            while (cur >= 0) {
+                out.addAll((kinds[cur] as LineKind.Entry).tags)
+                cur = parents[cur]
+            }
+            out.toList()
+        }
+        is LineKind.MalformedEntry -> kind.inner.tags.distinct()
+        else -> emptyList()
+    }
+
+    /**
+     * Indentation unit the file uses most (ADR-082, D-18): [IndentUnit.FOUR_SPACES] only when more valid indented
+     * Task/Note lines start with a space than with a tab, otherwise [IndentUnit.TAB] (tie or no indentation).
+     */
+    val dominantIndentUnit: IndentUnit
+        get() {
+            var tabs = 0
+            var spaces = 0
+            for (kind in kinds) {
+                if (kind is LineKind.Entry && kind.level >= 1) {
+                    if (kind.indent.startsWith("\t")) tabs++ else spaces++
+                }
+            }
+            return if (spaces > tabs) IndentUnit.FOUR_SPACES else IndentUnit.TAB
+        }
 }

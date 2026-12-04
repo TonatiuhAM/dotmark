@@ -54,6 +54,96 @@ class HierarchyTest {
         assertNull(m.parentOf(0))
     }
 
+    private val head = "# 2026\n## 30.Nov.Lun\n"
+
+    @Test
+    fun skippedLevelThenShallowerBecomesChildOfLevelZero() {
+        // 2 a, 3 b (level 2), 4 c (level 1), 5 d (level 0)
+        val m = JournalParser.parse(doc(head + "- [ ] a\n\t\t- [ ] b\n\t- [ ] c\n- [ ] d\n"))
+        assertEquals(2, m.parentOf(3))
+        assertEquals(2, m.parentOf(4))
+        assertNull(m.parentOf(5))
+        assertEquals(listOf(3, 4), m.childrenOf(2))
+    }
+
+    @Test
+    fun mixedTabAndSpaceUnitsCompareAsIntegerLevels() {
+        val m = JournalParser.parse(doc(head + "- [ ] a\n    - [ ] b\n\t\t- [ ] c\n"))
+        assertEquals(2, m.parentOf(3))
+        assertEquals(3, m.parentOf(4))
+        assertEquals(2, m.depthOf(4))
+    }
+
+    @Test
+    fun sameLevelIsSiblingNotChild() {
+        val m = JournalParser.parse(doc(head + "- [ ] a\n- [ ] b\n\t- [ ] c\n\t- [ ] d\n"))
+        assertNull(m.parentOf(3))
+        assertEquals(3, m.parentOf(4))
+        assertEquals(3, m.parentOf(5))
+        assertEquals(listOf(4, 5), m.childrenOf(3))
+        assertEquals(emptyList<Int>(), m.childrenOf(2))
+    }
+
+    @Test
+    fun anyDepthIsRead() {
+        val m = JournalParser.parse(doc(head + "- [ ] a\n\t- [ ] b\n\t\t- [ ] c\n\t\t\t- [ ] d\n\t\t\t\t- e\n"))
+        assertEquals(4, m.depthOf(6))
+        assertEquals(listOf(3, 4, 5, 6), m.descendantsOf(2))
+        assertEquals(listOf(6), m.descendantsOf(5))
+    }
+
+    @Test
+    fun firstEntryAndEntryAfterHeadingHaveNoParent() {
+        val m = JournalParser.parse(doc(head + "\t- [ ] a\n- [ ] b\n## 29.Nov.Dom\n\t- [ ] c\n"))
+        assertNull(m.parentOf(2))
+        assertTrue(m.isFirstLevel(2))
+        assertNull(m.parentOf(3))
+        assertNull(m.parentOf(5))
+        assertTrue(m.isFirstLevel(5))
+    }
+
+    @Test
+    fun headingOnlyDocumentsHaveNoLinks() {
+        for (m in listOf(model("year-only.md"), model("empty.md"), JournalParser.parse(doc(head)))) {
+            for (i in 0 until m.size) {
+                assertNull(m.parentOf(i))
+                assertEquals(emptyList<Int>(), m.childrenOf(i))
+                assertEquals(0, m.depthOf(i))
+                assertFalse(m.isFirstLevel(i))
+            }
+        }
+    }
+
+    @Test
+    fun malformedDayHeadingAndYearHeadingBehaviour() {
+        // A malformed day heading does not cut (D-08); a valid year heading does.
+        val m = JournalParser.parse(doc("# 2026\n## 30.Nov.Lun\n- [ ] a\n## 99.Zzz.Lun\n\t- [ ] b\n# 2027\n\t- [ ] c\n"))
+        assertTrue(m.kindAt(3) is LineKind.MalformedDayHeading)
+        assertEquals(2, m.parentOf(4))
+        assertNull(m.parentOf(6))
+    }
+
+    @Test
+    fun opaqueLinesDoNotCutButMalformedEntryIsSkipped() {
+        val m = JournalParser.parse(doc(head + "- [ ] a\nprosa\n\n\t- [ ] b\n  - [ ] x\n\t- [ ] c\n"))
+        assertEquals(2, m.parentOf(5))
+        assertTrue(m.kindAt(6) is LineKind.MalformedEntry)
+        assertEquals(2, m.parentOf(7))
+        assertEquals(listOf(5, 7), m.childrenOf(2))
+    }
+
+    @Test
+    fun childrenAndDescendantsAreAscendingOnEveryFixture() {
+        for (name in listOf("children.md", "tags.md", "spec-example.md", "indent-valid.md", "tabs.md", "migration-chain.md")) {
+            val m = model(name)
+            for (i in 0 until m.size) {
+                assertEquals(m.childrenOf(i).sorted(), m.childrenOf(i))
+                assertEquals(m.descendantsOf(i).sorted(), m.descendantsOf(i))
+                assertEquals(m.descendantsOf(i).distinct(), m.descendantsOf(i))
+            }
+        }
+    }
+
     @Test
     fun realFixtureParentsAreConsistent() {
         val bytes = Fixtures.private("bullet-journal.md")
