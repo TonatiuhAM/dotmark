@@ -46,6 +46,6 @@ object JournalParser {
             dates.add(if (isEntry) lastValidDay else null)
             years.add(currentYear)
         }
-        return JournalModel(document, kinds, dates, years)
+        return JournalModel(document, kinds, dates, years, Hierarchy.parents(kinds))
     }
 }
