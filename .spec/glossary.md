@@ -50,4 +50,4 @@ Términos del dominio y su nombre en el código. Los nombres de código son **pr
 | **Quick Settings tile** | Botón del panel de ajustes rápidos para agregar tarea. | `AddTaskTileService` |
 | **Compartir (share target)** | Opción en "Compartir" de otras apps que crea una tarea. | `ShareReceiverActivity` |
 | **Widget** | Widget 2x2 de pantalla de inicio (Glance). | `TasksWidget` |
-| **Fixture** | Copia del archivo real del usuario para tests (no versionada) y archivos sintéticos. | `core/src/test/resources/fixtures/` (`private/` en `.gitignore`) |
+| **Fixture** | Archivos para tests: el fixture real, copia despersonalizada del diario del usuario con la misma estructura línea a línea (no versionada, ADR-119), y archivos sintéticos. | `core/src/test/resources/fixtures/` (`private/` en `.gitignore`) |

@@ -127,6 +127,7 @@ Formato corto: **Decisión**, **Alternativas descartadas**, **Motivo**. Origen: 
 - **Decisión:** la app debe funcionar completa en DeX (ventanas redimensionables, teclado y ratón).
 
 ### ADR-027 — Desarrollo spec-driven con fixture real
+- **Matizada por ADR-119** (el fixture real del repositorio es una copia despersonalizada del diario del usuario, con la misma estructura línea a línea, no versionada en `core/src/test/resources/fixtures/private/`).
 - **Decisión:** la spec se completa antes del código. Repositorio en GitHub (ya asignado). Los tests usan una copia del archivo real que entrega el usuario antes de usar el verdadero.
 
 ### ADR-028 — Specs en `.spec/` como fuente de verdad (2026-12-01)
@@ -305,6 +306,7 @@ Las decisiones marcadas como **(agente)** las tomó el agente porque el usuario 
 - **Motivo:** app pequeña; menos dependencias y magia; fácil de migrar después si hace falta.
 
 ### ADR-079 — Fixture fuera de git, repositorio público, sin CI
+- **Matizada por ADR-119** (el fixture real del repositorio es una copia despersonalizada del diario del usuario, con la misma estructura línea a línea, no versionada en `core/src/test/resources/fixtures/private/`).
 - **Decisión:** el fixture real se entrega al iniciar el proyecto y va en una carpeta incluida en `.gitignore`; el repositorio es público; no hay GitHub Actions por ahora (los tests locales siguen siendo obligatorios).
 
 ### ADR-080 — Tile, "Compartir", notificaciones y DeX, después de que la app sea funcional

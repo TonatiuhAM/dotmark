@@ -14,14 +14,14 @@ Asegurar lo más crítico de dotmark: **que el archivo del usuario nunca se corr
 - **CI en GitHub Actions:** no por ahora (ADR-079). Los tests se ejecutan en local, pero son **obligatorios y deben ser exhaustivos**: protegen el archivo del usuario (ADR-100).
 
 ## 3. Fixtures (ADR-079)
-- **Fixture real:** copia del archivo del usuario, entregada **al iniciar el proyecto**. Puede contener datos personales y el repositorio es **público**, así que **no se versiona**: va en `core/src/test/resources/fixtures/private/` y esa carpeta está en `.gitignore`. Los tests que lo usan se **omiten** (no fallan) si el archivo no existe.
+- **Fixture real:** copia **despersonalizada** del diario del usuario, con la misma estructura línea a línea y sin datos personales (ADR-119). **No se versiona**: va en `core/src/test/resources/fixtures/private/` y esa carpeta está en `.gitignore` (el repositorio es **público**). Los tests que lo usan se **omiten** (no fallan) si el archivo no existe.
 - **Fixtures sintéticos** (versionados), mínimos y por caso: vacío, solo año, contenido antes del primer año, `==SECCION==`, emojis, tabs, espacios finales, CRLF, sin salto final, headings mal formados (un dígito, día de la semana incorrecto), estados `[/]`, `[X]`, `[?]`, indentación con tab y con 4 espacios, indentación no válida, hijos de tareas y notas, varios tags, tags en minúsculas, `- [ ]` sin texto, archivo no UTF-8.
 - "Hoy" se **inyecta** (reloj falso) en todos los tests de fechas.
 
 ## 4. Casos críticos
 
 ### 4.1 Ida y vuelta (obligatorio)
-- [x] Fixture real: `parse` → `serialize` sin cambios → **idéntico byte a byte**.
+- [x] Fixture real (copia despersonalizada del diario del usuario, §3): `parse` → `serialize` sin cambios → **idéntico byte a byte**.
 - [x] Cada fixture sintético: idéntico byte a byte.
 - [x] Preserva CRLF, finales mezclados, ausencia de salto final, BOM, tabs y espacios, emojis y `==resaltados==`.
 - [x] Las líneas mal formadas no se modifican al leer y escribir.
@@ -91,10 +91,10 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 - Las fases 1 y 2 del [roadmap](roadmap.md) no se dan por terminadas sin §4.1–§4.4 en verde (en local).
 - Todo bug del parser o del writer se reproduce primero con un test.
 - Nunca se prueba contra el archivo real de Syncthing.
-- El fixture real nunca se sube al repositorio.
+- El fixture real (la copia despersonalizada de §3) nunca se sube al repositorio.
 
 ## 7. Criterios de aceptación
-- [x] Suite de ida y vuelta en verde con el fixture real (en local).
+- [x] Suite de ida y vuelta en verde con el fixture real (copia despersonalizada, §3), en local.
 - [ ] Casos de §4.1–§4.5 implementados.
 - [x] Los tests de `core` corren en JVM sin emulador.
 - [x] `.gitignore` excluye `fixtures/private/`.

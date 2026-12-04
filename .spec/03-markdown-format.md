@@ -147,7 +147,7 @@ Se usa para saber si una `[>]` se muestra en Pendientes ([05](05-views.md)) y pa
 - Las líneas **nuevas** usan el separador **dominante** del archivo; si el archivo no tiene saltos de línea, LF.
 - Si se inserta después de la última línea y esta no tenía salto final, se añade el separador antes de la línea nueva. El archivo resultante conserva la ausencia de salto final.
 - Codificación: **UTF-8** (con BOM preservado si existe). Si el archivo **no es UTF-8 válido**, la app lo abre en **solo lectura**, muestra un error y **no escribe nunca**.
-- Revisado con el fixture real (2026-12-03): LF, sin BOM, con salto final y UTF-8 válido; estas reglas no cambian (ADR-108).
+- Revisado con el fixture real (copia despersonalizada del diario del usuario, con la misma estructura línea a línea; ADR-119) el 2026-12-03: LF, sin BOM, con salto final y UTF-8 válido; estas reglas no cambian (ADR-108).
 
 ### 3.11 Otras modificaciones de una línea
 - **Editar** (tareas y notas): se reescribe la línea conservando la indentación y el estado, con forma normalizada `- [c] $TAG: texto` o `- $TAG: texto` (tags en mayúsculas). El texto se normaliza como al crear: saltos de línea a espacio, extremos recortados, `$NOMBRE: ` inicial a tag, sin duplicados y texto vacío rechazado; una edición sin cambios reales no escribe nada (ADR-113). Se rechaza la edición si la línea reescrita, al releerla, da otro tipo, estado, nivel, tags o texto (p. ej. una nota cuyo texto empieza por `[x] `) (ADR-114).
@@ -292,7 +292,7 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 
 ## 7. Criterios de aceptación
 - [x] Cada línea se clasifica en exactamente uno de los tipos de §3.2.
-- [x] Ida y vuelta byte a byte con el fixture real y los fixtures sintéticos.
+- [x] Ida y vuelta byte a byte con el fixture real (copia despersonalizada del diario del usuario, [testing.md](testing.md) §3) y los fixtures sintéticos.
 - [x] Cambiar el estado modifica solo el carácter de estado.
 - [x] Reconoce `[ ]`, `[x]`, `[>]`, `[-]` y `[/]` (los dos últimos como cancelada); el resto queda como `UNKNOWN`, que admite las mismas acciones que una pendiente.
 - [x] Al cancelar escribe `[-]`.
