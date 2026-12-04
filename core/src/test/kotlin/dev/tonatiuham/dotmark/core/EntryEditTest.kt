@@ -1,15 +1,20 @@
 package dev.tonatiuham.dotmark.core
 
+import dev.tonatiuham.dotmark.core.edit.ApplyResult
 import dev.tonatiuham.dotmark.core.edit.Edit
+import dev.tonatiuham.dotmark.core.edit.EditApplier
 import dev.tonatiuham.dotmark.core.edit.EditOutcome
 import dev.tonatiuham.dotmark.core.edit.LineOp
 import dev.tonatiuham.dotmark.core.edit.RejectReason
+import dev.tonatiuham.dotmark.core.model.Document
 import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.RawLine
 import dev.tonatiuham.dotmark.core.parse.JournalParser
+import dev.tonatiuham.dotmark.core.parse.LosslessCodec
 import dev.tonatiuham.dotmark.core.testsupport.LineDiff
 import dev.tonatiuham.dotmark.core.testsupport.fixtureDoc
 import dev.tonatiuham.dotmark.core.writer.EntryEdits
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -173,5 +178,125 @@ class EntryEditTest {
         assertRejected(RejectReason.NOT_AN_ENTRY, EntryEdits.editEntry(m, 9, "x", emptyList())) // opaque
         assertRejected(RejectReason.INDEX_OUT_OF_RANGE, EntryEdits.editEntry(m, -1, "x", emptyList()))
         assertRejected(RejectReason.INDEX_OUT_OF_RANGE, EntryEdits.editEntry(m, m.size, "x", emptyList()))
+    }
+
+    // ---- Task 3: convert note to task and delete with descendants -------------------------------------------
+
+    @Test
+    fun convertNoteInsertsOnlyTheCheckbox() {
+        val spec = model("spec-example.md")
+        assertOnlyLineBecomes(
+            spec, 12, "- [ ] \$NAVIDAD: Posibles regalos son...",
+            EntryEdits.convertNoteToTask(spec, 12),
+        )
+        val children = model("children.md")
+        assertOnlyLineBecomes(children, 7, "\t- [ ] nota hija", EntryEdits.convertNoteToTask(children, 7))
+        // The converted note's own child line stays untouched.
+        assertOnlyLineBecomes(children, 12, "- [ ] nota padre", EntryEdits.convertNoteToTask(children, 12))
+    }
+
+    @Test
+    fun convertNoteKeepsEolAndEmptyText() {
+        val empty = model("empty-task.md")
+        assertOnlyLineBecomes(empty, 6, "- [ ] ", EntryEdits.convertNoteToTask(empty, 6))
+        val crlf = fixtureDoc("crlf.md")
+        val withNote = Document(
+            crlf.bom,
+            crlf.lines + RawLine("- una nota", "\r\n"),
+        )
+        val m = JournalParser.parse(withNote)
+        val after = LineDiff.assertInverseRestores(m.document, ready(EntryEdits.convertNoteToTask(m, withNote.lines.size - 1)))
+        assertEquals(RawLine("- [ ] una nota", "\r\n"), after.lines.last())
+    }
+
+    @Test
+    fun convertRejectsEverythingButANote() {
+        val spec = model("spec-example.md")
+        assertRejected(RejectReason.NOT_A_NOTE, EntryEdits.convertNoteToTask(spec, 5)) // task
+        assertRejected(RejectReason.NOT_A_NOTE, EntryEdits.convertNoteToTask(spec, 13)) // MalformedEntry
+        assertRejected(RejectReason.NOT_A_NOTE, EntryEdits.convertNoteToTask(spec, 4)) // heading
+        assertRejected(RejectReason.NOT_A_NOTE, EntryEdits.convertNoteToTask(spec, 9)) // opaque
+        assertRejected(RejectReason.INDEX_OUT_OF_RANGE, EntryEdits.convertNoteToTask(spec, -1))
+        assertRejected(RejectReason.INDEX_OUT_OF_RANGE, EntryEdits.convertNoteToTask(spec, spec.size))
+        val invalid = model("indent-invalid.md")
+        assertRejected(RejectReason.NOT_A_NOTE, EntryEdits.convertNoteToTask(invalid, 5))
+    }
+
+    @Test
+    fun deleteRemovesDescendantsAcrossOpaqueAndMalformedLines() {
+        val m = model("children.md")
+        val edit = ready(EntryEdits.deleteEntry(m, 3))
+        // One DeleteLines per run, descending: 11, then 9, then 3..7.
+        assertEquals(listOf(11, 9, 3), edit.ops.map { it.index })
+        assertEquals(listOf(1, 1, 5), edit.ops.map { (it as LineOp.DeleteLines).expected.size })
+
+        val after = LineDiff.assertInverseRestores(m.document, edit)
+        val expected = LineDiff.expect(m.document).delete(3..7).delete(9..9).delete(11..11).lines()
+        LineDiff.assertLines(expected, after, redact = false)
+        // The remaining lines are the originals 0, 1, 2, 8, 10, 12, 13, 14, 15, 16.
+        assertEquals(
+            listOf(0, 1, 2, 8, 10, 12, 13, 14, 15, 16).map { m.document.lines[it] },
+            after.lines,
+        )
+        // Section marker and malformed line stay.
+        assertEquals("==SECCION==", after.lines[3].text)
+        assertEquals(" - [ ] mal indentada", after.lines[4].text)
+    }
+
+    @Test
+    fun deleteNeverTouchesSiblingsOrLowerLevelEntries() {
+        val m = model("children.md")
+        // A child with no children: only its own line; the next sibling (5) stays.
+        val child = LineDiff.assertInverseRestores(m.document, ready(EntryEdits.deleteEntry(m, 4)))
+        LineDiff.assertLines(LineDiff.expect(m.document).delete(4..4).lines(), child, redact = false)
+        assertEquals(m.document.lines[5], child.lines[4])
+
+        // A grandchild: only itself.
+        val grand = LineDiff.assertInverseRestores(m.document, ready(EntryEdits.deleteEntry(m, 6)))
+        LineDiff.assertLines(LineDiff.expect(m.document).delete(6..6).lines(), grand, redact = false)
+
+        // The second parent takes its subnote with it and nothing after.
+        val parent2 = ready(EntryEdits.deleteEntry(m, 12))
+        assertEquals(1, parent2.ops.size)
+        val after = LineDiff.assertInverseRestores(m.document, parent2)
+        LineDiff.assertLines(LineDiff.expect(m.document).delete(12..13).lines(), after, redact = false)
+        // The heading that follows and its entry stay.
+        assertEquals("## 30.Nov.Lun", after.lines[13].text)
+
+        // Entry under the last heading, last line of the file without descendants.
+        val last = LineDiff.assertInverseRestores(m.document, ready(EntryEdits.deleteEntry(m, 16)))
+        LineDiff.assertLines(LineDiff.expect(m.document).delete(16..16).lines(), last, redact = false)
+    }
+
+    @Test
+    fun deleteLastLineWithoutFinalNewlineRemovesOnlyItsBytes() {
+        val m = model("no-final-newline.md")
+        val edit = ready(EntryEdits.deleteEntry(m, 3))
+        val after = LineDiff.assertInverseRestores(m.document, edit)
+        assertEquals("# 2026\n\n## 30.Nov.Lun\n", String(LosslessCodec.write(after), Charsets.UTF_8))
+        assertEquals(RawLine("- [ ] sin salto final", ""), (edit.ops.single() as LineOp.DeleteLines).expected.single())
+        // The inverse gives back the unterminated file byte for byte.
+        val restored = EditApplier.apply(after, edit.inverse()) as ApplyResult.Applied
+        assertArrayEquals(LosslessCodec.write(m.document), LosslessCodec.write(restored.document))
+    }
+
+    @Test
+    fun deleteRejectsNonEntriesAndBadIndices() {
+        val children = model("children.md")
+        assertRejected(RejectReason.NOT_AN_ENTRY, EntryEdits.deleteEntry(children, 10)) // MalformedEntry
+        assertRejected(RejectReason.NOT_AN_ENTRY, EntryEdits.deleteEntry(children, 2)) // heading
+        assertRejected(RejectReason.NOT_AN_ENTRY, EntryEdits.deleteEntry(children, 8)) // opaque
+        assertRejected(RejectReason.INDEX_OUT_OF_RANGE, EntryEdits.deleteEntry(children, -1))
+        assertRejected(RejectReason.INDEX_OUT_OF_RANGE, EntryEdits.deleteEntry(children, children.size))
+    }
+
+    @Test
+    fun staleDeleteIsRejectedByTheApplierAndLeavesTheDocument() {
+        val m = model("children.md")
+        val edit = ready(EntryEdits.deleteEntry(m, 3))
+        val first = EditApplier.apply(m.document, edit) as ApplyResult.Applied
+        // Applying the same edit to the already edited document no longer matches.
+        val again = EditApplier.apply(first.document, edit)
+        assertTrue(again is ApplyResult.Rejected)
     }
 }
