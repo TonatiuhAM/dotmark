@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Insertion and Atomic File I/O
 status: executing
-stopped_at: Completed 03-06-PLAN.md
-last_updated: "2026-12-04T20:15:53.579Z"
+stopped_at: Completed 03-12-PLAN.md
+last_updated: "2026-12-04T20:20:21.494Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 03 execution started
-state_head: 0f17accf4c2f7315ccb7b4e90f8124f526f789cf
+state_head: 0296459498861a5bf1dc3b62c93ffea13dc7e0a5
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 28
-  completed_plans: 24
+  completed_plans: 25
   percent: 25
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 03 (Insertion and Atomic File I/O) — EXECUTING
-Plan: 9 of 12
+Plan: 10 of 12
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 03 execution started
 
@@ -81,6 +81,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P11 | 12 min | 2 tasks | 5 files |
 | Phase 03 P07 | 10 min | 2 tasks | 8 files |
 | Phase 03 P06 | 25 min | 3 tasks | 8 files |
+| Phase 03 P12 | 15 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -128,6 +129,8 @@ Recent decisions affecting current work:
 - [Phase 03]: OQ1 (user 2026-12-04): findMigrationCopy also accepts an identical first-level task on the same day after the original, ordered by date then index; amends 03 3.9.1 and Phase 2 D-17 (03-06)
 - [Phase 03]: Un-migrate reverts every [>] descendant (A12, OQ6 open); a pre-migrated descendant makes the expected copy longer so the copy is kept with COPY_KEPT (03-06)
 - [Phase 03]: createChild anchored on the parent line only; a changed parent discards the child insertion (A13 flagged, 03-06)
+- [Phase 03]: 03-12: Tasks 1-2 needed no production change; the 03-07 pipeline already satisfies the write-side cases, now proven by tests (mutex mutation check fails the serialization test)
+- [Phase 03]: 03-12: orphan temp cleanup (D-14) goes through loadLocked(cleanOrphanTemp) so it shares the permission gate; only start and setActiveFile enable it
 
 ### Pending Todos
 
@@ -154,6 +157,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T20:15:53.449Z
-Stopped at: Completed 03-06-PLAN.md
+Last session: 2026-12-04T20:20:21.362Z
+Stopped at: Completed 03-12-PLAN.md
 Resume file: None
