@@ -35,7 +35,7 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 
 - [x] **EDIT-01**: State edits change only the state character at its exact position: toggle `[ ]` ↔ `[x]`; cancelling writes `[-]`; un-cancelling `[-]` or `[/]` writes `[ ]`; the circle on a `[>]`, `[-]`, `[/]` or `UNKNOWN` task writes `[x]`; changing an `UNKNOWN` task writes the new state's character. An existing `[/]` is respected until the user changes its state. — `.spec/03-markdown-format.md` §3.4; `.spec/06-task-actions.md` §3.1, §3.3; `.spec/testing.md` §4.3; ADR-030, ADR-081, ADR-087
 - [x] **EDIT-02**: Completing or cancelling a parent also sets its pending children to the same state; reverting the parent changes only the parent. — `.spec/06-task-actions.md` §3.1, §3.3; `.spec/testing.md` §4.3; ADR-089
-- [ ] **EDIT-03**: Edit rewrites only that line, preserving indentation and state, in the normalized form `- [c] $TAG: texto` or `- $TAG: texto` with uppercase tags. Converting a note to a task only inserts `[ ] ` after `- `. Deleting removes the entry's line and all its children's lines and nothing else. — `.spec/03-markdown-format.md` §3.11; `.spec/testing.md` §4.3; ADR-057, ADR-084
+- [x] **EDIT-03**: Edit rewrites only that line, preserving indentation and state, in the normalized form `- [c] $TAG: texto` or `- $TAG: texto` with uppercase tags. Converting a note to a task only inserts `[ ] ` after `- `. Deleting removes the entry's line and all its children's lines and nothing else. — `.spec/03-markdown-format.md` §3.11; `.spec/testing.md` §4.3; ADR-057, ADR-084
 - [ ] **EDIT-04**: Format correction rewrites only the affected line: a `MalformedEntry` gets "pasar a nivel superior" or "hacer subtarea de la anterior" (one level of the file's unit); a `MalformedDayHeading` is rewritten as `## DD.Mmm.Ddd` with the weekday recalculated and the user's confirmation. Nothing is corrected unless the user asks. — `.spec/03-markdown-format.md` §3.9; `.spec/testing.md` §4.3; ADR-083
 - [x] **EDIT-05**: Edits are line operations (`ReplaceStateChar`, `ReplaceLine`, `InsertLines`, `DeleteLines`), never "rewrite the model", and each produces its recorded inverse so that applying the inverse restores exactly the previous content (the basis of undo). Every modification is validated before writing. — `.spec/02-architecture.md` §4; `.spec/03-markdown-format.md` §3.11; `.spec/testing.md` §4.3
 
@@ -198,7 +198,7 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | SC-01 | Phase 2 | Pending |
 | EDIT-01 | Phase 2 | Complete |
 | EDIT-02 | Phase 2 | Complete |
-| EDIT-03 | Phase 2 | Pending |
+| EDIT-03 | Phase 2 | Complete |
 | EDIT-04 | Phase 2 | Pending |
 | EDIT-05 | Phase 2 | Complete |
 | INS-01 | Phase 3 | Pending |
