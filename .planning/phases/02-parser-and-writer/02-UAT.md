@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: complete
 phase: 02-parser-and-writer
 source: [02-VERIFICATION.md]
 started: 2026-12-03T00:00:00Z
-updated: 2026-12-04T05:35:53Z
+updated: 2026-12-04T05:54:20.146Z
 ---
 
 ## Current Test
@@ -26,14 +26,14 @@ severity: minor
 
 ### 3. Reconfirmar G-02-1 en el UAT: leer ADR-121 y 03 §3.9 y confirmar que 'Hacer subtarea de la anterior' hace lo que el usuario decidio, incluidas las reglas derivadas
 expected: Con `- [ ] A`, `<tab>- [ ] B`, ` - [ ] M`, M queda con dos tabs y es hija de B; con unidad dominante de 4 espacios y B con un tab, M queda con 8 espacios; con una entrada anterior ya indentada y sin padre, M queda hija de ella; sin entrada anterior en el dia la accion se rechaza (NO_PREVIOUS_ENTRY). Se confirman tambien las reglas derivadas, marcadas como tales en ADR-121: entrada anterior = tarea o nota mas cercana sin cruzar un heading valido, saltando opacas, MalformedDayHeading y otras MalformedEntry (de ADR-110 y ADR-112); unidad dominante por conteo, tab en empate (de ADR-082); comprobacion del padre tras releer (de ADR-114)
-result: [pending]
+result: pass
 
 ## Summary
 
 total: 3
-passed: 0
+passed: 1
 issues: 2
-pending: 1
+pending: 0
 skipped: 0
 blocked: 0
 
@@ -41,7 +41,9 @@ blocked: 0
 
 - gap_id: G-02-1
   truth: "'Hacer subtarea de la anterior' deja la línea como hija real de la entrada inmediata anterior del día: la sangría resultante es el nivel de esa entrada + 1 unidad (con la unidad de sangría dominante del archivo), y la acción se ofrece siempre que exista una entrada anterior en el día"
-  status: failed
+  status: resolved
+  resolved_by: 02-11-PLAN.md
+  resolved_at: 2026-12-03
   reason: "User reported: 1. b, con 'Sangrar un nivel más' (nivel de la entrada anterior + 1)"
   severity: major
   test: 1
@@ -63,7 +65,9 @@ blocked: 0
 
 - gap_id: G-02-2
   truth: "Los specs describen el fixture real tal como es hoy: una copia despersonalizada del diario del usuario, con estructura idéntica línea a línea, no versionada en fixtures/private/"
-  status: failed
+  status: resolved
+  resolved_by: 02-10-PLAN.md
+  resolved_at: 2026-12-03
   reason: "User reported: 2. Actualizarla"
   severity: minor
   test: 2
