@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Parser and Writer
-status: executing
-stopped_at: Completed 02-08-PLAN.md
-last_updated: "2026-12-04T18:42:55.047Z"
+status: verifying
+stopped_at: Completed 02-09-PLAN.md
+last_updated: "2026-12-04T18:50:51.622Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 02 execution started
-state_head: 5e83b3a9adf8cd2e48f7e0a949b2ec0f46680a93
+state_head: 517bcce2fabf3edba3575a0b4bbea468a4bd7374
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 28
-  completed_plans: 15
+  completed_plans: 16
   percent: 13
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 
 Phase: 02 (Parser and Writer) — EXECUTING
 Plan: 9 of 9
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-04 — Phase 02 execution started
 
 Progress: [█░░░░░░░░░] 13%
@@ -71,6 +71,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P06 | 8 min | 3 tasks | 3 files |
 | Phase 02 P07 | 12 min | 3 tasks | 4 files |
 | Phase 02 P08 | 15min | 3 tasks | 2 files |
+| Phase 02 P09 | n/a | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -103,6 +104,7 @@ Recent decisions affecting current work:
 - [Phase 02]: Plan 02-06: a PENDING/UNKNOWN task under a note is dragged when its ancestor task is completed or cancelled (descendantsOf, D-07/D-09); notes are never written
 - [Phase 02]: 02-07: TextNormalizer reads leading tag prefixes after trimStart but before trimming the end, so a text that is only a tag prefix is EMPTY_TEXT
 - [Phase 02]: 02-08: Heading fix recomputes the weekday and ignores the weekday token (unreadable weekday does not block); flagged for plan 02-09 checkpoint
+- [Phase 02]: ADR-108..118 record the phase 2 decisions; user approved ADRs, the 03 3.12.2 example correction and literal readings (a)-(k) (reply: aprobado)
 
 ### Pending Todos
 
@@ -127,6 +129,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T18:42:54.979Z
-Stopped at: Completed 02-08-PLAN.md
+Last session: 2026-12-04T18:50:51.537Z
+Stopped at: Completed 02-09-PLAN.md
 Resume file: None
