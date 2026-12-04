@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Parser and Writer
 status: executing
-stopped_at: Completed 02-01-PLAN.md
-last_updated: "2026-12-04T18:14:25.028Z"
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-12-04T18:19:09.491Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 02 execution started
-state_head: 0ef53efd2cb07478a31e69e052c634bc6144b73f
+state_head: e418fb2d2873dca73501e2a60a8e360590be5f1d
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 28
-  completed_plans: 8
+  completed_plans: 9
   percent: 13
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: 02 (Parser and Writer) — EXECUTING
-Plan: 2 of 9
+Plan: 3 of 9
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 02 execution started
 
@@ -64,6 +64,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 01 P06 | 25 min | 2 tasks | 2 files |
 | Phase 01 P07 | 3 min | 3 tasks | 20 files |
 | Phase 02 P01 | 3 min | 2 tasks | 36 files |
+| Phase 02 P02 | 5 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -88,6 +89,8 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-07: open question in spec 02 section 10 on R8 packageScope in the app release build (crashed the spike at startup); app/ untouched
 - [Phase 02]: 02-01: Document is a regular class (not a data class) holding an immutable copy of its lines, with value equals and a copy helper; ParseResult.ReadOnly keeps and returns defensive byte copies
 - [Phase 02]: 02-01: Lossless layer splits on LF only (CR before LF is part of the CRLF eol, other CRs stay in text), BOM is a flag stripped before splitting, non-UTF-8 is ReadOnly with no Document
+- [Phase 02]: 02-02: EditApplier maps RawLine invariant violations raised while applying (LF in text, CR before LF eol) to EditError.InvalidResult; ReplaceStateChar checks from-at-offset in the applier so stale ops are Mismatch, not construction errors
+- [Phase 02]: 02-02: EditOutcome (Ready, NoChange, Rejected) and RejectReason (11 constants) are defined once in core/edit for the writer plans; insertion after a last line without eol is InvalidResult, so writers must pair it with a ReplaceLine giving that line an eol
 
 ### Pending Todos
 
@@ -112,6 +115,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T18:14:24.962Z
-Stopped at: Completed 02-01-PLAN.md
+Last session: 2026-12-04T18:19:09.423Z
+Stopped at: Completed 02-02-PLAN.md
 Resume file: None
