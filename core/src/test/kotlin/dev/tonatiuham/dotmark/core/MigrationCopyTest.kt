@@ -49,9 +49,41 @@ class MigrationCopyTest {
     @Test
     fun copyIsNotOnTheSameOrAnEarlierDate() {
         val same = inline("## 30.Nov.Lun\n- [>] a\n- [ ] a\n")
-        assertNull(same.findMigrationCopy(2))
+        // OQ1 (user decision 2026-12-04, amends 03 section 3.9.1 and Phase 2 D-17): an identical first-level task on
+        // the SAME day located after the original IS its copy. This assertion was assertNull before that decision.
+        assertEquals(3, same.findMigrationCopy(2))
         val earlier = inline("## 29.Nov.Dom\n- [ ] a\n## 30.Nov.Lun\n- [>] a\n")
         assertNull(earlier.findMigrationCopy(4))
+    }
+
+    @Test
+    fun sameDayAfterOriginalFound() {
+        // OQ1: same day, located after the original.
+        val m = inline("## 30.Nov.Lun\n- [>] a\n- [ ] otra\n- [ ] a\n")
+        assertEquals(4, m.findMigrationCopy(2))
+    }
+
+    @Test
+    fun sameDayBeforeOriginalNotFound() {
+        // OQ1: same day but located BEFORE the original is not a copy of it.
+        val m = inline("## 30.Nov.Lun\n- [ ] a\n- [>] a\n")
+        assertNull(m.findMigrationCopy(3))
+    }
+
+    @Test
+    fun sameDayWinsOverLaterDay() {
+        // OQ1: candidates are ordered by date, then index, so the same-day one beats a later day.
+        val m = inline("## 30.Nov.Lun\n- [>] a\n- [ ] a\n## 01.Dic.Mar\n- [ ] a\n")
+        assertEquals(3, m.findMigrationCopy(2))
+    }
+
+    @Test
+    fun sameDayChain() {
+        // OQ1: copy(A) = A', copy(A') = A''; the last one has no copy.
+        val m = inline("## 30.Nov.Lun\n- [>] a\n- [>] a\n- [ ] a\n")
+        assertEquals(3, m.findMigrationCopy(2))
+        assertEquals(4, m.findMigrationCopy(3))
+        assertNull(m.findMigrationCopy(4))
     }
 
     @Test
@@ -90,7 +122,9 @@ class MigrationCopyTest {
         assertTrue(later.kindAt(5) is LineKind.MalformedDayHeading)
         assertEquals(6, later.findMigrationCopy(2))
         val sameDay = inline("## 30.Nov.Lun\n- [>] x\n## 99.Zzz.Lun\n- [ ] x\n")
-        assertNull(sameDay.findMigrationCopy(2))
+        // OQ1 (user decision 2026-12-04): the candidate under the malformed heading is dated 30.Nov (the last valid
+        // date), the same day as the original and after it, so it is the copy. This was assertNull before OQ1.
+        assertEquals(4, sameDay.findMigrationCopy(2))
     }
 
     @Test
