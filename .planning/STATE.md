@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Insertion and Atomic File I/O
 status: executing
-stopped_at: Completed 03-03-PLAN.md
-last_updated: "2026-12-04T19:20:53.672Z"
+stopped_at: Completed 03-04-PLAN.md
+last_updated: "2026-12-04T19:25:42.717Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 03 execution started
-state_head: 74e9d780557d5cb9f892132cc054dcd27b795dce
+state_head: 583b11aa6283457cc5996e639861156e401dc688
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 28
-  completed_plans: 19
+  completed_plans: 20
   percent: 25
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 03 (Insertion and Atomic File I/O) — EXECUTING
-Plan: 4 of 12
+Plan: 5 of 12
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 03 execution started
 
@@ -76,6 +76,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P01 | 9 min | 3 tasks | 10 files |
 | Phase 03 P02 | 10 min | 2 tasks | 9 files |
 | Phase 03 P03 | 12 min | 3 tasks | 7 files |
+| Phase 03 P04 | 2 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -114,6 +115,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-01: flagged for the 03-10 review: a MalformedDayHeading carrying D's readable date is neither D's section nor an ordering anchor
 - [Phase 03]: FaultyFileOps TEMP_WRITE_PARTIAL writes half the bytes through the real writeNew then throws, so the temp exists when AtomicWriter cleans up
 - [Phase 03]: 03-03: recents paths compared as exact strings (no canonicalization); removeRecent never changes active_file
+- [Phase 03]: 03-04: migrate plans the insertion on the state-changed intermediate document; CopyBlock.copyParents is shared by copyLines and the D-14 post-check; copy indentation depends only on the original block (A11)
 
 ### Pending Todos
 
@@ -140,6 +142,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T19:20:53.573Z
-Stopped at: Completed 03-03-PLAN.md
+Last session: 2026-12-04T19:25:42.616Z
+Stopped at: Completed 03-04-PLAN.md
 Resume file: None
