@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Insertion and Atomic File I/O
 status: executing
-stopped_at: Completed 03-04-PLAN.md
-last_updated: "2026-12-04T19:25:42.717Z"
+stopped_at: Completed 03-05-PLAN.md
+last_updated: "2026-12-04T19:32:41.864Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 03 execution started
-state_head: 583b11aa6283457cc5996e639861156e401dc688
+state_head: 97d9b10138fad60cdf8b2fee20167c7d001722d5
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 28
-  completed_plans: 20
+  completed_plans: 21
   percent: 25
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 03 (Insertion and Atomic File I/O) — EXECUTING
-Plan: 5 of 12
+Plan: 6 of 12
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 03 execution started
 
@@ -77,6 +77,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P02 | 10 min | 2 tasks | 9 files |
 | Phase 03 P03 | 12 min | 3 tasks | 7 files |
 | Phase 03 P04 | 2 min | 2 tasks | 3 files |
+| Phase 03 P05 | 20 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -116,6 +117,8 @@ Recent decisions affecting current work:
 - [Phase 03]: FaultyFileOps TEMP_WRITE_PARTIAL writes half the bytes through the real writeNew then throws, so the temp exists when AtomicWriter cleans up
 - [Phase 03]: 03-03: recents paths compared as exact strings (no canonicalization); removeRecent never changes active_file
 - [Phase 03]: 03-04: migrate plans the insertion on the state-changed intermediate document; CopyBlock.copyParents is shared by copyLines and the D-14 post-check; copy indentation depends only on the original block (A11)
+- [Phase 03]: 03-05: undo EditAction re-targeting trial-applies the rebuilt edit and discards with BLOCK_CHANGED when the fresh content would make it invalid
+- [Phase 03]: 03-05: anchors are per line within a region, so undoing a created day block is discarded when the number of identical blank lines in that year changes (conservative; to confirm at 03-10)
 
 ### Pending Todos
 
@@ -142,6 +145,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T19:25:42.616Z
-Stopped at: Completed 03-04-PLAN.md
+Last session: 2026-12-04T19:32:41.766Z
+Stopped at: Completed 03-05-PLAN.md
 Resume file: None
