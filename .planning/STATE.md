@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Parser and Writer
-status: executing
-stopped_at: Completed 02-10-PLAN.md
-last_updated: "2026-12-04T05:26:40.190Z"
+status: verifying
+stopped_at: Completed 02-11-PLAN.md
+last_updated: "2026-12-04T05:30:54.008Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 02 execution started
-state_head: 5e00706920ed44c3713a2a0da16de6ac53e7912f
+state_head: c06e5e96425b4ff6370c095ddeb012e546e0747d
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 18
-  completed_plans: 17
+  completed_plans: 18
   percent: 13
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 
 Phase: 02 (Parser and Writer) — EXECUTING
 Plan: 11 of 11
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-03 — Phase 02 execution started
 
 Progress: [█░░░░░░░░░] 13%
@@ -73,6 +73,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P08 | 20 min | 3 tasks | 2 files |
 | Phase 02 P09 | 45min | 3 tasks | 5 files |
 | Phase 02 P10 | 2 min | 2 tasks | 5 files |
+| Phase 02 P11 | 4 min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -107,6 +108,7 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-09: user approved ADR-108..119; ADR-120 records year heading not resetting the date and opaque lines before the first year as user-confirmed readings; ADR-113 tag-only text confirmed EMPTY_TEXT
 - [Phase 02]: ADR-121 supersedes ADR-117: «hacer subtarea de la anterior» leaves the malformed entry one level below the previous entry of its day, in the file's dominant unit (G-02-1)
 - [Phase 02]: Spec wording «fixture real» updated to the de-personalised copy of ADR-119; ADR-027 and ADR-079 marked «Matizada por ADR-119» (G-02-2)
+- [Phase 02]: 02-11: makeChildOfPrevious implements ADR-121 (previous entry level + 1 in dominant unit, parent checked with Hierarchy.parents); sweep own-text tolerance limited to EMPTY_TEXT
 
 ### Pending Todos
 
@@ -131,6 +133,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T05:26:40.061Z
-Stopped at: Completed 02-10-PLAN.md
+Last session: 2026-12-04T05:30:53.879Z
+Stopped at: Completed 02-11-PLAN.md
 Resume file: None
