@@ -411,3 +411,62 @@ El usuario vio los cinco grupos de tokens de [01](01-design.md) (con su origen: 
 - **Decisión:** el usuario aprueba la tabla «Tokens de hápticos» de [01](01-design.md) §8 (2026-12-02): `haptic.check` `KEYBOARD_TAP`, `haptic.swipeThreshold` `GESTURE_THRESHOLD_ACTIVATE` (en API 31 a 33, `CONTEXT_CLICK`), `haptic.migrate` `CONTEXT_CLICK` y `haptic.ritualDecision` `SEGMENT_TICK` (en API 31 a 33, `CONTEXT_CLICK`). Los momentos son los de ADR-069.
 - **Descartadas:** para marcar, `CONFIRM`, `TOGGLE_ON`, `CONTEXT_CLICK` y `CLOCK_TICK`; para el umbral, `SEGMENT_TICK`, `CLOCK_TICK` y `CONTEXT_CLICK`; para migrar, `CONFIRM` y `GESTURE_END`; para el ritual, `CONFIRM`, `CONTEXT_CLICK` y `REJECT`.
 - **Motivo:** las cuatro constantes son elecciones del usuario en el Z Fold 8 (`haptic.check` y `haptic.ritualDecision` confirmadas el 2026-12-02). Ninguna quedó marcada como «no vibra», así que no hay conflicto. En API 31 a 33, el umbral del swipe y el ritual caen en `CONTEXT_CLICK`, la misma constante que usa migrar.
+
+## Parser y writer (fase 1 del roadmap, 2026-12-03)
+
+Decisiones tomadas por el usuario al planificar y ejecutar el parser y el writer del núcleo `core` (D-04, D-07 a D-18 de la fase 2 de `.planning/`), y los nombres de código que difieren del glosario. Ningún ADR de esta sección incluye contenido, conteos ni medidas del fixture real (ADR-079).
+
+### ADR-108 — Finales de línea y codificación revisados con el fixture real
+- **Decisión:** ADR-043 se mantiene sin cambios (D-04): las líneas nuevas usan el separador dominante del archivo (LF si no hay ninguno), UTF-8 con BOM preservado, y un archivo que no es UTF-8 válido se abre en solo lectura.
+- **Motivo:** el archivo real del usuario es LF, sin BOM, con salto final y UTF-8 válido, y hace ida y vuelta byte a byte, así que no hay nada que cambiar en las reglas de [03](03-markdown-format.md) §3.10.
+
+### ADR-109 — Borrar conserva las líneas opacas y mal formadas entre la entrada y sus descendientes
+- **Decisión:** borrar una entrada elimina solo las líneas de la entrada y las de sus descendientes (ADR-084). Las líneas opacas (en blanco, `==SECCION==`, prosa…) y las `MalformedEntry` que haya entre ellas se conservan (D-07). La edición puede ser varias eliminaciones no contiguas con un único inverso combinado.
+- **Motivo:** el archivo solo cambia en las líneas de la acción ([03](03-markdown-format.md) §3.1); una línea que no es descendiente no es parte de la acción. Precisa ADR-084.
+
+### ADR-110 — Los headings válidos cortan la jerarquía
+- **Decisión:** un `# AAAA` o un `## DD.Mmm.Ddd` válido cierra todos los padres abiertos: una entrada indentada justo debajo no tiene padre y cuenta como de primer nivel de su día, sin tocar su indentación en el archivo (D-08). Un `MalformedDayHeading` y las demás líneas opacas no cortan la jerarquía.
+- **Motivo:** una entrada no puede ser hija de otra de un día distinto. Es coherente con ADR-034: el heading mal formado tampoco cambia la fecha de las entradas. Precisa ADR-036.
+
+### ADR-111 — El arrastre llega a todos los descendientes pendientes o desconocidos
+- **Decisión:** al completar o cancelar un padre, todos sus descendientes con estado pendiente o desconocido, a cualquier profundidad (hijos, nietos…), toman el mismo estado (`x` o `-`). Vale también cuando el tap en el círculo marca como hecha una `[>]`, `[-]` o `[/]`. Los descendientes `[x]`, `[>]`, `[-]` y `[/]` y todas las notas no cambian. Revertir el padre solo cambia el padre (D-09).
+- **Motivo:** amplía ADR-089, que hablaba de «hijos» sin fijar la profundidad, y mantiene ADR-081: una tarea desconocida se comporta como pendiente.
+
+### ADR-112 — `MalformedEntry` queda fuera de la jerarquía
+- **Decisión:** una `MalformedEntry` no es padre ni hija de nadie y no corta la jerarquía de las entradas que la rodean; a efectos de jerarquía se trata como una línea opaca. Completar, cancelar o borrar un padre nunca la toca; conserva su aviso hasta que el usuario la corrija con «pasar a nivel superior» o «hacer subtarea de la anterior» (D-10).
+- **Motivo:** su indentación no es válida, así que no sirve para decidir de quién es hija (ADR-082, ADR-083).
+
+### ADR-113 — Normalización del texto compartida entre crear y editar
+- **Decisión:** una sola función normaliza el texto al crear y al editar (amplía ADR-055): los saltos de línea pasan a espacio, se recortan los espacios de los extremos, un `$NOMBRE: ` inicial se convierte en tag en mayúsculas, los tags del campo van primero y después los del texto, sin duplicados (sin distinguir mayúsculas), y el texto vacío se rechaza (D-12, D-16). Una edición que no cambia nada real (texto recortado y tags iguales, sin distinguir mayúsculas) no escribe ninguna línea (D-13). Un texto formado solo por prefijos de tag, como `$A:` o `$A: $B:`, cuenta como vacío y se rechaza (criterio del agente al implementar, pendiente de confirmación del usuario).
+- **Motivo:** una entrada es una línea y el usuario no debe ver cambios que no pidió: `- [ ]texto` o un tag en minúsculas solo se normalizan cuando el usuario cambia algo de verdad.
+
+### ADR-114 — Se rechaza toda línea que al releerla sea otra cosa
+- **Decisión:** el núcleo vuelve a leer cada línea nueva o reescrita antes de ofrecerla y la rechaza si no da el mismo tipo, estado, nivel, tags y texto que se pretendía. Ejemplo: una nota cuyo texto empieza por `[x] ` pasaría a ser tarea. Esto supera «el resto de texto que parece sintaxis se deja tal cual» de ADR-055 solo en ese caso, y también se aplicará al crear notas (fase 2 del roadmap) (D-14).
+- **Motivo:** es la verificación de «toda modificación se valida antes de escribir» ([04](04-file-sync.md), [03](03-markdown-format.md) §3.11): una edición no puede cambiar el tipo de la línea sin que el usuario lo sepa.
+
+### ADR-115 — Headings con mes numérico: formato incorrecto con corrección
+- **Decisión:** un `##` con día de 1 o 2 dígitos y dos partes no vacías separadas por puntos que no es un `## DD.Mmm.Ddd` válido es `MalformedDayHeading`, incluido el mes numérico (`## 17.09.Mie`) (D-15). La corrección lo reescribe a `## DD.Mmm.Ddd`: convierte un mes de 1 a 12 en su abreviatura (`09` → `Sep`) y recalcula el día de la semana, así que un día de la semana mal escrito no impide la corrección ([03](03-markdown-format.md) §3.9). No se ofrece corrección si el mes no se lee (`Oc`, `13`) o si la fecha no existe (`29.Feb` en un año no bisiesto, día `00` o `32`). Regla de caracteres finales, elegida por el usuario en el plan 02-03 («Opción A»): un `## DD.Mmm.Ddd` seguido solo de espacios o tabs es `MalformedDayHeading` y la corrección los quita; seguido de cualquier otro texto es una línea opaca.
+- **Motivo:** el archivo real mezcla estos headings y el usuario acepta verlos como problemas de formato desde el primer día. La app sigue sin corregir nada por su cuenta (§3.1).
+
+### ADR-116 — Copia de migración: la fecha posterior más temprana
+- **Decisión:** la copia de una `[>]` es la tarea de primer nivel con el mismo texto exacto tras el checkbox (tags incluidos) en la fecha más temprana posterior a la de la original, bajo un heading válido y en cualquier estado; si hay empate, la primera en el orden del archivo (D-17).
+- **Motivo:** precisa ADR-086 («primera tarea… en un día posterior»): así las cadenas de migraciones siguen funcionando, porque cada copia apunta a la siguiente.
+
+### ADR-117 — «Hacer subtarea de la anterior» es exactamente un nivel
+- **Decisión:** la corrección indenta la entrada mal formada exactamente una unidad (nivel 1) de la unidad dominante: tab o 4 espacios, según cuál use más líneas de entradas válidas con indentación; si hay empate o ninguna, tab. No se ofrece si la entrada no tiene una entrada anterior en su día (D-18).
+- **Motivo:** precisa ADR-082 y ADR-083: la corrección solo reescribe esa línea y no puede decidir por su cuenta una profundidad mayor.
+
+### ADR-118 — Nombres de código del núcleo que difieren del glosario
+- **Decisión:** el glosario ([glossary.md](glossary.md)) dice que sus nombres son propuestas; el código usa estos:
+  - `Line` y `lines: List<String>` → `RawLine(text, eol)` y `Document(bom, lines)`.
+  - `Entry` (sealed: `Task`, `Note`) → `LineKind.Entry`, dentro de `LineKind` junto con `YearHeading`, `DayHeading`, `MalformedDayHeading`, `MalformedEntry` y `OpaqueLine`.
+  - `Entry.parent`, `Entry.children`, `depth`, `Entry.date` y `Entry.effectiveTags` → consultas de `JournalModel`: `parentOf`, `childrenOf`, `depthOf`, `dateOf` y `effectiveTagsOf` (además de `kindAt`, `yearOf`, `descendantsOf` e `isFirstLevel`).
+  - `fixMalformed()` → `FixEdits.fixDayHeading`, `FixEdits.hoistMalformedEntry` y `FixEdits.makeChildOfPrevious`.
+  - `findMigrationCopy()` es una extensión de `JournalModel`.
+  - Las ediciones son `Edit` (lista de `LineOp`: `ReplaceStateChar`, `ReplaceLine`, `InsertLines`, `DeleteLines`), `EditApplier`, `EditOutcome` (`Ready`, `NoChange`, `Rejected` con `RejectReason`) y `HeadingFixOutcome`; las acciones están en `StateEdits`, `EntryEdits` y `FixEdits`.
+  - `Tag` no existe como tipo: los tags son `String` en mayúsculas. `DaySection` no existe en esta fase. `LegacySectionLine` no se usa: `==SECCION==` es `OpaqueLine`.
+- **Motivo:** el glosario pide registrar aquí cualquier nombre que cambie al implementar.
+
+### ADR-119 — El fixture real del repositorio es una copia despersonalizada
+- **Decisión:** el «fixture real» de [testing.md](testing.md) §3 (ADR-027, ADR-079) es ahora una copia despersonalizada del diario del usuario: conserva byte a byte la estructura línea por línea (los mismos headings, incluidos los mal formados, marcadores, indentación, espacios finales, tags, enlaces y énfasis) y cambia solo el contenido del texto. Sigue sin versionarse, en `core/src/test/resources/fixtures/private/` (`.gitignore`), y los tests que lo usan se omiten si no existe. El diario vivo del usuario sigue sin usarse en ningún test ([testing.md](testing.md) §6).
+- **Motivo:** los tests necesitan la estructura del diario, no su contenido; así se mantiene toda la cobertura estructural (ADR-108 se cumple igual: LF, sin BOM, con salto final y UTF-8 válido) sin llevar datos personales al árbol de trabajo. Matiza ADR-027 y ADR-079, que hablan de una copia del archivo real.

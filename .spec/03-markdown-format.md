@@ -35,7 +35,7 @@ Cada línea se clasifica en **uno** de estos tipos, en este orden:
 |---|---|---|
 | `YearHeading` | `# ` + año de 4 dígitos | `# 2026` |
 | `DayHeading` | `## DD.Mmm.Ddd` **válido** (§3.3) | `## 30.Nov.Lun` |
-| `MalformedDayHeading` | `## ` + algo con forma de fecha (`número.palabra.palabra`) que **no** es válido | `## 1.Dic.Mar`, `## 27.Nov.Lun` (en 2026), `## 30.nov.lun` |
+| `MalformedDayHeading` | `## ` + algo con forma de fecha (día de 1 o 2 dígitos y dos partes no vacías separadas por puntos; el mes puede ser numérico) que **no** es válido (ADR-115). Un `## DD.Mmm.Ddd` válido seguido solo de espacios o tabs también lo es; seguido de cualquier otro texto es una línea opaca | `## 1.Dic.Mar`, `## 27.Nov.Lun` (en 2026), `## 30.nov.lun`, `## 17.09.Mie` |
 | `Task` | indentación válida + `- [` + **un** carácter + `]` + texto (espacio opcional, texto puede estar vacío) | `- [ ] Comprar pan` |
 | `Note` | indentación válida + `- ` + texto que no encaja como tarea | `- Posibles regalos…` |
 | `MalformedEntry` | Lo mismo que `Task` o `Note`, pero con **indentación no válida** (§3.5) | ` - [ ] tarea` (1 espacio) |
@@ -84,6 +84,9 @@ Cada línea se clasifica en **uno** de estos tipos, en este orden:
 - Indentación **no válida** (p. ej. ` - [ ]` con un espacio, número de espacios que no es múltiplo de N, mezcla de tabs y espacios) → `MalformedEntry` (§3.9).
 - **Jerarquía:** una entrada indentada (tarea **o nota**) es **hija** de la entrada anterior más cercana (tarea o nota) con **menor** indentación (ADR-036).
   - Una tarea puede tener subtareas y subnotas; una nota puede tener hijas.
+- **Cortes de la jerarquía:** un `# AAAA` o un `## DD.Mmm.Ddd` válido cierra todos los padres abiertos: una entrada indentada justo debajo no tiene padre y cuenta como de primer nivel de su día, sin tocar su indentación. Un `MalformedDayHeading` y las demás líneas opacas no cortan la jerarquía (ADR-110).
+- **`MalformedEntry` fuera de la jerarquía:** no es padre ni hija y no corta la jerarquía de las entradas que la rodean; completar, cancelar o borrar un padre nunca la toca (ADR-112).
+- **Arrastre:** al completar o cancelar un padre, todos sus descendientes pendientes o desconocidos, a cualquier profundidad, toman el mismo estado; los demás estados y las notas no cambian. Al revertir el padre, solo cambia el padre (ADR-089, ADR-111).
 - El parser admite **cualquier profundidad** (el archivo se edita en nvim), pero desde la app solo se crea **un nivel** de hijos (ADR-037, [07](07-create-entries.md)).
 
 ### 3.6 Notas
@@ -128,14 +131,14 @@ Al migrar una tarea (ADR-041, [06](06-task-actions.md)):
 ### 3.9 Formato incorrecto y corrección
 - **`MalformedEntry`** (indentación no válida): se muestra en su lista con aviso de **formato incorrecto** y una acción **corregir** con dos opciones (ADR-083):
   - **Pasar a nivel superior:** quita la indentación.
-  - **Hacer subtarea de la anterior:** un nivel de indentación con la unidad del archivo.
+  - **Hacer subtarea de la anterior:** exactamente un nivel (una unidad) de la unidad dominante del archivo: tab o 4 espacios, según cuál usen más líneas de entradas válidas con indentación; con empate o sin ninguna, tab. No se ofrece si la entrada no tiene una entrada anterior en su día (ADR-117).
   Solo se reescribe esa línea. También aparece en el `Banner` de problemas de formato.
-- **`MalformedDayHeading`** (día de un dígito, día de la semana incorrecto, mayúsculas o acentos incorrectos, fecha inexistente): se muestra un aviso con una acción **corregir**, que reescribe solo esa línea en formato `## DD.Mmm.Ddd`. Por defecto, la corrección **recalcula el día de la semana** a partir de `DD.Mmm` y el año, y **el usuario la confirma** antes de escribir. El aviso aparece como un **`Banner` discreto arriba** de la lista ("Hay N problemas de formato"), que abre una lista con cada problema y su botón **corregir** (ADR-083).
+- **`MalformedDayHeading`** (día de un dígito, mes numérico, día de la semana incorrecto, mayúsculas o acentos incorrectos, fecha inexistente): un mes numérico de 1 a 12 se convierte en su abreviatura y el día de la semana se recalcula (`## 17.09.Mie` → `## 17.Sep.Jue`); no hay corrección si el mes no se lee, p. ej. `Oc` o `13`, o la fecha no existe (ADR-115). Se muestra un aviso con una acción **corregir**, que reescribe solo esa línea en formato `## DD.Mmm.Ddd`. Por defecto, la corrección **recalcula el día de la semana** a partir de `DD.Mmm` y el año, y **el usuario la confirma** antes de escribir. El aviso aparece como un **`Banner` discreto arriba** de la lista ("Hay N problemas de formato"), que abre una lista con cada problema y su botón **corregir** (ADR-083).
 - La corrección es una edición normal: pasa por la verificación de [04](04-file-sync.md) y se puede deshacer ([06](06-task-actions.md)).
 
 ### 3.9.1 Relación entre la original migrada y su copia (ADR-086)
 Se usa para saber si una `[>]` se muestra en Pendientes ([05](05-views.md)) y para des-migrar ([06](06-task-actions.md)).
-- La **copia** de una `[>]` del día d es la **primera** tarea de primer nivel con **el mismo texto exacto (tags incluidos)** en un día **posterior** a d.
+- La **copia** de una `[>]` del día d es la tarea de primer nivel con **el mismo texto exacto (tags incluidos)** en la **fecha posterior más temprana** a d, en cualquier estado y bajo un heading válido; si hay empate, la primera en el orden del archivo (ADR-086, ADR-116).
 - Si no se encuentra ninguna (p. ej. migrada a mano en nvim sin copia), la original no tiene copia.
 - La relación se deduce siempre del archivo; no se guarda en ningún otro sitio.
 
@@ -144,12 +147,12 @@ Se usa para saber si una `[>]` se muestra en Pendientes ([05](05-views.md)) y pa
 - Las líneas **nuevas** usan el separador **dominante** del archivo; si el archivo no tiene saltos de línea, LF.
 - Si se inserta después de la última línea y esta no tenía salto final, se añade el separador antes de la línea nueva. El archivo resultante conserva la ausencia de salto final.
 - Codificación: **UTF-8** (con BOM preservado si existe). Si el archivo **no es UTF-8 válido**, la app lo abre en **solo lectura**, muestra un error y **no escribe nunca**.
-- Se revisará con el fixture real cuando llegue ([testing.md](testing.md)).
+- Revisado con el fixture real (2026-12-03): LF, sin BOM, con salto final y UTF-8 válido; estas reglas no cambian (ADR-108).
 
 ### 3.11 Otras modificaciones de una línea
-- **Editar** (tareas y notas): se reescribe la línea conservando la indentación y el estado, con forma normalizada `- [c] $TAG: texto` o `- $TAG: texto` (tags en mayúsculas).
+- **Editar** (tareas y notas): se reescribe la línea conservando la indentación y el estado, con forma normalizada `- [c] $TAG: texto` o `- $TAG: texto` (tags en mayúsculas). El texto se normaliza como al crear: saltos de línea a espacio, extremos recortados, `$NOMBRE: ` inicial a tag, sin duplicados y texto vacío rechazado; una edición sin cambios reales no escribe nada (ADR-113). Se rechaza la edición si la línea reescrita, al releerla, da otro tipo, estado, nivel, tags o texto (p. ej. una nota cuyo texto empieza por `[x] `) (ADR-114).
 - **Convertir nota en tarea:** `- texto` → `- [ ] texto` (se inserta `[ ] ` después de `- `). Conserva la fecha original.
-- **Borrar:** elimina la línea de la entrada **y las de todos sus hijos** (ADR-084).
+- **Borrar:** elimina la línea de la entrada **y las de todos sus hijos** (ADR-084). Las líneas opacas y mal formadas que haya entre ellas se conservan (ADR-109).
 - Toda modificación se valida antes de escribir ([04-file-sync.md](04-file-sync.md)).
 
 ### 3.12 Ejemplos de entrada y salida
@@ -193,8 +196,11 @@ Clasificación:
 #### 3.12.2 Marcar como hecha "Tarea 1 de psico"
 ```diff
 -- [ ] $PSICO: Tarea 1 de psico
+-⇥- [ ] Subtarea de psico
 +- [x] $PSICO: Tarea 1 de psico
++⇥- [x] Subtarea de psico
 ```
+*(La subtarea pendiente también pasa a hecha (ADR-089, ADR-111); la que ya estaba hecha no cambia.)*
 
 #### 3.12.3 Crear "Pagar luz" (no existe el heading de hoy)
 ```markdown
@@ -285,28 +291,28 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 | Hija de una entrada con más de un nivel (creada en nvim) | Se lee y se muestra con su profundidad. |
 
 ## 7. Criterios de aceptación
-- [ ] Cada línea se clasifica en exactamente uno de los tipos de §3.2.
-- [ ] Ida y vuelta byte a byte con el fixture real y los fixtures sintéticos.
-- [ ] Cambiar el estado modifica solo el carácter de estado.
-- [ ] Reconoce `[ ]`, `[x]`, `[>]`, `[-]` y `[/]` (los dos últimos como cancelada); el resto queda como `UNKNOWN`, que admite las mismas acciones que una pendiente.
-- [ ] Al cancelar escribe `[-]`.
-- [ ] Indentación válida: tab o bloques de 4 espacios; el resto es `MalformedEntry`.
+- [x] Cada línea se clasifica en exactamente uno de los tipos de §3.2.
+- [x] Ida y vuelta byte a byte con el fixture real y los fixtures sintéticos.
+- [x] Cambiar el estado modifica solo el carácter de estado.
+- [x] Reconoce `[ ]`, `[x]`, `[>]`, `[-]` y `[/]` (los dos últimos como cancelada); el resto queda como `UNKNOWN`, que admite las mismas acciones que una pendiente.
+- [x] Al cancelar escribe `[-]`.
+- [x] Indentación válida: tab o bloques de 4 espacios; el resto es `MalformedEntry`.
 - [ ] Las hijas creadas desde la app usan la unidad dominante del archivo (tab si no hay ninguna).
-- [ ] Headings con un dígito o con día de la semana incorrecto son `MalformedDayHeading`.
+- [x] Headings con un dígito o con día de la semana incorrecto son `MalformedDayHeading`.
 - [ ] La acción corregir reescribe solo la línea afectada, previa confirmación; una entrada mal indentada ofrece "nivel superior" o "subtarea de la anterior".
-- [ ] Jerarquía de tareas y notas; los tags efectivos de una hija son la unión de los suyos y los del padre.
-- [ ] Tags múltiples con espacio obligatorio; sin distinguir mayúsculas al leer; mayúsculas al mostrar y al escribir.
+- [x] Jerarquía de tareas y notas; los tags efectivos de una hija son la unión de los suyos y los del padre.
+- [x] Tags múltiples con espacio obligatorio; sin distinguir mayúsculas al leer; mayúsculas al mostrar y al escribir.
 - [ ] Inserción tras la última línea no vacía de la sección de la fecha destino (en el primer heading si hay duplicados).
 - [ ] Heading nuevo en su posición cronológica, con una línea en blanco antes y después del bloque y la entrada justo debajo del heading.
 - [ ] Año nuevo justo antes del primer `# AAAA` existente, sin mover el contenido sin fecha.
 - [ ] Migrar marca `[>]` en la original y en sus subtareas pendientes, y las copia (con sus notas hijas) bajo **mañana**.
-- [ ] Borrar elimina la entrada y todos sus hijos.
-- [ ] La relación original–copia se deduce según §3.9.1.
+- [x] Borrar elimina la entrada y todos sus hijos.
+- [x] La relación original–copia se deduce según §3.9.1.
 - [ ] Las líneas nuevas usan el separador dominante; un archivo no UTF-8 queda en solo lectura.
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora (resueltas en las rondas 1 y 2 de preguntas; decisiones ADR-029 a ADR-101).
 
 ## 9. Estado
-- **Estado:** Aprobado
-- **Última actualización:** 2026-12-01
+- **Estado:** Aprobado (implementado salvo §3.8 y §3.8.1, que son de la fase 2 del roadmap)
+- **Última actualización:** 2026-12-03
