@@ -21,7 +21,9 @@ sealed interface DayHeadingParse {
 /** Year and day heading grammar of 03 sections 3.2 and 3.3. Only classifies; never rewrites (03 3.1). */
 object HeadingParser {
     // Anchored, single-level character classes, no nested quantifiers (T-02-08). ASCII digits only.
-    private val SHAPE = Regex("## ([0-9]{1,2})\\.([^.\\s]+)\\.([^.\\s]+)")
+    // Trailing spaces or tabs after the weekday token keep the date shape (Task 2 decision, option A); any other
+    // trailing text means the line is not date-shaped and falls to a free-text heading.
+    private val SHAPE = Regex("## ([0-9]{1,2})\\.([^.\\s]+)\\.([^.\\s]+)([ \\t]*)")
 
     /** `# ` followed by exactly four ASCII digits and nothing else. */
     fun parseYear(text: String): Int? {
@@ -32,7 +34,7 @@ object HeadingParser {
 
     fun dayShape(text: String): DayShape? {
         val m = SHAPE.matchEntire(text) ?: return null
-        return DayShape(m.groupValues[1], m.groupValues[2], m.groupValues[3], "")
+        return DayShape(m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4])
     }
 
     fun classifyDay(text: String, year: Int): DayHeadingParse {
