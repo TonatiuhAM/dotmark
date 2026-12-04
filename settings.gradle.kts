@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "dotmark"
 include(":app")
+include(":core")
