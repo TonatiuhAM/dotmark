@@ -41,6 +41,15 @@ object Insertions {
             return EditOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
         }
         if (reparsed.dateOf(plan.entryIndex) != targetDate) return EditOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
+        // Created headings must read back as the intended year and day heading.
+        val dayIndex = plan.dayHeadingIndex
+        if (dayIndex != null && reparsed.kindAt(dayIndex) != LineKind.DayHeading(targetDate)) {
+            return EditOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
+        }
+        val yearIndex = plan.yearHeadingIndex
+        if (yearIndex != null && reparsed.kindAt(yearIndex) != LineKind.YearHeading(targetDate.year)) {
+            return EditOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
+        }
         return EditOutcome.Ready(plan.edit)
     }
 

@@ -1,8 +1,10 @@
 package dev.tonatiuham.dotmark.core.insertion
 
 import dev.tonatiuham.dotmark.core.edit.Edit
+import dev.tonatiuham.dotmark.core.dates.SpanishDates
 import dev.tonatiuham.dotmark.core.edit.LineOp
 import dev.tonatiuham.dotmark.core.model.JournalModel
+import dev.tonatiuham.dotmark.core.model.LineKind
 import dev.tonatiuham.dotmark.core.model.RawLine
 import java.time.LocalDate
 
@@ -41,8 +43,12 @@ object InsertionPlanner {
     }
 
     /**
-     * Plans [entryTexts] under [targetDate] (steps 1 and 2 of section 3.8): the first valid heading of that date,
-     * the entry right after the last non-blank line of its section.
+     * Plans [entryTexts] under [targetDate] (section 3.8):
+     * 1-2. the first valid heading of that date, the entry right after the last non-blank line of its section;
+     * 3. no such heading but the year exists: the day block goes before the first valid day of that year that is
+     *    older than the date (D-10), else before the next year heading or at the end of the file;
+     * 4. no year heading: `# AAAA`, blank and the day block go before the first older year (OQ5), else at the end;
+     * 5. a malformed heading of the date is never used (it is not a valid heading) and stays untouched.
      */
     fun underDate(model: JournalModel, targetDate: LocalDate, entryTexts: List<String>): InsertionPlan {
         val heading = DaySection.firstHeadingOf(model, targetDate)
@@ -51,6 +57,66 @@ object InsertionPlanner {
             val at = DaySection.lastNonBlank(model, heading, end) + 1
             return at(model, at, entryTexts)
         }
-        throw IllegalStateException("steps 3-5 in Task 2")
+
+        val year = targetDate.year
+        val yearIndex = firstYearHeading(model, year)
+        val position: Int
+        val block: List<String>
+        val withYear: Boolean
+        if (yearIndex != null) {
+            position = firstOlderDayIn(model, yearIndex, targetDate)
+            block = listOf(SpanishDates.formatDayHeading(targetDate)) + entryTexts
+            withYear = false
+        } else {
+            position = firstOlderYear(model, year)
+            block = listOf("# $year", "", SpanishDates.formatDayHeading(targetDate)) + entryTexts
+            withYear = true
+        }
+
+        // A blank above is reused when present (OQ3 a, e); a blank below only when a line follows (OQ3 b).
+        val leadBlank = position > 0 && !DaySection.isBlank(model.document.lines[position - 1].text)
+        val trailBlank = position < model.size
+        val texts = (if (leadBlank) listOf("") else emptyList()) + block + (if (trailBlank) listOf("") else emptyList())
+
+        val plan = at(model, position, texts)
+        val base = position + (if (leadBlank) 1 else 0)
+        val dayHeadingIndex = base + (if (withYear) 2 else 0)
+        return plan.copy(
+            entryIndex = dayHeadingIndex + 1,
+            dayHeadingIndex = dayHeadingIndex,
+            yearHeadingIndex = if (withYear) base else null,
+        )
+    }
+
+    private fun firstYearHeading(model: JournalModel, year: Int): Int? {
+        for (i in 0 until model.size) {
+            val kind = model.kindAt(i)
+            if (kind is LineKind.YearHeading && kind.year == year) return i
+        }
+        return null
+    }
+
+    /**
+     * First valid day heading after the year heading [yearIndex], before the next year heading, with a date earlier
+     * than [date]; else the next year heading or the end of the file. Malformed headings are never anchors (D-10).
+     */
+    private fun firstOlderDayIn(model: JournalModel, yearIndex: Int, date: LocalDate): Int {
+        var i = yearIndex + 1
+        while (i < model.size) {
+            val kind = model.kindAt(i)
+            if (kind is LineKind.YearHeading) return i
+            if (kind is LineKind.DayHeading && kind.date.isBefore(date)) return i
+            i++
+        }
+        return model.size
+    }
+
+    /** First year heading older than [year]; the end of the file when there is none (OQ5). */
+    private fun firstOlderYear(model: JournalModel, year: Int): Int {
+        for (i in 0 until model.size) {
+            val kind = model.kindAt(i)
+            if (kind is LineKind.YearHeading && kind.year < year) return i
+        }
+        return model.size
     }
 }
