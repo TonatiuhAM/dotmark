@@ -33,9 +33,20 @@ object InsertionPlanner {
         require(index in 0..model.size) { "index outside the document" }
         require(lineTexts.isNotEmpty()) { "nothing to insert" }
         val eol = LineEnding.dominant(model.document)
-        val lines = lineTexts.map { RawLine(it, eol) }
+        val last = model.document.lines.lastOrNull()
+        // Appending after a last line without final newline: that line first gets the separator and the new last
+        // line has none, so the file keeps its missing final newline (03 section 3.10).
+        val appendAfterUnterminated = index == model.size && last != null && last.eol.isEmpty()
+        val lines = lineTexts.mapIndexed { i, text ->
+            RawLine(text, if (appendAfterUnterminated && i == lineTexts.lastIndex) "" else eol)
+        }
+        val ops = ArrayList<LineOp>(2)
+        if (appendAfterUnterminated && last != null) {
+            ops.add(LineOp.ReplaceLine(model.size - 1, last, RawLine(last.text, eol)))
+        }
+        ops.add(LineOp.InsertLines(index, lines))
         return InsertionPlan(
-            edit = Edit(listOf(LineOp.InsertLines(index, lines))),
+            edit = Edit(ops),
             firstInserted = index,
             insertedCount = lines.size,
             entryIndex = index,

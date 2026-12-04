@@ -92,6 +92,14 @@ class InsertionEolTest {
     }
 
     @Test
+    fun lastLineEndingInLoneCrWithoutNewlineIsRejectedInLfFile() {
+        // Adding LF after "a\r" would turn the CR into a CRLF and alter that line, so nothing is written.
+        val m = modelOf("# 2026\n\n$h\n- [ ] a\r")
+        assertEquals("- [ ] a\r", m.document.lines[3].text)
+        assertEquals(EditOutcome.Rejected(RejectReason.REPARSE_MISMATCH), create(m))
+    }
+
+    @Test
     fun bomPreserved() {
         val m = modelOf("# 2026\n\n$h\n- [ ] a\n", bom = true)
         val after = assertInsertion(m.document, create(m), at = 4, inserted = listOf(entry))
