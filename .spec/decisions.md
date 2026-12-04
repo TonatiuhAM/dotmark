@@ -453,6 +453,7 @@ Decisiones tomadas por el usuario al planificar y ejecutar el parser y el writer
 - **Motivo:** precisa ADR-086 («primera tarea… en un día posterior»): así las cadenas de migraciones siguen funcionando, porque cada copia apunta a la siguiente.
 
 ### ADR-117 — «Hacer subtarea de la anterior» es exactamente un nivel
+- **Reemplazada por ADR-121** (la entrada queda un nivel más que la entrada anterior de su día, como su hija).
 - **Decisión:** la corrección indenta la entrada mal formada exactamente una unidad (nivel 1) de la unidad dominante: tab o 4 espacios, según cuál use más líneas de entradas válidas con indentación; si hay empate o ninguna, tab. No se ofrece si la entrada no tiene una entrada anterior en su día (D-18).
 - **Motivo:** precisa ADR-082 y ADR-083: la corrección solo reescribe esa línea y no puede decidir por su cuenta una profundidad mayor.
 
@@ -476,3 +477,12 @@ Decisiones tomadas por el usuario al planificar y ejecutar el parser y el writer
   - Una línea `# AAAA` no reinicia la fecha de las entradas (§3.3): una entrada que está después de un heading de año y antes del primer `## DD.Mmm.Ddd` válido de ese año toma el día válido más cercano por encima, aunque sea de un año anterior. Queda fijado en el fixture `two-years.md`.
   - Toda línea anterior al primer `# AAAA` es opaca (§6), incluidas las que tienen forma de entrada: no se parsean como tarea o nota ni reciben fecha.
 - **Motivo:** el spec es literal en ambos puntos y el usuario los revisó al cerrar la fase 2 de `.planning/` (plan 02-09). Quedan registradas aquí para que ninguna fase posterior las cambie sin un nuevo ADR. Precisa ADR-034 y ADR-110.
+
+### ADR-121 — «Hacer subtarea de la anterior» deja la entrada como hija de la entrada anterior
+- **Decisión:** el usuario decide el 2026-12-03, al verificar la fase 2 de `.planning/`, que la corrección «hacer subtarea de la anterior» deja la entrada mal formada como hija de la entrada anterior de su día: queda **un nivel más** que esa entrada, sea cual sea su nivel (si la anterior tiene un tab, la corregida queda con dos tabs y es su hija), y se ofrece siempre que haya una entrada anterior en su día. El mismo día confirma que la indentación nueva usa la unidad dominante del archivo también cuando la entrada anterior está escrita con la otra unidad (si la unidad dominante son 4 espacios y la anterior tiene un tab, la corregida queda con 8 espacios y es su hija).
+  - **Entrada anterior (derivado de ADR-110 y ADR-112):** la tarea o nota más cercana por encima, sin cruzar un `# AAAA` ni un `## DD.Mmm.Ddd` válido, que cortan la jerarquía; las líneas opacas y los `MalformedDayHeading` no la cortan, y las demás `MalformedEntry` se saltan porque quedan fuera de la jerarquía. Si no hay ninguna, la acción no se ofrece (se mantiene de ADR-117, D-18).
+  - **Unidad dominante (derivado de ADR-082):** tab o 4 espacios, según cuál usen más líneas de entradas válidas con indentación; con empate o sin ninguna, tab.
+  - **Comprobación (derivado de ADR-114):** el núcleo vuelve a leer la línea corregida y comprueba que su padre es esa entrada antes de ofrecer la edición; si no lo es, la rechaza.
+- **Reemplaza:** ADR-117.
+- **Descartadas:** un nivel fijo para cualquier entrada anterior (ADR-117), que dejaba la línea como hermana de una entrada anterior indentada, o sin padre cuando esa entrada estaba indentada y no tenía padre.
+- **Motivo:** la etiqueta de la acción y el criterio de [03](03-markdown-format.md) §7 dicen «subtarea de la anterior», y con un nivel fijo eso no se cumplía cuando la entrada anterior ya estaba indentada. Precisa ADR-083.
