@@ -33,6 +33,8 @@ import java.nio.file.Paths
  * in the repository's own [scope], so reads and writes are serialized and a cancelled caller never leaves a write
  * half done. Blocking file work runs on [ioDispatcher] (through [scope]), never on the caller's thread.
  *
+ * [debounceMillis] (250 ms) is a flagged assumption of the research (A4) to confirm on the device.
+ *
  * While observing (between [startObserving] and [stopObserving]) one [FileWatcher] watches the active file and its
  * directory. Its callback only enqueues the event name; a consumer coroutine coalesces bursts after [debounceMillis]
  * and refreshes under the same mutex, so the repository's own writes are recognized by fingerprint and publish
@@ -48,7 +50,7 @@ class FileRepository(
     private val watcher: FileWatcher,
     ioDispatcher: CoroutineDispatcher,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher),
-    private val debounceMillis: Long = DEFAULT_DEBOUNCE_MILLIS,
+    private val debounceMillis: Long = 250,
 ) {
     private val mutex = Mutex()
     private val writer = AtomicWriter(ops)
@@ -322,11 +324,7 @@ class FileRepository(
 
     private suspend fun <T> serialized(block: suspend () -> T): T =
         scope.async { mutex.withLock { block() } }.await()
-
-    private companion object {
-        const val EVENT_BUFFER = 16
-
-        /** Debounce of watcher bursts (RESEARCH A4, flagged: to confirm at the 03-10 review and on the device). */
-        const val DEFAULT_DEBOUNCE_MILLIS = 250L
-    }
 }
+
+// No companion object on purpose: the repository has no global instance (one per process, wired in Phase 4).
+private const val EVENT_BUFFER = 16
