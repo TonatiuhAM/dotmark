@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Parser and Writer
 status: executing
-stopped_at: Completed 02-02-PLAN.md
-last_updated: "2026-12-04T18:19:09.491Z"
+stopped_at: Completed 02-03-PLAN.md
+last_updated: "2026-12-04T18:23:10.686Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 02 execution started
-state_head: e418fb2d2873dca73501e2a60a8e360590be5f1d
+state_head: eece7ee8a1066d2613897596e6dbbf1cceaa8c9a
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 28
-  completed_plans: 9
+  completed_plans: 10
   percent: 13
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: 02 (Parser and Writer) — EXECUTING
-Plan: 3 of 9
+Plan: 4 of 9
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 02 execution started
 
@@ -65,6 +65,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 01 P07 | 3 min | 3 tasks | 20 files |
 | Phase 02 P01 | 3 min | 2 tasks | 36 files |
 | Phase 02 P02 | 5 min | 2 tasks | 7 files |
+| Phase 02 P03 | 25min | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -91,6 +92,7 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-01: Lossless layer splits on LF only (CR before LF is part of the CRLF eol, other CRs stay in text), BOM is a flag stripped before splitting, non-UTF-8 is ReadOnly with no Document
 - [Phase 02]: 02-02: EditApplier maps RawLine invariant violations raised while applying (LF in text, CR before LF eol) to EditError.InvalidResult; ReplaceStateChar checks from-at-offset in the applier so stale ops are Mismatch, not construction errors
 - [Phase 02]: 02-02: EditOutcome (Ready, NoChange, Rejected) and RejectReason (11 constants) are defined once in core/edit for the writer plans; insertion after a last line without eol is InvalidResult, so writers must pair it with a ReplaceLine giving that line an eol
+- [Phase 02]: 02-03: trailing whitespace after a day heading weekday token is MalformedDayHeading (fix drops it); other trailing text is OpaqueLine (user answer: A)
 
 ### Pending Todos
 
@@ -115,6 +117,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T18:19:09.423Z
-Stopped at: Completed 02-02-PLAN.md
+Last session: 2026-12-04T18:23:10.622Z
+Stopped at: Completed 02-03-PLAN.md
 Resume file: None
