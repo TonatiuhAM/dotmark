@@ -70,8 +70,31 @@ class JournalModel(
     fun isFirstLevel(i: Int): Boolean = kinds[i] is LineKind.Entry && parents[i] < 0
 
     /** Own tags then the parent's effective tags, transitively, exact duplicates dropped keeping the first (D-19). */
-    fun effectiveTagsOf(i: Int): List<String> = emptyList() // RED stub
+    fun effectiveTagsOf(i: Int): List<String> {
+        return when (val kind = kinds[i]) {
+            is LineKind.MalformedEntry -> kind.inner.tags // own tags only, outside the hierarchy (D-10)
+            is LineKind.Entry -> {
+                val out = LinkedHashSet<String>()
+                var current = i
+                while (current >= 0) {
+                    out.addAll((kinds[current] as LineKind.Entry).tags)
+                    current = parents[current]
+                }
+                out.toList()
+            }
+            else -> emptyList()
+        }
+    }
 
     /** The indentation unit most valid indented entry lines use; FOUR_SPACES only when spaces outnumber tabs (D-18). */
-    val dominantIndentUnit: IndentUnit get() = IndentUnit.TAB // RED stub
+    val dominantIndentUnit: IndentUnit by lazy {
+        var tabs = 0
+        var spaces = 0
+        for (kind in kinds) {
+            if (kind is LineKind.Entry && kind.level >= 1) {
+                if (kind.indent.startsWith('\t')) tabs++ else spaces++
+            }
+        }
+        if (spaces > tabs) IndentUnit.FOUR_SPACES else IndentUnit.TAB
+    }
 }
