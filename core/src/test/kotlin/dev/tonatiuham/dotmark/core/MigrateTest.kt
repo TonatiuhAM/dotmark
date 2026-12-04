@@ -1,9 +1,11 @@
 package dev.tonatiuham.dotmark.core
 
+import dev.tonatiuham.dotmark.core.edit.RejectReason
 import dev.tonatiuham.dotmark.core.migrate.MigrationEdits
 import dev.tonatiuham.dotmark.core.migrate.MigrationOutcome
 import dev.tonatiuham.dotmark.core.model.Document
 import dev.tonatiuham.dotmark.core.model.JournalModel
+import dev.tonatiuham.dotmark.core.model.LineKind
 import dev.tonatiuham.dotmark.core.model.RawLine
 import dev.tonatiuham.dotmark.core.parse.LosslessCodec
 import dev.tonatiuham.dotmark.core.testsupport.LineDiff
@@ -112,5 +114,256 @@ class MigrateTest {
             "- [x] Comprar pan",
         )
         assertEquals(expectedText, String(LosslessCodec.write(after), Charsets.UTF_8))
+    }
+
+    // ---- Task 2: hierarchy, indentation, targets, separators, rejections --------------------------------------
+
+    /** `# 2026`, blank, today's heading and [body]: the original block starts at index 3. */
+    private fun today(vararg body: String): String =
+        lf("# 2026", "", heading(2026, 12, 1), *body)
+
+    /** The block a missing 02.Dic heading adds above `## 01.Dic.Mar` (index 2), with the trailing blank. */
+    private fun newDayBlock(vararg entries: String): List<String> =
+        listOf(heading(2026, 12, 2)) + entries + listOf("")
+
+    @Test
+    fun pendingGrandchildUnderDoneIsMigratedAndRehung() {
+        val m = modelOf(today("- [ ] padre", "\t- [x] hecha", "\t\t- [ ] nieta"))
+        assertMigrated(
+            m.document,
+            migrate(m, 3),
+            replaced = mapOf(3 to "- [>] padre", 5 to "\t\t- [>] nieta"),
+            at = 2,
+            inserted = newDayBlock("- [ ] padre", "\t- [ ] nieta"),
+        )
+    }
+
+    @Test
+    fun grandchildUnderDashCancelledIsMigratedAndRehung() {
+        val m = modelOf(today("- [ ] padre", "\t- [-] cancelada", "\t\t- [ ] nieta"))
+        assertMigrated(
+            m.document,
+            migrate(m, 3),
+            replaced = mapOf(3 to "- [>] padre", 5 to "\t\t- [>] nieta"),
+            at = 2,
+            inserted = newDayBlock("- [ ] padre", "\t- [ ] nieta"),
+        )
+    }
+
+    @Test
+    fun grandchildUnderSlashCancelledIsMigratedAndRehung() {
+        val m = modelOf(today("- [ ] padre", "\t- [/] cancelada", "\t\t- [ ] nieta"))
+        assertMigrated(
+            m.document,
+            migrate(m, 3),
+            replaced = mapOf(3 to "- [>] padre", 5 to "\t\t- [>] nieta"),
+            at = 2,
+            inserted = newDayBlock("- [ ] padre", "\t- [ ] nieta"),
+        )
+    }
+
+    @Test
+    fun unknownSubtaskMigrated() {
+        val m = modelOf(today("- [ ] padre", "\t- [?] rara"))
+        assertMigrated(
+            m.document,
+            migrate(m, 3),
+            replaced = mapOf(3 to "- [>] padre", 4 to "\t- [>] rara"),
+            at = 2,
+            inserted = newDayBlock("- [ ] padre", "\t- [ ] rara"),
+        )
+    }
+
+    @Test
+    fun unknownStateWithSupplementaryCodePointMigrated() {
+        val m = modelOf(today("- [😀] rara"))
+        assertMigrated(
+            m.document,
+            migrate(m, 3),
+            replaced = mapOf(3 to "- [>] rara"),
+            at = 2,
+            inserted = newDayBlock("- [ ] rara"),
+        )
+    }
+
+    @Test
+    fun notesOfCopiedBranchesAreCopiedAndOriginalNotesUntouched() {
+        val m = modelOf(
+            today(
+                "- [ ] padre",
+                "\t- nota",
+                "\t\t- subnota",
+                "\t- [ ] sub",
+                "\t\t- nota de sub",
+                "\t- [x] hecha",
+                "\t\t- nota de hecha",
+            ),
+        )
+        assertMigrated(
+            m.document,
+            migrate(m, 3),
+            replaced = mapOf(3 to "- [>] padre", 6 to "\t- [>] sub"),
+            at = 2,
+            inserted = newDayBlock("- [ ] padre", "\t- nota", "\t\t- subnota", "\t- [ ] sub", "\t\t- nota de sub"),
+        )
+    }
+
+    @Test
+    fun subtaskAloneBecomesFirstLevelCopy() {
+        val m = modelOf(today("- [ ] padre", "\t- [ ] sub", "\t\t- [ ] subsub"))
+        assertMigrated(
+            m.document,
+            migrate(m, 4),
+            replaced = mapOf(4 to "\t- [>] sub", 5 to "\t\t- [>] subsub"),
+            at = 2,
+            inserted = newDayBlock("- [ ] sub", "\t- [ ] subsub"),
+        )
+    }
+
+    @Test
+    fun fourSpaceBlockKeepsFourSpaces() {
+        val m = modelOf(today("- [ ] otro", "\t- [ ] a", "\t- [ ] b", "", "- [ ] padre", "    - [ ] hijo"))
+        assertMigrated(
+            m.document,
+            migrate(m, 7),
+            replaced = mapOf(7 to "- [>] padre", 8 to "    - [>] hijo"),
+            at = 2,
+            inserted = newDayBlock("- [ ] padre", "    - [ ] hijo"),
+        )
+    }
+
+    @Test
+    fun opaqueAndMalformedInsideBlockNotCopied() {
+        val m = modelOf(today("- [ ] padre", "==SECCION==", "\t- [ ] sub", " - [ ] mal"))
+        assertMigrated(
+            m.document,
+            migrate(m, 3),
+            replaced = mapOf(3 to "- [>] padre", 5 to "\t- [>] sub"),
+            at = 2,
+            inserted = newDayBlock("- [ ] padre", "\t- [ ] sub"),
+        )
+    }
+
+    @Test
+    fun lowercaseTagAccentsEmojiAndHighlightKept() {
+        val raw = "\$psico: café ☕ ==resaltado==  "
+        val m = modelOf(today("- [ ] $raw"))
+        assertMigrated(
+            m.document,
+            migrate(m, 3),
+            replaced = mapOf(3 to "- [>] $raw"),
+            at = 2,
+            inserted = newDayBlock("- [ ] $raw"),
+        )
+    }
+
+    @Test
+    fun noDescendantsIsOneStateChangeAndOneCopyLine() {
+        val m = modelOf(
+            lf("# 2026", "", heading(2026, 12, 2), "- [ ] mañana", "", heading(2026, 12, 1), "- [ ] tarea"),
+        )
+        val outcome = migrate(m, 6)
+        assertEquals(2, (outcome as MigrationOutcome.Ready).edit.ops.size)
+        assertMigrated(m.document, outcome, replaced = mapOf(6 to "- [>] tarea"), at = 4, inserted = listOf("- [ ] tarea"))
+    }
+
+    @Test
+    fun newYearTargetCreatesYearBlockAboveTheOlderYear() {
+        val m = modelOf(lf("TAGS: #bujo", "", "# 2026", "", heading(2026, 12, 31), "- [ ] a"))
+        assertMigrated(
+            m.document,
+            migrate(m, 5, LocalDate.of(2027, 1, 1)),
+            replaced = mapOf(5 to "- [>] a"),
+            at = 2,
+            inserted = listOf("# 2027", "", heading(2027, 1, 1), "- [ ] a", ""),
+        )
+    }
+
+    @Test
+    fun sameDayCopyGoesAfterTheLastNonBlankLineOfTheSection() {
+        val m = modelOf(
+            lf(
+                "# 2026", "", heading(2026, 12, 2), "- [ ] a", "\t- [ ] b", "- [ ] otra", "",
+                heading(2026, 12, 1), "- [ ] z",
+            ),
+        )
+        assertMigrated(
+            m.document,
+            migrate(m, 3),
+            replaced = mapOf(3 to "- [>] a", 4 to "\t- [>] b"),
+            at = 6,
+            inserted = listOf("- [ ] a", "\t- [ ] b"),
+        )
+    }
+
+    @Test
+    fun sameDayAtEndWithoutFinalNewlineKeepsItMissing() {
+        val text = "# 2026\n\n" + heading(2026, 12, 2) + "\n- [ ] a"
+        val m = modelOf(text)
+        val after = assertMigrated(
+            m.document,
+            migrate(m, 3),
+            replaced = mapOf(3 to "- [>] a"),
+            at = 4,
+            inserted = listOf("- [ ] a"),
+            lastEol = "",
+            fixPreviousLastEol = true,
+        )
+        assertEquals(
+            "# 2026\n\n" + heading(2026, 12, 2) + "\n- [>] a\n- [ ] a",
+            String(LosslessCodec.write(after), Charsets.UTF_8),
+        )
+    }
+
+    @Test
+    fun crlfFileGetsCrlfOnCopyLines() {
+        val text = listOf("# 2026", "", heading(2026, 12, 1), "- [ ] a", "\t- [ ] b").joinToString("") { it + "\r\n" }
+        val m = modelOf(text)
+        val after = assertMigrated(
+            m.document,
+            migrate(m, 3),
+            replaced = mapOf(3 to "- [>] a", 4 to "\t- [>] b"),
+            at = 2,
+            inserted = newDayBlock("- [ ] a", "\t- [ ] b"),
+            eol = "\r\n",
+        )
+        assertTrue(after.lines.all { it.eol == "\r\n" })
+    }
+
+    @Test
+    fun equalInputsGiveEqualEdits() {
+        val m = modelOf(today("- [ ] padre", "\t- [ ] sub", "\t- nota"))
+        assertEquals(migrate(m, 3), migrate(m, 3))
+        assertEquals(migrate(m, 3), migrate(modelOf(today("- [ ] padre", "\t- [ ] sub", "\t- nota")), 3))
+    }
+
+    @Test
+    fun lastLineEndingInLoneCrIsRejectedInLfFileAndNothingIsProduced() {
+        val m = modelOf("# 2026\n\n" + heading(2026, 12, 2) + "\n- [ ] a\r")
+        assertEquals(MigrationOutcome.Rejected(RejectReason.REPARSE_MISMATCH), migrate(m, 3))
+    }
+
+    @Test
+    fun doneCancelledAndMigratedAreNotSupported() {
+        val m = modelOf(today("- [x] hecha", "- [-] guion", "- [/] slash", "- [>] migrada"))
+        for (i in 3..6) {
+            assertEquals("line $i", MigrationOutcome.Rejected(RejectReason.TRANSITION_NOT_SUPPORTED), migrate(m, i))
+        }
+    }
+
+    @Test
+    fun nonTasksAreNotATask() {
+        val m = modelOf(today("- nota", " - [ ] mal", "==SECCION==", "texto libre"))
+        assertTrue(m.kindAt(4) is LineKind.MalformedEntry)
+        for (i in 0..6) {
+            assertEquals("line $i", MigrationOutcome.Rejected(RejectReason.NOT_A_TASK), migrate(m, i))
+        }
+    }
+
+    @Test
+    fun badIndexIsOutOfRange() {
+        val m = modelOf(today("- [ ] a"))
+        assertEquals(MigrationOutcome.Rejected(RejectReason.INDEX_OUT_OF_RANGE), migrate(m, -1))
+        assertEquals(MigrationOutcome.Rejected(RejectReason.INDEX_OUT_OF_RANGE), migrate(m, m.size))
     }
 }
