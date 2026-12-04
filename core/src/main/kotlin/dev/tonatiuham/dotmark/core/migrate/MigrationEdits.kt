@@ -9,7 +9,9 @@ import dev.tonatiuham.dotmark.core.insertion.InsertionPlan
 import dev.tonatiuham.dotmark.core.insertion.InsertionPlanner
 import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.LineKind
+import dev.tonatiuham.dotmark.core.model.RawLine
 import dev.tonatiuham.dotmark.core.model.TaskState
+import dev.tonatiuham.dotmark.core.model.findMigrationCopy
 import dev.tonatiuham.dotmark.core.parse.JournalParser
 import java.time.LocalDate
 
@@ -30,6 +32,7 @@ sealed interface MigrationOutcome {
  */
 object MigrationEdits {
     private const val MIGRATED = ">"
+    private const val PENDING = " "
 
     fun migrate(model: JournalModel, index: Int, targetDate: LocalDate): MigrationOutcome {
         if (index !in 0 until model.size) return MigrationOutcome.Rejected(RejectReason.INDEX_OUT_OF_RANGE)
@@ -61,6 +64,96 @@ object MigrationEdits {
             return MigrationOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
         }
         return MigrationOutcome.Ready(edit)
+    }
+
+    /**
+     * Un-migrate as one compound edit (spec 06 section 3.2, INS-05, D-03, ADR-087). Every MIGRATED task of the
+     * original block, at any depth, goes back to `[ ]` (RESEARCH A12, OQ6 open). The copy found by
+     * [findMigrationCopy] is deleted only when its whole block is exactly what [CopyBlock.copyLines] produces from the
+     * original block now; otherwise it is kept and the outcome says so ([MigrationOutcome.Ready.copyKept]). With no
+     * copy only the original side is reverted. Heading and year lines migrate may have created are not touched.
+     */
+    fun unmigrate(model: JournalModel, index: Int): MigrationOutcome {
+        if (index !in 0 until model.size) return MigrationOutcome.Rejected(RejectReason.INDEX_OUT_OF_RANGE)
+        val task = model.kindAt(index) as? LineKind.Task
+            ?: return MigrationOutcome.Rejected(RejectReason.NOT_A_TASK)
+        if (task.state != TaskState.MIGRATED) return MigrationOutcome.Rejected(RejectReason.TRANSITION_NOT_SUPPORTED)
+
+        val set = CopyBlock.copySet(model, index) { (model.kindAt(it) as LineKind.Task).state == TaskState.MIGRATED }
+        val tasks = set.filter { model.kindAt(it) is LineKind.Task }
+        val stateOps: List<LineOp> = tasks.map { j ->
+            val t = model.kindAt(j) as LineKind.Task
+            LineOp.ReplaceStateChar(j, model.document.lines[j], t.stateOffset, t.stateChar, PENDING)
+        }
+
+        val copy = model.findMigrationCopy(index)
+        var copyKept = false
+        val deletedRuns = ArrayList<IntRange>()
+        if (copy != null) {
+            val actual = listOf(copy) + model.descendantsOf(copy)
+            val expected = CopyBlock.copyLines(model, set)
+            val identical = actual.size == expected.size &&
+                actual.indices.all { model.document.lines[actual[it]].text == expected[it] }
+            if (identical) deletedRuns.addAll(runsOf(actual.sorted())) else copyKept = true
+        }
+
+        val lines = model.document.lines
+        // Descending start: each index is still valid when its op applies; state ops do not shift indices.
+        val deleteOps = deletedRuns.asReversed().map { run ->
+            LineOp.DeleteLines(run.first, lines.subList(run.first, run.last + 1).toList())
+        }
+        val edit = Edit(stateOps + deleteOps)
+        if (!revertsOnlyItsOwnLines(model, tasks, deletedRuns, edit)) {
+            return MigrationOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
+        }
+        return MigrationOutcome.Ready(edit, copyKept)
+    }
+
+    private fun runsOf(sorted: List<Int>): List<IntRange> {
+        val runs = ArrayList<IntRange>()
+        var start = sorted[0]
+        var previous = start
+        for (t in sorted.drop(1)) {
+            if (t != previous + 1) {
+                runs.add(start..previous)
+                start = t
+            }
+            previous = t
+        }
+        runs.add(start..previous)
+        return runs
+    }
+
+    /**
+     * Phase 2 D-14 on the whole result: every line outside the deleted runs equals its original with, for the reverted
+     * tasks, only the state code point changed, and every reverted task reads back as PENDING.
+     */
+    private fun revertsOnlyItsOwnLines(
+        model: JournalModel,
+        tasks: List<Int>,
+        deletedRuns: List<IntRange>,
+        edit: Edit,
+    ): Boolean {
+        val applied = EditApplier.apply(model.document, edit) as? ApplyResult.Applied ?: return false
+        val deleted = deletedRuns.flatMap { it.toList() }.toSet()
+        val reverted = tasks.toSet()
+        val expected = ArrayList<RawLine>()
+        val newIndex = HashMap<Int, Int>()
+        for ((i, line) in model.document.lines.withIndex()) {
+            if (i in deleted) continue
+            newIndex[i] = expected.size
+            expected.add(
+                if (i in reverted) {
+                    val t = model.kindAt(i) as LineKind.Task
+                    RawLine(line.text.substring(0, t.stateOffset) + PENDING + line.text.substring(t.stateOffset + t.stateChar.length), line.eol)
+                } else {
+                    line
+                },
+            )
+        }
+        if (applied.document.lines != expected) return false
+        val after = JournalParser.parse(applied.document)
+        return tasks.all { (after.kindAt(newIndex.getValue(it)) as? LineKind.Task)?.state == TaskState.PENDING }
     }
 
     private fun isOpen(task: LineKind.Task): Boolean =
