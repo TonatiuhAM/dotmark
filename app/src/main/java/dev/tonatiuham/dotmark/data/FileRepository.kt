@@ -36,8 +36,10 @@ class FileRepository(
     private val ops: FileOps,
     private val prefs: PreferencesStore,
     private val permission: PermissionChecker,
+    private val watcher: FileWatcher,
     ioDispatcher: CoroutineDispatcher,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher),
+    private val debounceMillis: Long = DEFAULT_DEBOUNCE_MILLIS,
 ) {
     private val mutex = Mutex()
     private val writer = AtomicWriter(ops)
@@ -85,6 +87,14 @@ class FileRepository(
             loadLocked()
             publishRecents()
         }
+    }
+
+    /** Placeholder until the observer lands (plan 03-08 task 1, GREEN step). */
+    suspend fun startObserving() {
+    }
+
+    /** Placeholder until the observer lands (plan 03-08 task 1, GREEN step). */
+    suspend fun stopObserving() {
     }
 
     /** Removes [path] from the recents only (spec 04 section 3.2); the active file is not changed. */
@@ -228,5 +238,8 @@ class FileRepository(
 
     private companion object {
         const val EVENT_BUFFER = 16
+
+        /** Debounce of watcher bursts (RESEARCH A4, flagged: to confirm at the 03-10 review and on the device). */
+        const val DEFAULT_DEBOUNCE_MILLIS = 250L
     }
 }
