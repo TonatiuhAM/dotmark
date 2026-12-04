@@ -11,6 +11,7 @@ import dev.tonatiuham.dotmark.core.model.RawLine
 import dev.tonatiuham.dotmark.core.parse.DayHeadingParse
 import dev.tonatiuham.dotmark.core.parse.EntryScanner
 import dev.tonatiuham.dotmark.core.parse.HeadingParser
+import dev.tonatiuham.dotmark.core.parse.Hierarchy
 import java.time.DateTimeException
 import java.time.LocalDate
 
@@ -65,14 +66,21 @@ object FixEdits {
     }
 
     /**
-     * "Hacer subtarea de la anterior": replaces the indentation with exactly one unit of the file's dominant
-     * indentation (tab or 4 spaces, D-18). Not offered when no Task or Note precedes the line since the last year
-     * or day heading; a MalformedDayHeading in between does not end that scope (D-08).
+     * "Hacer subtarea de la anterior": leaves the line one level deeper than the previous entry of its day,
+     * whatever that entry's level, and as its child (ADR-121). The whole new indentation uses the file's dominant
+     * unit (tab or 4 spaces, ADR-082), also when the previous entry is written in the other unit. The previous
+     * entry is the nearest Task or Note above with no valid year or day heading in between; opaque lines, a
+     * MalformedDayHeading and other MalformedEntry lines are skipped (ADR-110, ADR-112). Without one the action is
+     * [RejectReason.NO_PREVIOUS_ENTRY]. The rewritten line is re-read and must have that entry as its parent,
+     * otherwise [RejectReason.REPARSE_MISMATCH] (ADR-114, ADR-121).
      */
     fun makeChildOfPrevious(model: JournalModel, index: Int): EditOutcome {
         val malformed = malformedEntryAt(model, index) ?: return rejectedFor(model, index)
-        if (!hasPreviousEntryInDay(model, index)) return EditOutcome.Rejected(RejectReason.NO_PREVIOUS_ENTRY)
-        return rewriteEntry(model, index, malformed, model.dominantIndentUnit.prefix, expectedLevel = 1)
+        val previous = previousEntryInDay(model, index)
+            ?: return EditOutcome.Rejected(RejectReason.NO_PREVIOUS_ENTRY)
+        val level = (model.kindAt(previous) as LineKind.Entry).level + 1
+        val newIndent = model.dominantIndentUnit.prefix.repeat(level)
+        return rewriteEntry(model, index, malformed, newIndent, expectedLevel = level, requiredParent = previous)
     }
 
     private fun malformedEntryAt(model: JournalModel, index: Int): LineKind.MalformedEntry? =
@@ -83,15 +91,15 @@ object FixEdits {
             if (index !in 0 until model.size) RejectReason.INDEX_OUT_OF_RANGE else RejectReason.NOT_MALFORMED,
         )
 
-    private fun hasPreviousEntryInDay(model: JournalModel, index: Int): Boolean {
+    private fun previousEntryInDay(model: JournalModel, index: Int): Int? {
         for (i in index - 1 downTo 0) {
             when (model.kindAt(i)) {
-                is LineKind.YearHeading, is LineKind.DayHeading -> return false
-                is LineKind.Entry -> return true
+                is LineKind.YearHeading, is LineKind.DayHeading -> return null
+                is LineKind.Entry -> return i
                 else -> Unit
             }
         }
-        return false
+        return null
     }
 
     private fun rewriteEntry(
@@ -100,6 +108,7 @@ object FixEdits {
         malformed: LineKind.MalformedEntry,
         newIndent: String,
         expectedLevel: Int,
+        requiredParent: Int? = null,
     ): EditOutcome {
         val old = model.document.lines[index]
         val candidate = newIndent + old.text.substring(malformed.indent.length)
@@ -113,6 +122,14 @@ object FixEdits {
             after.rawText == inner.rawText &&
             (inner !is LineKind.Task || (after as LineKind.Task).stateChar == inner.stateChar)
         if (!sameEntry) return EditOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
+
+        // ADR-121: the corrected line must come out as a child of the previous entry, read with the real hierarchy.
+        if (requiredParent != null) {
+            val kinds = List(model.size) { j -> if (j == index) after!! else model.kindAt(j) }
+            if (Hierarchy.parents(kinds)[index] != requiredParent) {
+                return EditOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
+            }
+        }
 
         return EditOutcome.Ready(Edit(listOf(LineOp.ReplaceLine(index, old, RawLine(candidate, old.eol)))))
     }
