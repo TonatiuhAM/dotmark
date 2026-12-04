@@ -94,6 +94,18 @@ class ClassificationTest {
     }
 
     @Test
+    fun everySyntheticFixtureHasOneKindPerLine() {
+        for (name in Fixtures.SYNTHETIC) {
+            if (name == "non-utf8.md") continue
+            val document = fixtureDoc(name)
+            val m = JournalParser.parse(document)
+            assertEquals(name, document.lines.size, m.size)
+            val counts = (0 until m.size).groupingBy { m.kindAt(it)::class }.eachCount()
+            assertEquals(name, m.size, counts.values.sum())
+        }
+    }
+
+    @Test
     fun realFixtureEveryLineOneKind() {
         val bytes = Fixtures.private("bullet-journal.md")
         Assume.assumeTrue("real fixture absent (git-ignored)", bytes != null)
