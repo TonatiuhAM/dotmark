@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
+import java.nio.file.NoSuchFileException
 import java.nio.file.Paths
 
 /**
@@ -57,8 +58,14 @@ class FileRepository(
     private var activePath: String? = null
     private var lastFingerprint: String? = null
 
+    /** Loads the stored active file and the recents (spec 04 section 3.1 step 5: permission is checked here too). */
     suspend fun start() {
-        serialized { }
+        serialized {
+            activePath = prefs.activeFile()
+            lastFingerprint = null
+            publishRecents()
+            loadLocked()
+        }
     }
 
     /** Makes [path] the active file (it also goes to the top of the recents) and reads it. */
@@ -67,16 +74,25 @@ class FileRepository(
             prefs.useFile(path)
             activePath = path
             lastFingerprint = null
-            readLocked()
+            publishRecents()
+            loadLocked()
         }
     }
 
+    /** Re-reads the active file; the resume hook of spec 04 section 3.7. Publishes only when the fingerprint changed. */
     suspend fun refresh() {
-        serialized { }
+        serialized {
+            loadLocked()
+            publishRecents()
+        }
     }
 
+    /** Removes [path] from the recents only (spec 04 section 3.2); the active file is not changed. */
     suspend fun removeRecent(path: String) {
-        serialized { }
+        serialized {
+            prefs.removeRecent(path)
+            publishRecents()
+        }
     }
 
     /**
@@ -88,11 +104,7 @@ class FileRepository(
 
     private fun writeLocked(action: Action): WriteOutcome {
         val path = activePath ?: return WriteOutcome.NotWritable(NotWritableReason.NO_FILE)
-        if (!permission.hasAllFilesAccess()) {
-            _state.value = RepositoryState.NoPermission
-            return WriteOutcome.NotWritable(NotWritableReason.NO_PERMISSION)
-        }
-        val fresh = when (val read = readLocked()) {
+        val fresh = when (val read = loadLocked()) {
             is ReadResult.Ok -> read.loaded
             is ReadResult.Unreadable -> return WriteOutcome.NotWritable(read.reason)
         }
@@ -129,10 +141,53 @@ class FileRepository(
         data class Unreadable(val reason: NotWritableReason) : ReadResult
     }
 
-    /** Reads the active file, publishes the state when the fingerprint changed and returns what was read. */
-    private fun readLocked(): ReadResult {
-        val path = checkNotNull(activePath)
-        val bytes = ops.read(Paths.get(path))
+    /**
+     * Permission check, then a read of the active file (every start, refresh, read and write asks the system anew,
+     * so a revocation shows up on the next call). Also lists the conflict names of the active file.
+     */
+    private fun loadLocked(): ReadResult {
+        val path = activePath
+        if (path == null) {
+            _state.value = RepositoryState.NoFile
+            _conflictFiles.value = emptyList()
+            return ReadResult.Unreadable(NotWritableReason.NO_FILE)
+        }
+        if (!permission.hasAllFilesAccess()) {
+            _state.value = RepositoryState.NoPermission
+            _conflictFiles.value = emptyList()
+            return ReadResult.Unreadable(NotWritableReason.NO_PERMISSION)
+        }
+        val result = readLocked(path)
+        _conflictFiles.value = conflictNamesOf(path)
+        return result
+    }
+
+    /** Names only (spec 04 section 3.8): a failing listing means no conflicts are known. */
+    private fun conflictNamesOf(path: String): List<String> {
+        val file = Paths.get(path)
+        val directory = file.parent ?: return emptyList()
+        return try {
+            SyncConflictMatcher.conflictsIn(file.fileName.toString(), ops.list(directory))
+        } catch (_: IOException) {
+            emptyList()
+        }
+    }
+
+    private suspend fun publishRecents() {
+        _recentFiles.value = prefs.recents().map { RecentFile(it, ops.exists(Paths.get(it))) }
+    }
+
+    /** Reads [path], publishes the state when the fingerprint changed and returns what was read. */
+    private fun readLocked(path: String): ReadResult {
+        val bytes = try {
+            ops.read(Paths.get(path))
+        } catch (_: NoSuchFileException) {
+            _state.value = RepositoryState.NotFound(path)
+            return ReadResult.Unreadable(NotWritableReason.NOT_FOUND)
+        } catch (_: IOException) {
+            _state.value = RepositoryState.ReadFailed(path)
+            return ReadResult.Unreadable(NotWritableReason.READ_FAILED)
+        }
         val fingerprint = Fingerprint.of(bytes)
         val previous = lastFingerprint
         lastFingerprint = fingerprint
