@@ -3,16 +3,35 @@ phase: 02
 review: 02-REVIEW.md
 titles: json
 findings:
-open: 0
-total: 0
-unparsed: 4
-recorded: 2026-12-04T05:33:16.391Z
+  - id: IN-01
+    severity: info
+    disposition: open
+    title: "Tautological assertions that do not test what their names claim (carried)"
+  - id: IN-02
+    severity: info
+    disposition: open
+    title: "Fixture directory check depends on the process working directory (carried)"
+  - id: IN-03
+    severity: info
+    disposition: open
+    title: "Deleting a last line without a final newline changes the file's final-newline state; the decision is not recorded (carried)"
+  - id: IN-04
+    severity: info
+    disposition: open
+    title: "The ADR-121 parent check is a mandated guard that can never fire, and the `REPARSE_MISMATCH` doc no longer describes it (new)"
+open: 4
+total: 4
+recorded: 2026-12-04T05:33:23.899Z
 ---
 
 # Phase 02: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
+| IN-01 | info | open | - |
+| IN-02 | info | open | - |
+| IN-03 | info | open | - |
+| IN-04 | info | open | - |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
