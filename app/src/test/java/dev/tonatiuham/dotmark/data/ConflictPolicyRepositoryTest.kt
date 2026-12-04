@@ -2,6 +2,9 @@ package dev.tonatiuham.dotmark.data
 
 import dev.tonatiuham.dotmark.core.action.ActionKind
 import dev.tonatiuham.dotmark.core.action.Actions
+import dev.tonatiuham.dotmark.core.action.AttemptedAction
+import dev.tonatiuham.dotmark.core.action.DiscardReason
+import dev.tonatiuham.dotmark.core.action.EditAction
 import dev.tonatiuham.dotmark.core.dates.SpanishDates
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import kotlinx.coroutines.CoroutineStart
@@ -9,6 +12,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -110,5 +114,102 @@ class ConflictPolicyRepositoryTest {
         assertEquals(Fingerprint.of(external), state.fingerprint)
         val event = withTimeout(2_000) { discarded.await() } as RepositoryEvent.ActionDiscarded
         assertEquals(info, event.info)
+    }
+
+    @Test
+    fun insertionRetriedAfterExternalChange() = runBlocking {
+        val file = folder.root.toPath().resolve("bujo.md")
+        Files.write(file, utf8("# 2026\n\n${heading()}\n- [ ] a\n"))
+        val repo = testRepository()
+        repo.setActiveFile(file.toString())
+
+        Files.write(file, utf8("# 2026\n\n${heading()}\n- [ ] a\n- [ ] externa\n"))
+        val outcome = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()))
+
+        assertTrue(outcome is WriteOutcome.Written)
+        assertEquals(
+            "# 2026\n\n${heading()}\n- [ ] a\n- [ ] externa\n- [ ] b\n",
+            String(Files.readAllBytes(file), Charsets.UTF_8),
+        )
+    }
+
+    @Test
+    fun dragBlockChangedDiscarded() = runBlocking {
+        val dir = folder.root.toPath()
+        val file = dir.resolve("bujo.md")
+        Files.write(file, utf8("# 2026\n\n${heading()}\n- [ ] p\n\t- [ ] c\n"))
+        val repo = testRepository()
+        repo.setActiveFile(file.toString())
+        val action = Actions.tapCircle(loadedModel(repo), indexOfLine(repo, "- [ ] p"))
+
+        val external = utf8("# 2026\n\n${heading()}\n- [ ] p\n\t- [ ] c\n\t- [ ] c2\n")
+        Files.write(file, external)
+        val outcome = repo.write(action)
+
+        assertTrue(outcome is WriteOutcome.Discarded)
+        assertEquals(DiscardReason.BLOCK_CHANGED, (outcome as WriteOutcome.Discarded).info.reason)
+        assertEquals(String(external, Charsets.UTF_8), String(Files.readAllBytes(file), Charsets.UTF_8))
+        assertEquals(listOf("bujo.md"), NioFileOps().list(dir))
+        assertEquals(Fingerprint.of(external), (repo.state.value as RepositoryState.Loaded).fingerprint)
+    }
+
+    @Test
+    fun ioFailureLeavesOriginal() = runBlocking {
+        val dir = folder.root.toPath()
+        val file = dir.resolve("bujo.md")
+        val original = utf8("# 2026\n\n${heading()}\n- [ ] a\n")
+        Files.write(file, original)
+        val ops = FaultyFileOps()
+        val repo = testRepository(ops = ops)
+        repo.setActiveFile(file.toString())
+        val before = repo.state.value as RepositoryState.Loaded
+        ops.failAt = FaultyFileOps.FailPoint.REPLACE
+
+        val outcome = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()))
+
+        assertTrue(outcome is WriteOutcome.Failed)
+        assertTrue((outcome as WriteOutcome.Failed).cause.endsWith("Exception"))
+        assertArrayEquals(original, Files.readAllBytes(file))
+        assertEquals(listOf("bujo.md"), NioFileOps().list(dir))
+        assertEquals(before, repo.state.value)
+    }
+
+    @Test
+    fun noChangeWritesNothing() = runBlocking {
+        val dir = folder.root.toPath()
+        val file = dir.resolve("bujo.md")
+        val original = utf8("# 2026\n\n${heading()}\n- [ ] a\n")
+        Files.write(file, original)
+        val ops = FaultyFileOps()
+        var writes = 0
+        ops.beforeWriteNew = { writes++ }
+        val repo = testRepository(ops = ops)
+        repo.setActiveFile(file.toString())
+        val before = repo.state.value
+
+        val outcome = repo.write(Actions.editEntry(loadedModel(repo), indexOfLine(repo, "- [ ] a"), "a", emptyList()))
+
+        assertEquals(WriteOutcome.NoChange, outcome)
+        assertEquals(0, writes)
+        assertArrayEquals(original, Files.readAllBytes(file))
+        assertEquals(listOf("bujo.md"), NioFileOps().list(dir))
+        assertEquals(before, repo.state.value)
+    }
+
+    @Test
+    fun undoThroughRepository() = runBlocking {
+        val file = folder.root.toPath().resolve("bujo.md")
+        val original = utf8("# 2026\n\n${heading()}\n- [ ] a\n")
+        Files.write(file, original)
+        val repo = testRepository()
+        repo.setActiveFile(file.toString())
+        val written = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()))
+        assertTrue(written is WriteOutcome.Written)
+        written as WriteOutcome.Written
+
+        val undone = repo.write(EditAction(AttemptedAction(ActionKind.UNDO, null), written.model, written.inverse))
+
+        assertTrue(undone is WriteOutcome.Written)
+        assertArrayEquals(original, Files.readAllBytes(file))
     }
 }
