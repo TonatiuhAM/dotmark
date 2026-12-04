@@ -141,9 +141,17 @@ class FixTest {
 
     /**
      * Applies an entry fix to line [index], requires only that line to change to [newText], the inverse to
-     * restore the bytes and the result to re-parse as an entry of [level] with the same state and rawText.
+     * restore the bytes and the result to re-parse as an entry of [level] with the same state and rawText,
+     * and with [parent] as its parent (null when it has none, ADR-121).
      */
-    private fun assertEntryFix(before: Document, index: Int, newText: String, level: Int, outcome: EditOutcome) {
+    private fun assertEntryFix(
+        before: Document,
+        index: Int,
+        newText: String,
+        level: Int,
+        outcome: EditOutcome,
+        parent: Int?,
+    ) {
         assertTrue("expected Ready for line $index but was $outcome", outcome is EditOutcome.Ready)
         outcome as EditOutcome.Ready
         val applied = EditApplier.apply(before, outcome.edit) as ApplyResult.Applied
@@ -155,6 +163,7 @@ class FixTest {
         assertTrue("fixed line is not an entry: $newKind", newKind is LineKind.Entry)
         newKind as LineKind.Entry
         assertEquals(level, newKind.level)
+        assertEquals(parent, JournalParser.parse(applied.document).parentOf(index))
         assertEquals(oldInner.rawText, newKind.rawText)
         assertEquals(oldInner::class, newKind::class)
         if (oldInner is LineKind.Task) assertEquals(oldInner.stateChar, (newKind as LineKind.Task).stateChar)
@@ -167,31 +176,37 @@ class FixTest {
     @Test
     fun indentInvalidWithNoValidIndentedEntryUsesTab() {
         val before = fixtureDoc("indent-invalid.md")
-        assertEntryFix(before, 4, "- [ ] un espacio", 0, hoist(before, 4))
-        assertEntryFix(before, 4, "\t- [ ] un espacio", 1, child(before, 4))
-        assertEntryFix(before, 5, "- nota dos espacios", 0, hoist(before, 5))
-        assertEntryFix(before, 9, "- [ ] espacios y tab", 0, hoist(before, 9))
-        assertEntryFix(before, 9, "\t- [ ] espacios y tab", 1, child(before, 9))
+        assertEntryFix(before, 4, "- [ ] un espacio", 0, hoist(before, 4), parent = null)
+        assertEntryFix(before, 4, "\t- [ ] un espacio", 1, child(before, 4), parent = 3)
+        assertEntryFix(before, 5, "- nota dos espacios", 0, hoist(before, 5), parent = null)
+        assertEntryFix(before, 9, "- [ ] espacios y tab", 0, hoist(before, 9), parent = null)
+        // The MalformedEntry lines 4-8 above are skipped: the previous entry is the parent line 3 (ADR-112).
+        assertEntryFix(before, 9, "\t- [ ] espacios y tab", 1, child(before, 9), parent = 3)
     }
 
     @Test
-    fun childrenFixtureUsesTabAndLeavesFollowingSiblingAlone() {
+    fun childrenFixtureMakesTheLineAChildOfThePreviousEntryAtOneTab() {
         val before = fixtureDoc("children.md")
-        assertEntryFix(before, 10, "\t- [ ] mal indentada", 1, child(before, 10))
-        assertEntryFix(before, 10, "- [ ] mal indentada", 0, hoist(before, 10))
+        // Line 9 is the previous entry, at one tab: the corrected line goes to two tabs and is its child (ADR-121).
+        assertEntryFix(before, 10, "\t\t- [ ] mal indentada", 2, child(before, 10), parent = 9)
+        assertEntryFix(before, 10, "- [ ] mal indentada", 0, hoist(before, 10), parent = null)
+
+        val applied = EditApplier.apply(before, (child(before, 10) as EditOutcome.Ready).edit) as ApplyResult.Applied
+        assertEquals(3, JournalParser.parse(applied.document).parentOf(11))
     }
 
     @Test
     fun dominantUnitIsFourSpacesWhenSpacesOutnumberTabs() {
         val before = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n    - [ ] b\n    - [ ] c\n\t- [ ] d\n - [ ] mal\n")
-        assertEntryFix(before, 6, "    - [ ] mal", 1, child(before, 6))
+        // The previous entry (line 5) uses a tab at level 1; the dominant unit is 4 spaces, so level 2 is 8 spaces.
+        assertEntryFix(before, 6, "        - [ ] mal", 2, child(before, 6), parent = 5)
     }
 
     @Test
     fun childNeedsAPreviousEntryInTheDay() {
         val first = doc("# 2026\n## 30.Nov.Lun\n - [ ] primera mal\n")
         entryRejected(child(first, 2), RejectReason.NO_PREVIOUS_ENTRY)
-        assertEntryFix(first, 2, "- [ ] primera mal", 0, hoist(first, 2))
+        assertEntryFix(first, 2, "- [ ] primera mal", 0, hoist(first, 2), parent = null)
 
         val afterValidHeading = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n## 30.Nov.Lun\n - [ ] mal\n")
         entryRejected(child(afterValidHeading, 4), RejectReason.NO_PREVIOUS_ENTRY)
@@ -203,7 +218,7 @@ class FixTest {
     @Test
     fun malformedHeadingDoesNotEndTheScopeOfPreviousEntry() {
         val before = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n## 1.Dic.Mar\n - [ ] mal\n")
-        assertEntryFix(before, 4, "\t- [ ] mal", 1, child(before, 4))
+        assertEntryFix(before, 4, "\t- [ ] mal", 1, child(before, 4), parent = 2)
     }
 
     @Test
