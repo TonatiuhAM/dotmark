@@ -68,4 +68,10 @@ class JournalModel(
 
     /** An Entry (Task or Note) with no parent. */
     fun isFirstLevel(i: Int): Boolean = kinds[i] is LineKind.Entry && parents[i] < 0
+
+    /** Own tags then the parent's effective tags, transitively, exact duplicates dropped keeping the first (D-19). */
+    fun effectiveTagsOf(i: Int): List<String> = emptyList() // RED stub
+
+    /** The indentation unit most valid indented entry lines use; FOUR_SPACES only when spaces outnumber tabs (D-18). */
+    val dominantIndentUnit: IndentUnit get() = IndentUnit.TAB // RED stub
 }
