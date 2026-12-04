@@ -7,6 +7,7 @@ import dev.tonatiuham.dotmark.core.edit.RejectReason
 import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.LineKind
 import dev.tonatiuham.dotmark.core.model.RawLine
+import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.core.parse.EntryScanner
 
 /**
@@ -42,6 +43,54 @@ object EntryEdits {
 
         val old = model.document.lines[index]
         return EditOutcome.Ready(Edit(listOf(LineOp.ReplaceLine(index, old, RawLine(candidate, old.eol)))))
+    }
+
+    /**
+     * Turns a note into a pending task by inserting exactly `[ ] ` after `indent + "- "` (03 3.11, 3.12.6).
+     * Tags, text, indentation and separator stay as they are.
+     */
+    fun convertNoteToTask(model: JournalModel, index: Int): EditOutcome {
+        if (index !in 0 until model.size) return EditOutcome.Rejected(RejectReason.INDEX_OUT_OF_RANGE)
+        val note = model.kindAt(index) as? LineKind.Note ?: return EditOutcome.Rejected(RejectReason.NOT_A_NOTE)
+
+        val old = model.document.lines[index]
+        val at = note.indent.length + 2
+        val candidate = old.text.substring(0, at) + "[ ] " + old.text.substring(at)
+        val after = EntryScanner.scan(candidate) as? LineKind.Task
+        val reparsed = after != null &&
+            after.state == TaskState.PENDING &&
+            after.level == note.level &&
+            after.rawText == note.rawText
+        if (!reparsed) return EditOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
+
+        return EditOutcome.Ready(Edit(listOf(LineOp.ReplaceLine(index, old, RawLine(candidate, old.eol)))))
+    }
+
+    /**
+     * Deletes a task or note and all its descendant entries (ADR-084). Opaque and malformed lines that sit
+     * between them stay (D-07, D-10), so the edit is one [LineOp.DeleteLines] per run of consecutive lines,
+     * emitted in descending start order so every index stays valid; the inverse re-inserts ascending.
+     */
+    fun deleteEntry(model: JournalModel, index: Int): EditOutcome {
+        if (index !in 0 until model.size) return EditOutcome.Rejected(RejectReason.INDEX_OUT_OF_RANGE)
+        if (model.kindAt(index) !is LineKind.Entry) return EditOutcome.Rejected(RejectReason.NOT_AN_ENTRY)
+
+        val targets = (listOf(index) + model.descendantsOf(index)).sorted()
+        val runs = ArrayList<IntRange>()
+        var start = targets.first()
+        var previous = start
+        for (i in targets.drop(1)) {
+            if (i != previous + 1) {
+                runs.add(start..previous)
+                start = i
+            }
+            previous = i
+        }
+        runs.add(start..previous)
+
+        val lines = model.document.lines
+        val ops = runs.asReversed().map { run -> LineOp.DeleteLines(run.first, lines.subList(run.first, run.last + 1)) }
+        return EditOutcome.Ready(Edit(ops))
     }
 
     private fun sameTags(a: List<String>, b: List<String>): Boolean =
