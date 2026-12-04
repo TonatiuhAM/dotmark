@@ -127,7 +127,30 @@ Plans:
   3. Every write goes through a re-read, the conflict policy, a hidden `.<name>.dotmark-tmp` file and an atomic rename; a failure before the rename leaves the original untouched, an orphan temp is deleted at next start, and concurrent writes are serialized.
   4. A changed file is handled by action type (insertions retried; single-line changes retried only if the line is unchanged, else discarded with the data for "Ver qué pasó"; compound actions all-or-nothing); external changes are detected on open, on resume and by a file-and-directory observer without reloading for the app's own writes; `.sync-conflict` files of the active file are reported and never touched.
   5. The repository tests (testing §4.4–§4.5) pass locally, a 10,000-line synthetic file parses without perceptible delay, and there is no write path outside the repository.
-**Plans**: TBD (the repository is Android code in `app`; planning should decide how to cover the observer and rename behavior locally, since `core` tests are JVM-only)
+**Plans**: 10 plans (Phase 2 must be executed first; 03-09 and 03-10 have blocking user checkpoints; 03-09 needs the Z Fold over adb and one real Syncthing round trip; 03-10 must run in the main checkout, where the git-ignored real fixture exists)
+
+Plans:
+**Wave 1**
+- [ ] 03-01-PLAN.md — Tracer: insertion under the target date (existing day, new day, new year, empty file, child entries, dominant line ending) with re-parse check (wave 1)
+- [ ] 03-02-PLAN.md — Tracer: app depends on core; `FileOps` seam, hidden temp + atomic rename writer, SHA-256 fingerprint, `.stignore` rule in README (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 03-03-PLAN.md — Recents (last 5) and active file in DataStore, All files access checker, `.sync-conflict` matcher (wave 2)
+- [ ] 03-04-PLAN.md — Migrate: original side to `[>]`, copy block under tomorrow as one compound edit (wave 2)
+- [ ] 03-05-PLAN.md — Actions and conflict resolver: re-find by content in the same day, ordinal among duplicates, whole-block check, undo re-targeting, "Ver qué pasó" data (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 03-06-PLAN.md — Un-migrate with identical-copy rule, same-day copy relation (OQ1), migrate/un-migrate/child actions, real-fixture and fuzz sweeps (wave 3)
+- [ ] 03-07-PLAN.md — `FileRepository`: off-main read with fingerprint, serialized write pipeline, permission, recents, orphan temp cleanup (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 03-08-PLAN.md — External-change observer (debounced, re-armed, own writes ignored), Android `FileObserver` adapter, ARCH-01 guard, repository diff test for every action (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 03-09-PLAN.md — Z Fold instrumented run: shared-storage rename, real observer, permission and revocation, 10,000-line timing, Syncthing round trip (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 03-10-PLAN.md — Full gate on the real journal, ADRs and spec 03/04/06/testing bookkeeping, user review (wave 6)
 
 ### Phase 4: Outer-Screen App
 **Goal**: On the closed Z Fold the user can run the whole daily bullet-journal workflow against the real file — see tasks and notes, create, edit, complete, migrate, cancel, delete and undo, filter by tag, walk the migration ritual and change settings — with the actions reachable by thumb.
