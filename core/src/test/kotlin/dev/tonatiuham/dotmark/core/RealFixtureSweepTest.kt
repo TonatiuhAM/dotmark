@@ -30,6 +30,11 @@ import org.junit.Test
  * every fixture. Each Ready edit applies, touches only its own target lines, leaves the other lines and
  * their LineKind unchanged, and its inverse restores the original bytes.
  *
+ * An own-text edit (the entry's own text and tags, written back unchanged) may be rejected only with
+ * EMPTY_TEXT; any other reason is a failure (02-REVIEW WR-02). "Hacer subtarea de la anterior" is checked on
+ * every MalformedEntry against ADR-121: Ready with the previous entry of its day as parent and one level deeper
+ * when such an entry exists, Rejected(NO_PREVIOUS_ENTRY) otherwise.
+ *
  * Messages carry the label, the action, the line index, the kind simple name and op types only. Nothing
  * content-derived is asserted or printed for the private fixture (ADR-079, D-02, Pitfall 5).
  */
@@ -106,13 +111,13 @@ class RealFixtureSweepTest {
             for (action in actions) {
                 val out = action.run(model, i) ?: continue
                 val where = "$label ${action.name} index=$i kind=$kindName"
+                if (action.name == "makeChildOfPrevious" && model.kindAt(i) is LineKind.MalformedEntry) {
+                    checkMakeChildOffer(model, i, out, where, failures)
+                }
                 when (out) {
                     is Out.NoChange -> Unit
                     is Out.Rejected -> {
-                        if (action.family == Family.OWN_TEXT &&
-                            out.reason != RejectReason.EMPTY_TEXT &&
-                            out.reason != RejectReason.REPARSE_MISMATCH
-                        ) {
+                        if (action.family == Family.OWN_TEXT && out.reason != RejectReason.EMPTY_TEXT) {
                             failures += "$where: own-text edit rejected with ${out.reason}"
                         }
                     }
@@ -127,6 +132,40 @@ class RealFixtureSweepTest {
             fail("${failures.size} sweep failure(s):\n" + failures.take(25).joinToString("\n"))
         }
         return readyCount
+    }
+
+    /**
+     * ADR-121, written here independently of FixEdits: the nearest Task or Note above [i], with no valid year or
+     * day heading in between; opaque lines, MalformedDayHeading and other MalformedEntry are skipped.
+     */
+    private fun previousEntryInDay(model: JournalModel, i: Int): Int? {
+        for (j in i - 1 downTo 0) {
+            when (model.kindAt(j)) {
+                is LineKind.YearHeading, is LineKind.DayHeading -> return null
+                is LineKind.Entry -> return j
+                else -> Unit
+            }
+        }
+        return null
+    }
+
+    /** Offered (Ready) exactly when a previous entry exists, Rejected(NO_PREVIOUS_ENTRY) otherwise (ADR-121). */
+    private fun checkMakeChildOffer(model: JournalModel, i: Int, out: Out, where: String, failures: MutableList<String>) {
+        if (previousEntryInDay(model, i) != null) {
+            if (out !is Out.Ready) failures += "$where: make-child not offered although a previous entry exists"
+        } else if (out != Out.Rejected(RejectReason.NO_PREVIOUS_ENTRY)) {
+            failures += "$where: expected NO_PREVIOUS_ENTRY"
+        }
+    }
+
+    /** After a Ready make-child edit the line is an Entry one level below the previous entry, and its child. */
+    private fun checkMakeChildResult(model: JournalModel, i: Int, after: Document, problem: (String) -> Unit) {
+        if (model.kindAt(i) !is LineKind.MalformedEntry) return
+        val previous = previousEntryInDay(model, i) ?: return // checkMakeChildOffer reports a Ready edit without one
+        val newModel = JournalParser.parse(after)
+        if (newModel.parentOf(i) != previous) problem("parent is not the previous entry")
+        val newLevel = (newModel.kindAt(i) as? LineKind.Entry)?.level
+        if (newLevel != (model.kindAt(previous) as LineKind.Entry).level + 1) problem("level is not previous level + 1")
     }
 
     private fun checkReady(
@@ -158,6 +197,7 @@ class RealFixtureSweepTest {
             is ApplyResult.Rejected -> return problem("edit not applied (${r.error::class.simpleName})")
         }
         val after = applied.document
+        if (action.name == "makeChildOfPrevious") checkMakeChildResult(model, i, after, ::problem)
         val lines = document.lines
         val opIndices = edit.ops.map { it.index }.toSet()
         val own = setOf(i) + model.descendantsOf(i)
