@@ -21,36 +21,36 @@ Asegurar lo más crítico de dotmark: **que el archivo del usuario nunca se corr
 ## 4. Casos críticos
 
 ### 4.1 Ida y vuelta (obligatorio)
-- [ ] Fixture real: `parse` → `serialize` sin cambios → **idéntico byte a byte**.
-- [ ] Cada fixture sintético: idéntico byte a byte.
-- [ ] Preserva CRLF, finales mezclados, ausencia de salto final, BOM, tabs y espacios, emojis y `==resaltados==`.
-- [ ] Las líneas mal formadas no se modifican al leer y escribir.
+- [x] Fixture real: `parse` → `serialize` sin cambios → **idéntico byte a byte**.
+- [x] Cada fixture sintético: idéntico byte a byte.
+- [x] Preserva CRLF, finales mezclados, ausencia de salto final, BOM, tabs y espacios, emojis y `==resaltados==`.
+- [x] Las líneas mal formadas no se modifican al leer y escribir.
 
 ### 4.2 Parser
-- [ ] Clasificación de §3.2 de [03](03-markdown-format.md), incluidas `MalformedEntry` y `MalformedDayHeading`.
-- [ ] Estados: `[ ]`, `[x]`, `[>]`, `[-]`, `[/]` (cancelada); `[X]` y `[?]` como `UNKNOWN`.
-- [ ] Headings: dos dígitos obligatorios; día de la semana validado; abreviaturas sin acentos; fechas inexistentes inválidas.
-- [ ] Fecha original: último heading válido por encima; sin heading válido, la entrada no se muestra.
-- [ ] Indentación con tab y con 4 espacios; los demás casos (1–3 espacios, 5, mezclas), mal formados.
-- [ ] Jerarquía de tareas y notas; herencia de tags.
-- [ ] Varios tags; espacio obligatorio; sin distinguir mayúsculas; solo `A–Z`, dígitos y `_` (`$CAFÉ:` no es tag).
-- [ ] Tags efectivos = unión de los propios y los del padre.
-- [ ] Relación original–copia ([03](03-markdown-format.md) §3.9.1): copia encontrada, no encontrada y cadenas de migraciones.
-- [ ] `UNKNOWN` admite las acciones de una pendiente.
-- [ ] `- [ ]` sin texto y `- [ ]texto` son tareas.
+- [x] Clasificación de §3.2 de [03](03-markdown-format.md), incluidas `MalformedEntry` y `MalformedDayHeading`.
+- [x] Estados: `[ ]`, `[x]`, `[>]`, `[-]`, `[/]` (cancelada); `[X]` y `[?]` como `UNKNOWN`.
+- [x] Headings: dos dígitos obligatorios; día de la semana validado; abreviaturas sin acentos; fechas inexistentes inválidas.
+- [x] Fecha original: último heading válido por encima; sin heading válido, la entrada no se muestra.
+- [x] Indentación con tab y con 4 espacios; los demás casos (1–3 espacios, 5, mezclas), mal formados.
+- [x] Jerarquía de tareas y notas; herencia de tags.
+- [x] Varios tags; espacio obligatorio; sin distinguir mayúsculas; solo `A–Z`, dígitos y `_` (`$CAFÉ:` no es tag).
+- [x] Tags efectivos = unión de los propios y los del padre.
+- [x] Relación original–copia ([03](03-markdown-format.md) §3.9.1): copia encontrada, no encontrada y cadenas de migraciones.
+- [x] `UNKNOWN` admite las acciones de una pendiente.
+- [x] `- [ ]` sin texto y `- [ ]texto` son tareas.
 
 ### 4.3 Writer
 Cada test comprueba con **diff** que solo cambian las líneas esperadas:
-- [ ] Alternar `[ ]` ↔ `[x]`; cancelar escribe `[-]`; des-cancelar `[/]` → `[ ]`.
+- [x] Alternar `[ ]` ↔ `[x]`; cancelar escribe `[-]`; des-cancelar `[/]` → `[ ]`.
 - [ ] Migrar: original y subtareas pendientes a `[>]`; copia (padre + subtareas pendientes + notas hijas) bajo **mañana**; las subtareas hechas no se copian.
 - [ ] Des-migrar: la original y sus subtareas vuelven a `[ ]` y se borra la copia sin modificar; si la copia cambió, se conserva.
-- [ ] Completar o cancelar un padre arrastra a sus hijos pendientes.
-- [ ] Tap en el círculo de una `[>]`, `[-]` o `[/]` → `[x]`.
-- [ ] Editar normaliza solo esa línea (tags en mayúsculas).
-- [ ] Borrar elimina la línea y todas las de sus hijos, y nada más.
-- [ ] Convertir nota en tarea solo inserta `[ ] `.
-- [ ] Corregir una entrada o un heading mal formados reescribe solo esa línea.
-- [ ] Deshacer restaura exactamente el contenido anterior.
+- [x] Completar o cancelar un padre arrastra a sus hijos pendientes.
+- [x] Tap en el círculo de una `[>]`, `[-]` o `[/]` → `[x]`.
+- [x] Editar normaliza solo esa línea (tags en mayúsculas).
+- [x] Borrar elimina la línea y todas las de sus hijos, y nada más.
+- [x] Convertir nota en tarea solo inserta `[ ] `.
+- [x] Corregir una entrada o un heading mal formados reescribe solo esa línea.
+- [x] Deshacer restaura exactamente el contenido anterior.
 
 ### 4.4 Inserción
 - [ ] Heading destino existente: tras la última línea no vacía de la sección (también con huecos en medio).
@@ -94,14 +94,14 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 - El fixture real nunca se sube al repositorio.
 
 ## 7. Criterios de aceptación
-- [ ] Suite de ida y vuelta en verde con el fixture real (en local).
+- [x] Suite de ida y vuelta en verde con el fixture real (en local).
 - [ ] Casos de §4.1–§4.5 implementados.
-- [ ] Los tests de `core` corren en JVM sin emulador.
-- [ ] `.gitignore` excluye `fixtures/private/`.
+- [x] Los tests de `core` corren en JVM sin emulador.
+- [x] `.gitignore` excluye `fixtures/private/`.
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Aprobado
-- **Última actualización:** 2026-12-01
+- **Estado:** Aprobado (§4.1–§4.3 implementados salvo migrar y des-migrar, que pasan a la fase 2 del roadmap)
+- **Última actualización:** 2026-12-04

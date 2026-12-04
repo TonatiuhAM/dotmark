@@ -411,3 +411,52 @@ El usuario vio los cinco grupos de tokens de [01](01-design.md) (con su origen: 
 - **Decisión:** el usuario aprueba la tabla «Tokens de hápticos» de [01](01-design.md) §8 (2026-12-02): `haptic.check` `KEYBOARD_TAP`, `haptic.swipeThreshold` `GESTURE_THRESHOLD_ACTIVATE` (en API 31 a 33, `CONTEXT_CLICK`), `haptic.migrate` `CONTEXT_CLICK` y `haptic.ritualDecision` `SEGMENT_TICK` (en API 31 a 33, `CONTEXT_CLICK`). Los momentos son los de ADR-069.
 - **Descartadas:** para marcar, `CONFIRM`, `TOGGLE_ON`, `CONTEXT_CLICK` y `CLOCK_TICK`; para el umbral, `SEGMENT_TICK`, `CLOCK_TICK` y `CONTEXT_CLICK`; para migrar, `CONFIRM` y `GESTURE_END`; para el ritual, `CONFIRM`, `CONTEXT_CLICK` y `REJECT`.
 - **Motivo:** las cuatro constantes son elecciones del usuario en el Z Fold 8 (`haptic.check` y `haptic.ritualDecision` confirmadas el 2026-12-02). Ninguna quedó marcada como «no vibra», así que no hay conflicto. En API 31 a 33, el umbral del swipe y el ritual caen en `CONTEXT_CLICK`, la misma constante que usa migrar.
+
+## Parser y writer (fase 1 del roadmap, 2026-12-04)
+
+El núcleo `core` (parser, modelo de líneas y writer de una sola línea o de una familia de líneas) se implementó en la fase 2 de GSD, que es la fase 1 del [roadmap](roadmap.md). Estas ADR registran las decisiones que el usuario aprobó en la discusión de la fase (D-04, D-07 a D-18) y los nombres de código que difieren del glosario. Ninguna cifra ni contenido del fixture real aparece aquí.
+
+### ADR-108 — Finales de línea y codificación revisados con el fixture real
+- **Decisión:** ADR-043 se mantiene sin cambios (D-04): las líneas nuevas usan el separador dominante del archivo, UTF-8 con BOM preservado y archivo no UTF-8 en solo lectura.
+- **Motivo:** el fixture real usa LF, no tiene BOM, termina con salto de línea final, es UTF-8 válido y hace ida y vuelta byte a byte. Con eso queda cumplido el «se revisará con el fixture real» de ADR-043.
+
+### ADR-109 — Borrar conserva las líneas opacas y mal formadas entre la entrada y sus descendientes
+- **Decisión:** borrar una entrada elimina solo la línea de la entrada y las de sus entradas descendientes. Las líneas opacas (en blanco, `==SECCION==`, prosa…) y las `MalformedEntry` que haya entre ellas no se borran nunca. La edición puede ser varios `DeleteLines` no contiguos con un único inverso (D-07, precisa ADR-084).
+- **Motivo:** las líneas que la app no entiende no son de la acción: [03](03-markdown-format.md) §3.1 solo permite tocar las líneas afectadas.
+
+### ADR-110 — Los headings válidos cortan la jerarquía
+- **Decisión:** un `# AAAA` o un `## DD.Mmm.Ddd` válido cierra todos los padres abiertos: una entrada indentada justo después queda sin padre y cuenta como de primer nivel de su día (su indentación en el archivo no se toca). Una `MalformedDayHeading` no corta la jerarquía, igual que no cambia la fecha (ADR-034). Las líneas opacas, incluidos otros `##`, tampoco la cortan (D-08).
+- **Motivo:** coherencia con ADR-034: un heading mal formado no existe para las fechas ni para la jerarquía, y uno válido sí abre un día nuevo.
+
+### ADR-111 — El arrastre al completar o cancelar llega a todos los descendientes pendientes o desconocidos
+- **Decisión:** completar o cancelar un padre escribe el mismo estado en todos sus descendientes tarea (hijas, nietas, a cualquier profundidad, también bajo una nota) cuyo estado sea `PENDING` o `UNKNOWN`; las `[x]`, `[>]`, `[-]`, `[/]` y las notas no cambian. Lo mismo vale cuando el tap en el círculo marca como hecha una `[>]`, `[-]` o `[/]` (ADR-087). Revertir el padre (`[x]` a `[ ]`, o des-cancelar) cambia solo el padre (D-09, amplía ADR-089).
+- **Motivo:** la jerarquía no tiene límite de profundidad (ADR-036); arrastrar solo a las hijas directas dejaría pendientes bajo un padre terminado.
+
+### ADR-112 — `MalformedEntry` queda fuera de la jerarquía
+- **Decisión:** una `MalformedEntry` no es padre ni hija y no corta la jerarquía de las entradas que la rodean: para la jerarquía se trata como una línea opaca. Borrar o completar un padre nunca toca una línea mal formada que haya debajo; conserva su aviso hasta que el usuario la corrija (D-10).
+- **Motivo:** su indentación no es válida, así que no hay una relación padre-hija que respetar; la app no corrige nada por su cuenta (03 §3.1).
+
+### ADR-113 — Normalización del texto compartida entre crear y editar
+- **Decisión:** una sola función de normalización sirve a crear y a editar (amplía ADR-055): los saltos de línea pasan a espacio; se recortan los espacios de los extremos; uno o varios `$NOMBRE: ` iniciales del texto pasan a tags en mayúsculas; los tags del campo van primero y luego los del texto, sin duplicados exactos (sin distinguir mayúsculas); el texto vacío o solo espacios se rechaza, también cuando el texto es solo tags. Una edición sin cambios reales (texto recortado y tags iguales a los actuales, sin distinguir mayúsculas) no escribe nada; solo si el usuario cambia algo se normalizan `- [ ]texto` y los tags en minúsculas (D-12, D-13, D-16).
+- **Motivo:** una única regla evita que crear y editar produzcan líneas distintas; y no reescribir una línea sin cambio real respeta 03 §3.1.
+
+### ADR-114 — Se rechaza toda línea que al releerla dé otra cosa
+- **Decisión:** el núcleo vuelve a leer cada línea nueva o reescrita y la rechaza si el resultado no tiene el mismo tipo, estado, nivel, tags y texto que se pretendía. Ejemplo: una nota cuyo texto nuevo empieza por `[x] ` pasaría a ser tarea, así que se rechaza con error de validación. Esto supera «el resto de texto que parece sintaxis se deja tal cual» de ADR-055 solo en ese caso, y también se aplicará al crear notas (fase 2 del roadmap) (D-14).
+- **Motivo:** es la validación previa a escribir de [03](03-markdown-format.md) §3.11 y de EDIT-05: ninguna edición puede cambiar el tipo de una línea sin que el usuario lo haya pedido.
+
+### ADR-115 — Headings con mes numérico y caracteres finales
+- **Decisión:** una línea `## ` con día de 1 o 2 dígitos y dos partes no vacías separadas por puntos, que no es un `## DD.Mmm.Ddd` válido, es `MalformedDayHeading`, incluido el mes numérico (`## 17.09.Mie`) (D-15). La corrección convierte un mes de 1 a 12 en su abreviatura (`09` a `Sep`) y recalcula el día de la semana a partir de la fecha; el día de la semana escrito no impide la corrección porque se recalcula (03 §3.9). No se ofrece corrección si el mes no se lee (palabra desconocida como `Oc`, o número fuera de 1 a 12) o si la fecha no existe; el heading sigue avisado. Caracteres finales: el usuario eligió la opción A en el plan 02-03 («A: whitespace=malformed (Recommended)»): un `## DD.Mmm.Ddd` seguido solo de espacios o tabs es `MalformedDayHeading` y la corrección los quita; cualquier otro texto final (`## 30.Nov.Lun nota`) es una línea opaca (heading de texto libre).
+- **Descartadas:** cualquier texto final es `MalformedDayHeading` (la corrección borraría las palabras); cualquier texto tras el día de la semana, incluidos los espacios, es línea opaca (un espacio final cambiaría en silencio la fecha de las entradas del día sin avisar).
+- **Motivo:** el usuario acepta ver estos avisos desde el primer día; la app no corrige nada por su cuenta (03 §3.1). Un mes que no se puede leer no permite adivinar la fecha sin inventar un dato.
+
+### ADR-116 — Copia de migración: la fecha posterior más temprana
+- **Decisión:** la copia de una `[>]` es la tarea de primer nivel con exactamente el mismo texto (tags incluidos) en la fecha más temprana posterior a la de la original, con empate por orden del archivo, en cualquier estado y bajo un heading válido (D-17, precisa ADR-086). El texto es lo que hay después de `]` sin el único espacio opcional, igual que se lee en 03 §3.4.
+- **Motivo:** una cadena de migraciones (`[>]` a `[>]` a `[ ]`) mantiene la relación en cada eslabón, que necesitan las vistas.
+
+### ADR-117 — «Hacer subtarea de la anterior» = exactamente una unidad
+- **Decisión:** la corrección indenta la entrada mal formada con exactamente una unidad (nivel 1). La unidad es la de las líneas de entradas indentadas válidas: tab o 4 espacios, la que tenga más; con empate o sin ninguna, tab. No se ofrece si la entrada no tiene una tarea o nota anterior en su día (un heading válido corta ese alcance; una `MalformedDayHeading` y las `MalformedEntry` no) (D-18, precisa ADR-082 y ADR-083).
+- **Motivo:** una entrada con indentación no válida no dice a qué nivel pertenece; un solo nivel es la única lectura que no inventa profundidad.
+
+### ADR-118 — Nombres de código del núcleo que difieren del glosario
+- **Decisión:** el glosario ([glossary.md](glossary.md)) declara sus nombres como propuestas. En `core` quedaron así: `RawLine` (texto sin separador más separador exacto) y `Document` (BOM más lista de `RawLine`) en lugar de `lines: List<String>`; `LineKind` (`YearHeading`, `DayHeading`, `MalformedDayHeading`, `OpaqueLine`, `Task`, `Note`, `MalformedEntry`) con `LineKind.Entry` como interfaz común de `Task` y `Note`, y `MalformedEntry` fuera de `Entry` (ADR-112); `JournalModel` con las consultas `parentOf`, `childrenOf`, `descendantsOf`, `depthOf`, `dateOf` y `effectiveTagsOf` en lugar de `Entry.parent`, `children`, `depth`, `date` y `effectiveTags`; `LineOp`, `Edit`, `EditApplier`, `EditOutcome` y `RejectReason` para las ediciones; `StateEdits`, `EntryEdits` y `FixEdits` (`fixDayHeading`, `hoistMalformedEntry`, `makeChildOfPrevious`) en lugar de `fixMalformed()`. `TaskState`, `IndentUnit`, `OpaqueLine`, `YearHeading`, `DayHeading` y `findMigrationCopy()` conservan el nombre del glosario.
+- **Motivo:** el modelo no guarda texto propio, para que el `Document` siga siendo la única fuente de los bytes (03 §3.1); una clase `Entry` con padre e hijos mutables lo contradiría.
