@@ -3,7 +3,7 @@ status: diagnosed
 phase: 02-parser-and-writer
 source: [02-VERIFICATION.md]
 started: 2026-12-03T00:00:00Z
-updated: 2026-12-03T00:00:00Z
+updated: 2026-12-04T05:35:53Z
 ---
 
 ## Current Test
@@ -24,12 +24,16 @@ result: issue
 reported: "2. Actualizarla"
 severity: minor
 
+### 3. Reconfirmar G-02-1 en el UAT: leer ADR-121 y 03 §3.9 y confirmar que 'Hacer subtarea de la anterior' hace lo que el usuario decidio, incluidas las reglas derivadas
+expected: Con `- [ ] A`, `<tab>- [ ] B`, ` - [ ] M`, M queda con dos tabs y es hija de B; con unidad dominante de 4 espacios y B con un tab, M queda con 8 espacios; con una entrada anterior ya indentada y sin padre, M queda hija de ella; sin entrada anterior en el dia la accion se rechaza (NO_PREVIOUS_ENTRY). Se confirman tambien las reglas derivadas, marcadas como tales en ADR-121: entrada anterior = tarea o nota mas cercana sin cruzar un heading valido, saltando opacas, MalformedDayHeading y otras MalformedEntry (de ADR-110 y ADR-112); unidad dominante por conteo, tab en empate (de ADR-082); comprobacion del padre tras releer (de ADR-114)
+result: [pending]
+
 ## Summary
 
-total: 2
+total: 3
 passed: 0
 issues: 2
-pending: 0
+pending: 1
 skipped: 0
 blocked: 0
 
