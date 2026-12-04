@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Insertion and Atomic File I/O
 status: executing
-stopped_at: Completed 03-07-PLAN.md
-last_updated: "2026-12-04T19:42:09.548Z"
+stopped_at: Completed 03-06-PLAN.md
+last_updated: "2026-12-04T20:15:53.579Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 03 execution started
-state_head: 3c49e9ca5a6eb772c18417f4c15890448e7cfbcb
+state_head: 0f17accf4c2f7315ccb7b4e90f8124f526f789cf
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 28
-  completed_plans: 23
+  completed_plans: 24
   percent: 25
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 03 (Insertion and Atomic File I/O) — EXECUTING
-Plan: 8 of 12
+Plan: 9 of 12
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 03 execution started
 
@@ -80,6 +80,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P05 | 20 min | 3 tasks | 7 files |
 | Phase 03 P11 | 12 min | 2 tasks | 5 files |
 | Phase 03 P07 | 10 min | 2 tasks | 8 files |
+| Phase 03 P06 | 25 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -124,6 +125,9 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-11: RED commit carries a skeleton SyncConflictMatcher so tests fail on assertions, not on a build failure; AndroidPermissionChecker caches nothing
 - [Phase 03]: 03-07: ExternalChange is emitted whenever a read finds a fingerprint different from the last known one for the active path; an own write stores its fingerprint first so it never triggers one
 - [Phase 03]: 03-07: permission and no-file checks live in one private loadLocked used by start, setActiveFile, refresh and write, so a revoked write shares the read path's NoPermission handling
+- [Phase 03]: OQ1 (user 2026-12-04): findMigrationCopy also accepts an identical first-level task on the same day after the original, ordered by date then index; amends 03 3.9.1 and Phase 2 D-17 (03-06)
+- [Phase 03]: Un-migrate reverts every [>] descendant (A12, OQ6 open); a pre-migrated descendant makes the expected copy longer so the copy is kept with COPY_KEPT (03-06)
+- [Phase 03]: createChild anchored on the parent line only; a changed parent discards the child insertion (A13 flagged, 03-06)
 
 ### Pending Todos
 
@@ -150,6 +154,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T19:42:06.389Z
-Stopped at: Completed 03-07-PLAN.md
+Last session: 2026-12-04T20:15:53.449Z
+Stopped at: Completed 03-06-PLAN.md
 Resume file: None
