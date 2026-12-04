@@ -20,10 +20,10 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-02)
+See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** The user's markdown file is never corrupted and never altered outside the lines of each action.
-**Current focus:** Phase 02 — Parser and Writer
+**Current focus:** Phase 03 — Insertion and Atomic File I/O
 
 ## Current Position
 
@@ -114,7 +114,9 @@ None yet.
 ### Blockers/Concerns
 
 - [Phase 1] R8 `packageScope` in the app release build crashed the spike at startup; open question in spec 02 §10, to settle before the app release build is set up.
-- [Phase 2] The user's real fixture is not in the repository yet (expected in `core/src/test/resources/fixtures/private/`, not versioned); SC-01 cannot close without it, and ADR-043 (agent-chosen line endings and encoding) is to be reviewed against it. `.gitignore` does not yet exclude `fixtures/private/`.
+- [Phase 2 → 3] Code review WR-01/WR-02 open (`02-REVIEW-DISPOSITION.md`): `EditApplier` accepts an empty last line that vanishes on write; deleting a last line without final newline leaves the file ending in a newline. Decide/fix before Phase 3 builds insertion on `EditApplier`.
+- [Phase 2 → 3/4] IN-02: an entry directly under a new `# AAAA` before any day heading takes the previous year's last day (literal 03 §3.3 reading, approved as reading (b)); confirm before UI relies on `dateOf`. TEST-01's fake clock is deferred to Phase 3.
+- [Phase 2] Phase 2 closed with warnings: `02-VALIDATION.md` status still draft (`/gsd-validate-phase 2`) and no `SECURITY.md` (`/gsd-secure-phase 2`).
 - [Phase 2/3] Boundary to confirm: migrate tests are listed under writer tests (testing §4.3, Fase 1) but the migration copy is in §3.8.1 (Fase 2); mapped to Phase 3 (INS-05).
 - [Phase 4] Boundary to confirm: functional app states (01 §9) and theme/accent selection are needed before Fase 7 (spec 01); mapped to Phase 4 (STATE-01, SET-01) with glass and tokens kept in Phase 8. First-use screen (04 §3.1) is in Phase 4, repository side in Phase 3.
 - [Spec drift] Glossary "Migrar" (today vs tomorrow), tag inheritance wording (09-tags vs ADR-085 union), "today's notes" (00-overview, 08-notes vs ADR-090), glossary ritual actions (vs ADR-093) and glossary widget "2x2" await user approval before the spec text changes.

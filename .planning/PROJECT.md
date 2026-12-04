@@ -33,10 +33,10 @@ Full list, spec references and phase traceability: `.planning/REQUIREMENTS.md` (
 ### Validated
 
 - ✓ Glass and motion research documented and its tokens approved (RSRCH) — Phase 1 (`.spec/research/glass-motion.md`; ADR-103 to ADR-107, 2026-12-02)
+- ✓ Parser and line-based writer proven by byte-for-byte round trip (PARSE, EDIT, SC-01, TEST-01) — Phase 2 (pure-JVM `:core` module; real-journal sweep: every action touches only its own lines and undoes exactly; ADR-108 to ADR-118, 2026-12-04)
 
 ### Active
 
-- [ ] Parser and line-based writer proven by byte-for-byte round trip (PARSE, EDIT, SC-01) — `.spec/03-markdown-format.md`, `.spec/testing.md` §4.1–§4.3
 - [ ] Insertion under the correct date and atomic, conflict-aware file I/O (INS, SYNC, ARCH-01) — `.spec/03-markdown-format.md` §3.8, `.spec/04-file-sync.md`, `.spec/testing.md` §4.4–§4.5
 - [ ] Outer-screen app: Pendientes, Terminadas, Migradas, Canceladas, Notas, actions, creation, tags, migration ritual, settings (VIEW, ACT, CRE, NOTE, TAG, RIT, LAY-01..03, SET, STATE) — specs 05–10, 14 §3.1–§3.3, 15
 - [ ] Inner screen: two panels, fold/unfold continuity, left-handed mode (LAY-04..06) — `.spec/14-foldable-layout.md` §3.4–§3.6
@@ -110,7 +110,10 @@ Headline decisions that shape the roadmap. The complete current set is in the `<
 | Atomic write: hidden temp + rename after re-read and verify (ADR-011, 070, 071) | No half-written file while Syncthing syncs | — Pending |
 | Full storage access instead of SAF (ADR-008) | Atomic rename in the same directory is not guaranteed by SAF | — Pending |
 | Migrate copies to tomorrow, carrying pending subtasks (ADR-041, 042) | Matches the physical BuJo forward migration; supersedes ADR-018 | — Pending |
-| Pure-JVM `core` + `app` modules (ADR-077, agent-chosen) | Isolates and tests the critical part without an emulator | ⚠️ Revisit if friction |
+| Pure-JVM `core` + `app` modules (ADR-077, agent-chosen) | Isolates and tests the critical part without an emulator | ✓ Good (Phase 2: 182 JVM tests, no emulator needed) |
+| Line ops carry their own inverse; `EditApplier` verifies every op and applies all-or-nothing | Integrity of the user's file; exact undo | ✓ Good (Phase 2) |
+| Day heading followed only by spaces/tabs → MalformedDayHeading (fixable); other trailing text → opaque (ADR-115, user chose option A) | A stray space must never silently re-date entries | ✓ Good (Phase 2) |
+| Phase 2 literal readings (a)–(k) and ADR-108 to ADR-118 approved by the user ("aprobado", 2026-12-04) | Spec silent or ambiguous; CLAUDE.md rule 3 | ✓ Good (Phase 2) |
 | Phase order: research, parser/writer, insertion/IO, outer UI, inner UI, widget, extras, polish (ADR-080, 098, 100) | Integrity first, polish last | — Pending |
 | Frosted glass behind interchangeable `GlassBackend` (ADR-076) | User wants to try Haze and native and switch easily | — Pending (Phase 1 recommends native `RenderEffect` as default: lower p90 than Haze on both screens) |
 | Design tokens approved: glass, spacing/radii, typography, springs/motion, haptics (ADR-103 to ADR-107) | Phase 1 research plus the user's on-device picks; "aprobar todo" 2026-12-02 | ✓ Good (Phase 1) |
@@ -199,4 +202,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state.
 
 ---
-*Last updated: 2026-12-02 after Phase 1*
+*Last updated: 2026-12-04 after Phase 2*
