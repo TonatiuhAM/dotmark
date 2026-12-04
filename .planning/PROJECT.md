@@ -33,10 +33,10 @@ Full list, spec references and phase traceability: `.planning/REQUIREMENTS.md` (
 ### Validated
 
 - ✓ Glass and motion research documented and its tokens approved (RSRCH) — Phase 1 (`.spec/research/glass-motion.md`; ADR-103 to ADR-107, 2026-12-02)
+- ✓ Parser and line-based writer proven by byte-for-byte round trip (PARSE, EDIT, SC-01) — Phase 2 (pure-JVM `core` module; ADR-108 to ADR-121, 2026-12-03)
 
 ### Active
 
-- [ ] Parser and line-based writer proven by byte-for-byte round trip (PARSE, EDIT, SC-01) — `.spec/03-markdown-format.md`, `.spec/testing.md` §4.1–§4.3
 - [ ] Insertion under the correct date and atomic, conflict-aware file I/O (INS, SYNC, ARCH-01) — `.spec/03-markdown-format.md` §3.8, `.spec/04-file-sync.md`, `.spec/testing.md` §4.4–§4.5
 - [ ] Outer-screen app: Pendientes, Terminadas, Migradas, Canceladas, Notas, actions, creation, tags, migration ritual, settings (VIEW, ACT, CRE, NOTE, TAG, RIT, LAY-01..03, SET, STATE) — specs 05–10, 14 §3.1–§3.3, 15
 - [ ] Inner screen: two panels, fold/unfold continuity, left-handed mode (LAY-04..06) — `.spec/14-foldable-layout.md` §3.4–§3.6
@@ -63,7 +63,7 @@ Source: `.spec/00-overview.md` §2 "No incluye", plus the ADRs cited.
 
 ## Context
 
-**Technical environment.** The repository holds a stock Android Studio scaffold (single `:app` module, `dev.tonatiuham.dotmark`, minSdk 31, empty `MainActivity` and default Compose theme) and no feature code. The architecture specified in `.spec/02-architecture.md` §5 (two Gradle modules: pure-JVM `core` + Android `app`) does not exist yet; creating `core` is part of Phase 2.
+**Technical environment.** The repository holds a stock Android Studio scaffold (single `:app` module, `dev.tonatiuham.dotmark`, minSdk 31, empty `MainActivity` and default Compose theme) plus the pure-JVM `core` module created in Phase 2 (`dev.tonatiuham.dotmark.core`: lossless codec, parser, hierarchy, edit applier and writer; no file-system or Android dependency). The `app` module still has no feature code.
 
 **Data flow.** nvim on the PC edits the `.md`; Syncthing syncs it; dotmark reads and writes the same file. Hence the integrity rules: line-based edits only, atomic write via hidden temp file + rename, re-read and verify before writing, never regenerate the file from a model (ADR-010, ADR-011, ADR-070, ADR-071).
 
@@ -71,7 +71,7 @@ Source: `.spec/00-overview.md` §2 "No incluye", plus the ADRs cited.
 
 **Provenance.** This planning set was bootstrapped from 23 ingested docs of `.spec/` (1 ADR log with 102 decisions, 6 SPEC, 12 PRD, 4 DOC). Conflict report approved by the user with 0 blockers: `.planning/INGEST-CONFLICTS.md`. Synthesized intel: `.planning/intel/` (`decisions.md`, `requirements.md`, `constraints.md`, `context.md`).
 
-**Fixture.** The real fixture (a copy of the user's journal) is to be delivered by the user at project start and lives outside git in `core/src/test/resources/fixtures/private/` (ADR-079). The repository is public. As of 2026-12-01 no fixture is present in the repository, and `.gitignore` does not yet exclude `fixtures/private/` (Phase 2 adds it).
+**Fixture.** The real fixture is a de-personalised copy of the user's journal with identical line-by-line structure (ADR-119), kept outside git in `core/src/test/resources/fixtures/private/` (ADR-079; `.gitignore` excludes `**/fixtures/private/` since Phase 2). The repository is public: no fixture content, counts or measurements go into tests, specs or planning docs.
 
 **Spec phases vs roadmap phases.** `.spec/roadmap.md` numbers its phases 0–7 ("Fase N"). `.planning/ROADMAP.md` numbers the same phases 1–8 ("Phase N = Fase N-1") because GSD tooling treats a bare `Phase 0` as a sentinel excluded from progress and milestone counts. Rule: "Fase N" always means the spec roadmap; "Phase N" always means `.planning/ROADMAP.md`. Spec text that says "fases 1 y 2" (`.spec/testing.md` §6) therefore means Phases 2 and 3.
 
@@ -114,6 +114,7 @@ Headline decisions that shape the roadmap. The complete current set is in the `<
 | Phase order: research, parser/writer, insertion/IO, outer UI, inner UI, widget, extras, polish (ADR-080, 098, 100) | Integrity first, polish last | — Pending |
 | Frosted glass behind interchangeable `GlassBackend` (ADR-076) | User wants to try Haze and native and switch easily | — Pending (Phase 1 recommends native `RenderEffect` as default: lower p90 than Haze on both screens) |
 | Design tokens approved: glass, spacing/radii, typography, springs/motion, haptics (ADR-103 to ADR-107) | Phase 1 research plus the user's on-device picks; "aprobar todo" 2026-12-02 | ✓ Good (Phase 1) |
+| Parser/writer rules settled in Phase 2 (ADR-108 to ADR-121): headings cut the hierarchy, MalformedEntry stays out of it, any line that re-reads as something else is rejected, delete keeps opaque/malformed lines, "Hacer subtarea de la anterior" makes the line a real child of the previous entry (ADR-121 supersedes ADR-117) | Exhaustive fixture and real-fixture tests; G-02-1 decided by the user at UAT | ✓ Good (Phase 2) |
 
 ## Decisions
 
@@ -140,7 +141,7 @@ Headline decisions that shape the roadmap. The complete current set is in the `<
 <decisions status="agent-chosen, revisable">
 <!-- Tagged "(agente)" in .spec/decisions.md: the user answered "tu criterio" or did not object. Treated as approved (ADR-102) but may be revisited, ideally at the phase that implements them. -->
 
-- ADR-043 line endings and encoding: new lines use the file's dominant separator (LF if none); UTF-8 with BOM preserved; non-UTF-8 opens read-only. **Review with the real fixture** (Phase 2).
+- ADR-043 line endings and encoding: new lines use the file's dominant separator (LF if none); UTF-8 with BOM preserved; non-UTF-8 opens read-only. Reviewed with the real fixture in Phase 2 (ADR-108).
 - ADR-055 text rules on creation: line breaks become spaces; a leading `$TAG: ` is a tag; other syntax-looking text is left as is; empty text not allowed.
 - ADR-064 left panel of the inner screen: screens, tags, dates, recent files (source marked it "pending approval"; covered by ADR-102).
 - ADR-067 color roles per the official Catppuccin guide; default accent Mauve, migrated Blue, cancelled Maroon.
@@ -173,7 +174,7 @@ No spec lists a formal open question. These are the items that are provisional o
 
 - ~~Visual tokens are provisional~~ — resolved in Phase 1: all five token groups approved (ADR-103 to ADR-107, 2026-12-02).
 - **R8 `packageScope` in the app release build**: crashed the spike at startup; open question in `.spec/02-architecture.md` §10 (raised in 01-07), to settle before the app's release build is configured.
-- **Real fixture not yet present**: needed to close Phase 2 (SC-01) and to review ADR-043.
+- ~~Real fixture not yet present~~ — resolved in Phase 2: fixture present (git-ignored, ADR-119), SC-01 closed and ADR-043 reviewed (ADR-108).
 - **Migrate tests vs insertion boundary**: `.spec/testing.md` §4.3 lists migrate among writer tests (Fase 1) while the migration copy (`.spec/03-markdown-format.md` §3.8.1) belongs to §3.8, which the roadmap assigns to Fase 2. Mapped to Phase 3 (INS-05); confirm at planning time.
 - **Spec 01 is assigned to Fase 7 as a whole**, but the outer-screen app (Fase 3) needs the functional states of `.spec/01-design.md` §9 and the theme/accent choice of `.spec/15-settings.md`. Mapped to Phase 4 (STATE-01, SET-01); glass, approved tokens and the animation catalogue stay in Phase 8. Confirm.
 - **First-use screen vs repository**: `.spec/04-file-sync.md` §3.1 (permission explanation and file choice) is in Fase 2, but its screen belongs to the UI of Fase 3. Repository logic is in Phase 3 (SYNC-01); the first-use screen is in Phase 4 (STATE-01). Confirm.
@@ -199,4 +200,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state.
 
 ---
-*Last updated: 2026-12-02 after Phase 1*
+*Last updated: 2026-12-03 after Phase 2*

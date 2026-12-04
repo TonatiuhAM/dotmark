@@ -41,7 +41,7 @@ Governing specs: `.spec/00-overview.md`, `.spec/roadmap.md`, and the section spe
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Glass and Motion Research** - Documented research and user-approved tokens before any glass, spacing, typography, spring or haptic value is fixed (Fase 0) (completed 2026-12-02)
-- [ ] **Phase 2: Parser and Writer** - Pure-JVM `core` that reads the journal and applies single-line edits, with a byte-for-byte round trip on the real file (Fase 1)
+- [x] **Phase 2: Parser and Writer** - Pure-JVM `core` that reads the journal and applies single-line edits, with a byte-for-byte round trip on the real file (Fase 1) (completed 2026-12-03)
 - [ ] **Phase 3: Insertion and Atomic File I/O** - Entries land under the right date; every write goes through one atomic, conflict-aware repository (Fase 2)
 - [ ] **Phase 4: Outer-Screen App** - The full daily workflow on the closed Z Fold: views, actions, creation, notes, tags, ritual, settings (Fase 3)
 - [ ] **Phase 5: Inner Screen** - Two-panel layout, fold/unfold continuity and left-handed mode (Fase 4)
@@ -92,7 +92,7 @@ Plans:
   2. Each line of the fixtures is classified into exactly one type, with headings validated (two digits, matching weekday, existing date), states `[ ]` `[x]` `[>]` `[-]` `[/]` plus UNKNOWN (`[X]`, `[?]`) recognized, indentation and note/task hierarchy resolved, tags parsed with union inheritance, and the original-copy relation of a migrated task deduced from the file (found, not found, chains).
   3. Every writer action — toggle done, cancel and un-cancel, completing or cancelling a parent with pending children, edit, convert note to task, delete with children, fix a malformed entry or heading — changes exactly the expected lines (diff tests show nothing else changed), and applying its recorded inverse restores the previous content exactly.
   4. The `core` test suite (testing §4.1–§4.3) runs green locally on the JVM with no emulator; tests that need the real fixture are skipped, not failed, when it is absent; `.gitignore` excludes `fixtures/private/`.
-**Plans**: 11/11 plans executed (02-01..02-09 executed; 02-10 and 02-11 close UAT gaps G-02-1 and G-02-2 and review warning WR-02; 02-03 and 02-09 had blocking user checkpoints; 02-09 and 02-11 need the git-ignored real fixture in the executing checkout)
+**Plans**: 11/11 plans complete (02-01..02-09 executed; 02-10 and 02-11 close UAT gaps G-02-1 and G-02-2 and review warning WR-02; 02-03 and 02-09 had blocking user checkpoints; 02-09 and 02-11 need the git-ignored real fixture in the executing checkout)
 
 Plans:
 **Wave 1**
@@ -209,7 +209,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Glass and Motion Research | 7/7 | Complete    | 2026-12-02 |
-| 2. Parser and Writer | 11/11 | In Progress | - |
+| 2. Parser and Writer | 11/11 | Complete    | 2026-12-03 |
 | 3. Insertion and Atomic File I/O | 0/TBD | Not started | - |
 | 4. Outer-Screen App | 0/TBD | Not started | - |
 | 5. Inner Screen | 0/TBD | Not started | - |
