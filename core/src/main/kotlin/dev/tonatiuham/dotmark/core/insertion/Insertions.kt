@@ -53,6 +53,15 @@ object Insertions {
         return EditOutcome.Ready(plan.edit)
     }
 
+    /** RED stub: compiles the Task 3 tests; replaced by the real implementation in the GREEN commit. */
+    fun createChild(
+        model: JournalModel,
+        parentIndex: Int,
+        kind: NewEntryKind,
+        rawText: String,
+        fieldTags: List<String>,
+    ): EditOutcome = EditOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
+
     /** `indent + "- [ ] "` (task) or `indent + "- "` (note), then `$TAG: ` prefixes, then the text. */
     private fun entryLine(indent: String, kind: NewEntryKind, normalized: NormalizedText.Ok): String {
         val head = when (kind) {
