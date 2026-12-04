@@ -51,6 +51,7 @@ object ConflictResolver {
                 DiscardInfo(action.attempted, action.anchor.block, match.lineNow, match.reason),
             )
         }
+        is EditAction -> EditRetargeter.retarget(action, fresh)
     }
 
     private fun PlanResult.toResolution(): Resolution = when (this) {
