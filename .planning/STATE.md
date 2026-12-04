@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Insertion and Atomic File I/O
 status: executing
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-12-04T19:14:15.337Z"
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-12-04T19:17:27.540Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 03 execution started
-state_head: 04c70f646e00fe1e675bfd882c3f5bf0d6aec0f8
+state_head: 21a36560529397ac75357196636afa1350617a16
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 28
-  completed_plans: 17
+  completed_plans: 18
   percent: 25
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 03 (Insertion and Atomic File I/O) — EXECUTING
-Plan: 2 of 12
+Plan: 3 of 12
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 03 execution started
 
@@ -74,6 +74,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 02 P08 | 15min | 3 tasks | 2 files |
 | Phase 02 P09 | n/a | 3 tasks | 5 files |
 | Phase 03 P01 | 9 min | 3 tasks | 10 files |
+| Phase 03 P02 | 10 min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -110,6 +111,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-01: InsertionPlan also carries entryIndex, dayHeadingIndex and yearHeadingIndex so the D-14 re-parse checks exactly the lines the plan created
 - [Phase 03]: 03-01: a last line without final newline ending in a lone CR in an LF file makes creation Rejected(REPARSE_MISMATCH) (adding LF would alter that line)
 - [Phase 03]: 03-01: flagged for the 03-10 review: a MalformedDayHeading carrying D's readable date is neither D's section nor an ordering anchor
+- [Phase 03]: FaultyFileOps TEMP_WRITE_PARTIAL writes half the bytes through the real writeNew then throws, so the temp exists when AtomicWriter cleans up
 
 ### Pending Todos
 
@@ -136,6 +138,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T19:14:15.237Z
-Stopped at: Completed 03-01-PLAN.md
+Last session: 2026-12-04T19:17:27.441Z
+Stopped at: Completed 03-02-PLAN.md
 Resume file: None
