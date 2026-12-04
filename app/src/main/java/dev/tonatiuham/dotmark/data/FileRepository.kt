@@ -64,7 +64,7 @@ class FileRepository(
             activePath = prefs.activeFile()
             lastFingerprint = null
             publishRecents()
-            loadLocked()
+            loadLocked(cleanOrphanTemp = true)
         }
     }
 
@@ -75,7 +75,7 @@ class FileRepository(
             activePath = path
             lastFingerprint = null
             publishRecents()
-            loadLocked()
+            loadLocked(cleanOrphanTemp = true)
         }
     }
 
@@ -143,9 +143,11 @@ class FileRepository(
 
     /**
      * Permission check, then a read of the active file (every start, refresh, read and write asks the system anew,
-     * so a revocation shows up on the next call). Also lists the conflict names of the active file.
+     * so a revocation shows up on the next call). Also lists the conflict names of the active file. With
+     * [cleanOrphanTemp] (start and active-file change only, D-14) the active file's own orphan temp is removed
+     * once permission is known to be granted and before the read; nothing else is ever deleted.
      */
-    private fun loadLocked(): ReadResult {
+    private fun loadLocked(cleanOrphanTemp: Boolean = false): ReadResult {
         val path = activePath
         if (path == null) {
             _state.value = RepositoryState.NoFile
@@ -157,9 +159,19 @@ class FileRepository(
             _conflictFiles.value = emptyList()
             return ReadResult.Unreadable(NotWritableReason.NO_PERMISSION)
         }
+        if (cleanOrphanTemp) removeOrphanTemp(path)
         val result = readLocked(path)
         _conflictFiles.value = conflictNamesOf(path)
         return result
+    }
+
+    /** A temp left by a crashed write of [path] is deleted; a failure to delete it must not block reading. */
+    private fun removeOrphanTemp(path: String) {
+        try {
+            writer.cleanupOrphan(Paths.get(path))
+        } catch (_: IOException) {
+            // the leftover stays; the next write deletes it before creating its own temp
+        }
     }
 
     /** Names only (spec 04 section 3.8): a failing listing means no conflicts are known. */
