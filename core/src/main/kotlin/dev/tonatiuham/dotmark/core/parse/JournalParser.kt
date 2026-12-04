@@ -43,6 +43,6 @@ object JournalParser {
             dates.add(if (kind is LineKind.Entry || kind is LineKind.MalformedEntry) lastValidDay else null)
             years.add(currentYear)
         }
-        return JournalModel(document, kinds, dates, years)
+        return JournalModel(document, kinds, dates, years, Hierarchy.parents(kinds))
     }
 }

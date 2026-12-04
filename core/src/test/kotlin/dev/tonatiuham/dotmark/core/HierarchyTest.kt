@@ -1,0 +1,89 @@
+package dev.tonatiuham.dotmark.core
+
+import dev.tonatiuham.dotmark.core.model.LineKind
+import dev.tonatiuham.dotmark.core.model.ParseResult
+import dev.tonatiuham.dotmark.core.parse.JournalParser
+import dev.tonatiuham.dotmark.core.parse.LosslessCodec
+import dev.tonatiuham.dotmark.core.testsupport.Fixtures
+import dev.tonatiuham.dotmark.core.testsupport.doc
+import dev.tonatiuham.dotmark.core.testsupport.fixtureDoc
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume
+import org.junit.Test
+
+/** Parent links, children and descendants (spec 03 section 3.5, D-07 to D-10, ADR-036, ADR-037). */
+class HierarchyTest {
+
+    private fun model(name: String) = JournalParser.parse(fixtureDoc(name))
+
+    @Test
+    fun childrenFixture() {
+        val m = model("children.md")
+        assertEquals(listOf(4, 5, 7, 9, 11), m.childrenOf(3))
+        assertEquals(listOf(4, 5, 6, 7, 9, 11), m.descendantsOf(3))
+        assertEquals(3, m.parentOf(4))
+        assertEquals(5, m.parentOf(6))
+        assertEquals(2, m.depthOf(6))
+        assertEquals(1, m.depthOf(4))
+        assertEquals(0, m.depthOf(3))
+        // MalformedEntry (D-10): neither parent nor child.
+        assertTrue(m.kindAt(10) is LineKind.MalformedEntry)
+        assertNull(m.parentOf(10))
+        for (i in 0 until m.size) {
+            assertFalse("malformed line in children of $i", 10 in m.childrenOf(i))
+            assertFalse("malformed line in descendants of $i", 10 in m.descendantsOf(i))
+        }
+        // Entry after the malformed line attaches to the entry before it (D-10).
+        assertEquals(3, m.parentOf(11))
+        assertEquals(3, m.parentOf(9))
+        // Second parent.
+        assertEquals(12, m.parentOf(13))
+        assertEquals(listOf(13), m.childrenOf(12))
+        // Heading cuts the hierarchy (D-08): the indented entry after `## 30.Nov.Lun` has no parent.
+        assertTrue(m.kindAt(15) is LineKind.DayHeading)
+        assertNull(m.parentOf(16))
+        assertTrue(m.isFirstLevel(16))
+        assertTrue(m.isFirstLevel(3))
+        assertFalse(m.isFirstLevel(4))
+        // Non-entries are never first-level and have no parent.
+        assertFalse(m.isFirstLevel(0))
+        assertNull(m.parentOf(8))
+        assertNull(m.parentOf(0))
+    }
+
+    @Test
+    fun realFixtureParentsAreConsistent() {
+        val bytes = Fixtures.private("bullet-journal.md")
+        Assume.assumeTrue("real fixture absent (git-ignored)", bytes != null)
+        val result = LosslessCodec.read(bytes!!)
+        assertTrue("real fixture did not read as Ok", result is ParseResult.Ok)
+        val m = JournalParser.parse((result as ParseResult.Ok).document)
+
+        for (i in 0 until m.size) {
+            val kind = m.kindAt(i)
+            val p = m.parentOf(i)
+            if (kind !is LineKind.Entry) {
+                assertNull("non-entry line $i (${kind::class.simpleName}) has a parent", p)
+                continue
+            }
+            if (p == null) continue
+            assertTrue("parent $p of $i is not before it", p < i)
+            val pk = m.kindAt(p)
+            assertTrue("parent $p of $i is ${pk::class.simpleName}, not an Entry", pk is LineKind.Entry)
+            assertTrue(
+                "parent $p of $i does not have a smaller level",
+                (pk as LineKind.Entry).level < kind.level,
+            )
+            for (j in p + 1 until i) {
+                val jk = m.kindAt(j)
+                assertFalse(
+                    "heading ${jk::class.simpleName} at $j lies between parent $p and child $i",
+                    jk is LineKind.YearHeading || jk is LineKind.DayHeading,
+                )
+            }
+        }
+    }
+}
