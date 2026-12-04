@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Parser and Writer
 status: executing
-stopped_at: Completed 02-04-PLAN.md
-last_updated: "2026-12-04T03:59:50.342Z"
+stopped_at: Completed 02-05-PLAN.md
+last_updated: "2026-12-04T04:02:48.456Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase 02 execution started
-state_head: 23412b8703a3be4235169c44101c38a41f0cad4c
+state_head: 87b7a17b0593b02de137036a9d12d7f73e3238ec
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 16
-  completed_plans: 11
+  completed_plans: 12
   percent: 13
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: 02 (Parser and Writer) — EXECUTING
-Plan: 5 of 9
+Plan: 6 of 9
 Status: Ready to execute
 Last activity: 2026-12-02 — Phase 02 execution started
 
@@ -67,6 +67,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P02 | 12min | 2 tasks | 7 files |
 | Phase 02 P03 | 15min | 3 tasks | 3 files |
 | Phase 02 P04 | 10min | 3 tasks | 10 files |
+| Phase 02 P05 | 12min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -94,6 +95,7 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-03: date-shaped heading with trailing spaces/tabs = MalformedDayHeading (fix drops the whitespace); other trailing text = OpaqueLine (user chose option A)
 - [Phase 02]: 02-04: a year heading does not reset the original date (literal 03 3.3); entry after # AAAA before that year's first valid day takes the nearest valid DayHeading above. Flagged for user at plan 02-09.
 - [Phase 02]: 02-04: dateOf is non-null only for Task, Note and MalformedEntry; MalformedEntry is not an Entry and carries inner Task/Note with stateOffset relative to the text after the invalid indent.
+- [Phase 02]: 02-05: JournalModel takes parent array from Hierarchy.parents; dominantIndentUnit counts only valid Task/Note lines with level >= 1 (MalformedEntry does not vote); findMigrationCopy is recomputed per call, never stored.
 
 ### Pending Todos
 
@@ -118,6 +120,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T03:59:50.284Z
-Stopped at: Completed 02-04-PLAN.md
+Last session: 2026-12-04T04:02:48.380Z
+Stopped at: Completed 02-05-PLAN.md
 Resume file: None
