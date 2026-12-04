@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Parser and Writer
 status: executing
-stopped_at: Phase 3 context gathered
-last_updated: "2026-12-04T18:10:39.779Z"
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-12-04T18:14:25.028Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 02 execution started
-state_head: 5a93789c5ba8cb3cd0bafa954315e5c54d2761f1
+state_head: 0ef53efd2cb07478a31e69e052c634bc6144b73f
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 28
-  completed_plans: 7
+  completed_plans: 8
   percent: 13
 ---
 
@@ -28,8 +28,8 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: 02 (Parser and Writer) — EXECUTING
-Plan: 1 of 9
-Status: Executing Phase 02
+Plan: 2 of 9
+Status: Ready to execute
 Last activity: 2026-12-04 — Phase 02 execution started
 
 Progress: [█░░░░░░░░░] 13%
@@ -63,6 +63,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 01 P05 | 30 min | 3 tasks | 1 files |
 | Phase 01 P06 | 25 min | 2 tasks | 2 files |
 | Phase 01 P07 | 3 min | 3 tasks | 20 files |
+| Phase 02 P01 | 3 min | 2 tasks | 36 files |
 
 ## Accumulated Context
 
@@ -85,6 +86,8 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-06: spring.reflow pick (zeta 0,75, 246,7) equals no token; mapped to spring.bouncy, flagged for approval in 01-07
 - [Phase 01]: 01-07: user approved all five token groups ('aprobar todo', 2026-12-02): ADR-103 to ADR-107; reflow stays on spring.bouncy, spring.snappy kept with no moment; spike-glass deleted
 - [Phase 01]: 01-07: open question in spec 02 section 10 on R8 packageScope in the app release build (crashed the spike at startup); app/ untouched
+- [Phase 02]: 02-01: Document is a regular class (not a data class) holding an immutable copy of its lines, with value equals and a copy helper; ParseResult.ReadOnly keeps and returns defensive byte copies
+- [Phase 02]: 02-01: Lossless layer splits on LF only (CR before LF is part of the CRLF eol, other CRs stay in text), BOM is a flag stripped before splitting, non-UTF-8 is ReadOnly with no Document
 
 ### Pending Todos
 
@@ -109,6 +112,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T15:29:34.961Z
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-insertion-and-atomic-file-i-o/03-CONTEXT.md
+Last session: 2026-12-04T18:14:24.962Z
+Stopped at: Completed 02-01-PLAN.md
+Resume file: None
