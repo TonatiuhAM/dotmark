@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Insertion and Atomic File I/O
 status: executing
-stopped_at: Completed 03-12-PLAN.md
-last_updated: "2026-12-04T20:20:21.494Z"
+stopped_at: Completed 03-08-PLAN.md
+last_updated: "2026-12-04T20:29:31.767Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 03 execution started
-state_head: 0296459498861a5bf1dc3b62c93ffea13dc7e0a5
+state_head: 67f3a574abf77b9f0cfa124246fb7e66754104c9
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 28
-  completed_plans: 25
+  completed_plans: 26
   percent: 25
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 03 (Insertion and Atomic File I/O) — EXECUTING
-Plan: 10 of 12
+Plan: 11 of 12
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 03 execution started
 
@@ -82,6 +82,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P07 | 10 min | 2 tasks | 8 files |
 | Phase 03 P06 | 25 min | 3 tasks | 8 files |
 | Phase 03 P12 | 15 min | 3 tasks | 4 files |
+| Phase 03 P08 | 15 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -131,6 +132,8 @@ Recent decisions affecting current work:
 - [Phase 03]: createChild anchored on the parent line only; a changed parent discards the child insertion (A13 flagged, 03-06)
 - [Phase 03]: 03-12: Tasks 1-2 needed no production change; the 03-07 pipeline already satisfies the write-side cases, now proven by tests (mutex mutation check fails the serialization test)
 - [Phase 03]: 03-12: orphan temp cleanup (D-14) goes through loadLocked(cleanOrphanTemp) so it shares the permission gate; only start and setActiveFile enable it
+- [Phase 03]: 03-08: watcher debounce is 250 ms (RESEARCH A4, flagged assumption, constructor parameter debounceMillis) to confirm in 03-10 review and on the device in 03-09
+- [Phase 03]: 03-08: FileRepository has no companion object (constants are file-level private); the architecture guard forbids one, the single instance is wired by AppContainer in Phase 4
 
 ### Pending Todos
 
@@ -157,6 +160,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T20:20:21.362Z
-Stopped at: Completed 03-12-PLAN.md
+Last session: 2026-12-04T20:29:31.634Z
+Stopped at: Completed 03-08-PLAN.md
 Resume file: None
