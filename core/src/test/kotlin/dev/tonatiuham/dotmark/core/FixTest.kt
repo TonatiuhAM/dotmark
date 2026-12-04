@@ -246,4 +246,115 @@ class FixTest {
         val applied = EditApplier.apply(before, (hoist(before, 3) as EditOutcome.Ready).edit) as ApplyResult.Applied
         assertEquals(RawLine("- [ ] mal", "\r\n"), applied.document.lines[3])
     }
+
+    // ---- make-child pins the parent (ADR-121, G-02-1) ----
+
+    @Test
+    fun childGoesOneLevelBelowThePreviousEntryAtLevelZeroOneAndTwo() {
+        val head = "# 2026\n## 30.Nov.Lun\n"
+        val atZero = doc(head + "- [ ] A\n - [ ] M\n")
+        assertEntryFix(atZero, 3, "\t- [ ] M", 1, child(atZero, 3), parent = 2)
+
+        val atOne = doc(head + "- [ ] A\n\t- [ ] B\n - [ ] M\n")
+        assertEntryFix(atOne, 4, "\t\t- [ ] M", 2, child(atOne, 4), parent = 3)
+
+        val atTwo = doc(head + "- [ ] A\n\t- [ ] B\n\t\t- [ ] C\n - [ ] M\n")
+        assertEntryFix(atTwo, 5, "\t\t\t- [ ] M", 3, child(atTwo, 5), parent = 4)
+    }
+
+    @Test
+    fun childOfAnIndentedPreviousEntryThatHasNoParent() {
+        // ADR-110: an indented entry first under the day heading has no parent, and it is still the previous entry.
+        val before = doc("# 2026\n## 30.Nov.Lun\n\t- [ ] B\n - [ ] M\n")
+        assertEquals(null, JournalParser.parse(before).parentOf(2))
+        assertEntryFix(before, 3, "\t\t- [ ] M", 2, child(before, 3), parent = 2)
+    }
+
+    @Test
+    fun childUsesTheDominantUnitForTheWholeIndentation() {
+        // Dominant 4 spaces (two space lines, none with a tab): previous at level 0 gives 4 spaces.
+        val spacesAtZero = doc("# 2026\n## 30.Nov.Lun\n- [ ] a\n    - [ ] b\n    - [ ] c\n## 01.Dic.Mar\n- [ ] x\n - [ ] M\n")
+        assertEntryFix(spacesAtZero, 7, "    - [ ] M", 1, child(spacesAtZero, 7), parent = 6)
+
+        // Dominant 4 spaces, previous at level 1 written with spaces: 8 spaces.
+        val spacesAtOne = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n    - [ ] b\n    - [ ] c\n - [ ] M\n")
+        assertEntryFix(spacesAtOne, 5, "        - [ ] M", 2, child(spacesAtOne, 5), parent = 4)
+
+        // Dominant tab (two tab lines, one space line), previous entry at level 1 written as 4 spaces: two tabs.
+        val tabOverSpacePrevious = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n\t- [ ] c\n\t- [ ] d\n    - [ ] b\n - [ ] M\n")
+        assertEntryFix(tabOverSpacePrevious, 6, "\t\t- [ ] M", 2, child(tabOverSpacePrevious, 6), parent = 5)
+    }
+
+    @Test
+    fun childDoesNotDependOnTheMalformedLinesOwnIndentation() {
+        // 1, 2, 3 and 5 spaces, tab + spaces and spaces + tab are all malformed (03 3.5); 2 spaces is the UAT case.
+        for (indent in listOf(" ", "  ", "   ", "     ", "\t    ", "    \t")) {
+            val before = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n\t- [ ] b\n$indent- [ ] M\n")
+            assertEntryFix(before, 4, "\t\t- [ ] M", 2, child(before, 4), parent = 3)
+        }
+    }
+
+    @Test
+    fun childSkipsOpaqueLinesBetween() {
+        val before = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n\n==SECCION==\n - [ ] M\n")
+        assertEntryFix(before, 5, "\t- [ ] M", 1, child(before, 5), parent = 2)
+    }
+
+    @Test
+    fun childSkipsAMalformedDayHeadingBetween() {
+        val before = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n\t- [ ] b\n## 1.Dic.Mar\n - [ ] M\n")
+        assertEntryFix(before, 5, "\t\t- [ ] M", 2, child(before, 5), parent = 3)
+    }
+
+    @Test
+    fun childSkipsOtherMalformedEntriesAndEachIsFixableAsChildOfTheSamePrevious() {
+        val before = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n\t- [ ] b\n - [ ] X\n  - [ ] M\n")
+        assertEntryFix(before, 4, "\t\t- [ ] X", 2, child(before, 4), parent = 3)
+        assertEntryFix(before, 5, "\t\t- [ ] M", 2, child(before, 5), parent = 3)
+    }
+
+    @Test
+    fun childOfANoteAndAMalformedNoteBecomeChildren() {
+        val underNote = doc("# 2026\n## 01.Dic.Mar\n- nota\n - [ ] M\n")
+        assertEntryFix(underNote, 3, "\t- [ ] M", 1, child(underNote, 3), parent = 2)
+
+        val malformedNote = doc("# 2026\n## 01.Dic.Mar\n- [ ] A\n\t- [ ] B\n  - nota mal\n")
+        assertEntryFix(malformedNote, 4, "\t\t- nota mal", 2, child(malformedNote, 4), parent = 3)
+    }
+
+    @Test
+    fun specExampleBadlyIndentedLineBecomesAChildOfTheNoteAbove() {
+        // 03 3.12.1: line 12 is the note `- $NAVIDAD: ...` at level 0 and line 13 is ` - [ ] Mal indentada`.
+        val before = fixtureDoc("spec-example.md")
+        assertEntryFix(before, 13, "\t- [ ] Mal indentada", 1, child(before, 13), parent = 12)
+    }
+
+    @Test
+    fun childIsNotOfferedAfterAValidDayHeadingEvenWhenThePreviousDayHasIndentedEntries() {
+        val before = doc("# 2026\n## 30.Nov.Lun\n- [ ] a\n\t- [ ] b\n## 01.Dic.Mar\n - [ ] M\n")
+        entryRejected(child(before, 5), RejectReason.NO_PREVIOUS_ENTRY)
+    }
+
+    @Test
+    fun childIsNotOfferedWhenOnlyMalformedEntriesAreAbove() {
+        val before = doc("# 2026\n## 01.Dic.Mar\n - [ ] X\n  - [ ] M\n")
+        entryRejected(child(before, 2), RejectReason.NO_PREVIOUS_ENTRY)
+        entryRejected(child(before, 3), RejectReason.NO_PREVIOUS_ENTRY)
+    }
+
+    @Test
+    fun crlfSeparatorIsKeptWhenMakingAChildOfAnIndentedPrevious() {
+        val before = doc("# 2026\r\n## 01.Dic.Mar\r\n- [ ] a\r\n\t- [ ] b\r\n - [ ] mal\r\n")
+        val applied = EditApplier.apply(before, (child(before, 4) as EditOutcome.Ready).edit) as ApplyResult.Applied
+        assertEquals(RawLine("\t\t- [ ] mal", "\r\n"), applied.document.lines[4])
+        assertEntryFix(before, 4, "\t\t- [ ] mal", 2, child(before, 4), parent = 3)
+    }
+
+    @Test
+    fun makeChildEditAppliedTwiceIsRejectedWithMismatch() {
+        val before = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n\t- [ ] b\n - [ ] M\n")
+        val edit = (child(before, 4) as EditOutcome.Ready).edit
+        val applied = EditApplier.apply(before, edit) as ApplyResult.Applied
+        assertEquals(ApplyResult.Rejected(EditError.Mismatch(0, 4)), EditApplier.apply(applied.document, edit))
+    }
 }
