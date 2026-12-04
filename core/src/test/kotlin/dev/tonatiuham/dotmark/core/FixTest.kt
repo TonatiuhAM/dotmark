@@ -3,6 +3,7 @@ package dev.tonatiuham.dotmark.core
 import dev.tonatiuham.dotmark.core.edit.ApplyResult
 import dev.tonatiuham.dotmark.core.edit.EditApplier
 import dev.tonatiuham.dotmark.core.edit.EditError
+import dev.tonatiuham.dotmark.core.edit.EditOutcome
 import dev.tonatiuham.dotmark.core.edit.RejectReason
 import dev.tonatiuham.dotmark.core.model.Document
 import dev.tonatiuham.dotmark.core.model.RawLine
@@ -130,5 +131,104 @@ class FixTest {
         val second = EditApplier.apply(changed.document, outcome.edit)
         assertEquals(ApplyResult.Rejected(EditError.Mismatch(0, 9)), second)
         assertArrayEquals(snapshot, changed.document.bytes())
+    }
+
+    // ---- MalformedEntry fixes (Task 3) ----
+
+    private fun entryRejected(outcome: EditOutcome, reason: RejectReason) {
+        assertEquals(EditOutcome.Rejected(reason), outcome)
+    }
+
+    /**
+     * Applies an entry fix to line [index], requires only that line to change to [newText], the inverse to
+     * restore the bytes and the result to re-parse as an entry of [level] with the same state and rawText.
+     */
+    private fun assertEntryFix(before: Document, index: Int, newText: String, level: Int, outcome: EditOutcome) {
+        assertTrue("expected Ready for line $index but was $outcome", outcome is EditOutcome.Ready)
+        outcome as EditOutcome.Ready
+        val applied = EditApplier.apply(before, outcome.edit) as ApplyResult.Applied
+        LineDiff.assertLines(LineDiff.expect(before).replace(index, newText).lines(), applied.document, redact = false)
+        LineDiff.assertInverseRestores(before, outcome.edit)
+
+        val oldInner = (JournalParser.parse(before).kindAt(index) as LineKind.MalformedEntry).inner
+        val newKind = JournalParser.parse(applied.document).kindAt(index)
+        assertTrue("fixed line is not an entry: $newKind", newKind is LineKind.Entry)
+        newKind as LineKind.Entry
+        assertEquals(level, newKind.level)
+        assertEquals(oldInner.rawText, newKind.rawText)
+        assertEquals(oldInner::class, newKind::class)
+        if (oldInner is LineKind.Task) assertEquals(oldInner.stateChar, (newKind as LineKind.Task).stateChar)
+    }
+
+    private fun hoist(d: Document, i: Int) = FixEdits.hoistMalformedEntry(JournalParser.parse(d), i)
+
+    private fun child(d: Document, i: Int) = FixEdits.makeChildOfPrevious(JournalParser.parse(d), i)
+
+    @Test
+    fun indentInvalidWithNoValidIndentedEntryUsesTab() {
+        val before = fixtureDoc("indent-invalid.md")
+        assertEntryFix(before, 4, "- [ ] un espacio", 0, hoist(before, 4))
+        assertEntryFix(before, 4, "\t- [ ] un espacio", 1, child(before, 4))
+        assertEntryFix(before, 5, "- nota dos espacios", 0, hoist(before, 5))
+        assertEntryFix(before, 9, "- [ ] espacios y tab", 0, hoist(before, 9))
+        assertEntryFix(before, 9, "\t- [ ] espacios y tab", 1, child(before, 9))
+    }
+
+    @Test
+    fun childrenFixtureUsesTabAndLeavesFollowingSiblingAlone() {
+        val before = fixtureDoc("children.md")
+        assertEntryFix(before, 10, "\t- [ ] mal indentada", 1, child(before, 10))
+        assertEntryFix(before, 10, "- [ ] mal indentada", 0, hoist(before, 10))
+    }
+
+    @Test
+    fun dominantUnitIsFourSpacesWhenSpacesOutnumberTabs() {
+        val before = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n    - [ ] b\n    - [ ] c\n\t- [ ] d\n - [ ] mal\n")
+        assertEntryFix(before, 6, "    - [ ] mal", 1, child(before, 6))
+    }
+
+    @Test
+    fun childNeedsAPreviousEntryInTheDay() {
+        val first = doc("# 2026\n## 30.Nov.Lun\n - [ ] primera mal\n")
+        entryRejected(child(first, 2), RejectReason.NO_PREVIOUS_ENTRY)
+        assertEntryFix(first, 2, "- [ ] primera mal", 0, hoist(first, 2))
+
+        val afterValidHeading = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n## 30.Nov.Lun\n - [ ] mal\n")
+        entryRejected(child(afterValidHeading, 4), RejectReason.NO_PREVIOUS_ENTRY)
+
+        val afterYearHeading = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n# 2025\n - [ ] mal\n")
+        entryRejected(child(afterYearHeading, 4), RejectReason.NO_PREVIOUS_ENTRY)
+    }
+
+    @Test
+    fun malformedHeadingDoesNotEndTheScopeOfPreviousEntry() {
+        val before = doc("# 2026\n## 01.Dic.Mar\n- [ ] a\n## 1.Dic.Mar\n - [ ] mal\n")
+        assertEntryFix(before, 4, "\t- [ ] mal", 1, child(before, 4))
+    }
+
+    @Test
+    fun entryFixesRejectNonMalformedTargets() {
+        val before = fixtureDoc("spec-example.md")
+        for (index in listOf(5, 10, 4, 16)) { // Task, Note, DayHeading, MalformedDayHeading
+            entryRejected(hoist(before, index), RejectReason.NOT_MALFORMED)
+            entryRejected(child(before, index), RejectReason.NOT_MALFORMED)
+        }
+        entryRejected(hoist(before, -1), RejectReason.INDEX_OUT_OF_RANGE)
+        entryRejected(child(before, before.lines.size), RejectReason.INDEX_OUT_OF_RANGE)
+    }
+
+    @Test
+    fun staleEntryFixIsRejectedWithMismatch() {
+        val before = fixtureDoc("indent-invalid.md")
+        val edit = (hoist(before, 4) as EditOutcome.Ready).edit
+        val applied = EditApplier.apply(before, edit) as ApplyResult.Applied
+        assertEquals(ApplyResult.Rejected(EditError.Mismatch(0, 4)), EditApplier.apply(applied.document, edit))
+    }
+
+    @Test
+    fun crlfSeparatorIsKeptByEntryFixes() {
+        val before = doc("# 2026\r\n## 01.Dic.Mar\r\n- [ ] a\r\n - [ ] mal\r\n")
+        val applied = EditApplier.apply(before, (hoist(before, 3) as EditOutcome.Ready).edit) as ApplyResult.Applied
+        assertEquals(RawLine("- [ ] mal", "\r\n"), applied.document.lines[3])
     }
 }
