@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Parser and Writer
 status: executing
-stopped_at: Completed 02-03-PLAN.md
-last_updated: "2026-12-04T03:56:03.628Z"
+stopped_at: Completed 02-04-PLAN.md
+last_updated: "2026-12-04T03:59:50.342Z"
 last_activity: 2026-12-02
 last_activity_desc: Phase 02 execution started
-state_head: 09ecd4c3f9df4307e774afa89debb50ce445dd98
+state_head: 23412b8703a3be4235169c44101c38a41f0cad4c
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 16
-  completed_plans: 10
+  completed_plans: 11
   percent: 13
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 ## Current Position
 
 Phase: 02 (Parser and Writer) — EXECUTING
-Plan: 4 of 9
+Plan: 5 of 9
 Status: Ready to execute
 Last activity: 2026-12-02 — Phase 02 execution started
 
@@ -66,6 +66,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P01 | 15min | 2 tasks | 34 files |
 | Phase 02 P02 | 12min | 2 tasks | 7 files |
 | Phase 02 P03 | 15min | 3 tasks | 3 files |
+| Phase 02 P04 | 10min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -91,6 +92,8 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-01: Document is a plain immutable class (defensive list copy, value equality) rather than a data class; ParseResult.ReadOnly holds copies of bytes and exposes no Document
 - [Phase 02]: 02-02: ReplaceStateChar validates single code points and from-at-offset in init; a written line breaking a RawLine invariant maps to InvalidResult in EditApplier
 - [Phase 02]: 02-03: date-shaped heading with trailing spaces/tabs = MalformedDayHeading (fix drops the whitespace); other trailing text = OpaqueLine (user chose option A)
+- [Phase 02]: 02-04: a year heading does not reset the original date (literal 03 3.3); entry after # AAAA before that year's first valid day takes the nearest valid DayHeading above. Flagged for user at plan 02-09.
+- [Phase 02]: 02-04: dateOf is non-null only for Task, Note and MalformedEntry; MalformedEntry is not an Entry and carries inner Task/Note with stateOffset relative to the text after the invalid indent.
 
 ### Pending Todos
 
@@ -115,6 +118,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T03:56:03.570Z
-Stopped at: Completed 02-03-PLAN.md
+Last session: 2026-12-04T03:59:50.284Z
+Stopped at: Completed 02-04-PLAN.md
 Resume file: None
