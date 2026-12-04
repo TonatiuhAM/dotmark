@@ -128,6 +128,29 @@ class ClassificationTest {
     }
 
     @Test
+    fun precedencePutsHeadingsBeforeOpaqueAndEntriesBeforeNotes() {
+        val m = JournalParser.parse(doc("# 2026\n## 30.Nov.Lun\n- [x] a\n - [ ] a\n\t\n"))
+        assertEquals(YearHeading(2026), m.kindAt(0))
+        assertEquals(DayHeading(LocalDate.of(2026, 11, 30)), m.kindAt(1))
+        assertTrue(m.kindAt(2) is Task)
+        assertTrue(m.kindAt(3) is MalformedEntry)
+        assertEquals(OpaqueLine, m.kindAt(4))
+        assertEquals(5, m.size)
+    }
+
+    @Test
+    fun modelLineIndexMatchesDocumentLineIndex() {
+        val d = fixtureDoc("migration-chain.md")
+        val m = JournalParser.parse(d)
+        assertEquals(d.lines.size, m.size)
+        for (i in 0 until m.size) {
+            val text = d.lines[i].text
+            val k = m.kindAt(i)
+            if (k is YearHeading) assertEquals("line $i", "# ${k.year}", text)
+        }
+    }
+
+    @Test
     fun parsingDoesNotChangeTheDocument() {
         val d = doc("# 2026\n\n## 30.Nov.Lun\n- [ ] a\r\n - [x] b")
         val before = LosslessCodec.write(d)
