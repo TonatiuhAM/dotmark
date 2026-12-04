@@ -2,6 +2,7 @@ package dev.tonatiuham.dotmark.core.writer
 
 import dev.tonatiuham.dotmark.core.dates.SpanishDates
 import dev.tonatiuham.dotmark.core.edit.Edit
+import dev.tonatiuham.dotmark.core.edit.EditOutcome
 import dev.tonatiuham.dotmark.core.edit.LineOp
 import dev.tonatiuham.dotmark.core.edit.RejectReason
 import dev.tonatiuham.dotmark.core.model.JournalModel
@@ -55,4 +56,12 @@ object FixEdits {
         val edit = Edit(listOf(LineOp.ReplaceLine(index, old, RawLine(preview, old.eol))))
         return HeadingFixOutcome.Ready(preview, edit)
     }
+
+    /** RED stub: replaced by the real fix in the next commit. */
+    fun hoistMalformedEntry(model: JournalModel, index: Int): EditOutcome =
+        EditOutcome.Rejected(RejectReason.NOT_MALFORMED)
+
+    /** RED stub: replaced by the real fix in the next commit. */
+    fun makeChildOfPrevious(model: JournalModel, index: Int): EditOutcome =
+        EditOutcome.Rejected(RejectReason.NOT_MALFORMED)
 }

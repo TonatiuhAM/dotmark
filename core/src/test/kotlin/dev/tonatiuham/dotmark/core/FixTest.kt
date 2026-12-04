@@ -3,6 +3,7 @@ package dev.tonatiuham.dotmark.core
 import dev.tonatiuham.dotmark.core.edit.ApplyResult
 import dev.tonatiuham.dotmark.core.edit.EditApplier
 import dev.tonatiuham.dotmark.core.edit.EditError
+import dev.tonatiuham.dotmark.core.edit.EditOutcome
 import dev.tonatiuham.dotmark.core.edit.RejectReason
 import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.LineKind
@@ -129,5 +130,109 @@ class FixTest {
         assertTrue("expected Rejected but was $result", result is ApplyResult.Rejected)
         assertTrue((result as ApplyResult.Rejected).error is EditError.Mismatch)
         assertEquals("## 01.Dic.Mar", changed.lines[4].text)
+    }
+
+    // ---- Task 3: MalformedEntry fixes -----------------------------------------------------------------------
+
+    private enum class EntryFix { HOIST, CHILD }
+
+    private fun fixEntry(fix: EntryFix, m: JournalModel, index: Int): EditOutcome = when (fix) {
+        EntryFix.HOIST -> FixEdits.hoistMalformedEntry(m, index)
+        EntryFix.CHILD -> FixEdits.makeChildOfPrevious(m, index)
+    }
+
+    /**
+     * Applies the fix on [index], checks only that line changed to [text], that the inverse restores and that the
+     * result re-parses as an entry at [level] with the same class, state and rawText as the malformed one's inner.
+     */
+    private fun assertEntryFix(fix: EntryFix, m: JournalModel, index: Int, text: String, level: Int) {
+        val outcome = fixEntry(fix, m, index)
+        assertTrue("expected Ready but was $outcome", outcome is EditOutcome.Ready)
+        val edit = (outcome as EditOutcome.Ready).edit
+        assertEquals(1, edit.ops.size)
+        val after = LineDiff.assertInverseRestores(m.document, edit)
+        LineDiff.assertLines(LineDiff.expect(m.document).replace(index, text).lines(), after, redact = false)
+
+        val inner = (m.kindAt(index) as LineKind.MalformedEntry).inner
+        val result = JournalParser.parse(after).kindAt(index)
+        assertTrue("fixed line must be an entry", result is LineKind.Entry)
+        result as LineKind.Entry
+        assertEquals(level, result.level)
+        assertEquals(inner.rawText, result.rawText)
+        assertEquals(inner::class, result::class)
+        if (inner is LineKind.Task) assertEquals(inner.stateChar, (result as LineKind.Task).stateChar)
+    }
+
+    private fun assertEntryRejected(fix: EntryFix, reason: RejectReason, m: JournalModel, index: Int) {
+        assertEquals(EditOutcome.Rejected(reason), fixEntry(fix, m, index))
+    }
+
+    @Test
+    fun hoistRemovesTheWholeIndentation() {
+        val m = model("indent-invalid.md")
+        assertEntryFix(EntryFix.HOIST, m, 4, "- [ ] un espacio", 0)
+        assertEntryFix(EntryFix.HOIST, m, 5, "- nota dos espacios", 0) // Note kept
+        assertEntryFix(EntryFix.HOIST, m, 9, "- [ ] espacios y tab", 0)
+    }
+
+    @Test
+    fun makeChildUsesTabWhenNoValidIndentedEntryExists() {
+        val m = model("indent-invalid.md")
+        assertEntryFix(EntryFix.CHILD, m, 4, "\t- [ ] un espacio", 1)
+    }
+
+    @Test
+    fun makeChildInTabFileKeepsTheFollowingSiblingUntouched() {
+        val m = model("children.md")
+        assertEntryFix(EntryFix.CHILD, m, 10, "\t- [ ] mal indentada", 1)
+    }
+
+    @Test
+    fun makeChildUsesFourSpacesWhenSpacesDominate() {
+        val m = inline("# 2026\n## 30.Nov.Lun\n- [ ] a\n    - [ ] b\n    - [ ] c\n\t- [ ] d\n - [ ] mal\n")
+        assertEntryFix(EntryFix.CHILD, m, 6, "    - [ ] mal", 1)
+    }
+
+    @Test
+    fun makeChildNeedsAPreviousEntryInTheDay() {
+        val first = inline("# 2026\n## 30.Nov.Lun\n - [ ] primera mal\n")
+        assertEntryFix(EntryFix.HOIST, first, 2, "- [ ] primera mal", 0)
+        assertEntryRejected(EntryFix.CHILD, RejectReason.NO_PREVIOUS_ENTRY, first, 2)
+
+        val afterValidHeading = inline("# 2026\n## 01.Dic.Mar\n- [ ] a\n## 30.Nov.Lun\n - [ ] mal\n")
+        assertEntryRejected(EntryFix.CHILD, RejectReason.NO_PREVIOUS_ENTRY, afterValidHeading, 4)
+
+        // A malformed entry is not a previous entry (D-10).
+        val afterMalformedEntry = inline("# 2026\n## 30.Nov.Lun\n - [ ] uno mal\n  - [ ] dos mal\n")
+        assertEntryRejected(EntryFix.CHILD, RejectReason.NO_PREVIOUS_ENTRY, afterMalformedEntry, 3)
+    }
+
+    @Test
+    fun malformedHeadingDoesNotEndTheScopeOfThePreviousEntry() {
+        val m = inline("# 2026\n## 01.Dic.Mar\n- [ ] a\n## 1.Dic.Mar\n - [ ] mal\n")
+        assertEntryFix(EntryFix.CHILD, m, 4, "\t- [ ] mal", 1)
+    }
+
+    @Test
+    fun entryFixesRejectNonMalformedTargets() {
+        val m = model("children.md")
+        for (fix in EntryFix.values()) {
+            assertEntryRejected(fix, RejectReason.NOT_MALFORMED, m, 3) // Task
+            assertEntryRejected(fix, RejectReason.NOT_MALFORMED, m, 7) // Note
+            assertEntryRejected(fix, RejectReason.NOT_MALFORMED, m, 2) // heading
+            assertEntryRejected(fix, RejectReason.INDEX_OUT_OF_RANGE, m, -1)
+            assertEntryRejected(fix, RejectReason.INDEX_OUT_OF_RANGE, m, m.size)
+        }
+    }
+
+    @Test
+    fun entryFixKeepsCrlfAndRejectsStaleApply() {
+        val m = inline("# 2026\r\n## 30.Nov.Lun\r\n- [ ] a\r\n - [ ] mal\r\n")
+        val edit = (FixEdits.hoistMalformedEntry(m, 3) as EditOutcome.Ready).edit
+        val after = LineDiff.assertInverseRestores(m.document, edit)
+        assertEquals("\r\n", after.lines[3].eol)
+        val applied = (EditApplier.apply(m.document, edit) as ApplyResult.Applied).document
+        val again = EditApplier.apply(applied, edit)
+        assertTrue((again as ApplyResult.Rejected).error is EditError.Mismatch)
     }
 }
