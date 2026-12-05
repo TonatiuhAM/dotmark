@@ -1,0 +1,180 @@
+package dev.tonatiuham.dotmark.ui.sheets
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.domain.tags.tagAccent
+import dev.tonatiuham.dotmark.ui.components.TagChip
+import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
+import dev.tonatiuham.dotmark.ui.theme.Spacing
+import dev.tonatiuham.dotmark.ui.theme.color
+import java.util.Locale
+
+/** Test tags of the tag field, its suggestion list and the rows of that list. */
+internal const val TAG_FIELD_TAG = "tagInput"
+internal const val TAG_SUGGESTIONS_TAG = "tagSuggestions"
+
+/** Placeholder of the tag field (UI-SPEC "Composer placeholders, tags field"). */
+internal const val TAG_FIELD_PLACEHOLDER = "Tags"
+
+/** Click label of a chosen tag chip: a tap removes it. */
+internal const val ACTION_REMOVE_TAG = "Quitar"
+
+/** The 48 dp touch target of chips that act and of suggestion rows (spec 01 section 6). */
+private val Target = 48.dp
+
+/** The colors of the text fields of the sheets: no accent, which is reserved (UI-SPEC "Color", accent list). */
+@Composable
+internal fun sheetTextFieldColors(): TextFieldColors {
+    val colors = LocalDotmarkColors.current
+    return OutlinedTextFieldDefaults.colors(
+        focusedTextColor = colors.textPrimary,
+        unfocusedTextColor = colors.textPrimary,
+        focusedBorderColor = colors.textSecondary,
+        unfocusedBorderColor = colors.overlay,
+        errorBorderColor = colors.error,
+        cursorColor = colors.textPrimary,
+        errorCursorColor = colors.error,
+        focusedPlaceholderColor = colors.textSecondary,
+        unfocusedPlaceholderColor = colors.textSecondary,
+        errorTextColor = colors.textPrimary,
+        errorPlaceholderColor = colors.textSecondary,
+        errorSupportingTextColor = colors.error,
+    )
+}
+
+/**
+ * The tag field of the composer and the edit sheet (spec 07 section 3, spec 09): the chosen tags as removable
+ * uppercase chips, the input where a new tag is typed and, directly below, an in-window list of the file's tags that are
+ * not chosen yet and start with what was typed (no `DropdownMenu`: that is a separate window). The list is not
+ * composed at all when there is nothing to suggest, so a file with no tags allows free typing only. A tag is committed
+ * with a space or Enter, or by tapping a suggestion; it is shown and kept uppercase.
+ *
+ * The state is hoisted: [chosen] are the committed tags, [pending] the text being typed. The owner reads both on confirm
+ * so a tag typed but not yet committed is not lost.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TagField(
+    chosen: List<String>,
+    pending: String,
+    suggestions: List<String>,
+    onChosenChange: (List<String>) -> Unit,
+    onPendingChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalDotmarkColors.current
+
+    /** Commits [names] in order on top of [chosen]; a name already chosen is not added twice. */
+    fun commit(names: List<String>) {
+        var next = chosen
+        names.map { it.uppercase(Locale.ROOT) }.forEach { tag -> if (tag.isNotEmpty() && tag !in next) next = next + tag }
+        if (next != chosen) onChosenChange(next)
+    }
+
+    Column(modifier.fillMaxWidth()) {
+        if (chosen.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                modifier = Modifier.padding(bottom = Spacing.sm),
+            ) {
+                chosen.forEach { tag ->
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = Target)
+                            .clickable(onClickLabel = ACTION_REMOVE_TAG, role = Role.Button) {
+                                onChosenChange(chosen - tag)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TagChip(name = tag, color = tagAccent(tag).color())
+                    }
+                }
+            }
+        }
+        OutlinedTextField(
+            value = pending,
+            onValueChange = { typed ->
+                if (typed.none(Char::isWhitespace)) {
+                    onPendingChange(typed)
+                } else {
+                    // A space (or a pasted list) ends a tag: every complete word is committed, the last stays typed.
+                    val words = typed.split(Regex("\\s+"))
+                    commit(words.dropLast(1))
+                    onPendingChange(words.last())
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(TAG_FIELD_TAG)
+                .onPreviewKeyEvent { event ->
+                    if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
+                        if (event.type == KeyEventType.KeyDown && pending.isNotEmpty()) {
+                            commit(listOf(pending))
+                            onPendingChange("")
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                },
+            placeholder = { Text(TAG_FIELD_PLACEHOLDER, style = MaterialTheme.typography.bodyLarge) },
+            textStyle = MaterialTheme.typography.bodyLarge,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            shape = MaterialTheme.shapes.medium,
+            colors = sheetTextFieldColors(),
+        )
+        val remaining = suggestions
+            .filter { name -> chosen.none { it.equals(name, ignoreCase = true) } }
+            .filter { name -> name.startsWith(pending, ignoreCase = true) }
+        if (remaining.isNotEmpty()) {
+            Column(Modifier.fillMaxWidth().testTag(TAG_SUGGESTIONS_TAG)) {
+                remaining.forEach { name ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = Target)
+                            .clickable(role = Role.Button) {
+                                commit(listOf(name))
+                                onPendingChange("")
+                            }
+                            .padding(horizontal = Spacing.md),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            text = name.uppercase(Locale.ROOT),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.textPrimary,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
