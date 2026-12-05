@@ -38,20 +38,26 @@ object InstrumentedFiles {
         dir.toFile().deleteRecursively()
     }
 
-    /** A repository over the real adapters; [scope] also hosts the preferences store (a unique cache file). */
+    /**
+     * A new preferences store over a unique cache file hosted by [scope]. A test that also builds an `AppContainer`
+     * creates it once here and passes the same store to [repository] and to the container.
+     */
+    fun preferences(scope: CoroutineScope): PreferencesStore {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        return DataStorePreferencesStore.create(
+            File(context.cacheDir, "prefs-" + UUID.randomUUID() + ".preferences_pb"),
+            scope,
+        )
+    }
+
+    /** A repository over the real adapters; [prefs] defaults to a new store hosted by [scope] (a unique cache file). */
     fun repository(
         scope: CoroutineScope,
         ops: FileOps = NioFileOps(),
         watcher: FileWatcher = AndroidFileWatcher(),
         permission: PermissionChecker = AndroidPermissionChecker(),
-    ): FileRepository {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val prefs = DataStorePreferencesStore.create(
-            File(context.cacheDir, "prefs-" + UUID.randomUUID() + ".preferences_pb"),
-            scope,
-        )
-        return FileRepository(ops, prefs, permission, watcher, Dispatchers.IO, scope)
-    }
+        prefs: PreferencesStore = preferences(scope),
+    ): FileRepository = FileRepository(ops, prefs, permission, watcher, Dispatchers.IO, scope)
 
     /**
      * Copy of `SyntheticJournal.text` in `app/src/test/java/dev/tonatiuham/dotmark/data/SyntheticJournal.kt` (same
