@@ -117,10 +117,10 @@ class ShellLayoutTest {
     }
 
     @Test
-    fun theMenuListsTheFiveScreensAndChoosingOneClosesItAndShowsThatScreen() {
+    fun theMenuListsTheFiveScreensAndTheRitualAndChoosingOneClosesItAndShowsThatScreen() {
         launch()
         openMenu()
-        menuEntries().assertCountEquals(5)
+        menuEntries().assertCountEquals(6)
         rule.onNode(hasTestTag(SCREENS_MENU_ENTRY_TAG) and hasText("Terminadas")).performClick()
         rule.waitForIdle()
         menuEntries().assertCountEquals(0)
@@ -132,15 +132,15 @@ class ShellLayoutTest {
         launch()
         openMenu()
         val entries = menuEntries()
-        entries.assertCountEquals(5)
-        (0 until 5).forEach { entries[it].assertHeightIsAtLeast(48.dp) }
+        entries.assertCountEquals(6)
+        (0 until 6).forEach { entries[it].assertHeightIsAtLeast(48.dp) }
     }
 
     @Test
     fun backClosesTheMenuFirstAndThenReturnsToPendientes() {
         launch()
         openMenu()
-        menuEntries().assertCountEquals(5)
+        menuEntries().assertCountEquals(6)
 
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()

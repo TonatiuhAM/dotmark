@@ -13,6 +13,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -23,7 +25,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.tonatiuham.dotmark.data.RepositoryState
+import dev.tonatiuham.dotmark.domain.UseCaseResult
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.tags.TagSection
@@ -51,6 +55,10 @@ import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberViewHaptics
+import dev.tonatiuham.dotmark.ui.ritual.RITUAL_COMPLETED_TEXT
+import dev.tonatiuham.dotmark.ui.ritual.RitualEvent
+import dev.tonatiuham.dotmark.ui.ritual.RitualScreen
+import dev.tonatiuham.dotmark.ui.ritual.RitualViewModel
 import dev.tonatiuham.dotmark.ui.sheets.EditSheet
 import dev.tonatiuham.dotmark.ui.sheets.EntryComposer
 import dev.tonatiuham.dotmark.ui.sheets.FormatProblemsList
@@ -59,6 +67,7 @@ import dev.tonatiuham.dotmark.ui.sheets.MalformedFixSheet
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import dev.tonatiuham.dotmark.ui.theme.color
+import kotlinx.coroutines.flow.merge
 
 /** Accessibility label of the loading indicator; it has no visible text (UI-SPEC "Copywriting Contract"). */
 internal const val DESCRIPTION_LOADING = "Cargando"
@@ -96,7 +105,9 @@ fun AppRoot(viewModel: AppViewModel) {
             is RepositoryState.Loaded -> {
                 val shownContent = content
                 val shown = screen
-                if (shownContent != null && shown is Screen.Entries) {
+                if (shown == Screen.Ritual) {
+                    RitualHost(viewModel)
+                } else if (shownContent != null && shown is Screen.Entries) {
                     EntriesScreen(
                         viewModel, shown, shownContent.list, recentDone, menuOpen,
                         sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
@@ -106,7 +117,9 @@ fun AppRoot(viewModel: AppViewModel) {
             RepositoryState.Loading -> {
                 val previous = lastContent
                 val shown = screen
-                if (previous != null && shown is Screen.Entries) {
+                if (shown == Screen.Ritual) {
+                    RitualHost(viewModel)
+                } else if (previous != null && shown is Screen.Entries) {
                     EntriesScreen(viewModel, shown, previous, recentDone = null, menuOpen = menuOpen, loading = true)
                 } else {
                     LoadingBar(Modifier.statusBarsPadding())
@@ -158,11 +171,10 @@ internal fun EntriesScreen(
     val listState = key(screen) { rememberLazyListState() }
     val conflictFiles by viewModel.conflictFiles.collectAsStateWithLifecycle()
     val formatProblems by viewModel.formatProblems.collectAsStateWithLifecycle()
-    val notice by viewModel.notice.collectAsStateWithLifecycle()
     val discard by viewModel.discard.collectAsStateWithLifecycle()
     val discardIsNote by viewModel.discardIsNote.collectAsStateWithLifecycle()
     val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
-    val noticeTimeout = rememberNoticeTimeoutMillis()
+    val ritualDoneToday by viewModel.ritualDoneToday.collectAsStateWithLifecycle()
     val tagColor = { name: String -> tagAccent(name).color() }
     // Each screen keeps its own filter and group mode (spec 09 section 3.3 point 6, ADR-092).
     val views by viewModel.views.collectAsStateWithLifecycle()
@@ -238,41 +250,129 @@ internal fun EntriesScreen(
             Sheets(viewModel)
             // The notice sits at the bottom start; its end padding keeps it clear of the "+" and the rail stack. It is
             // drawn after the sheets so a failed write is told while the sheet stays open, and it clears the keyboard.
-            notice?.let { shown ->
-                val position = Modifier
+            Notices(
+                viewModel,
+                Modifier
                     .align(Alignment.BottomStart)
                     .imePadding()
                     .navigationBarsPadding()
-                    .padding(start = Spacing.lg, bottom = Spacing.lg, end = AddButtonSize + Spacing.lg * 2)
-                key(shown.id) {
-                    when (shown) {
-                        is Notice.Undo -> UndoSnackbar(
-                            kindText = shown.kind.noticeText(),
-                            onUndo = viewModel::onUndo,
-                            onTimeout = viewModel::onNoticeTimeout,
-                            noticeKey = shown.id,
-                            modifier = position,
-                        )
-                        is Notice.Message -> GlassNotice(
-                            text = shown.text,
-                            actionLabel = null,
-                            onAction = {},
-                            onTimeout = viewModel::onNoticeTimeout,
-                            timeoutMillis = noticeTimeout,
-                            noticeKey = shown.id,
-                            modifier = position,
-                        )
-                    }
-                }
-            }
+                    .padding(start = Spacing.lg, bottom = Spacing.lg, end = AddButtonSize + Spacing.lg * 2),
+            )
             ScreensMenu(
                 visible = menuOpen,
                 current = screen.list,
                 onSelect = { viewModel.navigate(Screen.Entries(it)) },
+                onRitual = viewModel::openRitual,
+                ritualDoneToday = ritualDoneToday,
                 onDismiss = viewModel::closeMenu,
             )
             val discarded = discard
             if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = viewModel::closeDiscard)
+        },
+    )
+}
+
+/**
+ * The notice being shown, or nothing: the undo notice with "Deshacer", or a message. [position] places it; every notice
+ * has its own id, so a new one restarts the timeout even with the same text.
+ */
+@Composable
+private fun Notices(viewModel: AppViewModel, position: Modifier) {
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
+    val noticeTimeout = rememberNoticeTimeoutMillis()
+    notice?.let { shown ->
+        key(shown.id) {
+            when (shown) {
+                is Notice.Undo -> UndoSnackbar(
+                    kindText = shown.kind.noticeText(),
+                    onUndo = viewModel::onUndo,
+                    onTimeout = viewModel::onNoticeTimeout,
+                    noticeKey = shown.id,
+                    modifier = position,
+                )
+                is Notice.Message -> GlassNotice(
+                    text = shown.text,
+                    actionLabel = null,
+                    onAction = {},
+                    onTimeout = viewModel::onNoticeTimeout,
+                    timeoutMillis = noticeTimeout,
+                    noticeKey = shown.id,
+                    modifier = position,
+                )
+            }
+        }
+    }
+}
+
+/** Height of the controls of the ritual (48 dp), used to lift the notice above the decision buttons. */
+private val RitualControlHeight = 48.dp
+
+/**
+ * The migration ritual in place of the shell (spec 10): the ritual enters when this is composed and leaves when it is
+ * not (back, "Salir" or completion), so leaving by any way writes nothing and stores no date (RIT-02). The results of
+ * the decisions go through the same mapping as the lists' (notices, discard banner), so the undo notice follows ADR-149;
+ * when the queue runs out the root returns to Pendientes and shows "Ritual completado" (the message replaces the undo
+ * notice of the last decision: an open question for the user). The notice and the discard banner draw above the ritual.
+ */
+@Composable
+private fun RitualHost(app: AppViewModel) {
+    val ritual: RitualViewModel = viewModel(factory = app.ritualViewModelFactory())
+    val phase by ritual.phase.collectAsStateWithLifecycle()
+    val busy by ritual.busy.collectAsStateWithLifecycle()
+    val discard by app.discard.collectAsStateWithLifecycle()
+    val discardIsNote by app.discardIsNote.collectAsStateWithLifecycle()
+    val discardOpen by app.discardOpen.collectAsStateWithLifecycle()
+    val tagColor = { name: String -> tagAccent(name).color() }
+
+    DisposableEffect(ritual) {
+        ritual.start()
+        onDispose { ritual.exit() }
+    }
+    LaunchedEffect(ritual) {
+        // One collector for both flows keeps the order the ViewModel emits them in: the last decision's result first.
+        merge(ritual.results, ritual.events).collect { item ->
+            when (item) {
+                is UseCaseResult -> app.handle(item)
+                RitualEvent.Completed -> {
+                    app.navigate(Screen.Home)
+                    app.showMessage(RITUAL_COMPLETED_TEXT)
+                }
+            }
+        }
+    }
+    RitualScreen(
+        phase = phase,
+        dateLabel = app::dateLabel,
+        tagColor = tagColor,
+        busy = busy,
+        onDecide = ritual::decide,
+        onExit = {
+            ritual.exit()
+            app.navigate(Screen.Home)
+        },
+        overlays = {
+            if (discard != null) {
+                // Below "Salir", at the top; the card is centered and does not reach it.
+                Banner(
+                    text = if (discardIsNote) NOTE_CHANGED_BANNER_TEXT else DISCARD_BANNER_TEXT,
+                    actionLabel = ACTION_WHAT_HAPPENED,
+                    onAction = app::openDiscard,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(start = Spacing.lg, end = Spacing.lg, top = RitualControlHeight + Spacing.sm),
+                )
+            }
+            // Above the decision buttons at the bottom end, so the notice never covers them.
+            Notices(
+                app,
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .navigationBarsPadding()
+                    .padding(start = Spacing.lg, end = Spacing.lg, bottom = RitualControlHeight + Spacing.xl + Spacing.lg),
+            )
+            val discarded = discard
+            if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = app::closeDiscard)
         },
     )
 }

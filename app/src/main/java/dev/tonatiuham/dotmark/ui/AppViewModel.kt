@@ -35,6 +35,7 @@ import dev.tonatiuham.dotmark.domain.tags.availableTags
 import dev.tonatiuham.dotmark.domain.tags.groupByTag
 import dev.tonatiuham.dotmark.domain.tags.ownTagsOf
 import dev.tonatiuham.dotmark.ui.components.SwipeAction
+import dev.tonatiuham.dotmark.ui.ritual.RitualViewModel
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,11 +75,27 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     val menuOpen: StateFlow<Boolean> = _menuOpen.asStateFlow()
 
     /**
+     * The screen the ritual was opened from: back from the ritual returns there (UI-SPEC "Back behavior"). It is only
+     * written when the ritual opens, so it stays while the ritual is shown; Pendientes until the ritual first opens.
+     */
+    var previousScreen: Screen = Screen.Home
+        private set
+
+    /**
      * The stored settings (spec 15), live: a change reaches the lists at once (SET-02). [AppSettings] defaults are the
      * value until the first read of the store.
      */
     val settings: StateFlow<AppSettings> = container.preferences.settings()
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+
+    /**
+     * Whether the stored date of the last completed ritual is today (spec 10, RIT-02): the menu shows "✓ hecho hoy" meanwhile.
+     * Today is read again each time the menu opens or the stored date changes, so a day change while the app stays open is
+     * not left behind.
+     */
+    val ritualDoneToday: StateFlow<Boolean> = combine(settings, _menuOpen) { settings, _ ->
+        settings.lastRitualDate == container.clock.today()
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _overrides = MutableStateFlow<Map<String, RowOverride>>(emptyMap())
 
@@ -428,11 +445,18 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _menuOpen.value = false
     }
 
-    /** Shows [screen] and closes the menu. */
+    /** Shows [screen] and closes the menu. Opening the ritual remembers the screen it was opened from. */
     fun navigate(screen: Screen) {
+        if (screen == Screen.Ritual && _screen.value != Screen.Ritual) previousScreen = _screen.value
         _screen.value = screen
         _menuOpen.value = false
     }
+
+    /** "Ritual de migración" of the screens menu (spec 14 section 3.2). */
+    fun openRitual() = navigate(Screen.Ritual)
+
+    /** The factory of the ritual's ViewModel over the same container as this one (ARCH-02). */
+    fun ritualViewModelFactory() = RitualViewModel.factory(container)
 
     /**
      * Back (UI-SPEC "Back behavior"): the filter sheet closes first, then the heading confirmation, then the fix choice,
@@ -467,6 +491,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
         _menuOpen.value -> {
             _menuOpen.value = false
+            true
+        }
+        _screen.value == Screen.Ritual -> {
+            // Back leaves the ritual for the screen it was opened from; what was decided stays written (spec 10 section 6).
+            navigate(previousScreen)
             true
         }
         _screen.value != Screen.Home -> {
@@ -579,9 +608,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /**
      * Maps a use case result exhaustively. `RepositoryEvent.ActionDiscarded` is deliberately not observed: the
      * [UseCaseResult.Warn] of the same write already carries the discard, so observing the event would show a second
-     * notice for one write (review IN-01).
+     * notice for one write (review IN-01). Public so the ritual's results go through the same mapping (ADR-149).
      */
-    private fun handle(result: UseCaseResult, noteTarget: Boolean = false) {
+    fun handle(result: UseCaseResult, noteTarget: Boolean = false) {
         when (result) {
             is UseCaseResult.Done -> {
                 result.offerUndo?.let { _notice.value = Notice.Undo(it, ++noticeSequence) }
@@ -597,7 +626,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    private fun showMessage(text: String, next: UndoKind? = null) {
+    /** Shows [text] as a notice without action; [next], when set, is the undo entry offered once it times out. */
+    fun showMessage(text: String, next: UndoKind? = null) {
         _notice.value = Notice.Message(text, ++noticeSequence, next)
     }
 

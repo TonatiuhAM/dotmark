@@ -53,6 +53,12 @@ import dev.tonatiuham.dotmark.ui.theme.Spacing
 /** Test tag of every entry of the menu. */
 internal const val SCREENS_MENU_ENTRY_TAG = "screensMenuEntry"
 
+/** The sixth entry of the menu (spec 14 section 3.2, UI-SPEC "Copywriting Contract"). */
+internal const val RITUAL_MENU_ENTRY = "Ritual de migración"
+
+/** The mark beside the ritual entry when the ritual was completed today (spec 10 section 3, ADR-093). */
+internal const val RITUAL_DONE_TODAY_MARK = "✓ hecho hoy"
+
 /** Minimum height of a menu entry: the 48 dp touch target (spec 01 section 6). */
 private val EntryMinHeight = 48.dp
 
@@ -61,7 +67,7 @@ private val PanelMaxWidth = 320.dp
 
 private const val PANEL_WIDTH_FRACTION = 0.8f
 
-/** The entries of the menu, in order (spec 14 section 3.2). The ritual entry joins in plan 04-16. */
+/** The five list entries of the menu, in order (spec 14 section 3.2); the ritual entry is the sixth, after them. */
 private val MenuEntries = listOf(
     ListScreen.PENDIENTES,
     ListScreen.TERMINADAS,
@@ -75,13 +81,16 @@ private val MenuEntries = listOf(
  * window width, at most 320 dp) over a scrim, never a separate window. It enters and leaves with scale, opacity and
  * offset from the rail at the bottom end with `spring.bouncy`. Entries are 48 dp rows in a scrolling column, so a
  * large font scrolls instead of clipping; [current] carries the selection background and an accent marker. Tapping
- * the scrim calls [onDismiss]; tapping an entry calls [onSelect].
+ * the scrim calls [onDismiss]; tapping an entry calls [onSelect]. The sixth entry, "Ritual de migración", calls
+ * [onRitual] and carries "✓ hecho hoy" at its end while [ritualDoneToday] is true (spec 10, RIT-02).
  */
 @Composable
 fun ScreensMenu(
     visible: Boolean,
     current: ListScreen,
     onSelect: (ListScreen) -> Unit,
+    onRitual: () -> Unit,
+    ritualDoneToday: Boolean,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -127,6 +136,12 @@ fun ScreensMenu(
                     MenuEntries.forEach { screen ->
                         MenuEntry(name = screen.displayName(), selected = screen == current, onClick = { onSelect(screen) })
                     }
+                    MenuEntry(
+                        name = RITUAL_MENU_ENTRY,
+                        selected = false,
+                        onClick = onRitual,
+                        trailing = if (ritualDoneToday) RITUAL_DONE_TODAY_MARK else null,
+                    )
                 }
             }
         }
@@ -134,7 +149,7 @@ fun ScreensMenu(
 }
 
 @Composable
-private fun MenuEntry(name: String, selected: Boolean, onClick: () -> Unit) {
+private fun MenuEntry(name: String, selected: Boolean, onClick: () -> Unit, trailing: String? = null) {
     val colors = LocalDotmarkColors.current
     Row(
         modifier = Modifier
@@ -158,8 +173,16 @@ private fun MenuEntry(name: String, selected: Boolean, onClick: () -> Unit) {
             text = name,
             style = MaterialTheme.typography.bodyLarge,
             color = colors.textPrimary,
-            modifier = Modifier.padding(start = Spacing.md, top = Spacing.md, bottom = Spacing.md),
+            modifier = Modifier.weight(1f).padding(start = Spacing.md, top = Spacing.md, bottom = Spacing.md),
         )
+        if (trailing != null) {
+            Text(
+                text = trailing,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(start = Spacing.sm),
+            )
+        }
     }
 }
 
