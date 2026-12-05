@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-18-PLAN.md
-last_updated: "2026-12-05T21:38:55.177Z"
+stopped_at: Completed 04-19-PLAN.md
+last_updated: "2026-12-05T21:51:08.896Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: 3d4ec9c493f0cfd00b71d4a151034cf52e6b16c5
+state_head: 0c048631f757b3d40ff9de1c1f6e8e85913ede3f
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 48
+  completed_plans: 49
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 21 of 22
+Plan: 22 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -106,6 +106,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P16 | 12 min | 3 tasks | 13 files |
 | Phase 04 P17 | 14 min | 3 tasks | 13 files |
 | Phase 04 P18 | 20 min | 3 tasks | 11 files |
+| Phase 04 P19 | 35min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -189,6 +190,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-17: settings notification switch is stored whatever the system answers to POST_NOTIFICATIONS; a refusal shows the blocked line — The plan says request then store; whether a refusal should turn the switch off is an open question for the user
 - [Phase 04]: 04-17: settings render in every repository state and stay composed through a file switch; applyPickedFile is the single picker gate shared with 04-18 — Keeps scroll and the time sheet through Loading and lets a missing file be replaced from the settings
 - [Phase 04]: 04-18: state-card buttons are neutral (UI-SPEC accent list is closed); ADR-148 option A implemented as decided (banner, empty list, plus disabled)
+- [Phase 04]: 04-19: espresso-core bumped 3.5.1 to 3.7.0 (test-only) so Compose device tests initialize on Android 17 (API 37)
 
 ### Pending Todos
 
@@ -215,6 +217,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T21:38:54.906Z
-Stopped at: Completed 04-18-PLAN.md
+Last session: 2026-12-05T21:51:08.642Z
+Stopped at: Completed 04-19-PLAN.md
 Resume file: None

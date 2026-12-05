@@ -71,7 +71,7 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 ### Task Actions
 
 - [ ] **ACT-01**: Tap on the circle toggles `[ ]` ↔ `[x]` with vibration and a marking animation and offers "Deshacer"; on a migrated, cancelled or `UNKNOWN` task it marks done; completing a parent also completes its pending children, unchecking changes only the parent. — `.spec/06-task-actions.md` §3.1, §7; ADR-044, ADR-087, ADR-089
-- [ ] **ACT-02**: Swipe right on a pending task migrates it (original and pending subtasks to `[>]`, copies under tomorrow); swipe right on a `[>]` returns it to pending and deletes an unmodified copy (a modified copy is kept and the user warned); vibration on crossing the threshold; releasing before the threshold writes nothing; "Deshacer" appears. — `.spec/06-task-actions.md` §3.2, §7; ADR-019, ADR-041, ADR-042, ADR-045, ADR-087
+- [x] **ACT-02**: Swipe right on a pending task migrates it (original and pending subtasks to `[>]`, copies under tomorrow); swipe right on a `[>]` returns it to pending and deletes an unmodified copy (a modified copy is kept and the user warned); vibration on crossing the threshold; releasing before the threshold writes nothing; "Deshacer" appears. — `.spec/06-task-actions.md` §3.2, §7; ADR-019, ADR-041, ADR-042, ADR-045, ADR-087
 - [x] **ACT-03**: Swipe left on a pending or `UNKNOWN` task sets it and its pending children to `[-]`; swipe left on a cancelled task (`[-]` or `[/]`) returns only that task to `[ ]`; vibration on crossing the threshold; "Deshacer" appears. — `.spec/06-task-actions.md` §3.3, §7; ADR-019, ADR-045, ADR-089
 - [x] **ACT-04**: Tap on the task or its text opens a glass edit sheet: change text (cannot be empty) and tags (uppercase), add a subtask or subnote (only on first-level entries; one level maximum), fix the format if malformed, and delete the task with its children with a dedicated button and no confirmation. An `UNKNOWN` task admits all gestures and editing like a pending one. — `.spec/06-task-actions.md` §3.4, §7; ADR-044, ADR-047, ADR-084, ADR-088
 - [x] **ACT-05**: After completing, migrating, cancelling or deleting, a notice with "Deshacer" appears; undo reverts exactly the lines that action wrote (including inserted copies) through the same verified pipeline, and is discarded with a warning if those lines changed externally. Haptic feedback on marking, on crossing the swipe threshold and on migrating. Actions apply on all task screens and in the ritual. A write failure reverts the UI to the previous state and shows the error. — `.spec/06-task-actions.md` §3.5–§3.6, §6, §7; ADR-046, ADR-069
@@ -104,18 +104,18 @@ Source: `.spec/08-notes.md` (classified SPEC in the ingest; its behavior is carr
 ### Outer-Screen Layout and Navigation
 
 - [x] **LAY-01**: Outer screen (closed, "passport mode"): the list fills the screen with no bottom bar; at the bottom right (thumb zone, Surface Duo style) a "+" button separate from a vertical floating rail with Screens, Filter and Settings. The layout is chosen by window size via WindowManager `WindowSizeClass`, not by device. The list leaves margin so "+" and rail do not cover content. — `.spec/14-foldable-layout.md` §3.1, §4, §6, §7; ADR-003, ADR-024
-- [ ] **LAY-02**: The screens menu opens to the side (from the rail's edge) as a glass panel with the same animations, listing Pendientes, Terminadas, Migradas, Canceladas, Notas and Ritual de migración; choosing one closes the menu with animation and shows the screen. — `.spec/14-foldable-layout.md` §3.2, §7; ADR-050
-- [ ] **LAY-03**: Scrolling down hides "+" and the rail with an elastic (bouncy spring) animation; they reappear on scrolling up and when scrolling stops; if the list is too short to scroll the rail is always visible. — `.spec/14-foldable-layout.md` §3.3, §6, §7; ADR-065, ADR-091
+- [x] **LAY-02**: The screens menu opens to the side (from the rail's edge) as a glass panel with the same animations, listing Pendientes, Terminadas, Migradas, Canceladas, Notas and Ritual de migración; choosing one closes the menu with animation and shows the screen. — `.spec/14-foldable-layout.md` §3.2, §7; ADR-050
+- [x] **LAY-03**: Scrolling down hides "+" and the rail with an elastic (bouncy spring) animation; they reappear on scrolling up and when scrolling stops; if the list is too short to scroll the rail is always visible. — `.spec/14-foldable-layout.md` §3.3, §6, §7; ADR-065, ADR-091
 
 ### Settings
 
 - [x] **SET-01**: A settings screen reached from the rail's settings button offers, with these defaults and no other options: Active file and recents (current path, change, recents); Left-handed mode (no); Theme light/dark/automatic (automatic); Accent color from the Catppuccin Mocha accents (Mauve); Notifications (enable/disable each of the three and set its time: 9:00, 14:00, 19:00); Show notes in lists (yes); Recent done tasks on home (0–20, default 5; 0 hides the block and "ver todas"); Storage permission (status and access to grant). No accounts, sync or backups. — `.spec/15-settings.md` §2, §3, §7; ADR-066, ADR-074, ADR-097
-- [ ] **SET-02**: Switching file: Settings > "Archivo" shows the active path and recents; tapping a recent or "Elegir otro" (the `.md` picker) switches, the app reads and watches the new file and the previous one stops being watched. Each change (theme, accent, left-handed, number of done, show notes) applies immediately and is stored in local preferences, never in the `.md`. A non-`.md` file cannot be chosen; a file with no tasks is valid (empty states); an unavailable recent is marked and removable; cancelling the picker keeps the current file; a denied notification permission is indicated with an offer to grant it. Rescheduling on a notification change, and widget update on file switch, take effect in Phases 7 and 6 (NOT-02, WID-03). — `.spec/15-settings.md` §3, §6, §7; ADR-021, ADR-073, ADR-097
+- [x] **SET-02**: Switching file: Settings > "Archivo" shows the active path and recents; tapping a recent or "Elegir otro" (the `.md` picker) switches, the app reads and watches the new file and the previous one stops being watched. Each change (theme, accent, left-handed, number of done, show notes) applies immediately and is stored in local preferences, never in the `.md`. A non-`.md` file cannot be chosen; a file with no tasks is valid (empty states); an unavailable recent is marked and removable; cancelling the picker keeps the current file; a denied notification permission is indicated with an offer to grant it. Rescheduling on a notification change, and widget update on file switch, take effect in Phases 7 and 6 (NOT-02, WID-03). — `.spec/15-settings.md` §3, §6, §7; ADR-021, ADR-073, ADR-097
 
 ### App States
 
 - [x] **STATE-01**: The app has every state of `.spec/01-design.md` §9: first use (explains why full storage access is needed — atomic `rename` in the Syncthing folder — opens the system screen to grant it, lets the user choose the `.md`), loading (discreet indicator, previous version kept), empty (per screen; "+" access in Pendientes), empty by filter (message and remove-filter action), no permission (grant button), file not found (choose another or a recent), read/write error (message and retry), read-only (non-UTF-8: permanent message, write actions disabled), write conflict (non-blocking `Banner` with "Ver qué pasó"), `.sync-conflict` detected (`Banner` with the name), wrong format (`MalformedBadge` and "Hay N problemas de formato" `Banner`). Built in Phase 4, glass styling included (04-CONTEXT D-01); Phase 8 verifies it against `.spec/01-design.md` §11. — `.spec/01-design.md` §9; `.spec/04-file-sync.md` §3.1, §4, §6; `.spec/03-markdown-format.md` §3.9; ADR-083, ADR-100
-- [ ] **SC-03**: An edit made in nvim and synced by Syncthing appears in the app on opening it, or immediately if it is open (screen and scroll kept where possible). — `.spec/00-overview.md` §5; `.spec/04-file-sync.md` §3.7, §7
+- [x] **SC-03**: An edit made in nvim and synced by Syncthing appears in the app on opening it, or immediately if it is open (screen and scroll kept where possible). — `.spec/00-overview.md` §5; `.spec/04-file-sync.md` §3.7, §7
 - [ ] **SC-04**: The app generates no `.sync-conflict` files attributable to it (writes are atomic and verified); if any `.sync-conflict` of the active file appears, the app warns the user. — `.spec/00-overview.md` §5; `.spec/04-file-sync.md` §3.8, §7
 
 ### Inner Screen
@@ -219,7 +219,7 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | VIEW-02 | Phase 4 | Complete |
 | VIEW-03 | Phase 4 | Complete |
 | ACT-01 | Phase 4 | Pending |
-| ACT-02 | Phase 4 | Pending |
+| ACT-02 | Phase 4 | Complete |
 | ACT-03 | Phase 4 | Complete |
 | ACT-04 | Phase 4 | Complete |
 | ACT-05 | Phase 4 | Complete |
@@ -235,12 +235,12 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | RIT-01 | Phase 4 | Pending |
 | RIT-02 | Phase 4 | Complete |
 | LAY-01 | Phase 4 | Complete |
-| LAY-02 | Phase 4 | Pending |
-| LAY-03 | Phase 4 | Pending |
+| LAY-02 | Phase 4 | Complete |
+| LAY-03 | Phase 4 | Complete |
 | SET-01 | Phase 4 | Complete |
-| SET-02 | Phase 4 | Pending |
+| SET-02 | Phase 4 | Complete |
 | STATE-01 | Phase 4 | Complete |
-| SC-03 | Phase 4 | Pending |
+| SC-03 | Phase 4 | Complete |
 | SC-04 | Phase 4 | Pending |
 | LAY-04 | Phase 5 | Pending |
 | LAY-05 | Phase 5 | Pending |

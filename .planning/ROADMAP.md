@@ -167,7 +167,7 @@ Plans:
   3. The user can complete a task by its circle, edit it by tapping its text (change text and tags, add a one-level child, delete with children and no confirmation), migrate or un-migrate by swiping right, cancel or un-cancel by swiping left, and undo each of these with "Deshacer", with haptic feedback and with each action changing only its expected lines; "+" creates a task or note under today in the exact format (tags uppercased, line breaks turned into spaces, empty text not confirmable); notes are edited, converted to tasks (date kept) and deleted from their edit sheet only, with no swipe.
   4. The user can filter any entry screen by tags (included AND/OR, excluded NOT; per screen, not remembered), switch group-by-tag mode with stable per-tag colors, and walk the migration ritual (all earlier first-level pending tasks, most recent first, migrate / cancel / done, no skip, exit midway, "✓ hecho hoy" afterwards), each decision written immediately.
   5. The closed-fold layout is a full-screen list with no bottom bar, a separate "+" and a rail (screens, filter, settings) at the bottom right that hides on scrolling down and returns on scrolling up or stopping, and the settings screen offers every option with its default (including switching the active file), applying changes immediately and keeping them between sessions.
-**Plans**: 20/22 plans executed (04-02 has a blocking user checkpoint with questions a–i that gate 04-06, 04-08, 04-13, 04-15, 04-16, 04-17 and 04-18; 04-19 is not autonomous: it needs the Z Fold over adb and a person for the device checks; 04-22 is numbered after 04-21 but runs in wave 2; waves 4–12 are sequential because AppViewModel and AppRoot are shared)
+**Plans**: 21/22 plans executed (04-02 has a blocking user checkpoint with questions a–i that gate 04-06, 04-08, 04-13, 04-15, 04-16, 04-17 and 04-18; 04-19 is not autonomous: it needs the Z Fold over adb and a person for the device checks; 04-22 is numbered after 04-21 but runs in wave 2; waves 4–12 are sequential because AppViewModel and AppRoot are shared)
 **UI hint**: yes
 
 Plans:
@@ -212,7 +212,7 @@ Plans:
 - [x] 04-18-PLAN.md — First use and the no-permission, not-found, read-error and read-only states (wave 10)
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 04-19-PLAN.md — Z Fold device run: instrumented end-to-end and picker path tests, human checks (wave 11)
+- [x] 04-19-PLAN.md — Z Fold device run: instrumented end-to-end and picker path tests, human checks (wave 11)
 
 **Wave 12** *(blocked on Wave 11 completion)*
 - [ ] 04-21-PLAN.md — Spec bookkeeping: criteria, Estado, code-name ADR, validation map (wave 12)
@@ -279,7 +279,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 | 1. Glass and Motion Research | 7/7 | Complete    | 2026-12-02 |
 | 2. Parser and Writer | 9/9 | Complete    | 2026-12-04 |
 | 3. Insertion and Atomic File I/O | 12/12 | Complete    | 2026-12-04 |
-| 4. Outer-Screen App | 20/22 | In Progress | - |
+| 4. Outer-Screen App | 21/22 | In Progress | - |
 | 5. Inner Screen | 0/TBD | Not started | - |
 | 6. Widget | 0/TBD | Not started | - |
 | 7. Quick Entry, Notifications and DeX | 0/TBD | Not started | - |
