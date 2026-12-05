@@ -182,7 +182,7 @@ class SettingsViewModelTest {
         picked(second)
 
         waitFor { loadedPath() == second.absolutePath }
-        assertEquals(second.absolutePath, viewModel.activePath.value)
+        waitFor { viewModel.activePath.value == second.absolutePath }
         assertEquals(listOf(second.absolutePath, first.absolutePath), viewModel.recentFiles.value.map { it.path })
         assertNull(viewModel.message.value)
     }
@@ -281,7 +281,7 @@ class SettingsViewModelTest {
         viewModel.onRecent(first.absolutePath)
 
         waitFor { loadedPath() == first.absolutePath }
-        assertEquals(first.absolutePath, viewModel.activePath.value)
+        waitFor { viewModel.activePath.value == first.absolutePath }
     }
 
     @Test
