@@ -30,7 +30,9 @@ object Projections {
             }
         }
         val picked = newestFirst(model, roots).take(count)
-        val factory = RowFactory(model)
+        // The block is rendered in the same lazy list as Pendientes, where a done parent can already appear as a
+        // context row; the prefix keeps the two key spaces disjoint.
+        val factory = RowFactory(model, keyPrefix = "recent|")
         val rows = ArrayList<EntryRow>()
         fun emit(i: Int) {
             rows += factory.row(i, model.depthOf(i), isContext = false)
@@ -175,7 +177,7 @@ object Projections {
         indices.sortedWith(compareByDescending<Int> { model.dateOf(it)!! }.thenBy { it })
 
     /** Builds rows and their keys: `epochDay|depth|rawText|occurrence`, never the bare line index. */
-    private class RowFactory(private val model: JournalModel) {
+    private class RowFactory(private val model: JournalModel, private val keyPrefix: String = "") {
         private val seen = HashMap<String, Int>()
 
         fun row(i: Int, depth: Int, isContext: Boolean): EntryRow {
@@ -186,7 +188,7 @@ object Projections {
                 is LineKind.MalformedEntry -> kind.inner
                 else -> error("line $i is not an entry")
             }
-            val base = "${date.toEpochDay()}|$depth|${entry.rawText}"
+            val base = "$keyPrefix${date.toEpochDay()}|$depth|${entry.rawText}"
             val occurrence = seen.merge(base, 1, Int::plus)!! - 1
             return EntryRow(
                 key = "$base|$occurrence",

@@ -248,6 +248,17 @@ class ProjectionTest {
     }
 
     @Test
+    fun recentDoneKeysNeverCollideWithPendientesKeys() {
+        val model = journal(d(1), "- [x] padre", "\t- [ ] hijo")
+
+        val pendKeys = pend(model).rows.map { it.key }.toSet()
+        val doneKeys = Projections.recentDone(model, 5).rows.map { it.key }
+
+        assertEquals(listOf("padre"), texts(Projections.recentDone(model, 5).rows))
+        assertTrue(doneKeys.none { it in pendKeys })
+    }
+
+    @Test
     fun recentDoneWithNoPendingStillWorksAlongsideEmptyPendientes() {
         val model = journal(d(1), "- [x] hecha")
 
