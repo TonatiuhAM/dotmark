@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-12-05T17:13:52.225Z"
+stopped_at: Completed 04-03-PLAN.md
+last_updated: "2026-12-05T17:20:51.755Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: b0147b0a1aa096841d92fe4311729c587de5ce51
+state_head: be914b2d1caba9583621f9e83ef084fd10b07603
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 29
+  completed_plans: 30
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 2 of 22
+Plan: 3 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -87,6 +87,7 @@ Progress: [████░░░░░░] 38%
 | Phase 03 P09 | n/a (device checkpoint) | 3 tasks | 6 files |
 | Phase 03 P10 | ~55min | 3 tasks | 7 files |
 | Phase 04 P01 | 8 min | 2 tasks | 14 files |
+| Phase 04 P03 | 5 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -142,6 +143,8 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-10: ADR-119..ADR-136 record D-01..D-14, OQ1..OQ5 and code names; OQ6..OQ10, OQ1 '(or later)' and flagged readings stay open questions in specs 03 and 04 section 8
 - [Phase 03]: 03-10: spec dates use Mexico City local date (TZ=America/Mexico_City)
 - [Phase 04]: 04-01: lifecycle artifacts share one version key (2.9.4); Haze stays 1.7.2 because 2.x needs Kotlin 2.4; AppContainer is the only FileRepository construction site; row keys are epochDay|depth|rawText|occurrence, never the bare line index
+- [Phase 04]: 04-03: the glass backend is chosen only at DEFAULT_GLASS_BACKEND (NATIVE); NATIVE below API 33 resolves to the no-blur arm; backends are objects; the native surface translates by its position minus the source origin
+- [Phase 04]: 04-03: DotmarkColors carries isDark and glassUnderlay (Surface0 dark, Latte Base light); the Material ColorScheme is derived from the spec roles; letter spacing keeps the Material 3 baseline
 
 ### Pending Todos
 
@@ -168,6 +171,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T17:13:52.023Z
-Stopped at: Completed 04-01-PLAN.md
+Last session: 2026-12-05T17:20:51.553Z
+Stopped at: Completed 04-03-PLAN.md
 Resume file: None
