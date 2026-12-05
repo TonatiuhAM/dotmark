@@ -99,7 +99,7 @@ Source: `.spec/08-notes.md` (classified SPEC in the ingest; its behavior is carr
 ### Migration Ritual
 
 - [ ] **RIT-01**: The ritual screen walks all first-level `[ ]` tasks dated before today, most recent to oldest (subtasks travel with the parent). Each is shown in a `MigrationCard` (text, tags, date, subtasks) and the user chooses Migrate (button or swipe right: original and pending subtasks to `[>]`, copy under tomorrow), Cancel (button or swipe left) or Done (button or tap on the circle); the next card enters with animation and haptic feedback on deciding. There is no "skip". Each decision is written immediately through the verified pipeline; migrate and cancel buttons sit in the thumb zone. Empty state "no hay pendientes anteriores" counts as completed. — `.spec/10-migration-ritual.md` §3 "Flujo: ritual", §7; ADR-059, ADR-069, ADR-093
-- [ ] **RIT-02**: The user may exit at any time (what was decided stays written, the queue is rebuilt next time). Finishing the queue shows a closing message, saves the completed-ritual date in local preferences (not in the `.md`) and returns to Pendientes; the screens menu shows "✓ hecho hoy" next to the ritual when it was completed today. If the file changes during the ritual it reloads and externally-resolved tasks leave the queue; on a write conflict the user is warned and the task is shown again with its current state. The ritual is optional and reachable from the screens menu (the 9:00 notification entry point is part of NOT-01). — `.spec/10-migration-ritual.md` §3 "Recordar el ritual", §6, §7; ADR-020, ADR-059, ADR-093
+- [x] **RIT-02**: The user may exit at any time (what was decided stays written, the queue is rebuilt next time). Finishing the queue shows a closing message, saves the completed-ritual date in local preferences (not in the `.md`) and returns to Pendientes; the screens menu shows "✓ hecho hoy" next to the ritual when it was completed today. If the file changes during the ritual it reloads and externally-resolved tasks leave the queue; on a write conflict the user is warned and the task is shown again with its current state. The ritual is optional and reachable from the screens menu (the 9:00 notification entry point is part of NOT-01). — `.spec/10-migration-ritual.md` §3 "Recordar el ritual", §6, §7; ADR-020, ADR-059, ADR-093
 
 ### Outer-Screen Layout and Navigation
 
@@ -233,7 +233,7 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | TAG-02 | Phase 4 | Complete |
 | TAG-03 | Phase 4 | Complete |
 | RIT-01 | Phase 4 | Pending |
-| RIT-02 | Phase 4 | Pending |
+| RIT-02 | Phase 4 | Complete |
 | LAY-01 | Phase 4 | Complete |
 | LAY-02 | Phase 4 | Pending |
 | LAY-03 | Phase 4 | Pending |

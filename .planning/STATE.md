@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-15-PLAN.md
-last_updated: "2026-12-05T21:01:54.631Z"
+stopped_at: Completed 04-16-PLAN.md
+last_updated: "2026-12-05T21:15:57.687Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: f0619b92791cb7920495af4322e6517549fae7fe
+state_head: 0c65fa83a82dd3a65df88181200b078fa4088979
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 45
+  completed_plans: 46
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 18 of 22
+Plan: 19 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -103,6 +103,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P13 | 15 min | 3 tasks | 12 files |
 | Phase 04 P14 | 17min | 3 tasks | 17 files |
 | Phase 04 P15 | 10 min | 3 tasks | 12 files |
+| Phase 04 P16 | 12 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -181,6 +182,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-13: open for the user - what dismisses the discard banner, whether a discarded undo also shows it, notice placement and replacement rules, Que se intentó wording and notice motion (see 04-13-SUMMARY.md)
 - [Phase 04]: 04-14: edit sheet prefills the entry's own tags (not effective); malformed entries' sheet offers only the fixes; ADR-160 tag errors block with an inline placeholder message
 - [Phase 04]: 04-15: filter and group mode live per screen in AppViewModel.views (in memory only); content (list, sections, filteredEmpty) is one Dispatchers.Default combine; Quitar filtro leaves the group mode (open question for the user); the selected Y/O segment uses the selection role, not the accent
+- [Phase 04]: 04-16: the ritual date is stored only when the ritual ends empty or completed; completion waits for the decision in flight and the message Ritual completado replaces the last undo notice (open question for the user)
+- [Phase 04]: 04-16: RitualViewModel is built from the AppViewModel's own container (ritualViewModelFactory) so the app and the tests share one wiring path; back leaves the ritual for the screen it was opened from, Salir goes to Pendientes
 
 ### Pending Todos
 
@@ -207,6 +210,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T21:01:54.403Z
-Stopped at: Completed 04-15-PLAN.md
+Last session: 2026-12-05T21:15:57.429Z
+Stopped at: Completed 04-16-PLAN.md
 Resume file: None
