@@ -53,6 +53,28 @@ class TaskUseCases(
     suspend fun delete(model: JournalModel, index: Int): UseCaseResult =
         run(Actions.deleteEntry(model, index), UndoKind.DELETED, targetLine(model, index))
 
+    /**
+     * Applies the newest undo entry. The entry is popped before its write, so it can never be applied twice. It is
+     * written only through [FileRepository.write] as the recorded inverse (D-08): a Written entry offers the next
+     * one; a Discarded or Rejected entry is dropped and reported; a write that could not happen puts it back.
+     */
+    suspend fun undo(): UseCaseResult {
+        val entry = undo.pop() ?: return UseCaseResult.Done()
+        return when (val outcome = repository.write(entry.action)) {
+            is WriteOutcome.Written -> UseCaseResult.Done(offerUndo = undo.peek()?.kind)
+            WriteOutcome.NoChange -> UseCaseResult.Done(offerUndo = undo.peek()?.kind)
+            is WriteOutcome.Discarded -> UseCaseResult.UndoDiscarded(outcome.info, undo.peek()?.kind)
+            is WriteOutcome.Rejected -> UseCaseResult.UndoDiscarded(null, undo.peek()?.kind)
+            is WriteOutcome.NotWritable -> restore(entry, "NotWritable")
+            is WriteOutcome.Failed -> restore(entry, "Failed")
+        }
+    }
+
+    private fun restore(entry: UndoEntry, reason: String): UseCaseResult {
+        undo.push(entry)
+        return UseCaseResult.RolledBack(reason)
+    }
+
     private fun targetLine(model: JournalModel, index: Int): String? = model.document.lines.getOrNull(index)?.text
 
     private suspend fun run(action: Action, pushKind: UndoKind?, targetLine: String?): UseCaseResult {
