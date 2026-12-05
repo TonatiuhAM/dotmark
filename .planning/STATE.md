@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
-status: executing
-stopped_at: Completed 04-19-PLAN.md
-last_updated: "2026-12-05T21:51:08.896Z"
+status: verifying
+stopped_at: Completed 04-21-PLAN.md
+last_updated: "2026-12-05T22:15:22.246Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: 0c048631f757b3d40ff9de1c1f6e8e85913ede3f
+state_head: c286fad53d4320532725ad5730488641d78b272f
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 49
+  completed_plans: 50
   percent: 38
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 Phase: 04 (Outer-Screen App) — EXECUTING
 Plan: 22 of 22
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-05 — Phase 04 execution started
 
 Progress: [████░░░░░░] 38%
@@ -107,6 +107,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P17 | 14 min | 3 tasks | 13 files |
 | Phase 04 P18 | 20 min | 3 tasks | 11 files |
 | Phase 04 P19 | 35min | 2 tasks | 4 files |
+| Phase 04 P21 | 10 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -191,6 +192,9 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-17: settings render in every repository state and stay composed through a file switch; applyPickedFile is the single picker gate shared with 04-18 — Keeps scroll and the time sheet through Loading and lets a missing file be replaced from the settings
 - [Phase 04]: 04-18: state-card buttons are neutral (UI-SPEC accent list is closed); ADR-148 option A implemented as decided (banner, empty list, plus disabled)
 - [Phase 04]: 04-19: espresso-core bumped 3.5.1 to 3.7.0 (test-only) so Compose device tests initialize on Android 17 (API 37)
+- [Phase 04]: 04-21: only the Deshacer notice moved below the scrim and sheets (point 49, ADR-173); messages stay above them
+- [Phase 04]: 04-21: time picker dial uses surface, textPrimary and selection, no accent (point 78, ADR-176); ADR-179 records the Phase 4 code names
+- [Phase 04]: 04-21: spec 14 hide-on-scroll tick and requirements ACT-01, CRE-01, RIT-01 wait for the human UAT (feel); VIEW-01, NOTE-01, TAG-01 marked complete
 
 ### Pending Todos
 
@@ -217,6 +221,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T21:51:08.642Z
-Stopped at: Completed 04-19-PLAN.md
+Last session: 2026-12-05T22:15:21.993Z
+Stopped at: Completed 04-21-PLAN.md
 Resume file: None

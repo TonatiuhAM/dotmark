@@ -64,7 +64,7 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 
 ### Views
 
-- [ ] **VIEW-01**: Pendientes is the home screen and the app always opens on it. It lists, flat and newest original date first (file order within a day): all `[ ]` tasks of all days (including future days created by migrating), `UNKNOWN` tasks (generic icon, same actions as pending), `[>]` originals whose copy is still pending (migrated icon), `MalformedEntry` entries (warning and fix), and each day's notes next to that day's visible tasks when "Mostrar notas en las listas" is on (only days with at least one visible task). Each task shows its original date below, smaller and less vivid; children appear under their parent, indented, and a done parent with a pending child is shown in its state style for context. At the end: the N most recent done tasks by heading date (default 5, 0–20, 0 hides the block), dimmed and struck through, with a "ver todas" button that opens Terminadas and is hidden when there are none. A format-problems `Banner` shows when needed. — `.spec/05-views.md` §3.1, §6, §7; ADR-048, ADR-049, ADR-051, ADR-052, ADR-081, ADR-090
+- [x] **VIEW-01**: Pendientes is the home screen and the app always opens on it. It lists, flat and newest original date first (file order within a day): all `[ ]` tasks of all days (including future days created by migrating), `UNKNOWN` tasks (generic icon, same actions as pending), `[>]` originals whose copy is still pending (migrated icon), `MalformedEntry` entries (warning and fix), and each day's notes next to that day's visible tasks when "Mostrar notas en las listas" is on (only days with at least one visible task). Each task shows its original date below, smaller and less vivid; children appear under their parent, indented, and a done parent with a pending child is shown in its state style for context. At the end: the N most recent done tasks by heading date (default 5, 0–20, 0 hides the block), dimmed and struck through, with a "ver todas" button that opens Terminadas and is hidden when there are none. A format-problems `Banner` shows when needed. — `.spec/05-views.md` §3.1, §6, §7; ADR-048, ADR-049, ADR-051, ADR-052, ADR-081, ADR-090
 - [x] **VIEW-02**: Terminadas lists all `[x]` tasks (newest by heading date first), Migradas all `[>]` tasks, Canceladas all `[-]` and `[/]` tasks. Common to all: flat list with the original date under each task and the child hierarchy, notes of visible days when the setting is on, tag filter and group-by-tag mode, update on file change, tap on circle = change state, tap on text = edit. — `.spec/05-views.md` §3.2–§3.5, §7; ADR-050, ADR-053, ADR-090
 - [x] **VIEW-03**: Edge cases: no pending tasks shows the Pendientes empty state with access to "+" (recent done still shown); fewer done tasks than N show what exists, none hides the block and the button; a done parent with a pending child is shown with the child below; an entry without a date is not shown; a task migrated several times shows only the last original whose copy is still pending; a `[>]` with no found copy is not on home but is in Migradas; a future-dated task appears on top by its date. — `.spec/05-views.md` §6
 
@@ -86,13 +86,13 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 
 Source: `.spec/08-notes.md` (classified SPEC in the ingest; its behavior is carried in `.planning/intel/constraints.md` "Notes screen: behavior and data" and is a Phase 4 deliverable per `.spec/roadmap.md` Fase 3).
 
-- [ ] **NOTE-01**: A Notas screen, reached from the screens menu, lists all notes of the file (`- text` lines without checkbox) as a flat list, newest on top, each with its small original date, tags and indented children; empty state when there are none. — `.spec/08-notes.md` §3 "Flujo: ver notas", §6, §7; ADR-053, ADR-090
+- [x] **NOTE-01**: A Notas screen, reached from the screens menu, lists all notes of the file (`- text` lines without checkbox) as a flat list, newest on top, each with its small original date, tags and indented children; empty state when there are none. — `.spec/08-notes.md` §3 "Flujo: ver notas", §6, §7; ADR-053, ADR-090
 - [x] **NOTE-02**: From the note's edit sheet the user can edit text (cannot be empty) and tags (uppercase); convert the note to a task (`- texto` → `- [ ] texto`, keeping its original date; it leaves Notas and appears in Pendientes with that date); delete the note with its children via a button, without confirmation and with "Deshacer"; add a subnote or subtask to a first-level note (one level). A note changed externally is discarded, the screen reloads and the user is warned. — `.spec/08-notes.md` §3 "Flujo: editar / convertir / borrar", §6, §7; ADR-036, ADR-037, ADR-057, ADR-084, ADR-088
 - [x] **NOTE-03**: Notes are not interactive like tasks: no checkbox, no state gestures, no swipe; every action is done from the edit sheet. Tag filter and group-by-tag work on Notas (spec 09). — `.spec/08-notes.md` §2, §7; ADR-101 (agent-chosen)
 
 ### Tags
 
-- [ ] **TAG-01**: Tags display in UPPERCASE as colored chips; the tag list is extracted from the entries of the file (not stored elsewhere) and a tag that is no longer in any entry disappears from the list and from any active filter. A child's effective tags (union with its parent's) are used for filtering and grouping. — `.spec/09-tags.md` §3.1–§3.2, §6, §7; `.spec/03-markdown-format.md` §3.7; ADR-032, ADR-085
+- [x] **TAG-01**: Tags display in UPPERCASE as colored chips; the tag list is extracted from the entries of the file (not stored elsewhere) and a tag that is no longer in any entry disappears from the list and from any active filter. A child's effective tags (union with its parent's) are used for filtering and grouping. — `.spec/09-tags.md` §3.1–§3.2, §6, §7; `.spec/03-markdown-format.md` §3.7; ADR-032, ADR-085
 - [x] **TAG-02**: The rail's filter lets the user build a condition: included tags combined with AND (all) or OR (any), plus excluded tags (NOT), no nesting. The screen shows only entries (own or inherited tags) that meet it; the active filter is clearly visible and removable; it applies only to the current screen, on all entry screens, and is not remembered when the app closes; an empty result shows a message and an action to remove the filter. — `.spec/09-tags.md` §3.3, §6, §7; ADR-058, ADR-092
 - [x] **TAG-03**: Group-by-tag is a mode switched on manually (not the default): sections per tag plus a "no tag" group, an entry with several tags appearing in each of its groups. Each tag gets a Catppuccin Mocha accent derived from the hash of its uppercase name, so it is always the same color on any device and session (colors may repeat). — `.spec/09-tags.md` §3.4–§3.5, §7; ADR-058, ADR-092
 
@@ -215,7 +215,7 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | ARCH-01 | Phase 3 | Complete |
 | SC-02 | Phase 3 | Complete |
 | ARCH-02 | Phase 4 | Complete |
-| VIEW-01 | Phase 4 | Pending |
+| VIEW-01 | Phase 4 | Complete |
 | VIEW-02 | Phase 4 | Complete |
 | VIEW-03 | Phase 4 | Complete |
 | ACT-01 | Phase 4 | Pending |
@@ -226,10 +226,10 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | CRE-01 | Phase 4 | Pending |
 | CRE-02 | Phase 4 | Complete |
 | CRE-03 | Phase 4 | Complete |
-| NOTE-01 | Phase 4 | Pending |
+| NOTE-01 | Phase 4 | Complete |
 | NOTE-02 | Phase 4 | Complete |
 | NOTE-03 | Phase 4 | Complete |
-| TAG-01 | Phase 4 | Pending |
+| TAG-01 | Phase 4 | Complete |
 | TAG-02 | Phase 4 | Complete |
 | TAG-03 | Phase 4 | Complete |
 | RIT-01 | Phase 4 | Pending |
