@@ -82,7 +82,7 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 
 ## 7. Criterios de aceptación
 - [ ] Pantalla exterior: lista a pantalla completa, sin barra inferior, con el "+" separado y el riel (pantallas, filtrar, configuración) abajo a la derecha.
-- [ ] El menú de pantallas se abre a un lado con vidrio y animación, e incluye las 5 pantallas y el ritual.
+- [x] El menú de pantallas se abre a un lado con vidrio y animación, e incluye las 5 pantallas y el ritual.
 - [ ] El riel y el "+" se ocultan al hacer scroll hacia abajo y reaparecen al subir o al detenerse, con animación elástica.
 - [ ] Los paneles tienen proporción fija 1/3 – 2/3.
 - [ ] Pantalla interior: panel izquierdo con pantallas, tags, fechas y archivos recientes; contenido a la derecha; mismo riel.

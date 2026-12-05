@@ -50,14 +50,14 @@ Reproducir el ritual de migración del bullet journal: revisar una por una todas
 | El usuario sale o cierra la app a medias | Lo decidido se queda; el ritual no cuenta como hecho; la próxima vez solo aparecen las que siguen pendientes. |
 
 ## 7. Criterios de aceptación
-- [ ] La cola contiene todas las `[ ]` y las `UNKNOWN` de primer nivel anteriores a hoy, de la más reciente a la más antigua.
-- [ ] Cada tarjeta permite migrar, cancelar y marcar como hecha; no hay opción de saltar.
-- [ ] Se puede salir a medias sin perder lo decidido.
-- [ ] El menú muestra "✓ hecho hoy" cuando el ritual se completó hoy.
-- [ ] Cada decisión se escribe al momento con el pipeline verificado.
-- [ ] Se recuerda la fecha del último ritual completado.
+- [x] La cola contiene todas las `[ ]` y las `UNKNOWN` de primer nivel anteriores a hoy, de la más reciente a la más antigua.
+- [x] Cada tarjeta permite migrar, cancelar y marcar como hecha; no hay opción de saltar.
+- [x] Se puede salir a medias sin perder lo decidido.
+- [x] El menú muestra "✓ hecho hoy" cuando el ritual se completó hoy.
+- [x] Cada decisión se escribe al momento con el pipeline verificado.
+- [x] Se recuerda la fecha del último ritual completado.
 - [ ] La notificación de las 9:00 abre el ritual.
-- [ ] Se accede al ritual desde el menú de pantallas.
+- [x] Se accede al ritual desde el menú de pantallas.
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.
