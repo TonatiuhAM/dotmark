@@ -1,6 +1,13 @@
 package dev.tonatiuham.dotmark.ui
 
+import android.content.res.Configuration
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -55,6 +62,7 @@ class ActionsUiTest {
     private lateinit var file: File
     private lateinit var container: AppContainer
     private lateinit var viewModel: AppViewModel
+    private var windowWidthDp by mutableIntStateOf(0)
 
     private fun bytesOf(lines: List<String>): ByteArray =
         lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
@@ -69,7 +77,13 @@ class ActionsUiTest {
         runBlocking { repository.setActiveFile(file.absolutePath) }
         container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
-        rule.setContent { AppRoot(viewModel) }
+        rule.setContent {
+            // The test can change the window the way a fold or unfold does.
+            val base = LocalConfiguration.current
+            val width = windowWidthDp
+            val config = remember(base, width) { Configuration(base).apply { if (width > 0) screenWidthDp = width } }
+            CompositionLocalProvider(LocalConfiguration provides config) { AppRoot(viewModel) }
+        }
         waitFor { count(SHELL_TITLE_TAG, byTag = true) > 0 }
     }
 
@@ -314,6 +328,32 @@ class ActionsUiTest {
         assertEquals(0, count(warning))
         assertEquals(1, count("Tarea completada"))
         assertEquals(1, container.undoStack.size)
+    }
+
+    @Test
+    fun foldingOrUnfoldingMidSwipeCancelsTheGestureAndWritesNothing() {
+        launch("- [ ] a", "- [ ] b")
+        val original = file.readBytes()
+        val y = rule.onNodeWithText("a").fetchSemanticsNode().boundsInRoot.center.y
+        val list = rule.onNodeWithTag(SHELL_LIST_TAG)
+        val width = list.fetchSemanticsNode().size.width.toFloat()
+
+        // The finger is past the migrate threshold when the window changes, and is lifted afterwards.
+        list.performTouchInput { down(Offset(width * 0.2f, y)) }
+        list.performTouchInput { moveBy(Offset(width * 0.6f, 0f)) }
+        rule.waitForIdle()
+        rule.runOnUiThread { windowWidthDp = 700 }
+        rule.waitForIdle()
+        list.performTouchInput { up() }
+        rule.waitForIdle()
+        Thread.sleep(300)
+        rule.waitForIdle()
+
+        assertTrue("nothing was written", file.readBytes().contentEquals(original))
+        assertEquals(0, count("Tarea migrada"))
+        assertEquals(0, count("Deshacer"))
+        assertEquals(0, container.undoStack.size)
+        assertEquals("both rows are still pending", 2, described("Marcar como hecha"))
     }
 
     /** Runs the TalkBack custom action [label] of the only row that has one. */

@@ -1,5 +1,6 @@
 package dev.tonatiuham.dotmark.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,6 +8,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -321,6 +327,75 @@ class SwipeRowTest {
         // The same action as the left swipe on a [-] or [/] row, and no haptic (ADR-164).
         assertEquals(listOf(SwipeAction.UNCANCEL), actions)
         assertTrue(haptics.isEmpty())
+        assertRowAtRest()
+    }
+
+    /** A row inside a configuration that the test can change, as a fold or unfold does (ADR-163). */
+    private fun setRowInConfiguration(kind: RowKind, widthDp: () -> Int) {
+        rule.setContent {
+            val base = LocalConfiguration.current
+            val width = widthDp()
+            val config = remember(base, width) { Configuration(base).apply { if (width > 0) screenWidthDp = width } }
+            CompositionLocalProvider(LocalConfiguration provides config) { Themed { TestRow(kind) } }
+        }
+    }
+
+    @Test
+    fun aConfigurationChangeMidSwipeCancelsTheGestureAndCallsNothing() {
+        var widthDp by mutableIntStateOf(0)
+        setRowInConfiguration(task(TaskState.PENDING)) { widthDp }
+        val w = widthOf("swipe")
+        rule.onNodeWithTag("swipe").performTouchInput { down(Offset(1f, centerY)) }
+        rule.onNodeWithTag("swipe").performTouchInput { moveBy(Offset(0.5f * w, 0f)) }
+        rule.waitForIdle()
+        val moved = rule.onNodeWithTag("swipe.content").fetchSemanticsNode().positionInRoot.x
+        assertTrue("the row followed the finger past the threshold, was $moved", moved >= 0.4f * w)
+
+        rule.runOnUiThread { widthDp = 700 }
+        rule.waitForIdle()
+        assertRowAtRest()
+
+        rule.onNodeWithTag("swipe").performTouchInput { up() }
+        rule.waitForIdle()
+        assertTrue("a cancelled swipe calls nothing", actions.isEmpty())
+        assertEquals("and gives no migrate haptic", 0, count(HapticMoment.MIGRATE))
+        assertRowAtRest()
+    }
+
+    @Test
+    fun aConfigurationChangeMidLeftSwipeCancelsTheGestureToo() {
+        var widthDp by mutableIntStateOf(0)
+        setRowInConfiguration(task(TaskState.PENDING)) { widthDp }
+        val w = widthOf("swipe")
+        rule.onNodeWithTag("swipe").performTouchInput { down(Offset(w - 1f, centerY)) }
+        rule.onNodeWithTag("swipe").performTouchInput { moveBy(Offset(-0.5f * w, 0f)) }
+        rule.waitForIdle()
+
+        rule.runOnUiThread { widthDp = 700 }
+        rule.waitForIdle()
+        rule.onNodeWithTag("swipe").performTouchInput { up() }
+        rule.waitForIdle()
+
+        assertTrue(actions.isEmpty())
+        assertRowAtRest()
+    }
+
+    @Test
+    fun afterACancelledGestureTheRowSwipesNormallyAgain() {
+        var widthDp by mutableIntStateOf(0)
+        setRowInConfiguration(task(TaskState.PENDING)) { widthDp }
+        val w = widthOf("swipe")
+        rule.onNodeWithTag("swipe").performTouchInput { down(Offset(1f, centerY)) }
+        rule.onNodeWithTag("swipe").performTouchInput { moveBy(Offset(0.5f * w, 0f)) }
+        rule.runOnUiThread { widthDp = 700 }
+        rule.waitForIdle()
+        rule.onNodeWithTag("swipe").performTouchInput { up() }
+        rule.waitForIdle()
+        assertTrue(actions.isEmpty())
+
+        swipeBy(0.5f)
+
+        assertEquals(listOf(SwipeAction.MIGRATE), actions)
         assertRowAtRest()
     }
 

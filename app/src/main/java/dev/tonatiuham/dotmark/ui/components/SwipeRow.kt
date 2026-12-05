@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -74,6 +75,30 @@ fun swipeDirectionsFor(kind: RowKind): SwipeDirections = when (kind) {
         TaskState.DONE -> NoSwipe
     }
     RowKind.Note, RowKind.Malformed -> NoSwipe
+}
+
+/**
+ * What identifies the window a swipe started in: the sizes, orientation and density of the configuration. A fold, an
+ * unfold or a window resize changes it (spec 14 section 6, ADR-163).
+ */
+private data class WindowSignature(
+    val widthDp: Int,
+    val heightDp: Int,
+    val smallestWidthDp: Int,
+    val orientation: Int,
+    val densityDpi: Int,
+)
+
+@Composable
+private fun rememberWindowSignature(): WindowSignature {
+    val configuration = LocalConfiguration.current
+    return WindowSignature(
+        widthDp = configuration.screenWidthDp,
+        heightDp = configuration.screenHeightDp,
+        smallestWidthDp = configuration.smallestScreenWidthDp,
+        orientation = configuration.orientation,
+        densityDpi = configuration.densityDpi,
+    )
 }
 
 /** The three resting values of a row: in place, swiped away to the right, swiped away to the left. */
@@ -125,7 +150,8 @@ private class ThresholdFlingBehavior(
  * returns (the list restyles or removes it from the next projection). Notes, done tasks and malformed entries have no
  * anchors at all (NOTE-03). Every anchored direction is also a TalkBack custom action, so the actions are "Migrar" and
  * "Cancelar" on pending and unknown rows, "Desmigrar" on `[>]` and "Descancelar" on `[-]` and `[/]` (ADR-162); they
- * call [onSwipe] like the swipe and play no haptic (ADR-164).
+ * call [onSwipe] like the swipe and play no haptic (ADR-164). A change of the window (fold, unfold or resize) while a
+ * swipe is in progress cancels the gesture: the row returns to rest and [onSwipe] is not called (ADR-163).
  */
 @Composable
 fun SwipeRow(
@@ -140,13 +166,15 @@ fun SwipeRow(
     val haptics by rememberUpdatedState(LocalHaptics.current)
     val settleSpec by rememberUpdatedState(motionSpring<Float>(Springs.bouncy))
 
-    val state = remember { AnchoredDraggableState(SwipeValue.Settled) }
+    // A new window (fold, unfold or resize) gives a new state: a gesture in progress is dropped, never settled (ADR-163).
+    val window = rememberWindowSignature()
+    val state = remember(window) { AnchoredDraggableState(SwipeValue.Settled) }
     val fling = remember(state) { ThresholdFlingBehavior(state) { settleSpec } }
     var widthPx by remember { mutableFloatStateOf(0f) }
     val draggable = directions.right != null || directions.left != null
 
     // Anchors follow the row width (layout phase) and the directions of its current state.
-    LaunchedEffect(directions) {
+    LaunchedEffect(state, directions) {
         if (widthPx > 0f) state.updateAnchors(anchorsFor(directions, widthPx))
     }
     // haptic.swipeThreshold once each time the drag reaches the threshold.
@@ -172,7 +200,7 @@ fun SwipeRow(
         }
     }
 
-    val side by remember {
+    val side by remember(state) {
         derivedStateOf {
             val offset = state.offset
             when {
@@ -183,7 +211,7 @@ fun SwipeRow(
             }
         }
     }
-    val crossed by remember {
+    val crossed by remember(state) {
         derivedStateOf {
             val offset = state.offset
             !offset.isNaN() && state.settleTargetFor(offset) != SwipeValue.Settled
