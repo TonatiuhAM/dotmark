@@ -73,7 +73,8 @@ internal const val SHELL_LIST_TAG = "entryList"
  * rubber-band node, the [banners] slot at the top (the list's top padding clears it), the rail above the "+" at the bottom end, and [overlays] (scrim,
  * menus, sheets, notices) on top. The rail and "+" hide when the list scrolls down and return when it scrolls up or
  * stops (LAY-03). The list's bottom padding is the height of the rail, the gap and the "+", `space.lg` and the
- * navigation-bar inset ([listBottomPadding]), so the last row is never covered by the "+" or the rail.
+ * navigation-bar inset ([listBottomPadding]), so the last row is never covered by the "+" or the rail. With
+ * [writesEnabled] false (a read-only file, ADR-148) the "+" is disabled; every other control stays as it is.
  */
 @Composable
 fun Shell(
@@ -88,6 +89,7 @@ fun Shell(
     list: LazyListScope.() -> Unit,
     overlays: @Composable BoxScope.() -> Unit,
     modifier: Modifier = Modifier,
+    writesEnabled: Boolean = true,
 ) {
     val colors = LocalDotmarkColors.current
     val hide = rememberHideOnScroll(listState)
@@ -158,7 +160,7 @@ fun Shell(
                             onFilter = onFilter,
                             onSettings = onSettings,
                         )
-                        AddButton(onClick = onAdd)
+                        AddButton(onClick = onAdd, enabled = writesEnabled)
                     }
                 }
                 overlays()

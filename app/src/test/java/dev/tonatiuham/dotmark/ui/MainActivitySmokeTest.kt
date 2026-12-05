@@ -13,10 +13,11 @@ import org.robolectric.annotation.Config
 
 /**
  * Launches the real [MainActivity] over the empty DataStore of the Robolectric sandbox (no journal anywhere): with no
- * stored active file the repository publishes `NoFile`, and the container owned by [DotmarkApp] survives a recreation.
+ * stored active file the repository publishes `NoFile` (the first-use screen), and the container owned by [DotmarkApp]
+ * survives a recreation. The sandbox cannot model the all-files access, so [NoAllFilesAccessEnvironment] answers it.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], shadows = [NoAllFilesAccessEnvironment::class])
 class MainActivitySmokeTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()

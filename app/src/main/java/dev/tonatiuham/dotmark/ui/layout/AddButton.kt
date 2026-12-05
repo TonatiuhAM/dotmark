@@ -26,10 +26,11 @@ internal const val DESCRIPTION_ADD = "Agregar"
 
 /**
  * The "+" of the closed fold (spec 14 section 3.1): a glass circle with the accent tint (`glass.tint.accent`),
- * separate from the rail. A press scales it to `press.scale` and brightens it (`press.brighten`).
+ * separate from the rail. A press scales it to `press.scale` and brightens it (`press.brighten`). When [enabled] is false
+ * (a read-only file, ADR-148) the icon is `textDim`, a tap does nothing and a press gives no feedback.
  */
 @Composable
-fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val colors = LocalDotmarkColors.current
     val source = remember { MutableInteractionSource() }
     val press = rememberPressFeedback(source)
@@ -45,8 +46,14 @@ fun AddButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 scaleY = press.scale
             }
             .semantics { contentDescription = DESCRIPTION_ADD }
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
     ) {
-        Canvas(Modifier.size(IconSize).align(Alignment.Center)) { drawAddIcon(colors.onAccent, IconStroke.toPx()) }
+        Canvas(Modifier.size(IconSize).align(Alignment.Center)) { drawAddIcon(if (enabled) colors.onAccent else colors.textDim, IconStroke.toPx()) }
     }
 }

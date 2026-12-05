@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -72,6 +72,12 @@ import dev.tonatiuham.dotmark.ui.settings.SettingsCallbacks
 import dev.tonatiuham.dotmark.ui.settings.SettingsScreen
 import dev.tonatiuham.dotmark.ui.settings.SettingsViewModel
 import dev.tonatiuham.dotmark.ui.settings.rememberMarkdownPicker
+import dev.tonatiuham.dotmark.ui.states.FirstUseScreen
+import dev.tonatiuham.dotmark.ui.states.NoPermissionCard
+import dev.tonatiuham.dotmark.ui.states.NotFoundCard
+import dev.tonatiuham.dotmark.ui.states.ReadFailedCard
+import dev.tonatiuham.dotmark.ui.states.ReadOnlyBanner
+import dev.tonatiuham.dotmark.ui.states.rememberGrantAccess
 import dev.tonatiuham.dotmark.ui.sheets.EditSheet
 import dev.tonatiuham.dotmark.ui.sheets.EntryComposer
 import dev.tonatiuham.dotmark.ui.sheets.FormatProblemsList
@@ -92,13 +98,17 @@ internal const val NOTE_CHANGED_BANNER_TEXT = "La nota cambió por fuera; se rec
 private val LoadingBarHeight = 2.dp
 
 /**
- * Root screen. A loaded file is shown in the glass [Shell] (rail, "+", screens menu); every other `RepositoryState`
- * is still rendered with its UI-SPEC copy, and the glass state cards replace those plain Texts in later plans without
- * changing this `when`. While the file loads, the previous content stays on screen under a 2 dp accent progress bar.
+ * Root screen. A loaded file is shown in the glass [Shell] (rail, "+", screens menu). Every other `RepositoryState` has
+ * its own screen (STATE-01, spec 01 section 9): the first-use screen, the no-permission, not-found and read/write-error
+ * glass cards (no rail, no "+"), and, for a file that is not UTF-8, the shell with its permanent read-only banner, no
+ * rows and the "+" disabled (ADR-148). While the file loads, the previous content stays on screen under a 2 dp accent
+ * progress bar. The storage permission is read again on every resume, so granting or revoking it in the system screen
+ * changes the first-use screen without a restart; the repository re-reads the file on every start.
  */
 @Composable
 fun AppRoot(viewModel: AppViewModel) {
     RepositoryLifecycleEffect(viewModel.repository)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshPermission() }
     CompositionLocalProvider(
         LocalHaptics provides rememberViewHaptics(),
         LocalReduceMotion provides rememberSystemReduceMotion(),
@@ -142,15 +152,86 @@ fun AppRoot(viewModel: AppViewModel) {
                     LoadingBar(Modifier.statusBarsPadding())
                 }
             }
-            RepositoryState.NoFile -> Text("Antes de empezar")
-            RepositoryState.NoPermission -> Text("Falta el acceso a los archivos")
-            is RepositoryState.NotFound -> Text("No se encontró el archivo")
-            is RepositoryState.ReadOnly ->
-                Text("El archivo no está en UTF-8, así que solo se puede leer. dotmark no lo modificará.")
-            is RepositoryState.ReadFailed -> Text("No se pudo leer o escribir el archivo. Revisa que siga ahí.")
+            RepositoryState.NoFile, RepositoryState.NoPermission, is RepositoryState.NotFound, is RepositoryState.ReadFailed ->
+                StateScreen(viewModel, state)
+            is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, screen, menuOpen)
         }
     }
 }
+
+/**
+ * The glass card of a state without a file to list: first use, no permission, file not found and read/write error. They
+ * share the system picker and the grant screen, and the notices of the root draw over the card, so a refused pick is told.
+ */
+@Composable
+private fun StateScreen(app: AppViewModel, state: RepositoryState) {
+    val grant = rememberGrantAccess()
+    val pick = rememberMarkdownPicker(app::onPicked)
+    val overlays: @Composable BoxScope.() -> Unit = {
+        Notices(app, Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(Spacing.lg))
+    }
+    when (state) {
+        RepositoryState.NoFile -> {
+            val granted by app.storageGranted.collectAsStateWithLifecycle()
+            FirstUseScreen(granted = granted, onGrant = grant, onPick = pick, overlays = overlays)
+        }
+        RepositoryState.NoPermission -> NoPermissionCard(onGrant = grant, overlays = overlays)
+        is RepositoryState.NotFound -> {
+            val recents by app.recentFiles.collectAsStateWithLifecycle()
+            NotFoundCard(recents = recents, onPick = pick, onRecent = app::onRecent, overlays = overlays)
+        }
+        is RepositoryState.ReadFailed -> ReadFailedCard(onRetry = app::retry, overlays = overlays)
+        // The other states have their own screens; nothing else is routed here.
+        RepositoryState.Loading, is RepositoryState.ReadOnly, is RepositoryState.Loaded -> Unit
+    }
+}
+
+/**
+ * A file that is not valid UTF-8 (spec 03 section 3.10, ADR-148): the shell with the permanent read-only banner in the
+ * banner slot, the title of the screen being shown and no rows, with the "+" disabled. Nothing is projected from the
+ * file, so no entry can be garbled, and nothing can be written: the "+" does nothing and the repository refuses writes
+ * anyway. The ritual needs a loaded file, so its entry of the menu only closes the menu here.
+ */
+@Composable
+private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean) {
+    val list = (screen as? Screen.Entries)?.list ?: (app.previousScreen as? Screen.Entries)?.list ?: Screen.Home.list
+    val listState = key(list) { rememberLazyListState() }
+    val ritualDoneToday by app.ritualDoneToday.collectAsStateWithLifecycle()
+    Shell(
+        title = list.displayName(),
+        listState = listState,
+        filterActive = false,
+        onScreens = app::openMenu,
+        onFilter = app::openFilter,
+        onSettings = app::openSettings,
+        onAdd = {},
+        writesEnabled = false,
+        banners = { ReadOnlyBanner() },
+        list = emptyList,
+        overlays = {
+            Sheets(app)
+            Notices(
+                app,
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .padding(start = Spacing.lg, bottom = Spacing.lg, end = AddButtonSize + Spacing.lg * 2),
+            )
+            ScreensMenu(
+                visible = menuOpen,
+                current = list,
+                onSelect = { app.navigate(Screen.Entries(it)) },
+                onRitual = app::closeMenu,
+                ritualDoneToday = ritualDoneToday,
+                onDismiss = app::closeMenu,
+            )
+        },
+    )
+}
+
+/** No rows at all: the list of a read-only file is the title and nothing else (ADR-148). */
+private val emptyList: LazyListScope.() -> Unit = {}
 
 /** The discreet 2 dp accent progress bar of a loading file; transparent track, no visible text. */
 @Composable

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.tonatiuham.dotmark.data.FileRepository
+import dev.tonatiuham.dotmark.data.RecentFile
 import dev.tonatiuham.dotmark.core.action.ActionWarning
 import dev.tonatiuham.dotmark.core.action.DiscardInfo
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
@@ -37,6 +38,7 @@ import dev.tonatiuham.dotmark.domain.tags.ownTagsOf
 import dev.tonatiuham.dotmark.ui.components.SwipeAction
 import dev.tonatiuham.dotmark.ui.ritual.RitualViewModel
 import dev.tonatiuham.dotmark.ui.settings.SettingsViewModel
+import dev.tonatiuham.dotmark.ui.settings.applyPickedFile
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +66,42 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     val repository: FileRepository = container.repository
 
     val repositoryState: StateFlow<RepositoryState> = container.repository.state
+
+    /** Up to five recent files, most recent first, each marked available or not; "No se encontró el archivo" offers them. */
+    val recentFiles: StateFlow<List<RecentFile>> = container.repository.recentFiles
+
+    private val _storageGranted = MutableStateFlow(container.permission.hasAllFilesAccess())
+
+    /**
+     * Whether All files access is granted, as of the last [refreshPermission]: the first-use screen enables its step 2
+     * from it. The repository reads the permission by itself on every start and refresh; this is the UI's own copy.
+     */
+    val storageGranted: StateFlow<Boolean> = _storageGranted.asStateFlow()
+
+    /** Reads the permission again; the root calls it on every resume, after the user may have used the system screen. */
+    fun refreshPermission() {
+        _storageGranted.value = container.permission.hasAllFilesAccess()
+    }
+
+    /** "Reintentar": reads the active file again. It only reads; nothing is written, so repeating it is harmless. */
+    fun retry() {
+        viewModelScope.launch { container.repository.refresh() }
+    }
+
+    /**
+     * The result of the system picker of a state screen: both null is a cancel (no message). A refused pick shows its
+     * short message through the notice and leaves the state as it was; an accepted one switches the file (ADR-156).
+     */
+    fun onPicked(authority: String?, documentId: String?) {
+        viewModelScope.launch {
+            applyPickedFile(authority, documentId, container.entryUseCases::switchFile)?.let { showMessage(it) }
+        }
+    }
+
+    /** A tap on an available recent of "No se encontró el archivo": the same switch as a picked file (ADR-157). */
+    fun onRecent(path: String) {
+        viewModelScope.launch { container.entryUseCases.switchFile(path) }
+    }
 
     private val _screen = MutableStateFlow<Screen>(Screen.Home)
 
