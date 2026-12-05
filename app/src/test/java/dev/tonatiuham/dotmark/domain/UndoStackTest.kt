@@ -104,6 +104,22 @@ class UndoStackTest {
     }
 
     @Test
+    fun popWithGenerationReturnsTheEntryAndItsGenerationAndNullWhenEmpty() {
+        val stack = UndoStack()
+        assertNull(stack.popWithGeneration())
+        val pushed = entry(1)
+        stack.push(pushed)
+        val popped = stack.popWithGeneration()!!
+        assertSame(pushed, popped.entry)
+        assertEquals(stack.generation, popped.generation)
+        assertEquals(0, stack.size)
+        assertNull(stack.top.value)
+        stack.clear()
+        assertFalse(stack.pushIfGeneration(popped.entry, popped.generation))
+        assertEquals(0, stack.size)
+    }
+
+    @Test
     fun topFollowsEveryMutation() {
         val stack = UndoStack()
         assertNull(stack.top.value)

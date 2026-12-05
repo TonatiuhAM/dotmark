@@ -59,19 +59,23 @@ class TaskUseCases(
      * one; a Discarded or Rejected entry is dropped and reported; a write that could not happen puts it back.
      */
     suspend fun undo(): UseCaseResult {
-        val entry = undo.pop() ?: return UseCaseResult.Done()
-        return when (val outcome = repository.write(entry.action)) {
+        val popped = undo.popWithGeneration() ?: return UseCaseResult.Done()
+        return when (val outcome = repository.write(popped.entry.action)) {
             is WriteOutcome.Written -> UseCaseResult.Done(offerUndo = undo.peek()?.kind)
             WriteOutcome.NoChange -> UseCaseResult.Done(offerUndo = undo.peek()?.kind)
             is WriteOutcome.Discarded -> UseCaseResult.UndoDiscarded(outcome.info, undo.peek()?.kind)
             is WriteOutcome.Rejected -> UseCaseResult.UndoDiscarded(null, undo.peek()?.kind)
-            is WriteOutcome.NotWritable -> restore(entry, "NotWritable")
-            is WriteOutcome.Failed -> restore(entry, "Failed")
+            is WriteOutcome.NotWritable -> restore(popped, "NotWritable")
+            is WriteOutcome.Failed -> restore(popped, "Failed")
         }
     }
 
-    private fun restore(entry: UndoEntry, reason: String): UseCaseResult {
-        undo.push(entry)
+    /**
+     * Puts a popped entry back only when the stack was not cleared since (a file switch while the undo write was in
+     * flight): an entry anchored on the previous file must not reach the new file's stack (D-10).
+     */
+    private fun restore(popped: PoppedEntry, reason: String): UseCaseResult {
+        undo.pushIfGeneration(popped.entry, popped.generation)
         return UseCaseResult.RolledBack(reason)
     }
 

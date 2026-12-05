@@ -124,6 +124,21 @@ class UndoChainTest {
     }
 
     @Test
+    fun aFailedUndoDoesNotPushItsEntryBackAfterTheStackWasCleared() = runBlocking {
+        val faulty = FaultyFileOps()
+        val f = fixture(ops = faulty)
+        f.useCases.toggleDone(f.model, f.index("- [ ] a"))
+        // The file switch clears the stack while the undo write is in flight, and that write then fails.
+        faulty.failAt = FaultyFileOps.FailPoint.REPLACE
+        faulty.beforeReplace = { _, _ -> f.undo.clear() }
+
+        val result = f.useCases.undo()
+
+        assertEquals(UseCaseResult.RolledBack("Failed"), result)
+        assertEquals(0, f.undo.size)
+    }
+
+    @Test
     fun anEntryIsNeverAppliedTwice() = runBlocking {
         val f = fixture()
         val original = f.bytes()
