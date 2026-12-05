@@ -3,45 +3,159 @@ package dev.tonatiuham.dotmark.domain.projection
 import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.LineKind
 import dev.tonatiuham.dotmark.core.model.TaskState
+import dev.tonatiuham.dotmark.core.model.findMigrationCopy
 import java.time.LocalDate
 
 /** Pure view projections over a [JournalModel] (spec 05); no Android, no I/O. */
 object Projections {
     /**
-     * Every Task with state PENDING or UNKNOWN that has an original date, newest date first and file order within
-     * a day. Tracer rule set; the full spec 05 rules extend this function in a later plan.
+     * Pendientes (spec 05 section 3.1): every `[ ]` and UNKNOWN task, every `[>]` original whose copy is still
+     * `[ ]`, every MalformedEntry and, with [ListOptions.showNotes], each day's notes next to that day's visible
+     * tasks; hierarchy per ADR-144. Entries without a date are never shown.
      */
-    fun pendientes(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList {
-        val picked = ArrayList<Pair<LocalDate, Int>>()
+    fun pendientes(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList =
+        buildList(model, ListScreen.PENDIENTES, options)
+
+    /**
+     * The recent-done block (ADR-048, ADR-145): the [count] first-level `[x]` tasks with the newest heading dates
+     * (file order within a day), each followed by its done children. [count] <= 0 gives an empty list.
+     */
+    fun recentDone(model: JournalModel, count: Int): ProjectedList {
+        if (count <= 0) return ProjectedList(model, emptyList())
+        val roots = ArrayList<Int>()
         for (i in 0 until model.size) {
             val kind = model.kindAt(i)
-            if (kind !is LineKind.Task) continue
-            if (kind.state != TaskState.PENDING && kind.state != TaskState.UNKNOWN) continue
-            val date = model.dateOf(i) ?: continue
-            picked += date to i
+            if (kind is LineKind.Task && kind.state == TaskState.DONE && model.isFirstLevel(i) && model.dateOf(i) != null) {
+                roots += i
+            }
         }
-        picked.sortWith(compareByDescending<Pair<LocalDate, Int>> { it.first }.thenBy { it.second })
-        val seen = HashMap<String, Int>()
-        val rows = picked.map { (date, i) ->
-            val kind = model.kindAt(i) as LineKind.Task
-            val depth = model.depthOf(i)
-            val base = "${date.toEpochDay()}|$depth|${kind.rawText}"
-            val occurrence = seen.merge(base, 1, Int::plus)!! - 1
-            EntryRow(
-                key = "$base|$occurrence",
-                index = i,
-                depth = depth,
-                kind = RowKind.Task(kind.state),
-                text = kind.text,
-                tags = model.effectiveTagsOf(i),
-                date = date,
-                isContext = false,
-                firstLevel = model.isFirstLevel(i),
-            )
+        val picked = newestFirst(model, roots).take(count)
+        val factory = RowFactory(model)
+        val rows = ArrayList<EntryRow>()
+        fun emit(i: Int) {
+            rows += factory.row(i, model.depthOf(i), isContext = false)
+            for (c in model.childrenOf(i)) {
+                val ck = model.kindAt(c)
+                if (ck is LineKind.Task && ck.state == TaskState.DONE) emit(c)
+            }
+        }
+        picked.forEach { emit(it) }
+        return ProjectedList(model, rows)
+    }
+
+    /**
+     * One pass over the model for which lines qualify, a reverse pass that pulls the ancestors of every qualifying
+     * task (ADR-144 context rows), then a block per first-level root, newest date first and file order within a
+     * day. `findMigrationCopy` runs once per `[>]` task and only for Pendientes.
+     */
+    private fun buildList(model: JournalModel, screen: ListScreen, options: ListOptions): ProjectedList {
+        val size = model.size
+        val qualifies = BooleanArray(size)
+        val visibleDays = HashSet<LocalDate>()
+        for (i in 0 until size) {
+            val date = model.dateOf(i) ?: continue
+            val q = qualifiesFor(model, screen, i)
+            qualifies[i] = q
+            if (q && model.kindAt(i) is LineKind.Task) visibleDays += date
+        }
+        // A qualifying entry needs its whole ancestor chain; parents have a smaller index than their children.
+        val needed = BooleanArray(size)
+        for (i in size - 1 downTo 0) {
+            if (qualifies[i]) needed[i] = true
+            if (needed[i]) model.parentOf(i)?.let { needed[it] = true }
+        }
+        val roots = ArrayList<Int>()
+        for (i in 0 until size) {
+            val date = model.dateOf(i) ?: continue
+            val show = when (model.kindAt(i)) {
+                is LineKind.Task -> model.isFirstLevel(i) && needed[i]
+                is LineKind.Note -> model.isFirstLevel(i) && (needed[i] || (options.showNotes && date in visibleDays))
+                is LineKind.MalformedEntry -> qualifies[i]
+                else -> false
+            }
+            if (show) roots += i
+        }
+        val factory = RowFactory(model)
+        val rows = ArrayList<EntryRow>()
+        fun emit(i: Int, depth: Int, context: Boolean) {
+            rows += factory.row(i, depth, context)
+            for (c in model.childrenOf(i)) {
+                // Child notes of a shown entry are always shown; child tasks only when they (or a descendant) qualify.
+                if (model.kindAt(c) is LineKind.Note) {
+                    emit(c, depth + 1, context = false)
+                } else if (needed[c]) {
+                    emit(c, depth + 1, context = !qualifies[c])
+                }
+            }
+        }
+        for (r in newestFirst(model, roots)) {
+            val context = when (model.kindAt(r)) {
+                is LineKind.Task -> !qualifies[r]
+                is LineKind.Note -> !(options.showNotes && model.dateOf(r)!! in visibleDays)
+                else -> false
+            }
+            emit(r, depth = 0, context = context)
         }
         return ProjectedList(model, rows)
     }
 
-    /** RED skeleton: replaced by the real block in the GREEN commit. */
-    fun recentDone(model: JournalModel, count: Int): ProjectedList = ProjectedList(model, emptyList())
+    private fun qualifiesFor(model: JournalModel, screen: ListScreen, i: Int): Boolean {
+        val kind = model.kindAt(i)
+        return when (screen) {
+            ListScreen.PENDIENTES -> when (kind) {
+                is LineKind.Task -> when (kind.state) {
+                    TaskState.PENDING, TaskState.UNKNOWN -> true
+                    TaskState.MIGRATED -> copyIsPending(model, i)
+                    TaskState.DONE, TaskState.CANCELLED -> false
+                }
+                is LineKind.MalformedEntry -> true
+                else -> false
+            }
+            ListScreen.TERMINADAS -> kind is LineKind.Task && kind.state == TaskState.DONE
+            ListScreen.MIGRADAS -> kind is LineKind.Task && kind.state == TaskState.MIGRATED
+            ListScreen.CANCELADAS -> kind is LineKind.Task && kind.state == TaskState.CANCELLED
+            ListScreen.NOTAS -> kind is LineKind.Note
+        }
+    }
+
+    private fun copyIsPending(model: JournalModel, i: Int): Boolean {
+        val copy = model.findMigrationCopy(i) ?: return false
+        return (model.kindAt(copy) as? LineKind.Task)?.state == TaskState.PENDING
+    }
+
+    /** [indices] ordered by heading date descending, then line index ascending. */
+    private fun newestFirst(model: JournalModel, indices: List<Int>): List<Int> =
+        indices.sortedWith(compareByDescending<Int> { model.dateOf(it)!! }.thenBy { it })
+
+    /** Builds rows and their keys: `epochDay|depth|rawText|occurrence`, never the bare line index. */
+    private class RowFactory(private val model: JournalModel) {
+        private val seen = HashMap<String, Int>()
+
+        fun row(i: Int, depth: Int, isContext: Boolean): EntryRow {
+            val date = model.dateOf(i)!!
+            val kind = model.kindAt(i)
+            val entry: LineKind.Entry = when (kind) {
+                is LineKind.Entry -> kind
+                is LineKind.MalformedEntry -> kind.inner
+                else -> error("line $i is not an entry")
+            }
+            val base = "${date.toEpochDay()}|$depth|${entry.rawText}"
+            val occurrence = seen.merge(base, 1, Int::plus)!! - 1
+            return EntryRow(
+                key = "$base|$occurrence",
+                index = i,
+                depth = depth,
+                kind = when (kind) {
+                    is LineKind.Task -> RowKind.Task(kind.state)
+                    is LineKind.MalformedEntry -> RowKind.Malformed
+                    else -> RowKind.Note
+                },
+                text = entry.text,
+                tags = model.effectiveTagsOf(i),
+                date = date,
+                isContext = isContext,
+                firstLevel = model.isFirstLevel(i),
+            )
+        }
+    }
 }
