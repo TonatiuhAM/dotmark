@@ -1,11 +1,33 @@
 package dev.tonatiuham.dotmark.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import dev.tonatiuham.dotmark.domain.settings.Accent
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// RED skeleton: compiles, asserts nothing true.
+data class DotmarkColors(
+    val isDark: Boolean,
+    val background: Color,
+    val backgroundSecondary: Color,
+    val surface: Color,
+    val overlay: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textDim: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val stateDone: Color,
+    val stateMigrated: Color,
+    val stateCancelled: Color,
+    val stateUnknown: Color,
+    val warning: Color,
+    val error: Color,
+    val selection: Color,
+    val glassUnderlay: Color,
+)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+fun Accent.color(): Color = Color.Black
+
+fun dotmarkColors(dark: Boolean, accent: Accent): DotmarkColors {
+    val k = Color.Black
+    return DotmarkColors(dark, k, k, k, k, k, k, k, k, k, k, k, k, k, k, k, k, k)
+}
