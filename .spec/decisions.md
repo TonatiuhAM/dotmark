@@ -537,3 +537,34 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 ### ADR-136 — Nombres de código y elecciones de implementación de la fase
 - **Decisión:** el glosario ([glossary.md](glossary.md)) declara sus nombres como propuestas. En `core`: `InsertionPlanner` e `Insertions` (inserción), `CopyBlock` y `MigrationEdits` (migrar y des-migrar), `Action` con `InsertAction`, `AnchoredAction` y `EditAction`, `LineAnchor` (línea objetivo con contenido esperado y ordinal), `ConflictResolver` y `DiscardInfo` (los datos de «Ver qué pasó»). En `app/data`: `FileRepository` (único punto de lectura y escritura, con un `Mutex` que serializa y un `StateFlow` de estado), `FileOps` (interfaz sobre `java.nio`), `AtomicWriter`, `Fingerprint` (huella = SHA-256 en hexadecimal), `FileWatcher` y `AndroidFileWatcher`, y `PreferencesStore` (DataStore, claves `active_file` y `recent_0` a `recent_4`). Los eventos del observer se agrupan durante 250 ms; el valor se mantuvo tras probarlo en el Z Fold (plan 03-09). Decisiones de implementación a discreción de la fase (D-15).
 - **Motivo:** dejar por escrito cómo se llaman las piezas para que las fases siguientes (casos de uso, UI, widget) usen los mismos nombres.
+
+### ADR-137 — Un swipe en una dirección no listada no hace nada
+- **Decisión:** el swipe a la derecha sobre `[x]`, `[-]` y `[/]` y el swipe a la izquierda sobre `[x]` y `[>]` no hacen nada: la fila no se mueve en esa dirección, no se muestra fondo de swipe, no hay vibración y no se escribe nada. Las notas nunca hacen swipe. Los swipes definidos no cambian: derecha sobre `[ ]`/`UNKNOWN` migra, derecha sobre `[>]` des-migra, izquierda sobre `[ ]`/`UNKNOWN` cancela, izquierda sobre `[-]`/`[/]` des-cancela (D-06 de la fase 4; aclara 06 §3.2 y §3.3).
+- **Motivo:** 06 solo lista los swipes con efecto; sin esta regla cada pantalla decidiría por su cuenta qué hace un gesto no listado.
+
+### ADR-138 — «Deshacer» solo tras completar, migrar, cancelar y borrar
+- **Decisión:** el aviso «Deshacer» aparece únicamente tras completar, migrar, cancelar y borrar (incluida una nota, [08](08-notes.md)). No aparece tras desmarcar, des-migrar, des-cancelar, editar, crear, convertir una nota en tarea ni corregir formato (D-07 de la fase 4; precisa ADR-046 y ADR-088; la respuesta Q9 de la UI-SPEC retira la promesa de deshacer tras corregir formato en 03 §3.9).
+- **Motivo:** es exactamente el alcance de 06 §3.5; las acciones inversas ya se deshacen con el gesto contrario.
+
+### ADR-139 — La pila de deshacer es de varios niveles
+- **Decisión:** cada acción deshacible apunta su inverso en una pila. Deshacer toma la entrada más nueva y la aplica por el pipeline verificado ([04](04-file-sync.md)). Si las líneas de esa entrada cambiaron por fuera, la entrada se descarta con un aviso y sale de la pila (D-08 de la fase 4; precisa ADR-046 y ADR-126).
+- **Descartadas:** un único nivel de deshacer.
+- **Motivo:** permite deshacer varias acciones seguidas sin dejar de proteger el archivo.
+
+### ADR-140 — El aviso de deshacer dura unos 5 s y ofrece la siguiente entrada
+- **Decisión:** el aviso dura unos 5 s (más si el servicio de accesibilidad lo pide). Al tocar «Deshacer», si la pila aún tiene entradas, un aviso nuevo ofrece la siguiente, hasta vaciarla o hasta que el usuario deje de tocar. Un aviso que vence no quita su entrada de la pila (D-09 de la fase 4; precisa ADR-088).
+- **Motivo:** la entrada sigue disponible para otras vías (p. ej. teclado en DeX) aunque el aviso desaparezca.
+
+### ADR-141 — Vida de la pila de deshacer
+- **Decisión:** la pila vive en la capa de ViewModels y sobrevive a plegar y desplegar, a cambiar de pantalla y a los cambios de configuración. Se vacía al cambiar de archivo activo o al morir el proceso. Guarda como máximo unas 20 entradas y descarta la más antigua. Un cambio externo (nvim, Syncthing) no la vacía: cada entrada se valida al aplicarla (ADR-139) (D-10 de la fase 4).
+- **Motivo:** las líneas de una entrada pertenecen a un archivo concreto; un tope evita crecer sin límite y la validación evita deshacer sobre líneas ajenas.
+
+### ADR-142 — «Ver qué pasó» muestra los datos del repositorio tal cual
+- **Decisión:** el panel muestra la acción intentada, la línea como estaba y la línea que está ahora en la misma posición de la misma región, o «Ya no existe» si esa posición no tiene línea. No hay búsqueda adicional cuando la línea se movió y además cambió (Q8 de la UI-SPEC de la fase 4; responde la pregunta abierta OQ7 de 04 §8; precisa ADR-100).
+- **Descartadas:** buscar la línea movida por contenido parecido para mostrarla.
+- **Motivo:** mostrar solo lo que el repositorio sabe evita presentar como «ahora» una línea que no es la misma.
+
+### ADR-143 — Selección del archivo con el selector del sistema y ruta real
+- **Decisión:** el primer uso y «Elegir otro» abren el selector de documentos del sistema. La URI devuelta se convierte en una ruta real (proveedor de almacenamiento externo, p. ej. `/storage/emulated/0/...`), que es lo que recibe el repositorio. Una URI que no se puede convertir se rechaza con un mensaje corto y el archivo actual se conserva. Solo se acepta un nombre `.md`, sin distinguir mayúsculas; cualquier otro recibe un mensaje corto y se conserva el archivo actual. Cancelar el selector conserva el archivo actual (D-13 y D-14 de la fase 4; responde la pregunta abierta OQ8 de 04 §8; precisa ADR-008 y ADR-073).
+- **Descartadas:** un explorador de archivos propio con vidrio; aceptar también `.markdown`.
+- **Motivo:** el repositorio trabaja con rutas y el selector del sistema devuelve `content://`; con el permiso de todos los archivos ya concedido la conversión a ruta es posible.

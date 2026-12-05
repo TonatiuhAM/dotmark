@@ -58,7 +58,7 @@ Reglas:
 - **Un único repositorio** por proceso es dueño del archivo activo. La app (todas sus ventanas), el widget, el tile, "Compartir" y las notificaciones escriben **solo** a través de él.
 - **Sin base de datos de tareas.** Solo se persisten preferencias (archivo activo, recientes, ajustes y fecha del último ritual).
 - Las ediciones son operaciones sobre líneas (`ReplaceStateChar`, `ReplaceLine`, `InsertLines`, `DeleteLines`), nunca "reescribir el modelo".
-- **Deshacer** = aplicar la edición inversa registrada, que pasa por la misma verificación.
+- **Deshacer** = aplicar la edición inversa registrada, que pasa por la misma verificación. La pila de deshacer es de varios niveles y aplica primero la entrada más nueva (ADR-139); vive en la capa de ViewModels, sobrevive a plegar, a cambiar de pantalla y a los cambios de configuración, y se vacía al cambiar de archivo activo o al morir el proceso (ADR-141).
 - **Sin servicio en segundo plano** para vigilar el archivo (ADR-062).
 
 ## 5. Estructura de módulos (ADR-077)
@@ -118,4 +118,4 @@ nvim → Syncthing reemplaza el archivo → `FileObserver` (app abierta) o resum
 
 ## 11. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-02
+- **Última actualización:** 2026-12-05

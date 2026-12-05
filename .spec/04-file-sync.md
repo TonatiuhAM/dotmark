@@ -27,6 +27,7 @@ Garantizar que la app lea y escriba el archivo markdown del usuario sin perder n
 3. Con el permiso concedido, el usuario elige **un** archivo `.md`.
 4. La ruta se guarda como archivo activo y se añade a la lista de **recientes** (ADR-073).
 5. Si el permiso se revoca, la app muestra el error correspondiente con acceso para concederlo de nuevo.
+- **Selección del archivo:** el primer uso y «Elegir otro» abren el selector de documentos del sistema. La URI devuelta se convierte en una ruta real (proveedor de almacenamiento externo); una URI que no se puede convertir se rechaza con un mensaje corto. Solo se acepta `.md`, sin distinguir mayúsculas; otro nombre recibe un mensaje corto. En ambos rechazos, y al cancelar el selector, se conserva el archivo actual (ADR-143).
 
 ### 3.2 Archivos recientes
 - La app recuerda los archivos usados recientemente para alternar rápido entre ellos ([15](15-settings.md); en la pantalla interior, [14](14-foldable-layout.md)). Es útil porque el usuario podría usar **un archivo por año**.
@@ -61,6 +62,7 @@ Si el archivo cambió desde la última lectura:
   - Si **cambió o desapareció**, la acción **se descarta**, la UI se recarga y se **avisa** al usuario con un `Banner` que tiene la acción **"Ver qué pasó"**. Esa acción muestra qué se intentó hacer, la línea tal como estaba y cómo está ahora (o que ya no existe) (ADR-100).
 - **Acciones compuestas** (migrar = cambiar la original + insertar la copia): se validan completas antes de escribir; si la parte de línea concreta falla, no se escribe ninguna parte. La parte de inserción de migrar se recalcula sobre el contenido nuevo (ADR-126).
 - **Deshacer** es otra edición con su inverso registrado y sigue las mismas reglas (ADR-126).
+- **«Ver qué pasó»** muestra los datos del repositorio tal cual: la acción intentada, la línea como estaba, la línea que está ahora en la misma posición de la misma región, o «Ya no existe». No hay búsqueda adicional (ADR-142).
 
 ### 3.6 Archivo temporal y Syncthing (ADR-071)
 - Nombre del temporal: **oculto**, en el mismo directorio del archivo: `.<nombre-del-archivo>.dotmark-tmp` (p. ej. `.bujo.md.dotmark-tmp`).
@@ -120,12 +122,10 @@ Si el archivo cambió desde la última lectura:
 - [x] El parseo no bloquea la UI.
 
 ## 8. Preguntas abiertas
-- **«Cómo está ahora» en «Ver qué pasó»:** cuando la línea se movió y además cambió, ¿qué se muestra? Hoy el dato es la línea que está ahora en la misma posición dentro de la misma región, o «ya no existe» (OQ7). La interfaz es de la fase 4 del roadmap.
-- **Mecanismo para elegir el archivo:** el repositorio trabaja con una ruta, pero el selector de archivos del sistema devuelve `content://` (OQ8). Se resuelve con la pantalla de primer uso (fase 4 del roadmap).
 - **Huella justo antes del rename:** la huella se comprueba al releer (§3.4 paso 2) pero no se vuelve a comprobar justo antes del rename (OQ9). ¿Hace falta?
 - **Límite de tamaño al leer:** el archivo se lee entero en memoria sin tope (OQ10). ¿Hace falta un límite?
 - **Hija nueva cuyo padre cambió por fuera:** se descarta con «Ver qué pasó» en lugar de reintentarse bajo otra línea, aunque §3.5 dice que las inserciones se reintentan. ¿Es la lectura correcta?
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-04
+- **Última actualización:** 2026-12-05

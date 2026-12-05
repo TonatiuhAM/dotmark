@@ -36,11 +36,13 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
   - Una subtarea se puede migrar por sí sola; su copia va como entrada de primer nivel bajo mañana (ADR-122).
 - Sobre una migrada `[>]`: **la devuelve a pendiente** `[ ]` con el mismo gesto (ADR-045), y también a sus subtareas que se migraron con ella. Además **se borra la copia** (con sus hijos), siempre que no se haya modificado. Si la copia cambió (texto, estado o hijos), se deja como está y se avisa (ADR-087). Relación original–copia: [03](03-markdown-format.md) §3.9.1; la copia se busca en cualquier día posterior o en el mismo día después de la original (ADR-123), y solo se borra si su bloque es idéntico al que insertaría migrar (ADR-121).
 - Vibración al superar el umbral. Aparece "Deshacer".
+- Sobre `[x]`, `[-]` y `[/]` el swipe a la derecha no hace nada: la fila no se mueve, no hay fondo, vibración ni escritura. Las notas nunca hacen swipe (ADR-137).
 
 ### 3.3 Swipe izquierda: cancelar ↔ pendiente (toggle)
 - Sobre una pendiente (o `UNKNOWN`): → `[-]`. Sus hijos **pendientes** también pasan a `[-]` (ADR-089).
 - Sobre una cancelada (`[-]` o `[/]`): → `[ ]` (ADR-045). Solo cambia esa tarea.
 - Vibración al superar el umbral. Aparece "Deshacer".
+- Sobre `[x]` y `[>]` el swipe a la izquierda no hace nada: la fila no se mueve, no hay fondo, vibración ni escritura (ADR-137).
 
 ### 3.4 Edición (tap en la tarea o su texto)
 1. Se abre la hoja de edición de vidrio con el texto y los tags.
@@ -54,6 +56,10 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 ### 3.5 Deshacer (ADR-046)
 - Tras completar, migrar, cancelar o **borrar**, aparece un aviso breve con **"Deshacer"** (ADR-088).
 - Deshacer revierte **exactamente** las líneas que escribió esa acción (incluidas las copias insertadas al migrar), usando el mismo pipeline verificado ([04](04-file-sync.md)). Si esas líneas cambiaron por fuera, el deshacer se descarta y se avisa.
+- **Alcance:** "Deshacer" se ofrece solo tras completar, migrar, cancelar y borrar (incluida una nota). No se ofrece tras desmarcar, des-migrar, des-cancelar, editar, crear, convertir una nota en tarea ni corregir formato (ADR-138).
+- **Pila de varios niveles:** cada acción deshacible apunta su inverso; deshacer aplica la entrada más nueva por el pipeline verificado y, si sus líneas cambiaron por fuera, la descarta con un aviso y la saca de la pila (ADR-139).
+- **Aviso:** dura unos 5 s (más si accesibilidad lo pide). Al tocar "Deshacer", si quedan entradas, un aviso nuevo ofrece la siguiente. Un aviso que vence no quita su entrada de la pila (ADR-140).
+- **Vida de la pila:** vive en la capa de ViewModels y sobrevive a plegar y desplegar, a cambiar de pantalla y a los cambios de configuración. Se vacía al cambiar de archivo activo o al morir el proceso; guarda unas 20 entradas como máximo (se descarta la más antigua); un cambio externo no la vacía (ADR-141).
 
 ### 3.6 Dónde aplican
 - En todas las pantallas de tareas ([05](05-views.md)), el ritual ([10](10-migration-ritual.md)) y, el tap en el círculo, en el widget ([12](12-widget.md)).
@@ -72,6 +78,7 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 |---|---|
 | La línea cambió por fuera | Se descarta y se avisa ([04](04-file-sync.md) §3.5). |
 | Swipe soltado antes del umbral | Vuelve a su sitio; no se escribe nada. |
+| Swipe en una dirección no listada | No se mueve ni se escribe nada (ADR-137). |
 | Guardar la edición con texto vacío | No se permite. |
 | Añadir hija a una subtarea | No se ofrece (un nivel máximo). |
 | Fallo de escritura | La UI vuelve al estado anterior y se muestra el error. |
@@ -96,4 +103,4 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-04
+- **Última actualización:** 2026-12-05

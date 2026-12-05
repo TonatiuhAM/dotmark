@@ -135,7 +135,7 @@ Al migrar una tarea (ADR-041, [06](06-task-actions.md)):
   - **Hacer subtarea de la anterior:** exactamente una unidad de indentación (nivel 1), la unidad dominante del archivo: tab o 4 espacios según cuál tenga más líneas de entradas indentadas válidas; con empate o sin ninguna, tab. No se ofrece si la entrada no tiene una tarea o nota anterior en su día (ADR-117).
   Solo se reescribe esa línea. También aparece en el `Banner` de problemas de formato.
 - **`MalformedDayHeading`** (día de un dígito, mes numérico, día de la semana incorrecto, mayúsculas o acentos incorrectos, fecha inexistente): se muestra un aviso con una acción **corregir**, que reescribe solo esa línea en formato `## DD.Mmm.Ddd`. Por defecto, la corrección **recalcula el día de la semana** a partir de `DD.Mmm` y el año, y **el usuario la confirma** antes de escribir. Un mes numérico de 1 a 12 pasa a su abreviatura (`## 17.09.Mie` → `## 17.Sep.Jue`). No hay corrección si el mes no se lee (p. ej. `Oc` o `13`) o la fecha no existe; el aviso se mantiene (ADR-115). El aviso aparece como un **`Banner` discreto arriba** de la lista ("Hay N problemas de formato"), que abre una lista con cada problema y su botón **corregir** (ADR-083).
-- La corrección es una edición normal: pasa por la verificación de [04](04-file-sync.md) y se puede deshacer ([06](06-task-actions.md)).
+- La corrección es una edición normal: pasa por la verificación de [04](04-file-sync.md) y no ofrece «Deshacer» ([06](06-task-actions.md) §3.5, ADR-138).
 
 ### 3.9.1 Relación entre la original migrada y su copia (ADR-086)
 Se usa para saber si una `[>]` se muestra en Pendientes ([05](05-views.md)) y para des-migrar ([06](06-task-actions.md)).
@@ -319,4 +319,4 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 
 ## 9. Estado
 - **Estado:** Implementado (la confirmación previa a «corregir» llega con la UI, fase 3 del roadmap)
-- **Última actualización:** 2026-12-04
+- **Última actualización:** 2026-12-05
