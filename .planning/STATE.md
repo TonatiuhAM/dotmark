@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-12-05T17:40:15.537Z"
+stopped_at: Completed 04-20-PLAN.md
+last_updated: "2026-12-05T17:42:33.929Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: 4b805e32d30ca54c40d6a12c08fbd1abdaabfa3d
+state_head: ab365d56826d529e83956f6e9ca8fad9f8ccedf5
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 34
+  completed_plans: 35
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 7 of 22
+Plan: 8 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -92,6 +92,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P05 | 20 min | 3 tasks | 8 files |
 | Phase 04 P22 | 15 min | 2 tasks | 7 files |
 | Phase 04 P02 | 25 min | 3 tasks | 9 files |
+| Phase 04 P20 | 1 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -154,6 +155,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-05: undo entry targetLine is the rendered model line so Ver que paso names what the user saw
 - [Phase 04]: 04-22: observation binds to the host lifecycle with repeatOnLifecycle(STARTED) (refresh, startObserving, stopObserving under NonCancellable); DotmarkApp is the only caller of AppContainer.create; FileRepository.serialized already survives caller cancellation, so the NonCancellable wrapper is defense in depth
 - [Phase 04]: ADR-144..ADR-153 record the user's option A for the ten projection, tag, ritual and copy questions (a to i); ADR-137..ADR-143 record D-06..D-14, Q8
+- [Phase 04]: ADR-154: the six stale spec texts approved in D-12 corrected (glossary, 09, 00, 08); PROJECT.md pending table cleared
 
 ### Pending Todos
 
@@ -180,6 +182,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T17:40:12.393Z
-Stopped at: Completed 04-02-PLAN.md
+Last session: 2026-12-05T17:42:33.720Z
+Stopped at: Completed 04-20-PLAN.md
 Resume file: None
