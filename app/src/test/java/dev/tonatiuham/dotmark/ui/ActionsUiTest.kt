@@ -1,6 +1,8 @@
 package dev.tonatiuham.dotmark.ui
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -312,6 +314,61 @@ class ActionsUiTest {
         assertEquals(0, count(warning))
         assertEquals(1, count("Tarea completada"))
         assertEquals(1, container.undoStack.size)
+    }
+
+    /** Runs the TalkBack custom action [label] of the only row that has one. */
+    private fun performCustomAction(label: String) {
+        val node = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).fetchSemanticsNode()
+        val action = node.config[SemanticsActions.CustomActions].single { it.label == label }
+        rule.runOnUiThread { action.action() }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun theDesmigrarTalkBackActionUnMigratesLikeTheRightSwipe() {
+        launch(
+            "# 2026",
+            "",
+            dayHeading(day1),
+            "- [>] a",
+            "",
+            dayHeading(tomorrow),
+            "- [ ] a",
+            raw = true,
+        )
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.MIGRADAS)) }
+        waitForText("a")
+        val original = file.readBytes()
+
+        performCustomAction("Desmigrar")
+        waitForBytes(original)
+
+        val lines = fileLines()
+        assertTrue("the original is pending again", "- [ ] a" in lines)
+        assertTrue("no [>] is left", "- [>] a" !in lines)
+        assertEquals("the unmodified copy was deleted", 1, lines.count { it == "- [ ] a" })
+        assertEquals("un-migrate is not undoable", 0, count("Deshacer"))
+        assertEquals(0, container.undoStack.size)
+    }
+
+    @Test
+    fun theDescancelarTalkBackActionUnCancelsLikeTheLeftSwipe() {
+        launch("- [-] a", "- [/] b")
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.CANCELADAS)) }
+        waitForText("a")
+        val original = file.readBytes()
+
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))[0].let { node ->
+            val action = node.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "Descancelar" }
+            rule.runOnUiThread { action.action() }
+        }
+        waitForBytes(original)
+
+        val lines = fileLines()
+        assertTrue("a is pending again", "- [ ] a" in lines)
+        assertTrue("b is untouched", "- [/] b" in lines)
+        assertEquals("un-cancel is not undoable", 0, count("Deshacer"))
+        assertEquals(0, container.undoStack.size)
     }
 
     @Test

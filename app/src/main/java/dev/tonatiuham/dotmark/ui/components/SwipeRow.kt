@@ -54,6 +54,14 @@ data class SwipeDirections(val right: SwipeAction?, val left: SwipeAction?)
 
 private val NoSwipe = SwipeDirections(right = null, left = null)
 
+/** The TalkBack custom action that does what [this] swipe does (ADR-162; UI-SPEC "Copywriting Contract"). */
+internal fun SwipeAction.talkBackLabel(): String = when (this) {
+    SwipeAction.MIGRATE -> "Migrar"
+    SwipeAction.UNMIGRATE -> "Desmigrar"
+    SwipeAction.CANCEL -> "Cancelar"
+    SwipeAction.UNCANCEL -> "Descancelar"
+}
+
 /**
  * D-06 (ADR-137), exactly: right on `[ ]`/UNKNOWN migrates, right on `[>]` un-migrates, left on `[ ]`/UNKNOWN cancels,
  * left on `[-]`/`[/]` un-cancels. Every other direction, and every done task, note and malformed entry, has none.
@@ -115,7 +123,9 @@ private class ThresholdFlingBehavior(
  * so any other direction does not move the row, shows no background, gives no haptic and calls nothing (ADR-137). A
  * release before 40 % of the width springs back and calls nothing; at or past it [onSwipe] is called once and the row
  * returns (the list restyles or removes it from the next projection). Notes, done tasks and malformed entries have no
- * anchors at all (NOTE-03). Pending and unknown rows also expose "Migrar" and "Cancelar" to TalkBack.
+ * anchors at all (NOTE-03). Every anchored direction is also a TalkBack custom action, so the actions are "Migrar" and
+ * "Cancelar" on pending and unknown rows, "Desmigrar" on `[>]` and "Descancelar" on `[-]` and `[/]` (ADR-162); they
+ * call [onSwipe] like the swipe and play no haptic (ADR-164).
  */
 @Composable
 fun SwipeRow(
@@ -179,17 +189,16 @@ fun SwipeRow(
             !offset.isNaN() && state.settleTargetFor(offset) != SwipeValue.Settled
         }
     }
-    val migrateOrCancelForTalkBack = kind is RowKind.Task &&
-        (kind.state == TaskState.PENDING || kind.state == TaskState.UNKNOWN)
+    // TalkBack offers exactly what the swipes do (ADR-162): the label of each anchored direction, right then left.
+    val talkBackActions = listOfNotNull(directions.right, directions.left)
 
     Box(
         modifier = modifier
             .semantics {
-                if (migrateOrCancelForTalkBack) {
-                    customActions = listOf(
-                        CustomAccessibilityAction("Migrar") { onSwipeNow(SwipeAction.MIGRATE); true },
-                        CustomAccessibilityAction("Cancelar") { onSwipeNow(SwipeAction.CANCEL); true },
-                    )
+                if (talkBackActions.isNotEmpty()) {
+                    customActions = talkBackActions.map { action ->
+                        CustomAccessibilityAction(action.talkBackLabel()) { onSwipeNow(action); true }
+                    }
                 }
             }
             .onSizeChanged { size ->

@@ -278,20 +278,72 @@ class SwipeRowTest {
     }
 
     @Test
-    fun rowsThatDoNotMigrateOrCancelExposeNoCustomActions() {
+    fun doneNoteAndMalformedRowsExposeNoCustomActions() {
         rule.setContent {
             Themed {
                 Column {
                     TestRow(task(TaskState.DONE), tag = "done")
-                    TestRow(task(TaskState.MIGRATED), tag = "migrated")
-                    TestRow(task(TaskState.CANCELLED), tag = "cancelled")
                     TestRow(RowKind.Note, tag = "note")
                     TestRow(RowKind.Malformed, tag = "bad")
                 }
             }
         }
-        listOf("done", "migrated", "cancelled", "note", "bad").forEach { tag ->
+        listOf("done", "note", "bad").forEach { tag ->
             assertNull(tag, rule.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions))
+        }
+    }
+
+    private fun customActionsOf(tag: String) =
+        rule.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions)
+
+    @Test
+    fun migratedRowExposesDesmigrarAndNothingElse() {
+        setRow(task(TaskState.MIGRATED))
+        val custom = customActionsOf("swipe")
+        assertNotNull(custom)
+        assertEquals(listOf("Desmigrar"), custom!!.map { it.label })
+        rule.runOnUiThread { custom.forEach { it.action() } }
+        rule.waitForIdle()
+        // The same action as the right swipe on a [>] row, and no haptic (ADR-164).
+        assertEquals(listOf(SwipeAction.UNMIGRATE), actions)
+        assertTrue(haptics.isEmpty())
+        assertRowAtRest()
+    }
+
+    @Test
+    fun cancelledRowExposesDescancelarAndNothingElse() {
+        setRow(task(TaskState.CANCELLED))
+        val custom = customActionsOf("swipe")
+        assertNotNull(custom)
+        assertEquals(listOf("Descancelar"), custom!!.map { it.label })
+        rule.runOnUiThread { custom.forEach { it.action() } }
+        rule.waitForIdle()
+        // The same action as the left swipe on a [-] or [/] row, and no haptic (ADR-164).
+        assertEquals(listOf(SwipeAction.UNCANCEL), actions)
+        assertTrue(haptics.isEmpty())
+        assertRowAtRest()
+    }
+
+    @Test
+    fun theCustomActionsOfEveryRowMirrorItsSwipeDirections() {
+        val labels = mapOf(
+            SwipeAction.MIGRATE to "Migrar",
+            SwipeAction.CANCEL to "Cancelar",
+            SwipeAction.UNMIGRATE to "Desmigrar",
+            SwipeAction.UNCANCEL to "Descancelar",
+        )
+        rule.setContent {
+            Themed {
+                Column {
+                    TaskState.entries.forEach { state -> TestRow(task(state), tag = "state-$state") }
+                }
+            }
+        }
+        TaskState.entries.forEach { state ->
+            val directions = swipeDirectionsFor(task(state))
+            val expected = listOfNotNull(directions.right, directions.left).map { labels.getValue(it) }
+            val actual = customActionsOf("state-$state")?.map { it.label } ?: emptyList()
+            assertEquals("custom actions of $state", expected, actual)
         }
     }
 }
