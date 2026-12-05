@@ -1,27 +1,75 @@
 package dev.tonatiuham.dotmark.domain
 
+import dev.tonatiuham.dotmark.core.action.Action
+import dev.tonatiuham.dotmark.core.action.ActionKind
 import dev.tonatiuham.dotmark.core.action.Actions
+import dev.tonatiuham.dotmark.core.action.AttemptedAction
+import dev.tonatiuham.dotmark.core.action.EditAction
+import dev.tonatiuham.dotmark.core.action.MigrationActions
 import dev.tonatiuham.dotmark.core.model.JournalModel
+import dev.tonatiuham.dotmark.core.model.LineKind
+import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.data.FileRepository
 import dev.tonatiuham.dotmark.data.WriteOutcome
 
 /**
- * Task actions over the repository. Every write is a core [Actions] factory result passed to
- * [FileRepository.write]; nothing here edits text.
+ * Task actions and undo over the repository. Every write is a core action passed to [FileRepository.write]; nothing
+ * here edits text. Each action takes the model the row was projected from (the rendered model) and its index: the
+ * action's anchors carry what the user saw, and the repository retargets or discards them against the current file,
+ * so a change between render and tap never writes another line (Pitfall 3).
+ *
+ * An undo entry is pushed only after a written complete, migrate, cancel or delete (D-07, ADR-138).
  */
-class TaskUseCases(private val repository: FileRepository) {
-    /**
-     * Taps the circle of line [index] of [model]. [model] is the model the row was projected from (the rendered
-     * model): the action's anchors carry what the user saw, and the repository retargets or discards them against
-     * the current file, so a change between render and tap never writes another line (Pitfall 3).
-     */
-    suspend fun toggleDone(model: JournalModel, index: Int): UseCaseResult =
-        when (val outcome = repository.write(Actions.tapCircle(model, index))) {
-            is WriteOutcome.Written -> UseCaseResult.Done
-            WriteOutcome.NoChange -> UseCaseResult.Done
+class TaskUseCases(
+    private val repository: FileRepository,
+    private val undo: UndoStack,
+    private val clock: Clock,
+) {
+    /** Tap on the circle: anything not done becomes done (undoable); done becomes pending (not undoable). */
+    suspend fun toggleDone(model: JournalModel, index: Int): UseCaseResult {
+        val wasDone = (model.kindAt(index) as? LineKind.Task)?.state == TaskState.DONE
+        return run(Actions.tapCircle(model, index), if (wasDone) null else UndoKind.COMPLETED, targetLine(model, index))
+    }
+
+    /** Moves the task to tomorrow's day (the clock's date plus one day, ADR-087). */
+    suspend fun migrate(model: JournalModel, index: Int): UseCaseResult =
+        run(
+            MigrationActions.migrate(model, index, clock.today().plusDays(1)),
+            UndoKind.MIGRATED,
+            targetLine(model, index),
+        )
+
+    /** Reverts a migrated original; the result carries COPY_KEPT when the copy was edited. Not undoable. */
+    suspend fun unmigrate(model: JournalModel, index: Int): UseCaseResult =
+        run(MigrationActions.unmigrate(model, index), null, targetLine(model, index))
+
+    suspend fun cancel(model: JournalModel, index: Int): UseCaseResult =
+        run(Actions.cancel(model, index), UndoKind.CANCELLED, targetLine(model, index))
+
+    /** Not undoable (an inverse gesture exists). */
+    suspend fun uncancel(model: JournalModel, index: Int): UseCaseResult =
+        run(Actions.uncancel(model, index), null, targetLine(model, index))
+
+    suspend fun delete(model: JournalModel, index: Int): UseCaseResult =
+        run(Actions.deleteEntry(model, index), UndoKind.DELETED, targetLine(model, index))
+
+    private fun targetLine(model: JournalModel, index: Int): String? = model.document.lines.getOrNull(index)?.text
+
+    private suspend fun run(action: Action, pushKind: UndoKind?, targetLine: String?): UseCaseResult {
+        val generationBeforeWrite = undo.generation
+        return when (val outcome = repository.write(action)) {
+            is WriteOutcome.Written -> {
+                if (pushKind != null) {
+                    val inverse = EditAction(AttemptedAction(ActionKind.UNDO, targetLine), outcome.model, outcome.inverse)
+                    undo.pushIfGeneration(UndoEntry(pushKind, inverse), generationBeforeWrite)
+                }
+                UseCaseResult.Done(pushKind, outcome.warnings)
+            }
+            WriteOutcome.NoChange -> UseCaseResult.Done()
             is WriteOutcome.Discarded -> UseCaseResult.Warn(outcome.info)
             is WriteOutcome.Rejected -> UseCaseResult.RolledBack("Rejected")
             is WriteOutcome.NotWritable -> UseCaseResult.RolledBack("NotWritable")
             is WriteOutcome.Failed -> UseCaseResult.RolledBack("Failed")
         }
+    }
 }

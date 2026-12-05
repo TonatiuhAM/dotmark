@@ -101,14 +101,14 @@ class TaskUseCasesTest {
         val f = fixture("- [ ] a", today = LocalDate.of(2026, 12, 2))
         f.useCases.migrate(f.model, f.index("- [ ] a"))
         f.undo.clear()
-        // The copy under tomorrow's heading is edited outside the app.
-        f.externalRewrite(f.textLines().map { if (it == "- [ ] a") "- [ ] a editado" else it })
+        // The copy under tomorrow's heading is marked done outside the app (a modified copy, ADR-087).
+        f.externalRewrite(f.textLines().map { if (it == "- [ ] a") "- [x] a" else it })
 
         val result = f.useCases.unmigrate(f.model, f.index("- [>] a"))
 
         assertEquals(UseCaseResult.Done(warnings = setOf(ActionWarning.COPY_KEPT)), result)
         assertTrue(f.textLines().contains("- [ ] a"))
-        assertTrue(f.textLines().contains("- [ ] a editado"))
+        assertTrue(f.textLines().contains("- [x] a"))
         assertEquals(0, f.undo.size)
     }
 

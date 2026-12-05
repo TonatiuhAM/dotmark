@@ -11,6 +11,7 @@ import dev.tonatiuham.dotmark.data.PreferencesStore
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.SystemClock
 import dev.tonatiuham.dotmark.domain.TaskUseCases
+import dev.tonatiuham.dotmark.domain.UndoStack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,7 +28,9 @@ class AppContainer(
     val permission: PermissionChecker,
     val clock: Clock,
 ) {
-    val taskUseCases = TaskUseCases(repository)
+    /** The undo stack lives with the process (D-10, ADR-141): it survives fold, screen and configuration changes. */
+    val undoStack = UndoStack()
+    val taskUseCases = TaskUseCases(repository, undoStack, clock)
 
     companion object {
         fun create(app: Application): AppContainer {
