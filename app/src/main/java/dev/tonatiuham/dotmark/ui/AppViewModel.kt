@@ -593,6 +593,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * removes it at once, so the row returns to its previous state (T-04-22).
      */
     private fun perform(list: ProjectedList, row: EntryRow, kind: RowKind, call: suspend () -> UseCaseResult) {
+        // The row already shows the outcome of a gesture on this same model: the screen still holds the old model until the
+        // new one is projected, so a second gesture would be built from it and report a discard that never happened (WR-04).
+        if (_overrides.value[row.key]?.model === list.model) return
         val override = RowOverride(kind, list.model)
         _overrides.update { current -> current.filterValues { it.model === list.model } + (row.key to override) }
         viewModelScope.launch {

@@ -81,6 +81,13 @@ class RitualViewModel(
     /** Whether the queue held a card since the ritual was entered: tells a completed ritual from an empty one. */
     private var sawCards = false
 
+    /**
+     * The card whose decision was written (or needed no write) last. The queue behind the screen is derived from the new
+     * model a moment later, so the same card can be tapped again meanwhile: that second decision is ignored, because it
+     * would be built from the old model and would only report a discard that never happened (review WR-04).
+     */
+    private var lastDecided: RitualCard? = null
+
     /** True while the write of a decision runs: every decision control is disabled meanwhile (T-04-28). */
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
@@ -118,6 +125,7 @@ class RitualViewModel(
     fun start() {
         if (_entered.value) return
         _ended.value = null
+        lastDecided = null
         sawCards = loadedQueue.value?.isNotEmpty() == true
         _entered.value = true
     }
@@ -136,6 +144,7 @@ class RitualViewModel(
      */
     fun decide(card: RitualCard, decision: Decision) {
         if (!_entered.value) return
+        if (lastDecided?.let { it.model === card.model && it.index == card.index } == true) return
         if (!_busy.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch {
             try {
@@ -144,6 +153,7 @@ class RitualViewModel(
                     Decision.CANCEL -> taskUseCases.cancel(card.model, card.index)
                     Decision.DONE -> taskUseCases.toggleDone(card.model, card.index)
                 }
+                if (result is UseCaseResult.Done) lastDecided = card
                 _results.emit(result)
             } finally {
                 _busy.value = false

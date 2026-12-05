@@ -284,6 +284,25 @@ class RitualViewModelTest {
     }
 
     @Test
+    fun aSecondDecisionOnTheCardThatWasJustDecidedIsIgnoredNotReportedAsADiscard() {
+        openJournal()
+        viewModel.start()
+        val first = active().card
+
+        viewModel.decide(first, Decision.DONE)
+        waitFor { results.isNotEmpty() && !viewModel.busy.value }
+        // The card on screen is still the old one for a moment: tapping it again must not write or report anything.
+        viewModel.decide(first, Decision.CANCEL)
+        Thread.sleep(200)
+
+        assertEquals(1, results.size)
+        assertTrue(results.single() is UseCaseResult.Done)
+        val text = file.readText()
+        assertTrue(text.contains("- [x] reciente"))
+        assertTrue("the ignored decision wrote nothing", text.contains("- [ ] vieja"))
+    }
+
+    @Test
     fun aDecisionBeforeStartOrAfterExitWritesNothing() {
         openJournal()
         val before = file.readBytes()
