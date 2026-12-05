@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
@@ -105,6 +106,25 @@ class ShellLayoutTest {
         val tops = listOf("Pantallas", "Filtrar", "Configuración", "Agregar").map(::top)
         assertEquals("rail top to bottom, then the + below it", tops.sorted(), tops)
         assertTrue("all four are at different heights", tops.toSet().size == 4)
+    }
+
+    @Test
+    fun theListFillsTheWindowAndTheRailAndThePlusSitAtTheBottomEnd() {
+        // Spec 14 section 3.1: the list takes the whole window (no top or bottom bar), and the "+" and the rail sit at the
+        // bottom end, the "+" below the rail.
+        launch()
+        val window = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val list = rule.onNodeWithTag(SHELL_LIST_TAG).fetchSemanticsNode().boundsInRoot
+        assertEquals("the list starts at the top of the window", window.top, list.top, 0.5f)
+        assertEquals("the list ends at the bottom of the window", window.bottom, list.bottom, 0.5f)
+        assertEquals("the list spans the window width", window.width, list.width, 0.5f)
+        listOf("Pantallas", "Filtrar", "Configuración", "Agregar").forEach { description ->
+            val bounds = rule.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot
+            assertTrue("$description is in the end half of the window", bounds.left >= window.center.x)
+            assertTrue("$description is in the lower half of the window", bounds.top >= window.center.y)
+        }
+        val plus = rule.onNodeWithContentDescription("Agregar").fetchSemanticsNode().boundsInRoot
+        assertTrue("the + is the lowest control", plus.bottom >= top("Configuración"))
     }
 
     @Test
