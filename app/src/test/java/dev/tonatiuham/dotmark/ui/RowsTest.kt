@@ -220,6 +220,31 @@ class RowsTest {
     }
 
     @Test
+    fun everyTaskStateIsReadWithTheRowNotOnlyTheNextAction() {
+        var kind by mutableStateOf<RowKind>(RowKind.Task(TaskState.PENDING))
+        rule.setContent { Themed { TaskRowUnderTest(entry(kind)) } }
+        val expected = mapOf(
+            TaskState.PENDING to "Pendiente",
+            TaskState.DONE to "Hecha",
+            TaskState.MIGRATED to "Migrada",
+            TaskState.CANCELLED to "Cancelada",
+            TaskState.UNKNOWN to "Desconocido",
+        )
+        TaskState.entries.forEach { state ->
+            rule.runOnIdle { kind = RowKind.Task(state) }
+            val config = rule.onNodeWithText("Comprar leche").fetchSemanticsNode().config
+            assertEquals(state.name, expected.getValue(state), config[SemanticsProperties.StateDescription])
+        }
+    }
+
+    @Test
+    fun aNoteHasNoTaskStateDescription() {
+        rule.setContent { Themed { TaskRowUnderTest(entry(RowKind.Note)) } }
+        val config = rule.onNodeWithText("Comprar leche").fetchSemanticsNode().config
+        assertFalse(config.contains(SemanticsProperties.StateDescription))
+    }
+
+    @Test
     fun donePendingAndCancelledRowsDifferInStrikethrough() {
         var kind by mutableStateOf<RowKind>(RowKind.Task(TaskState.PENDING))
         rule.setContent { Themed { TaskRowUnderTest(entry(kind)) } }

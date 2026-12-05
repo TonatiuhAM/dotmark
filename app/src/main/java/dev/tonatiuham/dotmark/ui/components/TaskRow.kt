@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -95,12 +97,15 @@ internal fun EntryBody(
     leadingInset: Dp = 0.dp,
 ) {
     val colors = LocalDotmarkColors.current
-    val struck = (row.kind as? RowKind.Task)?.state.let { it == TaskState.DONE || it == TaskState.CANCELLED }
+    val taskState = (row.kind as? RowKind.Task)?.state
+    val struck = taskState == TaskState.DONE || taskState == TaskState.CANCELLED
     Column(
         modifier = modifier
             .heightIn(min = MinRowHeight)
             .clickable(onClick = onClick)
             .swipeCustomActions()
+            // The state is read with the text ("Comprar leche, Migrada"): the glyph is only drawn (review WR-10).
+            .then(if (taskState != null) Modifier.semantics { stateDescription = taskState.stateName() } else Modifier)
             .padding(start = leadingInset, end = Spacing.md, top = Spacing.md, bottom = Spacing.md),
     ) {
         if (row.kind == RowKind.Malformed) {

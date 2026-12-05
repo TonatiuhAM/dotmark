@@ -79,6 +79,18 @@ fun StateMark(kind: RowKind, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * The name of a task state as spec 03 section 3.2 writes it (Pendiente, Hecha, Migrada, Cancelada, Desconocido); what a
+ * screen reader says about the state of a row, which the drawn glyph and the strike-through do not tell.
+ */
+internal fun TaskState.stateName(): String = when (this) {
+    TaskState.PENDING -> "Pendiente"
+    TaskState.DONE -> "Hecha"
+    TaskState.MIGRATED -> "Migrada"
+    TaskState.CANCELLED -> "Cancelada"
+    TaskState.UNKNOWN -> "Desconocido"
+}
+
 internal const val DESCRIPTION_MARK_DONE = "Marcar como hecha"
 internal const val DESCRIPTION_MARK_PENDING = "Marcar como pendiente"
 
