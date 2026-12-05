@@ -107,7 +107,7 @@ private val LoadingBarHeight = 2.dp
  */
 @Composable
 fun AppRoot(viewModel: AppViewModel) {
-    RepositoryLifecycleEffect(viewModel.repository)
+    RepositoryLifecycleEffect(viewModel.repository, viewModel::ensureRepositoryStarted)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshPermission() }
     CompositionLocalProvider(
         LocalHaptics provides rememberViewHaptics(),

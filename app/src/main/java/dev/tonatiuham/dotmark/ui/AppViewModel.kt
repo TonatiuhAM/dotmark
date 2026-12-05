@@ -40,6 +40,7 @@ import dev.tonatiuham.dotmark.ui.ritual.RitualViewModel
 import dev.tonatiuham.dotmark.ui.settings.SettingsViewModel
 import dev.tonatiuham.dotmark.ui.settings.applyPickedFile
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,6 +65,12 @@ import java.time.LocalDate
 class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** Exposed for the lifecycle binding that plan 04-22 adds to the root composable. */
     val repository: FileRepository = container.repository
+
+    /** `FileRepository.start()` runs once per ViewModel: an Activity recreation (fold or unfold) must not run it again. */
+    private val repositoryStart = viewModelScope.launch(start = CoroutineStart.LAZY) { container.repository.start() }
+
+    /** Starts the repository on the first call and waits until it has loaded the stored active file; later calls only wait. */
+    suspend fun ensureRepositoryStarted() = repositoryStart.join()
 
     val repositoryState: StateFlow<RepositoryState> = container.repository.state
 

@@ -29,12 +29,16 @@ suspend fun observeWhileStarted(lifecycle: Lifecycle, repository: FileRepository
 }
 
 /**
- * Starts the repository once when the composition is entered (it publishes `NoFile` when no active file is stored,
- * so a first launch leaves `Loading`) and binds observation to the host lifecycle.
+ * Starts the repository (it publishes `NoFile` when no active file is stored, so a first launch leaves `Loading`) and
+ * then binds observation to the host lifecycle, in one coroutine: the first `refresh()` of the observer can never run
+ * before the stored active file is loaded (it would publish `NoFile` for a user who has a file). [ensureStarted] is
+ * idempotent per process-scoped owner (the ViewModel), so an Activity recreation does not start the repository again.
  */
 @Composable
-fun RepositoryLifecycleEffect(repository: FileRepository) {
+fun RepositoryLifecycleEffect(repository: FileRepository, ensureStarted: suspend () -> Unit = { repository.start() }) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(Unit) { repository.start() }
-    LaunchedEffect(lifecycleOwner) { observeWhileStarted(lifecycleOwner.lifecycle, repository) }
+    LaunchedEffect(lifecycleOwner) {
+        ensureStarted()
+        observeWhileStarted(lifecycleOwner.lifecycle, repository)
+    }
 }
