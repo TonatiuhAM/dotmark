@@ -94,12 +94,12 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 - [x] El tap en el círculo alterna `[ ]` ↔ `[x]`; sobre una migrada, cancelada o `UNKNOWN` la marca como hecha.
 - [ ] Completar o cancelar un padre aplica el mismo estado a sus hijos pendientes.
 - [x] Des-migrar borra la copia si no se modificó.
-- [ ] El tap en la tarea o el texto abre la edición.
+- [x] El tap en la tarea o el texto abre la edición.
 - [x] El swipe a la derecha migra (original y subtareas pendientes a `[>]`, copias bajo mañana); sobre una `[>]`, la devuelve a pendiente.
 - [x] El swipe a la izquierda cancela; sobre una cancelada, la devuelve a pendiente.
-- [ ] La edición permite cambiar el texto y los tags, añadir una hija (un nivel) y borrar con un botón específico.
-- [ ] "Deshacer" aparece tras completar, migrar, cancelar o borrar, y revierte exactamente lo escrito.
-- [ ] Borrar no pide confirmación y elimina también los hijos.
+- [x] La edición permite cambiar el texto y los tags, añadir una hija (un nivel) y borrar con un botón específico.
+- [x] "Deshacer" aparece tras completar, migrar, cancelar o borrar, y revierte exactamente lo escrito.
+- [x] Borrar no pide confirmación y elimina también los hijos.
 - [ ] Hay feedback háptico al marcar, al pasar el umbral del swipe y al migrar.
 - [x] Soltar antes del umbral no escribe nada.
 

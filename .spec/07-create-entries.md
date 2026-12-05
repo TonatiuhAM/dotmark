@@ -62,17 +62,17 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 | Crear una hija con un índice fuera del modelo o que no es una entrada de primer nivel | Se rechaza sin escribir (`NOT_FIRST_LEVEL`), sin lanzar excepción (ADR-161). |
 
 ## 7. Criterios de aceptación
-- [ ] "+" abre el compositor con el foco en el texto.
-- [ ] Un interruptor elige entre tarea y nota.
-- [ ] El campo de tags debajo del texto ofrece un desplegable y escritura libre; los tags se guardan en mayúsculas.
-- [ ] La línea insertada sigue el formato exacto, bajo el heading de hoy (creado si falta).
-- [ ] No hay selector de fecha; se usa la fecha al confirmar.
-- [ ] Se pueden crear hijos de un solo nivel desde la edición de una entrada de primer nivel.
-- [ ] Los saltos de línea se reemplazan por espacios.
-- [ ] No cambia ninguna otra línea del archivo.
+- [x] "+" abre el compositor con el foco en el texto.
+- [x] Un interruptor elige entre tarea y nota.
+- [x] El campo de tags debajo del texto ofrece un desplegable y escritura libre; los tags se guardan en mayúsculas.
+- [x] La línea insertada sigue el formato exacto, bajo el heading de hoy (creado si falta).
+- [x] No hay selector de fecha; se usa la fecha al confirmar.
+- [x] Se pueden crear hijos de un solo nivel desde la edición de una entrada de primer nivel.
+- [x] Los saltos de línea se reemplazan por espacios.
+- [x] No cambia ninguna otra línea del archivo.
 
 ## 8. Preguntas abiertas
-- Ninguna por ahora.
+- **Texto exacto del error de tags (ADR-160):** la UI-SPEC y el ADR fijan que el error en línea del campo de tags nombra los caracteres permitidos, pero no su redacción. El plan 04-14 usa un texto provisional, «Los tags solo admiten letras A-Z sin acentos, dígitos y _.», que el usuario debe confirmar o reemplazar. Se muestra igual cuando el texto es solo un prefijo de tag (`$A: `), que ADR-160 agrupa con los tags no admitidos.
 
 ## 9. Estado
 - **Estado:** Aprobado

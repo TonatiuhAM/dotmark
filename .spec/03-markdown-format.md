@@ -300,7 +300,7 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 - [x] Indentación válida: tab o bloques de 4 espacios; el resto es `MalformedEntry`.
 - [x] Las hijas creadas desde la app usan la unidad dominante del archivo (tab si no hay ninguna).
 - [x] Headings con un dígito o con día de la semana incorrecto son `MalformedDayHeading`.
-- [ ] La acción corregir reescribe solo la línea afectada, previa confirmación; una entrada mal indentada ofrece "nivel superior" o "subtarea de la anterior".
+- [x] La acción corregir reescribe solo la línea afectada, previa confirmación; una entrada mal indentada ofrece "nivel superior" o "subtarea de la anterior".
 - [x] Jerarquía de tareas y notas; los tags efectivos de una hija son la unión de los suyos y los del padre.
 - [x] Tags múltiples con espacio obligatorio; sin distinguir mayúsculas al leer; mayúsculas al mostrar y al escribir.
 - [x] Inserción tras la última línea no vacía de la sección de la fecha destino (en el primer heading si hay duplicados).
