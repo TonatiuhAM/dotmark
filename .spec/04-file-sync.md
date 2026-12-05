@@ -31,12 +31,13 @@ Garantizar que la app lea y escriba el archivo markdown del usuario sin perder n
 ### 3.2 Archivos recientes
 - La app recuerda los archivos usados recientemente para alternar rápido entre ellos ([15](15-settings.md); en la pantalla interior, [14](14-foldable-layout.md)). Es útil porque el usuario podría usar **un archivo por año**.
 - Solo hay **un archivo activo** a la vez (ADR-021).
-- Un reciente que ya no existe se marca como no disponible y se puede quitar de la lista.
+- Se guardan como máximo **5** recientes, ordenados por último uso: el más reciente primero, con el archivo activo arriba. Usar uno otra vez lo sube al primer lugar y un sexto quita el más antiguo (ADR-134).
+- Un reciente que ya no existe se marca como no disponible, se queda en la lista y se puede quitar.
 
 ### 3.3 Lectura
 - Se leen los **bytes** y se pasan al parser ([03](03-markdown-format.md)), que permite reconstruir el archivo byte a byte.
 - Se guarda una **huella** de la versión leída (hash del contenido) para detectar cambios.
-- El parseo se hace **fuera del hilo principal**. Volumen de referencia: **~1.000 líneas** hoy, con margen para crecer (posible archivo por año). Objetivo: leer, parsear y mostrar un archivo de 10.000 líneas sin retraso perceptible (ADR-100).
+- El parseo se hace **fuera del hilo principal**. Volumen de referencia: **~1.000 líneas** hoy, con margen para crecer (posible archivo por año). Objetivo: leer, parsear y mostrar un archivo de 10.000 líneas sin retraso perceptible (ADR-100); en concreto, leer, calcular la huella y parsear un archivo sintético de 10.000 líneas en **100 ms o menos** (mediana) en el Z Fold (ADR-133).
 - Si el archivo no es UTF-8 válido: **solo lectura** con error ([03](03-markdown-format.md) §3.10).
 
 ### 3.4 Escritura
@@ -53,9 +54,13 @@ Las escrituras se **serializan** (una a la vez).
 Si el archivo cambió desde la última lectura:
 - **Inserciones** (crear entrada, copia de migrar): se **reintentan** sobre el contenido nuevo, aplicando de nuevo el algoritmo de inserción ([03](03-markdown-format.md) §3.8).
 - **Cambios sobre una línea concreta** (marcar, cancelar, migrar la original, editar, borrar, corregir): se buscan de nuevo en el contenido nuevo.
+  - La búsqueda es por **contenido exacto dentro del mismo día** (la misma sección de un `DayHeading` válido; para el contenido sin fecha, la misma región): una coincidencia única se reintenta aunque su posición haya cambiado (ADR-124).
+  - Si el día tiene líneas idénticas, se usa el **ordinal** del objetivo entre ellas; si cambió el número de idénticas, la acción se descarta (ADR-125).
+  - Las acciones de **varias líneas** (completar o cancelar un padre con descendientes, borrar con descendientes, la parte de líneas de migrar y des-migrar) exigen que la línea objetivo, las líneas que toca y el bloque de descendientes del padre sigan idénticos; si alguna difiere, se descarta la acción entera sin escribir nada (ADR-126).
   - Si la línea **sigue exactamente igual**, se reintenta.
   - Si **cambió o desapareció**, la acción **se descarta**, la UI se recarga y se **avisa** al usuario con un `Banner` que tiene la acción **"Ver qué pasó"**. Esa acción muestra qué se intentó hacer, la línea tal como estaba y cómo está ahora (o que ya no existe) (ADR-100).
-- **Acciones compuestas** (migrar = cambiar la original + insertar la copia): se validan completas antes de escribir; si la parte de línea concreta falla, no se escribe ninguna parte.
+- **Acciones compuestas** (migrar = cambiar la original + insertar la copia): se validan completas antes de escribir; si la parte de línea concreta falla, no se escribe ninguna parte. La parte de inserción de migrar se recalcula sobre el contenido nuevo (ADR-126).
+- **Deshacer** es otra edición con su inverso registrado y sigue las mismas reglas (ADR-126).
 
 ### 3.6 Archivo temporal y Syncthing (ADR-071)
 - Nombre del temporal: **oculto**, en el mismo directorio del archivo: `.<nombre-del-archivo>.dotmark-tmp` (p. ej. `.bujo.md.dotmark-tmp`).
@@ -64,7 +69,7 @@ Si el archivo cambió desde la última lectura:
   .*.dotmark-tmp
   ```
 - La regla **solo se documenta** (en este spec y en el README del proyecto); la app no la muestra (ADR-097).
-- Un temporal huérfano (si la app murió a mitad) se borra en el siguiente arranque.
+- Un temporal huérfano (si la app murió a mitad) se borra al arrancar la app y al cambiar de archivo activo, y solo el del archivo activo: `.<nombre-del-activo>.dotmark-tmp` en su directorio. Nunca se toca nada con otro nombre (ADR-135).
 
 ### 3.7 Detección de cambios externos (ADR-009, ADR-062)
 - **Con la app abierta:** `FileObserver` sobre el archivo **y su directorio** (Syncthing reemplaza con rename). Ante un cambio: relectura, comparación de huella y re-parseo si cambió. Se actualizan la UI y el widget.
@@ -103,19 +108,23 @@ Si el archivo cambió desde la última lectura:
 
 ## 7. Criterios de aceptación
 - [ ] La app pide acceso total al almacenamiento y explica por qué.
-- [ ] Se recuerda el archivo activo y una lista de recientes.
-- [ ] Toda escritura usa el temporal oculto `.<nombre>.dotmark-tmp` + rename.
+- [x] Se recuerda el archivo activo y una lista de recientes.
+- [x] Toda escritura usa el temporal oculto `.<nombre>.dotmark-tmp` + rename.
 - [ ] La política de conflictos se aplica según el tipo de acción (§3.5); cuando se descarta, el aviso permite ver qué pasó.
 - [ ] Un archivo de 10.000 líneas se abre y se muestra sin retraso perceptible.
 - [ ] Con la app abierta, un cambio externo se refleja sin intervención.
 - [ ] Al abrir o volver a la app, se recarga y se actualiza el widget.
 - [ ] Se avisa si existen `.sync-conflict` del archivo activo.
-- [ ] Un fallo de escritura nunca deja el original truncado o modificado.
-- [ ] El parseo no bloquea la UI.
+- [x] Un fallo de escritura nunca deja el original truncado o modificado.
+- [x] El parseo no bloquea la UI.
 
 ## 8. Preguntas abiertas
-- Ninguna por ahora.
+- **«Cómo está ahora» en «Ver qué pasó»:** cuando la línea se movió y además cambió, ¿qué se muestra? Hoy el dato es la línea que está ahora en la misma posición dentro de la misma región, o «ya no existe» (OQ7). La interfaz es de la fase 4 del roadmap.
+- **Mecanismo para elegir el archivo:** el repositorio trabaja con una ruta, pero el selector de archivos del sistema devuelve `content://` (OQ8). Se resuelve con la pantalla de primer uso (fase 4 del roadmap).
+- **Huella justo antes del rename:** la huella se comprueba al releer (§3.4 paso 2) pero no se vuelve a comprobar justo antes del rename (OQ9). ¿Hace falta?
+- **Límite de tamaño al leer:** el archivo se lee entero en memoria sin tope (OQ10). ¿Hace falta un límite?
+- **Hija nueva cuyo padre cambió por fuera:** se descarta con «Ver qué pasó» en lugar de reintentarse bajo otra línea, aunque §3.5 dice que las inserciones se reintentan. ¿Es la lectura correcta?
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-01
+- **Última actualización:** 2026-12-05

@@ -109,24 +109,25 @@ Formato de la línea nueva: tarea `- [ ] texto`, nota `- texto`, con tags opcion
 
 **Algoritmo general** para insertar bajo una **fecha destino** D (al crear entradas, D = **hoy** en el momento de confirmar; al migrar, ver §3.8.1):
 1. Buscar el **primer** `DayHeading` válido de D.
-2. **Si existe:** insertar la línea después de la **última línea no vacía** de esa sección (la sección termina en el siguiente heading `#` o `##`). Las líneas en blanco intermedias de la sección no cuentan como fin (ADR-038).
-3. **Si no existe, pero sí el `# AAAA` del año de D:** crear `## DD.Mmm.Ddd` en su **posición cronológica descendente** dentro de ese año. Si D es la fecha más reciente, va **justo después del `# AAAA`**, arriba de la fecha más reciente. Formato de bloque (ADR-039):
-   - Una línea en blanco **antes** del heading.
+2. **Si existe:** insertar la línea después de la **última línea no vacía** de esa sección (la sección termina en la siguiente línea que empiece por `# ` o `## `, sea un heading válido, uno mal formado u otro `##` como `## Notas`; ADR-129). Las líneas en blanco intermedias de la sección no cuentan como fin, y una línea con solo espacios o tabs cuenta como en blanco (ADR-038, ADR-130).
+3. **Si no existe, pero sí el `# AAAA` del año de D:** crear `## DD.Mmm.Ddd` recorriendo ese año de arriba abajo y poniendo el bloque **justo antes del primer `DayHeading` válido** con fecha anterior a D; si no hay ninguno, **al final de ese año**. Los `MalformedDayHeading` y las líneas opacas se saltan para ordenar, aunque su fecha se pueda leer (ADR-128). Formato de bloque (ADR-039):
+   - Una línea en blanco **antes** del heading, solo si la línea de arriba no está en blanco; con dos o más en blanco encima, el bloque va después de todas ellas, justo antes del siguiente heading (ADR-130, a).
    - El heading, e **inmediatamente debajo** la entrada (sin línea en blanco entre ambos).
-   - Una línea en blanco **después** del bloque, antes del siguiente heading.
-   - Si esas líneas en blanco ya existen, se reutilizan (no se duplican ni se borran líneas).
-4. **Si no existe el año:** crear `# AAAA` **justo antes del primer `# AAAA` existente** (o del primer año más antiguo, para mantener el orden descendente). El contenido sin fecha al inicio del archivo (p. ej. `TAGS: #bujo`) **se queda arriba** (ADR-040). Si el archivo no tiene ningún `# AAAA`, el año nuevo va al final del contenido existente. Luego se crea el día como en el paso 3.
+   - Una línea en blanco **después** del bloque, antes del siguiente heading; si el bloque queda al final del archivo, no se añade ninguna (ADR-130, b).
+   - Si esas líneas en blanco ya existen, se reutilizan (no se duplican ni se borran líneas); también las líneas en blanco finales del archivo (ADR-130, e).
+4. **Si no existe el año:** crear `# AAAA` **justo antes del primer `# AAAA` con año menor** que el de D, para mantener el orden descendente; si no hay ninguno menor, o el archivo no tiene ningún `# AAAA`, va **al final del contenido existente**, reutilizando o añadiendo la línea en blanco previa (ADR-132). El contenido sin fecha al inicio del archivo (p. ej. `TAGS: #bujo`) **se queda arriba** (ADR-040). Luego se crea el día como en el paso 3. Un archivo vacío da `# AAAA`, una línea en blanco, `## DD.Mmm.Ddd` y la entrada, con separadores LF y salto final (ADR-130, d).
 5. **Heading de D mal formado:** si existe un heading que parece ser de D pero es inválido, no se usa; se crea el correcto según los pasos 3 y 4. El mal formado se queda como está (con su aviso).
 
-**Subtarea o subnota** (desde la app, un solo nivel): se inserta debajo del padre, después de sus hijos existentes, con **una unidad** de indentación más que el padre. La unidad es la **dominante en el archivo** (tab o 4 espacios); si el archivo no tiene ninguna indentación, **tab** (ADR-082).
+**Subtarea o subnota** (desde la app, un solo nivel): se inserta **justo después de la última línea de entrada descendiente del padre** (hija o nieta, a cualquier profundidad; las líneas opacas o en blanco posteriores quedan debajo; sin descendientes, justo después del padre), con **una unidad** de indentación más que el padre (ADR-127). La unidad es la **dominante en el archivo** (tab o 4 espacios); si el archivo no tiene ninguna indentación, **tab** (ADR-082).
 
 #### 3.8.1 Copia al migrar
 Al migrar una tarea (ADR-041, [06](06-task-actions.md)):
 1. La línea original cambia `[ ]` → `[>]`.
-2. Sus **subtareas no completadas** (pendientes o desconocidas) también cambian a `[>]` y **se copian junto con el padre**, igual que sus **notas hijas** (que se copian sin cambiar la original). Las subtareas hechas y canceladas no se copian y quedan como están (ADR-042).
-3. Bajo la fecha destino se inserta `- [ ] ` + texto original (con tags) y, debajo, las subtareas copiadas como `- [ ] …` y las notas hijas, conservando su indentación relativa.
+2. Sus **descendientes no completados** (pendientes o desconocidos), **a cualquier profundidad**, también cambian a `[>]` y **se copian junto con el padre**, aunque un ancestro intermedio esté hecho o cancelado: ese ancestro no se copia y queda como está (ADR-042, ADR-119). Se copian también, sin cambiar su texto ni las originales, las **notas hijas** de la tarea y las notas (con sus subnotas) de las subtareas copiadas; las notas bajo una subtarea hecha o cancelada no se copian (ADR-120). Las subtareas hechas y canceladas no se copian y quedan como están.
+3. Bajo la fecha destino se inserta `- [ ] ` + texto original (con tags) y, debajo, las subtareas copiadas como `- [ ] …` y las notas hijas, conservando su indentación relativa: cada descendiente cuelga de su ancestro copiado más cercano, con la indentación recalculada respecto a él y con la misma unidad (tab o 4 espacios) de su línea original (ADR-119).
 4. **Fecha destino = mañana**: el día siguiente a **hoy**, sea cual sea la fecha de la tarea (ADR-041). Ejemplo: el 1 de diciembre, una tarea del 25 de noviembre se migra al **2 de diciembre**. En el ritual de la mañana, las pendientes de ayer también van a mañana.
-5. Si se migra una tarea que ya es de mañana, la copia va al mismo día (el siguiente a hoy).
+5. Si se migra una tarea que ya es de mañana, la copia va al mismo día (el siguiente a hoy), después de la original; §3.9.1 encuentra esa copia del mismo día (ADR-123).
+6. Una subtarea se puede migrar por sí sola: ella y sus descendientes pendientes pasan a `[>]` y la copia (con sus ramas y notas según los puntos 2 y 3) se inserta como entrada de **primer nivel** bajo mañana (ADR-122).
 
 ### 3.9 Formato incorrecto y corrección
 - **`MalformedEntry`** (indentación no válida): se muestra en su lista con aviso de **formato incorrecto** y una acción **corregir** con dos opciones (ADR-083):
@@ -138,13 +139,13 @@ Al migrar una tarea (ADR-041, [06](06-task-actions.md)):
 
 ### 3.9.1 Relación entre la original migrada y su copia (ADR-086)
 Se usa para saber si una `[>]` se muestra en Pendientes ([05](05-views.md)) y para des-migrar ([06](06-task-actions.md)).
-- La **copia** de una `[>]` del día d es la tarea de primer nivel, en cualquier estado y bajo un heading válido, con **el mismo texto exacto (tags incluidos)** en la **fecha posterior más temprana** a d; con empate de fecha, la primera del archivo (ADR-086, ADR-116).
+- La **copia** de una `[>]` del día d es la tarea de primer nivel, en cualquier estado y bajo un heading válido, con **el mismo texto exacto (tags incluidos)** en un día **posterior** a d, o en d **después de la original**; entre varias, la de fecha más temprana y, con la misma fecha, la primera del archivo (ADR-086, ADR-116, ADR-123).
 - Si no se encuentra ninguna (p. ej. migrada a mano en nvim sin copia), la original no tiene copia.
 - La relación se deduce siempre del archivo; no se guarda en ningún otro sitio.
 
 ### 3.10 Finales de línea y codificación (ADR-043)
 - Las líneas existentes conservan su separador exacto (LF, CRLF o mezclado) y la presencia o ausencia de salto de línea final.
-- Las líneas **nuevas** usan el separador **dominante** del archivo; si el archivo no tiene saltos de línea, LF.
+- Las líneas **nuevas** usan el separador **dominante** del archivo; con empate entre LF y CRLF, o si el archivo no tiene saltos de línea, LF (ADR-131).
 - Si se inserta después de la última línea y esta no tenía salto final, se añade el separador antes de la línea nueva. El archivo resultante conserva la ausencia de salto final.
 - Codificación: **UTF-8** (con BOM preservado si existe). Si el archivo **no es UTF-8 válido**, la app lo abre en **solo lectura**, muestra un error y **no escribe nunca**.
 - Revisado con el fixture real (2026-12-04): LF, sin BOM, con salto final y UTF-8 válido; estas reglas no cambian (ADR-108).
@@ -297,22 +298,25 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 - [x] Reconoce `[ ]`, `[x]`, `[>]`, `[-]` y `[/]` (los dos últimos como cancelada); el resto queda como `UNKNOWN`, que admite las mismas acciones que una pendiente.
 - [x] Al cancelar escribe `[-]`.
 - [x] Indentación válida: tab o bloques de 4 espacios; el resto es `MalformedEntry`.
-- [ ] Las hijas creadas desde la app usan la unidad dominante del archivo (tab si no hay ninguna).
+- [x] Las hijas creadas desde la app usan la unidad dominante del archivo (tab si no hay ninguna).
 - [x] Headings con un dígito o con día de la semana incorrecto son `MalformedDayHeading`.
 - [ ] La acción corregir reescribe solo la línea afectada, previa confirmación; una entrada mal indentada ofrece "nivel superior" o "subtarea de la anterior".
 - [x] Jerarquía de tareas y notas; los tags efectivos de una hija son la unión de los suyos y los del padre.
 - [x] Tags múltiples con espacio obligatorio; sin distinguir mayúsculas al leer; mayúsculas al mostrar y al escribir.
-- [ ] Inserción tras la última línea no vacía de la sección de la fecha destino (en el primer heading si hay duplicados).
-- [ ] Heading nuevo en su posición cronológica, con una línea en blanco antes y después del bloque y la entrada justo debajo del heading.
-- [ ] Año nuevo justo antes del primer `# AAAA` existente, sin mover el contenido sin fecha.
-- [ ] Migrar marca `[>]` en la original y en sus subtareas pendientes, y las copia (con sus notas hijas) bajo **mañana**.
+- [x] Inserción tras la última línea no vacía de la sección de la fecha destino (en el primer heading si hay duplicados).
+- [x] Heading nuevo en su posición cronológica, con una línea en blanco antes y después del bloque y la entrada justo debajo del heading.
+- [x] Año nuevo justo antes del primer `# AAAA` existente, sin mover el contenido sin fecha.
+- [x] Migrar marca `[>]` en la original y en sus subtareas pendientes, y las copia (con sus notas hijas) bajo **mañana**.
 - [x] Borrar elimina la entrada y todos sus hijos.
 - [x] La relación original–copia se deduce según §3.9.1.
-- [ ] Las líneas nuevas usan el separador dominante; un archivo no UTF-8 queda en solo lectura.
+- [x] Las líneas nuevas usan el separador dominante; un archivo no UTF-8 queda en solo lectura.
 
 ## 8. Preguntas abiertas
-- Ninguna por ahora (resueltas en las rondas 1 y 2 de preguntas; decisiones ADR-029 a ADR-101).
+- **Des-migrar y descendientes migrados por su cuenta:** des-migrar devuelve a `[ ]` todas las `[>]` descendientes de la original, también una subtarea migrada sola antes (§3.8.1 punto 6) o que ya era `[>]` antes de migrar; en ese último caso la copia ya no coincide con el bloque esperado y se conserva con aviso (ADR-121). ¿Debe revertirse solo lo que migró esa misma acción? (OQ6)
+- **Tarea con fecha posterior a mañana:** su copia va a mañana, antes que la original, así que §3.9.1 no la encuentra y des-migrar solo revierte la original. La respuesta a OQ1 hablaba de una tarea fechada «mañana o más tarde» cuya copia va al mismo día, pero §3.8.1 punto 4 manda siempre a mañana; el código sigue el punto 4. ¿Debe la copia ir al mismo día en ese caso?
+- **Tarea escrita dos veces el mismo día:** con ADR-123, una tarea idéntica de primer nivel escrita después de una `[>]` el mismo día se toma como su copia antes que la copia real de un día posterior, y des-migrar puede borrarla si es idéntica al bloque esperado. ¿Es aceptable?
+- **Migrar con el día destino ya con una línea idéntica:** migrar inserta una copia más (no fusiona) y §3.9.1 toma como copia la más temprana, que puede ser la línea que ya existía; al des-migrar se borra esa. ¿Debe fusionarse o contarse como copia la recién insertada?
 
 ## 9. Estado
-- **Estado:** Aprobado (implementado salvo §3.8 y §3.8.1, que son de la fase 2 del roadmap)
-- **Última actualización:** 2026-12-04
+- **Estado:** Implementado (la confirmación previa a «corregir» llega con la UI, fase 3 del roadmap)
+- **Última actualización:** 2026-12-05

@@ -460,3 +460,80 @@ El núcleo `core` (parser, modelo de líneas y writer de una sola línea o de un
 ### ADR-118 — Nombres de código del núcleo que difieren del glosario
 - **Decisión:** el glosario ([glossary.md](glossary.md)) declara sus nombres como propuestas. En `core` quedaron así: `RawLine` (texto sin separador más separador exacto) y `Document` (BOM más lista de `RawLine`) en lugar de `lines: List<String>`; `LineKind` (`YearHeading`, `DayHeading`, `MalformedDayHeading`, `OpaqueLine`, `Task`, `Note`, `MalformedEntry`) con `LineKind.Entry` como interfaz común de `Task` y `Note`, y `MalformedEntry` fuera de `Entry` (ADR-112); `JournalModel` con las consultas `parentOf`, `childrenOf`, `descendantsOf`, `depthOf`, `dateOf` y `effectiveTagsOf` en lugar de `Entry.parent`, `children`, `depth`, `date` y `effectiveTags`; `LineOp`, `Edit`, `EditApplier`, `EditOutcome` y `RejectReason` para las ediciones; `StateEdits`, `EntryEdits` y `FixEdits` (`fixDayHeading`, `hoistMalformedEntry`, `makeChildOfPrevious`) en lugar de `fixMalformed()`. `TaskState`, `IndentUnit`, `OpaqueLine`, `YearHeading`, `DayHeading` y `findMigrationCopy()` conservan el nombre del glosario.
 - **Motivo:** el modelo no guarda texto propio, para que el `Document` siga siendo la única fuente de los bytes (03 §3.1); una clase `Entry` con padre e hijos mutables lo contradiría.
+
+## Inserción y E/S atómica (fase 2 del roadmap, 2026-12-05)
+
+La inserción de entradas, la copia al migrar, el repositorio de archivo y la escritura atómica se implementaron en la fase 3 de GSD, que es la fase 2 del [roadmap](roadmap.md). Estas ADR registran las decisiones que el usuario aprobó en la discusión de esa fase (`D-01` a `D-14`; no son las `D-NN` de la fase de parser y writer) y sus respuestas del 2026-12-04 a las preguntas abiertas OQ1 a OQ5.
+
+### ADR-119 — Migrar arrastra los descendientes pendientes a cualquier profundidad
+- **Decisión:** al migrar, los descendientes pendientes o desconocidos de la tarea pasan a `[>]` y se copian a cualquier profundidad, aunque un ancestro intermedio esté hecho o cancelado (D-01 de la discusión de esta fase; amplía ADR-042). En la copia cuelgan de su ancestro copiado más cercano, con la indentación recalculada respecto a él y con la misma unidad (tab o 4 espacios) que tenía cada línea original. El ancestro intermedio hecho o cancelado no se copia y queda como está.
+- **Motivo:** coherente con el arrastre a cualquier profundidad de ADR-111; copiar solo las hijas directas dejaría pendientes sin migrar bajo una tarea migrada.
+
+### ADR-120 — Notas copiadas al migrar: las de las ramas copiadas
+- **Decisión:** se copian sin cambiar su texto las notas hijas de la tarea migrada y las notas (con sus subnotas) que cuelgan de las subtareas copiadas; las notas originales no se modifican. Las notas bajo una subtarea hecha o cancelada no se copian (D-02).
+- **Motivo:** la copia lleva el contexto de lo que sigue pendiente y nada de lo que ya se cerró.
+
+### ADR-121 — Copia «sin modificar» = bloque idéntico al que insertaría migrar
+- **Decisión:** al des-migrar, la copia (encontrada según 03 §3.9.1, en cualquier día posterior) se borra con sus descendientes solo si su bloque es exactamente el que migrar insertaría desde la original: mismo texto con tags, todas las tareas copiadas aún en `[ ]`, las mismas notas hijas y la misma estructura relativa, sin hijos añadidos ni quitados. Si hay cualquier diferencia, la copia se conserva, solo se revierte el lado de la original y se avisa (D-03; precisa ADR-087).
+- **Motivo:** nunca borrar trabajo que el usuario añadió a la copia, y la comparación debe ser mecánica, no una impresión de «parecida».
+
+### ADR-122 — Migrar una subtarea sola: la copia va como entrada de primer nivel
+- **Decisión:** una subtarea se puede migrar por sí sola. Ella y sus descendientes pendientes pasan a `[>]` y la copia, con sus ramas y notas según ADR-119 y ADR-120, se inserta como entrada de **primer nivel** bajo mañana (D-04).
+- **Motivo:** así la copia cumple la relación de 03 §3.9.1 (tarea de primer nivel) y des-migrar puede encontrarla.
+
+### ADR-123 — La copia de migración también puede estar el mismo día, después de la original
+- **Decisión:** `findMigrationCopy` acepta también una tarea de primer nivel idéntica situada en el **mismo día que la original y después de ella**, no solo en un día posterior. Entre varias candidatas gana la de fecha más temprana y, con la misma fecha, la primera del archivo (OQ1, respuesta del 2026-12-04; amplía ADR-086 y ADR-116). Esto permite des-migrar una tarea ya fechada mañana, cuya copia va al mismo día (03 §3.8.1 punto 5).
+- **Descartadas:** no ofrecer migrar una tarea de mañana; dejarlo como estaba y aceptar «sin copia».
+- **Motivo:** sin esto, una migración al mismo día dejaba la `[>]` sin copia para las vistas y para des-migrar.
+
+### ADR-124 — Reintento de acciones sobre una línea: se busca la línea por contenido dentro del mismo día
+- **Decisión:** si el archivo cambió desde la última lectura, una acción sobre una línea concreta busca una línea con exactamente el contenido esperado dentro de la misma sección de fecha (el mismo `DayHeading` válido; para el contenido sin fecha o a nivel de año, la misma región). Una coincidencia única se reintenta ahí, aunque su índice se haya desplazado (D-05; precisa ADR-070).
+- **Motivo:** Syncthing y nvim insertan o borran líneas por encima sin que la línea objetivo haya cambiado; descartar por un simple desplazamiento perdería acciones válidas.
+
+### ADR-125 — Líneas idénticas: ordinal entre iguales
+- **Decisión:** la acción registra el ordinal de su objetivo entre las líneas idénticas de su día (p. ej. la segunda de dos `- [ ] llamar`). Al reintentar, si el día sigue teniendo el mismo número de líneas idénticas se usa el mismo ordinal; si el número cambió, la acción se descarta con los datos para «Ver qué pasó» (D-06).
+- **Motivo:** con líneas repetidas no hay forma segura de saber a cuál se refería el usuario si el número de iguales cambió.
+
+### ADR-126 — Las acciones de varias líneas exigen el bloque entero sin cambios
+- **Decisión:** completar o cancelar un padre que arrastra descendientes, borrar con descendientes y la parte de líneas de migrar y des-migrar exigen que la línea objetivo, cada línea que la acción toca y el bloque de descendientes del padre sean idénticos (re-encontrados según ADR-124 y ADR-125). Si alguna difiere, se descarta la acción entera sin escribir nada y se avisa con «Ver qué pasó». La parte de inserción de migrar se recalcula sobre el contenido nuevo, porque las inserciones se reintentan (D-07). Deshacer es una edición más, con su inverso registrado, y sigue las mismas reglas (D-08).
+- **Motivo:** la app nunca marca ni borra un hijo que el usuario añadió en el PC sin que lo haya visto.
+
+### ADR-127 — Hija nueva tras la última línea de entrada de los descendientes del padre
+- **Decisión:** una hija nueva se inserta justo después de la última línea de entrada descendiente del padre (hija o nieta, a cualquier profundidad). Las líneas opacas o en blanco posteriores a ese último descendiente quedan debajo de la hija nueva. Sin descendientes, va justo después de la línea del padre. Lleva una unidad de indentación más que el padre (D-09; precisa ADR-082).
+- **Motivo:** 03 §3.8 decía «después de sus hijos existentes» sin cubrir nietos ni líneas opacas entre ellos.
+
+### ADR-128 — Día nuevo antes del primer heading válido más antiguo del año
+- **Decisión:** al crear un `## DD.Mmm.Ddd` que no existe, se recorre el `# AAAA` de arriba abajo y el bloque nuevo va justo antes del primer `DayHeading` **válido** con fecha anterior a D; si no hay ninguno, al final de ese año. Los `MalformedDayHeading` se saltan para ordenar, igual que las líneas opacas, aunque su fecha se pueda leer (D-10; precisa ADR-039). Las líneas en blanco se reutilizan, nunca se duplican ni se borran.
+- **Motivo:** el archivo real tiene muchos headings mal formados y la posición no puede depender de ellos.
+
+### ADR-129 — Cualquier línea que empieza por `# ` o `## ` termina la sección de un día
+- **Decisión:** la sección de un día termina en la siguiente línea que empiece por `# ` o `## `, sea un heading válido, uno mal formado u otro `##` opaco como `## Notas` (OQ2, respuesta del 2026-12-04; precisa ADR-038).
+- **Motivo:** una entrada nueva nunca debe caer dentro del bloque de un heading mal formado.
+
+### ADR-130 — Líneas en blanco y final de archivo al insertar
+- **Decisión:** (a) con dos o más líneas en blanco sobre el punto de inserción, se inserta justo antes del siguiente heading (después de todas las líneas en blanco), y se añade una en blanco delante solo si la línea de arriba no lo está; (b) un bloque que termina al final del archivo no lleva línea en blanco detrás; (c) una línea con solo espacios cuenta como en blanco; (d) un archivo vacío da `# AAAA`, línea en blanco, `## DD.Mmm.Ddd` y la entrada, con separadores LF y salto final; (e) las líneas en blanco finales del archivo se reutilizan antes de un año o día nuevo creado al final (OQ3, respuesta del 2026-12-04; precisa ADR-039).
+- **Motivo:** el spec solo cubría el caso de un hueco normal; estos son los bordes reales.
+
+### ADR-131 — Empate de separador dominante: LF
+- **Decisión:** si el archivo tiene tantos saltos LF como CRLF, las líneas nuevas usan LF (OQ4, respuesta del 2026-12-04; precisa ADR-043).
+- **Motivo:** 03 §3.10 no definía el empate; LF es el valor por defecto sin saltos.
+
+### ADR-132 — Año nuevo sin año más antiguo: al final del contenido existente
+- **Decisión:** un año nuevo va justo antes del primer `# AAAA` con año menor; si no hay ninguno menor, al final del contenido existente, reutilizando o añadiendo la línea en blanco previa (OQ5, respuesta del 2026-12-04; precisa ADR-040).
+- **Motivo:** mantiene el orden descendente sin mover el contenido sin fecha del principio.
+
+### ADR-133 — Rendimiento: 10.000 líneas en 100 ms o menos
+- **Decisión:** leer, calcular la huella, decodificar y parsear un archivo sintético de 10.000 líneas debe tardar 100 ms o menos (mediana de varias ejecuciones) en el Z Fold. Se prueba con tests JVM de la lógica del repositorio y tests instrumentados en el dispositivo para el `FileObserver`, el rename en almacenamiento compartido, el permiso y el tiempo; en la JVM el rendimiento solo tiene una prueba de humo generosa (D-12, D-11; concreta ADR-100).
+- **Motivo:** es el significado concreto de «sin retraso perceptible». Medido en el Z Fold con datos sintéticos: mediana de 95,8 ms (repeticiones de 94,4 y 92,4 ms), con margen estrecho.
+
+### ADR-134 — Recientes: los últimos 5, el más reciente primero
+- **Decisión:** la lista de recientes guarda como máximo 5 rutas ordenadas por último uso, con el archivo activo arriba; usar una de nuevo la sube al primer lugar; una sexta quita la más antigua. Un reciente no disponible se queda, marcado, hasta que el usuario lo quita (D-13).
+- **Motivo:** el usuario podría usar un archivo por año; 5 cubre el cambio rápido sin crecer sin límite.
+
+### ADR-135 — Limpieza de temporales huérfanos solo del archivo activo
+- **Decisión:** al arrancar la app y al cambiar de archivo activo se borra `.<nombre-del-activo>.dotmark-tmp` en el directorio del archivo activo si existe. Nunca se toca nada con otro nombre (D-14; precisa ADR-071).
+- **Motivo:** la app solo escribe un temporal a la vez y de un único nombre; borrar otros archivos del directorio compartido sería peligroso.
+
+### ADR-136 — Nombres de código y elecciones de implementación de la fase
+- **Decisión:** el glosario ([glossary.md](glossary.md)) declara sus nombres como propuestas. En `core`: `InsertionPlanner` e `Insertions` (inserción), `CopyBlock` y `MigrationEdits` (migrar y des-migrar), `Action` con `InsertAction`, `AnchoredAction` y `EditAction`, `LineAnchor` (línea objetivo con contenido esperado y ordinal), `ConflictResolver` y `DiscardInfo` (los datos de «Ver qué pasó»). En `app/data`: `FileRepository` (único punto de lectura y escritura, con un `Mutex` que serializa y un `StateFlow` de estado), `FileOps` (interfaz sobre `java.nio`), `AtomicWriter`, `Fingerprint` (huella = SHA-256 en hexadecimal), `FileWatcher` y `AndroidFileWatcher`, y `PreferencesStore` (DataStore, claves `active_file` y `recent_0` a `recent_4`). Los eventos del observer se agrupan durante 250 ms; el valor se mantuvo tras probarlo en el Z Fold (plan 03-09). Decisiones de implementación a discreción de la fase (D-15).
+- **Motivo:** dejar por escrito cómo se llaman las piezas para que las fases siguientes (casos de uso, UI, widget) usen los mismos nombres.

@@ -31,7 +31,10 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 - Sobre una pendiente: **migrar** ([03](03-markdown-format.md) §3.8.1):
   - La original y sus subtareas pendientes pasan a `[>]`.
   - Se insertan copias `[ ]` (padre + subtareas pendientes + notas hijas) bajo **mañana**, el día siguiente a hoy (ADR-041).
-- Sobre una migrada `[>]`: **la devuelve a pendiente** `[ ]` con el mismo gesto (ADR-045), y también a sus subtareas que se migraron con ella. Además **se borra la copia** (con sus hijos), siempre que no se haya modificado. Si la copia cambió (texto, estado o hijos), se deja como está y se avisa (ADR-087). Relación original–copia: [03](03-markdown-format.md) §3.9.1.
+  - Los descendientes pendientes se migran y se copian **a cualquier profundidad**, aunque un ancestro intermedio esté hecho o cancelado; en la copia cuelgan de su ancestro copiado más cercano (ADR-119).
+  - Se copian las notas de las ramas copiadas, sin modificar las originales (ADR-120).
+  - Una subtarea se puede migrar por sí sola; su copia va como entrada de primer nivel bajo mañana (ADR-122).
+- Sobre una migrada `[>]`: **la devuelve a pendiente** `[ ]` con el mismo gesto (ADR-045), y también a sus subtareas que se migraron con ella. Además **se borra la copia** (con sus hijos), siempre que no se haya modificado. Si la copia cambió (texto, estado o hijos), se deja como está y se avisa (ADR-087). Relación original–copia: [03](03-markdown-format.md) §3.9.1; la copia se busca en cualquier día posterior o en el mismo día después de la original (ADR-123), y solo se borra si su bloque es idéntico al que insertaría migrar (ADR-121).
 - Vibración al superar el umbral. Aparece "Deshacer".
 
 ### 3.3 Swipe izquierda: cancelar ↔ pendiente (toggle)
@@ -93,4 +96,4 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-01
+- **Última actualización:** 2026-12-05

@@ -42,8 +42,8 @@ Asegurar lo más crítico de dotmark: **que el archivo del usuario nunca se corr
 ### 4.3 Writer
 Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 - [x] Alternar `[ ]` ↔ `[x]`; cancelar escribe `[-]`; des-cancelar `[/]` → `[ ]`.
-- [ ] Migrar: original y subtareas pendientes a `[>]`; copia (padre + subtareas pendientes + notas hijas) bajo **mañana**; las subtareas hechas no se copian.
-- [ ] Des-migrar: la original y sus subtareas vuelven a `[ ]` y se borra la copia sin modificar; si la copia cambió, se conserva.
+- [x] Migrar: original y subtareas pendientes a `[>]`; copia (padre + subtareas pendientes + notas hijas) bajo **mañana**; las subtareas hechas no se copian.
+- [x] Des-migrar: la original y sus subtareas vuelven a `[ ]` y se borra la copia sin modificar; si la copia cambió, se conserva.
 - [x] Completar o cancelar un padre arrastra a sus hijos pendientes.
 - [x] Tap en el círculo de una `[>]`, `[-]` o `[/]` → `[x]`.
 - [x] Editar normaliza solo esa línea (tags en mayúsculas).
@@ -53,28 +53,28 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 - [x] Deshacer restaura exactamente el contenido anterior.
 
 ### 4.4 Inserción
-- [ ] Heading destino existente: tras la última línea no vacía de la sección (también con huecos en medio).
-- [ ] Headings duplicados: en el primero.
-- [ ] Heading inexistente: posición cronológica; una línea en blanco antes y después del bloque; entrada justo debajo; reutiliza las líneas en blanco existentes.
-- [ ] Fecha destino futura (migrar a mañana), incluido el 31 de diciembre → 1 de enero (año nuevo).
-- [ ] Año inexistente: antes del primer `# AAAA`; el contenido sin fecha se queda arriba.
-- [ ] Archivo vacío y archivo sin `# AAAA`.
-- [ ] Heading de hoy mal formado: se crea el correcto y el otro queda intacto.
-- [ ] Hijo (un nivel) con la unidad dominante del archivo (tab o 4 espacios); tab si no hay indentación.
-- [ ] Separador dominante en las líneas nuevas; sin salto final.
-- [ ] Texto con saltos de línea → una sola línea.
-- [ ] Formato del heading en todos los meses y días de la semana.
+- [x] Heading destino existente: tras la última línea no vacía de la sección (también con huecos en medio).
+- [x] Headings duplicados: en el primero.
+- [x] Heading inexistente: posición cronológica; una línea en blanco antes y después del bloque; entrada justo debajo; reutiliza las líneas en blanco existentes.
+- [x] Fecha destino futura (migrar a mañana), incluido el 31 de diciembre → 1 de enero (año nuevo).
+- [x] Año inexistente: antes del primer `# AAAA`; el contenido sin fecha se queda arriba.
+- [x] Archivo vacío y archivo sin `# AAAA`.
+- [x] Heading de hoy mal formado: se crea el correcto y el otro queda intacto.
+- [x] Hijo (un nivel) con la unidad dominante del archivo (tab o 4 espacios); tab si no hay indentación.
+- [x] Separador dominante en las líneas nuevas; sin salto final.
+- [x] Texto con saltos de línea → una sola línea.
+- [x] Formato del heading en todos los meses y días de la semana.
 
 ### 4.5 Repositorio y sincronización
-- [ ] Temporal `.<nombre>.dotmark-tmp` + rename; un fallo antes del rename deja el original intacto.
-- [ ] Política de conflictos: las inserciones se reintentan; los cambios de línea se reintentan solo si la línea sigue igual; si no, se descartan y se avisa; las acciones compuestas son todo o nada.
-- [ ] Escrituras concurrentes serializadas.
-- [ ] El observer detecta el reemplazo por rename y recarga.
-- [ ] Sin recargas por las escrituras propias.
-- [ ] Limpieza de temporales huérfanos.
-- [ ] Detección de `.sync-conflict`.
-- [ ] Archivo no UTF-8 → solo lectura.
-- [ ] Rendimiento: un archivo sintético de 10.000 líneas se parsea sin retraso perceptible (referencia real: ~1.000 líneas).
+- [x] Temporal `.<nombre>.dotmark-tmp` + rename; un fallo antes del rename deja el original intacto.
+- [x] Política de conflictos: las inserciones se reintentan; los cambios de línea se reintentan solo si la línea sigue igual; si no, se descartan y se avisa; las acciones compuestas son todo o nada.
+- [x] Escrituras concurrentes serializadas.
+- [x] El observer detecta el reemplazo por rename y recarga.
+- [x] Sin recargas por las escrituras propias.
+- [x] Limpieza de temporales huérfanos.
+- [x] Detección de `.sync-conflict`.
+- [x] Archivo no UTF-8 → solo lectura.
+- [x] Rendimiento: un archivo sintético de 10.000 líneas se parsea sin retraso perceptible (referencia real: ~1.000 líneas); objetivo: leer y parsear en 100 ms o menos (mediana) en el Z Fold (ADR-133).
 
 ### 4.6 UI, widget, plegable y DeX
 - [ ] Orden del home, terminadas recientes (N configurable) y botón oculto sin terminadas.
@@ -95,7 +95,7 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 
 ## 7. Criterios de aceptación
 - [x] Suite de ida y vuelta en verde con el fixture real (en local).
-- [ ] Casos de §4.1–§4.5 implementados.
+- [x] Casos de §4.1–§4.5 implementados.
 - [x] Los tests de `core` corren en JVM sin emulador.
 - [x] `.gitignore` excluye `fixtures/private/`.
 
@@ -103,5 +103,5 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Aprobado (§4.1–§4.3 implementados salvo migrar y des-migrar, que pasan a la fase 2 del roadmap)
-- **Última actualización:** 2026-12-04
+- **Estado:** Aprobado (§4.1–§4.5 implementados; §4.6 queda para las fases de UI, widget, plegable y DeX)
+- **Última actualización:** 2026-12-05
