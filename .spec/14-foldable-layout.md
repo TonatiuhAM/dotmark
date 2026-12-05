@@ -42,6 +42,7 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 
 ### 3.3 Ocultar el riel al hacer scroll (ADR-065)
 - Al hacer scroll hacia abajo en una lista, el "+" y el riel **se ocultan** con una animación elástica (bouncy, tipo spring de Android), con la estética de vidrio. **Reaparecen** al hacer scroll hacia arriba **y** cuando el scroll se detiene (ADR-091); no se quedan ocultos tras un tiempo sin actividad (ADR-166).
+- El margen inferior de la lista forma parte del contenido desplazable (ADR-170), así que una lista corta puede necesitar scroll solo por ese margen; entonces el riel y el «+» se ocultan al desplazarse hacia abajo como en cualquier lista (ADR-171).
 
 ### 3.4 Pantalla interior (abierto)
 - **Dos paneles:**
@@ -78,7 +79,8 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 | Abrir o cerrar a mitad de un swipe | El gesto se cancela sin escribir (ADR-163). |
 | Multiventana o pantalla dividida | El layout depende del tamaño de la ventana, no del dispositivo. |
 | La selección del panel izquierdo deja de existir (tag o día eliminados por fuera) | Se vuelve a Pendientes sin filtro. |
-| La lista es tan corta que no hay scroll | El riel siempre está visible. |
+| La lista es tan corta que no hay scroll | El riel siempre está visible. El margen inferior cuenta como contenido (§3.3). |
+| Archivo de solo lectura ([01](01-design.md) §9) | El riel se conserva (Pantallas, Filtrar, Configuración) para poder abrir la configuración y cambiar de archivo; el «+» queda desactivado; la hoja del filtro abre sobre una lista vacía y sin tags; el menú de pantallas funciona para las cinco listas y su entrada del ritual solo cierra el menú, porque el ritual necesita un archivo cargado; el título es el de la pantalla mostrada; no se muestran los banners de `.sync-conflict` ni de formato (ADR-177). |
 
 ## 7. Criterios de aceptación
 - [ ] Pantalla exterior: lista a pantalla completa, sin barra inferior, con el "+" separado y el riel (pantallas, filtrar, configuración) abajo a la derecha.

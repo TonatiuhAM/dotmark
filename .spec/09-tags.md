@@ -35,10 +35,14 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 5. El filtro activo se ve claramente y se puede quitar.
 6. El filtro aplica **solo a la pantalla actual** (cada pantalla tiene el suyo) y **no se recuerda** al cerrar la app (ADR-092).
 
+- **Fila del filtro y «Quitar filtro» (ADR-174):** los segmentos se rotulan «Y (todos)» y «O (alguno)». La fila de chips muestra los tags incluidos en el orden del conjunto del filtro (el de la lista de tags disponibles cuando se aplica desde la hoja), con «Y» u «O» a secas entre ellos, después los NO y al final «Quitar filtro». Tocar un chip lo quita. «Quitar filtro» limpia solo el filtro y deja el modo agrupar como está.
+- **Archivo sin tags (ADR-174):** la hoja muestra sus rótulos, las áreas Incluir y Excluir vacías, sin texto, y el interruptor.
+
 ### 3.4 Agrupar por tag
 - Modo que se **activa a mano** (no es la vista por defecto).
 - Con el modo activo, la lista se divide en secciones por tag, con un grupo "sin tag". Una entrada con varios tags (propios o heredados) **aparece en cada uno de sus grupos** (ADR-092). Cada fila se evalúa con sus tags efectivos y un hijo cuyo padre no pertenece al grupo trae a su padre como fila de contexto (ADR-146).
 - Las secciones se ordenan alfabéticamente por el nombre del tag en MAYÚSCULAS (`Locale.ROOT`) y el grupo "sin tag" va siempre al final (ADR-151).
+- La única forma de salir del modo agrupar es el interruptor «Agrupar por tag» de la hoja del filtro; el punto del riel y la fila de chips se refieren solo al filtro (ADR-174).
 
 ### 3.5 Colores
 - A cada tag se le **asigna automáticamente** un color de los acentos de **Catppuccin Mocha**. Los colores **se pueden repetir** si hay más tags que colores (ADR-058; detalle en [01](01-design.md) §4).

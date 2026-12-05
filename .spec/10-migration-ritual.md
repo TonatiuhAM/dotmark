@@ -29,14 +29,23 @@ Reproducir el ritual de migración del bullet journal: revisar una por una todas
 6. El usuario puede **salir** en cualquier momento: lo decidido se queda escrito y el resto sigue pendiente. La próxima vez, la cola se arma de nuevo (ADR-093).
 7. Al terminar la cola, mensaje de cierre; se guarda la fecha del ritual completado en las preferencias locales y se vuelve a Pendientes.
 
+- **Cierre y avisos (ADR-175):** el mensaje «Ritual completado» reemplaza al aviso vigente, así que la última decisión de un ritual completado no se puede deshacer desde la UI (su entrada queda en la pila, pero nada la ofrece); los avisos de las decisiones anteriores sí salen durante el ritual (ADR-149). Un aviso que sigue visible cuando se sale con «Salir» o atrás se queda en Pendientes hasta su fin normal.
+
 ### Recordar el ritual
 - Se guarda la **fecha del último ritual completado** (preferencia local, no en el `.md`).
-- Se usa para mostrar una marca **"✓ hecho hoy"** junto a la entrada del ritual en el menú de pantallas (y en el panel izquierdo de la pantalla interior) (ADR-093). Las notificaciones se envían igual ([13](13-notifications.md)).
+- Se usa para mostrar una marca **"✓ hecho hoy"** junto a la entrada del ritual en el menú de pantallas (y en el panel izquierdo de la pantalla interior) (ADR-093). Las notificaciones se envían igual ([13](13-notifications.md)). La marca se reevalúa cada vez que se abre el menú o cambia la fecha guardada: un cambio de día con el menú abierto no la cambia hasta la siguiente apertura (ADR-175).
 
 ## 4. UI e interacción
 - `MigrationCard` y transición entre tarjetas ([01-design.md](01-design.md) §7–§8), con hápticos.
 - Botones migrar y cancelar en la zona del pulgar (izquierda en modo zurdo).
 - Estado vacío: "no hay pendientes anteriores".
+- **Detalles de la pantalla (ADR-175):**
+  - Los botones van, de izquierda a derecha, Hecha, Cancelar, Migrar (Migrar y Cancelar contiguos en el extremo final).
+  - El círculo reproduce solo `haptic.ritualDecision` (el háptico de marcar se silencia en la tarjeta) y los botones también; un swipe reproduce además los hápticos del swipe de la fila (umbral y, en migrar, `haptic.migrate`).
+  - Las hijas de la tarjeta muestran solo la marca de estado y el texto, tachado y atenuado si son hechas o canceladas, sin chips de tags ni fechas; las notas y las hijas mal formadas se muestran como texto plano.
+  - El banner de descarte va bajo «Salir», arriba, y el aviso abajo al inicio, sobre los botones.
+  - Mientras se carga el archivo solo se muestra «Salir», sin tarjeta ni indicador.
+  - Si el ritual no está compuesto justo cuando llega el resultado de una decisión (p. ej. un cambio de configuración a mitad de una escritura), ese resultado no se muestra como aviso ni banner; la escritura y la cola no cambian.
 
 ## 5. Datos y dependencias
 - Modelo de [03](03-markdown-format.md). Acciones: [06](06-task-actions.md). Escritura: [04](04-file-sync.md). Notificación: [13](13-notifications.md). Navegación: [14](14-foldable-layout.md).

@@ -215,7 +215,7 @@ All UI copy is Spanish. One transformation only: the specs write labels lowercas
 | Composer placeholders, tags field | Escribe una tarea / Escribe una nota / Tags |
 | Settings: storage permission status, notifications denied | Concedido / No concedido; Las notificaciones están desactivadas en el sistema. / Conceder |
 | Accessibility: circle, swipe custom actions | Marcar como hecha / Marcar como pendiente; Migrar / Cancelar (swipe actions exposed as TalkBack custom actions **[DEFAULT]**); Desmigrar on `[>]` rows and Descancelar on `[-]`/`[/]` rows (user decision, ADR-162) |
-| Composer: tag not accepted by core (user decision, ADR-160) | Inline error on the tag field naming the allowed characters (letters A-Z without accents, digits and `_`); the exact wording is set in plan 04-14 |
+| Composer: tag not accepted by core (user decision, ADR-160, ADR-173) | Inline error on the tag field: «Los tags solo admiten letras A-Z sin acentos, dígitos y _.» (final wording confirmed 2026-12-05; the same sentence for a text that is only a tag prefix) |
 
 ### Destructive actions
 
@@ -302,7 +302,7 @@ Springs and haptics are the approved tokens (ADR-106, ADR-107). With the system 
 
 **Overscroll.** Every scrolling list uses the custom iOS rubber-band `OverscrollEffect` (c 0,55) on the list node only; glass siblings never deform.
 
-**Undo (D-07..D-10).** A notice appears only after complete, migrate, cancel and delete (including a note delete). `UndoSnackbar` is an in-window glass notice, `radius.surface`, `glass.blur.rail`, positioned at the bottom start above the "+"/rail zone **[DEFAULT]**, visible about 5 s (lengthened when an accessibility timeout is set), action "Deshacer". Tapping it undoes the newest stack entry; if entries remain, a new notice offers the next. A timeout never drops an entry. A discarded entry shows its warning and is dropped. The stack (cap about 20) is cleared on file switch.
+**Undo (D-07..D-10).** A notice appears only after complete, migrate, cancel and delete (including a note delete). `UndoSnackbar` is an in-window glass notice, `radius.surface`, `glass.blur.rail`, positioned at the bottom start, beside the "+"/rail stack and bottom-aligned with it (ADR-172; refines the earlier "above" default) **[DEFAULT]**, visible about 5 s (lengthened when an accessibility timeout is set), action "Deshacer". Tapping it undoes the newest stack entry; if entries remain, a new notice offers the next. A timeout never drops an entry. A discarded entry shows its warning and is dropped. The stack (cap about 20) is cleared on file switch.
 
 **Optimistic UI.** The row updates at once; any write outcome other than `Written`/`NoChange` rolls it back and shows the matching message above (spec 06 §6).
 
@@ -388,6 +388,34 @@ Answered by the user on 2026-12-04. Per CLAUDE.md rule 5, the `.spec/` edits bel
 | Rev 1 | Checker BLOCK, Dimension 1: CTAs must be specific verb + noun | **User decision 2026-12-04**: edit sheet confirm `Guardar cambios`; heading fix `Corregir encabezado` / `Dejar como está`; composer confirm `Agregar tarea` / `Agregar nota`, the label following the task/note switch state. Other single-verb labels (`Reintentar`, `Salir`, `Quitar`, `Revisar`) stay as approved in Q1 |
 
 Revision 1 also declared, without changing any approved answer: the accent list is closed (filter dot, loading bar and swatch outline added), 12 dp and 56 dp are declared spacing exceptions (56 dp kept), and each screen has a named focal point.
+
+---
+
+## Phase 4 Execution Decisions
+
+Open questions raised by the execution summaries of plans 04-12 to 04-18. The user confirmed them on 2026-12-05 ("ok para mantener 27-92") as implemented; the numbers are the traceability numbers used in `.spec/decisions.md`. Items marked *provisional* are visual or motion polish revisited in Phase 8 (Frosted Glass and Visual Polish, spec 01 §8 and §11; ADR-178): a deferral note, not a new requirement. Points 49 and 78 are not recorded here because they contradict this contract (see the ADRs).
+
+| # | Decision (visual / interaction detail the contract did not give) | ADR |
+|---|---|---|
+| 28 | Rows sit flush: no gap between rows or before the recent-done block (*provisional*) | 171 |
+| 29 | Banners push the list down: the list's top padding follows the banner stack | 171 |
+| 37 | The undo notice sits at the bottom start beside the "+"/rail stack, not stacked above it | 172 |
+| 38 | Notice, banner and "Ver qué pasó" panel have no enter/exit motion (*provisional*) | 172 |
+| 48 | Edit sheet, fixes and format list grow from the bottom center (composer from the "+" corner), start scale 0,8, scrim 0,32, no width cap unfolded ("Ver qué pasó" panel capped at 560 dp), "Quitar" as the click label of a chosen chip (*provisional*) | 173 |
+| 54 | A filter chip is removed by tapping it (click label "Quitar", no x glyph) | 174 |
+| 55 | The selected Y / O segment uses the `selection` role, not accent (the accent list stays closed) | 174 |
+| 56 | Unselected tag in the filter sheet = outlined chip in the tag color with `textPrimary`; selected = filled `TagChip`; section header = `type.label` in the tag color ("sin tag" in `textSecondary`) (*provisional*: legibility on the light theme is judged on device) | 174 |
+| 57 | The filter sheet grows from the bottom end (`PlusOrigin`) | 174 |
+| 64 | The ritual swipe background is the row's (`radius.row`) behind a `radius.sheet` card; corners may not match (*provisional*) | 175 |
+| 69 | "Glass full screen" for settings: one `glass.blur.sheet` surface with square corners filling the window, insets outside the scroll (*provisional*) | 176 |
+| 70 | Settings has no back button or "Cerrar" text: system back only | 176 |
+| 71 | One-switch sections ("Modo zurdo", "Mostrar notas en las listas") are a single row labelled with the section name (`type.entry`); multi-control sections have a `type.label` caption | 176 |
+| 72 | The 14 swatches and the stepper "-" / "+" buttons have no spoken name (no copy exists) | 176 |
+| 73 | An unavailable recent is dimmed (`textDim`), not clickable, with "Quitar"; no "No disponible" text | 176 |
+| 85 | Card buttons are neutral (primary filled with `surface` and outlined in `overlay`, secondary outline only); no accent | 177 |
+| 86 | The disabled "+" has a `textDim` icon, no click or press feedback; the circle keeps its accent tint (*provisional*) | 177 |
+| 92 | State card: full window width minus `space.lg`, no max width unfolded, no scroll under a very large font (*provisional*) | 177 |
+| 93 | The refused-pick notice on state screens sits at the bottom start | 177 |
 
 ---
 

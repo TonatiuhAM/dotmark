@@ -64,6 +64,9 @@ Mostrar las tareas del archivo como una lista bonita al estilo Reminders o Todoi
 - `TaskRow`, `DoneTaskRow`, `MigratedIndicator`, `UnknownStateIcon`, `MalformedBadge`, `NoteRow`, `ShowAllButton` y `TagChip` ([01-design.md](01-design.md) §7).
 - Estados vacío, carga y error: [01-design.md](01-design.md) §9.
 - Navegación entre pantallas: botón de menú de pantallas del riel ([14](14-foldable-layout.md)).
+- Las filas no llevan hueco entre sí ni entre las pendientes y el bloque de terminadas recientes (ADR-171; provisional, ADR-178).
+- Los `Banner` empujan la lista hacia abajo en lugar de tapar su primera fila: el margen superior de la lista sigue a la pila de avisos, así que el título baja mientras hay un aviso y vuelve al quitarse (ADR-171).
+- Con la lista de problemas de formato abierta, tras la última corrección la lista queda abierta y vacía (el banner desaparece) y no se cierra sola (ADR-173).
 
 ## 5. Datos y dependencias
 - Modelo de [03](03-markdown-format.md): estado, fecha, tags (con herencia), jerarquía y orden.

@@ -180,6 +180,7 @@ Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
 - Con reducir movimiento, los springs pasan a `spring.reduced` (amortiguamiento crítico y más cortos) y la escala o el desplazamiento se cambian por un fundido `motion.fade.reduced` donde el movimiento no hace falta.
 - Al tocar una superficie de vidrio: escala `press.scale` con `spring.press` y brillo `press.brighten` en el borde y el tinte. En el riel, el botón pulsado escala y el riel entero aumenta su brillo (ADR-168).
 - Del swipe, solo migrar reproduce un háptico de confirmación (`haptic.migrate`); des-migrar, cancelar, des-cancelar y las acciones de TalkBack no vibran (ADR-164).
+- En la fase 4, el aviso, el banner y el panel «Ver qué pasó» aparecen y desaparecen sin la animación de la tabla, y las hojas usan los valores de movimiento y geometría de ADR-173; es provisional y la fase de pulido visual lo revisa contra esta tabla y §11 (ADR-178).
 
 **Tokens de springs y movimiento**
 
@@ -248,6 +249,10 @@ Springs por momento:
 | Conflicto al escribir | Acción descartada | `Banner` no bloqueante ([04](04-file-sync.md) §3.5). |
 | `.sync-conflict` detectado | Existe un archivo de conflicto | `Banner` con el nombre ([04](04-file-sync.md) §3.8). |
 | Formato incorrecto | Hay entradas o headings mal formados | `MalformedBadge` en la fila o `Banner` de problemas ([03](03-markdown-format.md) §3.9). |
+
+- **Carga:** el indicador sale solo en la primera lectura; una recarga posterior conserva las filas sin indicador y sin parpadeo (§8; ADR-171).
+- **Solo lectura:** la lista vacía no lleva texto de vacío, solo el título (ADR-177, precisa ADR-148). El riel se conserva y qué ofrece cada parte del shell está en [14](14-foldable-layout.md) §6.
+- **Tarjetas de estado:** los botones de cada tarjeta, el aviso de una selección rechazada y el tamaño de la tarjeta están en ADR-177; el detalle de primer uso y de los estados de acceso, en [04](04-file-sync.md) §3.1.
 
 ## 10. Comportamiento en el plegable (resumen visual)
 Detalle en [14-foldable-layout.md](14-foldable-layout.md).

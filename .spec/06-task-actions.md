@@ -26,6 +26,7 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 - Sobre una **migrada** o **cancelada**: la marca como **hecha** `[x]` (ADR-087).
 - Sobre una `UNKNOWN`: la marca como hecha `[x]`, igual que una pendiente (ADR-081).
 - **Padre con hijos:** al completar un padre, sus hijos **pendientes** también pasan a `[x]`; al desmarcarlo, solo cambia el padre (ADR-089).
+- Una fila que sale de una lista se lleva durante un fotograma las filas anidadas bajo ella, antes de que llegue la proyección: un padre completado oculta de inmediato a sus hijas pendientes (ADR-172).
 
 ### 3.2 Swipe derecha: migrar ↔ pendiente (toggle)
 - Sobre una pendiente: **migrar** ([03](03-markdown-format.md) §3.8.1):
@@ -55,6 +56,8 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
    - **Borrar** la tarea **y sus hijos** con un botón específico. **Sin confirmación**: aparece el aviso "Deshacer" (ADR-084, ADR-088).
    - Corregir el formato, si la entrada está mal formada ([03](03-markdown-format.md) §3.9).
 3. Al guardar, se reescribe la línea ([03](03-markdown-format.md) §3.11).
+- **Tags propios (ADR-173):** la hoja muestra y guarda los tags propios de la entrada; los que hereda de su padre no se escriben en su línea (ADR-085).
+- **Entrada mal formada (ADR-173):** la hoja solo ofrece las correcciones de [03](03-markdown-format.md) §3.9; la entrada no se edita ni se borra hasta corregirla.
 
 ### 3.5 Deshacer (ADR-046)
 - Tras completar, migrar, cancelar o **borrar**, aparece un aviso breve con **"Deshacer"** (ADR-088).
@@ -62,6 +65,7 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 - **Alcance:** "Deshacer" se ofrece solo tras completar, migrar, cancelar y borrar (incluida una nota). No se ofrece tras desmarcar, des-migrar, des-cancelar, editar, crear, convertir una nota en tarea ni corregir formato (ADR-138).
 - **Pila de varios niveles:** cada acción deshacible apunta su inverso; deshacer aplica la entrada más nueva por el pipeline verificado y, si sus líneas cambiaron por fuera, la descarta con un aviso y la saca de la pila (ADR-139).
 - **Aviso:** dura unos 5 s (más si accesibilidad lo pide). Al tocar "Deshacer", si quedan entradas, un aviso nuevo ofrece la siguiente. Un aviso que vence no quita su entrada de la pila (ADR-140).
+- **Un aviso a la vez (ADR-172):** hay un solo aviso y gana el más nuevo. Un fallo o un «copia conservada» reemplaza un aviso de deshacer (su entrada sigue en la pila, solo desaparece el ofrecimiento) y un ofrecimiento nuevo reemplaza un mensaje; los mensajes duran lo mismo que el de deshacer. Un deshacer descartado muestra solo «No se pudo deshacer: esas líneas cambiaron por fuera.», sin banner ni «Ver qué pasó», y después, en otro aviso, el siguiente ofrecimiento. El aviso va abajo al inicio, alineado con la pila del «+» y el riel, junto a ella y no encima.
 - **Vida de la pila:** vive en la capa de ViewModels y sobrevive a plegar y desplegar, a cambiar de pantalla y a los cambios de configuración. Se vacía al cambiar de archivo activo o al morir el proceso; guarda unas 20 entradas como máximo (se descarta la más antigua); un cambio externo no la vacía (ADR-141).
 
 ### 3.6 Dónde aplican

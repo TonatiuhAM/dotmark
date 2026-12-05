@@ -27,14 +27,20 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 3. Se toca un reciente, o "Elegir otro" abre el selector de `.md`.
 4. La app lee y vigila el archivo nuevo; el anterior deja de vigilarse; el widget se actualiza.
 5. Volver a elegir la ruta del archivo activo solo lo vuelve a leer si no estaba cargado; la comparación de rutas es exacta ([04](04-file-sync.md) §3.2, ADR-157).
+6. Cada reciente muestra la ruta completa, con elipsis en el medio y en una línea, no solo el nombre. El archivo activo figura también el primero de los recientes y tocarlo no hace nada (ADR-176).
 
 ### Flujo: otras opciones
 - Cada cambio se aplica **al momento** (tema, acento, zurdo, número de terminadas, mostrar notas) y se guarda en las preferencias locales.
 - Al cambiar la hora o la activación de una notificación, se reprograma ([13](13-notifications.md)).
+- Hasta que el almacén de preferencias emite su primer valor se usan los valores por defecto de la tabla: durante un fotograma el home puede mostrar 5 terminadas y las notas activadas, y la app puede verse en Automático y Mauve, aunque lo guardado sea otra cosa; no se espera al valor guardado (ADR-171, ADR-176).
 
 ## 4. UI e interacción
 - Pantalla de vidrio con los componentes de [01-design.md](01-design.md).
 - En la pantalla interior se abre en el panel derecho ([14](14-foldable-layout.md)).
+- Se vuelve con el atrás del sistema: no hay botón de volver ni texto «Cerrar» (ADR-176).
+- «Modo zurdo» y «Mostrar notas en las listas» son una fila con interruptor cuya etiqueta es el nombre de la sección; las secciones con varios controles llevan un subtítulo.
+- Los muestrarios del acento y los botones «-» y «+» de las terminadas recientes no tienen nombre hablado propio: no se inventa texto de accesibilidad (ADR-176).
+- La configuración se muestra en cualquier estado del repositorio, también con el archivo ausente o sin permiso, para poder reemplazarlo desde ella (ADR-176).
 
 ## 5. Datos y dependencias
 - Preferencias locales (nunca en el `.md`).
@@ -43,12 +49,14 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 ## 6. Casos límite y manejo de errores
 | Caso | Comportamiento esperado |
 |---|---|
-| Se elige un archivo que no es `.md` | No se permite. Un archivo llamado exactamente `.md` sí se acepta (ADR-156). |
+| Se elige un archivo que no es `.md` | No se permite. Un archivo llamado exactamente `.md` sí se acepta (ADR-156). El aviso del rechazo se borra solo tras el tiempo de los avisos; salir y volver a entrar a la configuración dentro de ese tiempo lo vuelve a mostrar (ADR-176). |
 | Archivo sin tareas | Válido; estados vacíos. |
-| Un reciente ya no existe | Se marca como no disponible y se puede quitar. |
+| Un reciente ya no existe | Se marca como no disponible (atenuado y sin poder pulsarse, sin texto «No disponible») y se puede quitar con «Quitar» (ADR-176). |
 | Se cancela el selector | Se mantiene el archivo actual. |
 | Número de terminadas = 0 | No se muestra el bloque de terminadas ni el botón "ver todas" en el home. |
-| Permiso de notificaciones denegado | Se indica y se ofrece concederlo. |
+| Permiso de notificaciones denegado | Se indica y se ofrece concederlo. El interruptor se queda activado en lo guardado. En Android 13 y posteriores la línea de bloqueo también aparece antes de la primera petición, porque sigue a `areNotificationsEnabled()` (ADR-176). |
+| Permiso de almacenamiento | «Conceder acceso» se muestra siempre, también con el estado «Concedido» (ADR-176). |
+| El teléfono no tiene la pantalla de «todos los archivos» por aplicación | No se abre nada y no hay alternativa (ADR-176). |
 
 ## 7. Criterios de aceptación
 - [x] Se accede desde el riel.

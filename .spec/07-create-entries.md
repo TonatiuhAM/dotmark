@@ -36,11 +36,14 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 - **Texto que empieza con `$NOMBRE: `:** se interpreta como tag (igual que si lo hubiera escrito en el archivo) y se pasa a mayúsculas. Así se acepta escribir los tags a mano en el propio texto.
 - **Texto que parece sintaxis** (`[x] algo`): se deja tal cual como parte del texto (`- [ ] [x] algo`).
 - No se permite confirmar con el texto vacío o solo con espacios.
-- **Tag no admitido:** si un tag escrito en el campo de tags tiene caracteres fuera de `A–Z`, dígitos y `_` (p. ej. `año`; [03](03-markdown-format.md) §3.7), o el texto es solo un prefijo de tag, el compositor bloquea la confirmación con un error en línea en el campo de tags que nombra los caracteres permitidos; no se escribe nada y la hoja sigue abierta (ADR-160).
+- **Tag no admitido:** si un tag escrito en el campo de tags tiene caracteres fuera de `A–Z`, dígitos y `_` (p. ej. `año`; [03](03-markdown-format.md) §3.7), o el texto es solo un prefijo de tag, el compositor bloquea la confirmación con un error en línea en el campo de tags que nombra los caracteres permitidos; no se escribe nada y la hoja sigue abierta (ADR-160). El texto del error es «Los tags solo admiten letras A-Z sin acentos, dígitos y _.», el mismo para el texto que es solo un prefijo de tag (ADR-173).
 
 ## 4. UI e interacción
 - `AddButton`, `EntryComposer` (con interruptor y `TagField` con desplegable) ([01-design.md](01-design.md) §7). Animación de apertura desde el "+" (§8).
 - Con teclado físico, Enter confirma ([16](16-dex-keyboard.md)).
+- **Campo de tags y teclado (ADR-173):** un Enter de teclado físico confirma en el campo de texto y, en el campo de tags, confirma el tag escrito; el «Listo» del teclado en pantalla solo oculta el teclado. Con el campo de tags vacío se sugieren todos los tags que aún no están elegidos. Confirmar incluye como un tag más, en mayúsculas, el texto que siga escrito en el campo de tags sin confirmar.
+- **Compositor de hijas (ADR-173):** reutiliza «Agregar tarea» o «Agregar nota» según el tipo elegido y no lleva título.
+- **Cerrar una hoja (ADR-173):** tocar el velo o atrás cierra la hoja y descarta lo escrito, sin pedir confirmación.
 
 ## 5. Datos y dependencias
 - Inserción: [03](03-markdown-format.md) §3.8. Escritura: [04](04-file-sync.md).
@@ -58,7 +61,7 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 | El archivo cambió mientras se escribía | La inserción se reintenta sobre el contenido nuevo ([04](04-file-sync.md) §3.5). |
 | Se confirma pasada la medianoche | Se usa la fecha del momento de confirmar. |
 | Hija de una subtarea | No se ofrece. |
-| Tag con caracteres no admitidos (p. ej. `año`) o texto que es solo un prefijo de tag | Error en línea en el campo de tags; no se escribe nada y la hoja sigue abierta (ADR-160). |
+| Tag con caracteres no admitidos (p. ej. `año`) o texto que es solo un prefijo de tag | Error en línea en el campo de tags («Los tags solo admiten letras A-Z sin acentos, dígitos y _.»); no se escribe nada y la hoja sigue abierta (ADR-160, ADR-173). |
 | Crear una hija con un índice fuera del modelo o que no es una entrada de primer nivel | Se rechaza sin escribir (`NOT_FIRST_LEVEL`), sin lanzar excepción (ADR-161). |
 
 ## 7. Criterios de aceptación
@@ -72,7 +75,7 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 - [x] No cambia ninguna otra línea del archivo.
 
 ## 8. Preguntas abiertas
-- **Texto exacto del error de tags (ADR-160):** la UI-SPEC y el ADR fijan que el error en línea del campo de tags nombra los caracteres permitidos, pero no su redacción. El plan 04-14 usa un texto provisional, «Los tags solo admiten letras A-Z sin acentos, dígitos y _.», que el usuario debe confirmar o reemplazar. Se muestra igual cuando el texto es solo un prefijo de tag (`$A: `), que ADR-160 agrupa con los tags no admitidos.
+- Ninguna por ahora.
 
 ## 9. Estado
 - **Estado:** Aprobado
