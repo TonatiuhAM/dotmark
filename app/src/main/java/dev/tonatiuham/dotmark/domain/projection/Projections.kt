@@ -11,7 +11,7 @@ object Projections {
      * Every Task with state PENDING or UNKNOWN that has an original date, newest date first and file order within
      * a day. Tracer rule set; the full spec 05 rules extend this function in a later plan.
      */
-    fun pendientes(model: JournalModel): ProjectedList {
+    fun pendientes(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList {
         val picked = ArrayList<Pair<LocalDate, Int>>()
         for (i in 0 until model.size) {
             val kind = model.kindAt(i)
@@ -41,4 +41,7 @@ object Projections {
         }
         return ProjectedList(model, rows)
     }
+
+    /** RED skeleton: replaced by the real block in the GREEN commit. */
+    fun recentDone(model: JournalModel, count: Int): ProjectedList = ProjectedList(model, emptyList())
 }
