@@ -1,0 +1,162 @@
+package dev.tonatiuham.dotmark.ui.layout
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import dev.tonatiuham.dotmark.ui.glass.GlassScreen
+import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
+import dev.tonatiuham.dotmark.ui.motion.MotionTokens
+import dev.tonatiuham.dotmark.ui.motion.ProvideRubberBandOverscroll
+import dev.tonatiuham.dotmark.ui.motion.Springs
+import dev.tonatiuham.dotmark.ui.motion.motionSpring
+import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
+import dev.tonatiuham.dotmark.ui.theme.Spacing
+
+/** Test tag of the screen title, the first item of the list. */
+internal const val SHELL_TITLE_TAG = "screenTitle"
+
+/** Test tag of the scrolling list. */
+internal const val SHELL_LIST_TAG = "entryList"
+
+/**
+ * The closed-fold shell of every entry screen (spec 14 section 3.1, UI-SPEC "Shell"): the full-screen list with the
+ * screen [title] as its first item and no bottom bar or top app bar, and, drawn after it as siblings outside the
+ * rubber-band node, the [banners] slot at the top, the rail above the "+" at the bottom end, and [overlays] (scrim,
+ * menus, sheets, notices) on top. The rail and "+" hide when the list scrolls down and return when it scrolls up or
+ * stops (LAY-03). The list's bottom padding is the "+" height, `space.lg` and the navigation-bar inset, so the last row
+ * is never covered by the "+".
+ */
+@Composable
+fun Shell(
+    title: String,
+    listState: LazyListState,
+    filterActive: Boolean,
+    onScreens: () -> Unit,
+    onFilter: () -> Unit,
+    onSettings: () -> Unit,
+    onAdd: () -> Unit,
+    banners: @Composable ColumnScope.() -> Unit,
+    list: LazyListScope.() -> Unit,
+    overlays: @Composable BoxScope.() -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalDotmarkColors.current
+    val hide = rememberHideOnScroll(listState)
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    GlassScreen(
+        modifier = modifier.fillMaxSize().background(colors.background),
+        list = { listModifier ->
+            ProvideRubberBandOverscroll {
+                LazyColumn(
+                    state = listState,
+                    modifier = listModifier.nestedScroll(hide.nestedScrollConnection).testTag(SHELL_LIST_TAG),
+                    contentPadding = PaddingValues(
+                        start = Spacing.lg,
+                        end = Spacing.lg,
+                        top = statusBarTop,
+                        bottom = AddButtonSize + Spacing.lg + navigationBarBottom,
+                    ),
+                ) {
+                    item(key = "screen-title", contentType = "screen-title") {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = colors.textPrimary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = Spacing.md)
+                                .testTag(SHELL_TITLE_TAG)
+                                .semantics { heading() },
+                        )
+                    }
+                    list()
+                }
+            }
+        },
+        overlays = {
+            Box(Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = Spacing.lg),
+                    content = banners,
+                )
+                // The padding is inside the visibility so the slide of its full height takes the stack off screen.
+                AnimatedVisibility(
+                    visible = hide.shown,
+                    modifier = Modifier.align(Alignment.BottomEnd),
+                    enter = railEnter(),
+                    exit = railExit(),
+                ) {
+                    Column(
+                        modifier = Modifier.navigationBarsPadding().padding(Spacing.lg),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        ActionRail(
+                            filterActive = filterActive,
+                            onScreens = onScreens,
+                            onFilter = onFilter,
+                            onSettings = onSettings,
+                        )
+                        AddButton(onClick = onAdd)
+                    }
+                }
+                overlays()
+            }
+        },
+    )
+}
+
+/** Rail and "+" come back sliding in with `spring.bouncy`; with reduce motion, a `motion.fade.reduced` fade. */
+@Composable
+private fun railEnter() =
+    if (LocalReduceMotion.current) {
+        fadeIn(tween(MotionTokens.FADE_REDUCED_MS))
+    } else {
+        slideInVertically(animationSpec = motionSpring<IntOffset>(Springs.bouncy)) { fullHeight -> fullHeight }
+    }
+
+/** Rail and "+" leave sliding off the bottom end with `spring.bouncy`; with reduce motion, a fade. */
+@Composable
+private fun railExit() =
+    if (LocalReduceMotion.current) {
+        fadeOut(tween(MotionTokens.FADE_REDUCED_MS))
+    } else {
+        slideOutVertically(animationSpec = motionSpring<IntOffset>(Springs.bouncy)) { fullHeight -> fullHeight }
+    }
