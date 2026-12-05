@@ -167,8 +167,55 @@ Plans:
   3. The user can complete a task by its circle, edit it by tapping its text (change text and tags, add a one-level child, delete with children and no confirmation), migrate or un-migrate by swiping right, cancel or un-cancel by swiping left, and undo each of these with "Deshacer", with haptic feedback and with each action changing only its expected lines; "+" creates a task or note under today in the exact format (tags uppercased, line breaks turned into spaces, empty text not confirmable); notes are edited, converted to tasks (date kept) and deleted from their edit sheet only, with no swipe.
   4. The user can filter any entry screen by tags (included AND/OR, excluded NOT; per screen, not remembered), switch group-by-tag mode with stable per-tag colors, and walk the migration ritual (all earlier first-level pending tasks, most recent first, migrate / cancel / done, no skip, exit midway, "✓ hecho hoy" afterwards), each decision written immediately.
   5. The closed-fold layout is a full-screen list with no bottom bar, a separate "+" and a rail (screens, filter, settings) at the bottom right that hides on scrolling down and returns on scrolling up or stopping, and the settings screen offers every option with its default (including switching the active file), applying changes immediately and keeping them between sessions.
-**Plans**: TBD (large phase: expected to be decomposed into several plans, for example by spec — navigation shell and states, views, actions and undo, creation and notes, tags, ritual, settings)
+**Plans**: 0/22 plans complete (04-02 has a blocking user checkpoint with questions a–i that gate 04-06, 04-08, 04-13, 04-15, 04-16, 04-17 and 04-18; 04-19 is not autonomous: it needs the Z Fold over adb and a person for the device checks; 04-22 is numbered after 04-21 but runs in wave 2; waves 4–12 are sequential because AppViewModel and AppRoot are shared)
 **UI hint**: yes
+
+Plans:
+**Wave 1**
+- [ ] 04-01-PLAN.md — Tracer: AppContainer, AppViewModel and AppRoot; one pending row tapped to `[x]` through the verified pipeline; Robolectric setup; architecture guards (wave 1)
+- [ ] 04-02-PLAN.md — Spec-first gate: ADR-137..143 for D-06..D-10, Q8, D-13/D-14; user checkpoint on questions a–i; answers recorded as ADRs and in specs (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 04-03-PLAN.md — Theme (Catppuccin roles, accents, type, tokens) and the swappable glass backends with GlassSurface (wave 2)
+- [ ] 04-04-PLAN.md — Motion: springs, reduce motion, haptics, press feedback, rubber-band overscroll (wave 2)
+- [ ] 04-05-PLAN.md — UndoStack and task-state use cases (complete, migrate, cancel and their inverses, delete, undo chain) (wave 2)
+- [ ] 04-06-PLAN.md — Projections for the five lists, date label, format problems (wave 2)
+- [ ] 04-20-PLAN.md — D-12 spec-drift corrections (glossary, 09, 00, 08), approval ADR, PROJECT.md table cleared (wave 2)
+- [ ] 04-22-PLAN.md — App entry and lifecycle: DotmarkApp owns the AppContainer, MainActivity hosts AppRoot, observe the file only while started (SC-03) (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 04-07-PLAN.md — Settings model and preferences, picker path resolver (wave 3)
+- [ ] 04-08-PLAN.md — Tag filter, grouping, colors, available tags and the ritual queue (wave 3)
+- [ ] 04-09-PLAN.md — Entry use cases: create, child, edit, convert, format fixes, file switch (wave 3)
+- [ ] 04-10-PLAN.md — Row components and the D-06 swipe row (wave 3)
+- [ ] 04-11-PLAN.md — Shell: glass rail and "+", hide on scroll, screens menu, navigation and back (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 04-12-PLAN.md — Entry lists, empty states, recent done, loading, `.sync-conflict` and format banners (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 04-13-PLAN.md — Optimistic gestures, undo notice chain, rollback and "Ver qué pasó" (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 04-14-PLAN.md — EntryComposer, TagField, EditSheet, format fixes and the "Problemas de formato" list (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 04-15-PLAN.md — Tag filter sheet, active filter row, group-by-tag, empty by filter (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 04-16-PLAN.md — Migration ritual screen, MigrationCard, sixth menu entry and "✓ hecho hoy" (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 04-17-PLAN.md — Settings screen, live theme, file switch with recents and picker, notification permission (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 04-18-PLAN.md — First use and the no-permission, not-found, read-error and read-only states (wave 10)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 04-19-PLAN.md — Z Fold device run: instrumented end-to-end and picker path tests, human checks (wave 11)
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 04-21-PLAN.md — Spec bookkeeping: criteria, Estado, code-name ADR, validation map (wave 12)
 
 ### Phase 5: Inner Screen
 **Goal**: On the unfolded Z Fold the app uses the width with two panels, and folding or unfolding the phone keeps the user exactly where they were; left-handed users get the mirrored layout.
@@ -232,7 +279,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 | 1. Glass and Motion Research | 7/7 | Complete    | 2026-12-02 |
 | 2. Parser and Writer | 9/9 | Complete    | 2026-12-04 |
 | 3. Insertion and Atomic File I/O | 12/12 | Complete    | 2026-12-04 |
-| 4. Outer-Screen App | 0/TBD | Not started | - |
+| 4. Outer-Screen App | 0/21 | Planned | - |
 | 5. Inner Screen | 0/TBD | Not started | - |
 | 6. Widget | 0/TBD | Not started | - |
 | 7. Quick Entry, Notifications and DeX | 0/TBD | Not started | - |
