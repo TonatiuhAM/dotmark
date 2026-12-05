@@ -39,7 +39,7 @@ Garantizar que la app lea y escriba el archivo markdown del usuario sin perder n
 - Se leen los **bytes** y se pasan al parser ([03](03-markdown-format.md)), que permite reconstruir el archivo byte a byte.
 - Se guarda una **huella** de la versión leída (hash del contenido) para detectar cambios.
 - El parseo se hace **fuera del hilo principal**. Volumen de referencia: **~1.000 líneas** hoy, con margen para crecer (posible archivo por año). Objetivo: leer, parsear y mostrar un archivo de 10.000 líneas sin retraso perceptible (ADR-100); en concreto, leer, calcular la huella y parsear un archivo sintético de 10.000 líneas en **100 ms o menos** (mediana) en el Z Fold (ADR-133).
-- Si el archivo no es UTF-8 válido: **solo lectura** con error ([03](03-markdown-format.md) §3.10).
+- Si el archivo no es UTF-8 válido: **solo lectura** con error ([03](03-markdown-format.md) §3.10). La app muestra el aviso permanente de solo lectura ([01](01-design.md) §9), la lista vacía y todos los controles de escritura desactivados (ADR-148).
 
 ### 3.4 Escritura
 1. La acción produce una edición concreta: línea objetivo y su **contenido esperado**, o punto de inserción.

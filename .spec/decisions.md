@@ -568,3 +568,53 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Decisión:** el primer uso y «Elegir otro» abren el selector de documentos del sistema. La URI devuelta se convierte en una ruta real (proveedor de almacenamiento externo, p. ej. `/storage/emulated/0/...`), que es lo que recibe el repositorio. Una URI que no se puede convertir se rechaza con un mensaje corto y el archivo actual se conserva. Solo se acepta un nombre `.md`, sin distinguir mayúsculas; cualquier otro recibe un mensaje corto y se conserva el archivo actual. Cancelar el selector conserva el archivo actual (D-13 y D-14 de la fase 4; responde la pregunta abierta OQ8 de 04 §8; precisa ADR-008 y ADR-073).
 - **Descartadas:** un explorador de archivos propio con vidrio; aceptar también `.markdown`.
 - **Motivo:** el repositorio trabaja con rutas y el selector del sistema devuelve `content://`; con el permiso de todos los archivos ya concedido la conversión a ruta es posible.
+
+### ADR-144 — Jerarquía en Pendientes, Terminadas, Migradas y Canceladas (pregunta a)
+- **Decisión:** cada lista muestra las entradas que le corresponden por su estado. Un hijo que cumple la lista va precedido por sus ancestros como filas de contexto, cada una con el estilo de su propio estado. Bajo una entrada mostrada solo se muestran los hijos tarea que cumplen la lista; las notas hijas se muestran siempre (generaliza ADR-052; aclara 05 §3.1 y §3.5).
+- **Descartadas:** mostrar el subárbol completo de toda entrada de primer nivel que cumple la lista, cada hijo con su estilo de estado.
+- **Motivo:** respuesta del usuario, fase 4 del roadmap.
+
+### ADR-145 — Terminadas recientes cuenta solo las de primer nivel (pregunta a2)
+- **Decisión:** el bloque de terminadas recientes del home cuenta únicamente las tareas `[x]` de primer nivel; cada una lleva debajo sus hijas hechas. El límite de 5 por defecto (ADR-048, ADR-097) se aplica a esas tareas de primer nivel (aclara 05 §3.1).
+- **Descartadas:** contar toda tarea `[x]` a cualquier profundidad.
+- **Motivo:** respuesta del usuario, fase 4 del roadmap.
+
+### ADR-146 — El filtro por tag y el agrupar por tag evalúan los tags efectivos de cada fila (pregunta b)
+- **Decisión:** el filtro y el agrupar por tag evalúan cada fila con sus tags efectivos (propios más los del padre, ADR-085). Un hijo que cumple el filtro cuyo padre no lo cumple trae a su padre como fila de contexto, igual que en ADR-144 (aclara 09 §3.3 y §3.4).
+- **Descartadas:** evaluar solo las entradas de primer nivel y mostrar el bloque completo (entrada e hijos) cuando la de primer nivel cumple.
+- **Motivo:** respuesta del usuario, fase 4 del roadmap.
+
+### ADR-147 — Formato de la fecha original bajo cada entrada (pregunta c)
+- **Decisión:** la fecha original es el texto del heading sin `## ` (por ejemplo `01.Dic.Mar`), seguido de ` · 2025` únicamente cuando el año no es el actual (aclara 05 §3.1 y §3.5).
+- **Descartadas:** mostrar siempre el año completo (`01.Dic.Mar.2026`); no mostrar nunca el año.
+- **Motivo:** respuesta del usuario, fase 4 del roadmap.
+
+### ADR-148 — Archivo de solo lectura: aviso permanente, lista vacía y escritura desactivada (pregunta d)
+- **Decisión:** con un archivo que no es UTF-8 válido se muestra el aviso permanente de solo lectura ([01](01-design.md) §9), la lista vacía y todos los controles de escritura desactivados. `core` no cambia (aclara 04 §3.3).
+- **Descartadas:** decodificar de forma tolerante en `core` para mostrar las entradas en solo lectura.
+- **Motivo:** respuesta del usuario, fase 4 del roadmap.
+
+### ADR-149 — «Deshacer» en el ritual (pregunta e)
+- **Decisión:** el aviso «Deshacer» aparece en el ritual tras migrar, cancelar y marcar como hecha. Deshacer devuelve la tarea a la cola porque la cola se vuelve a proyectar desde el archivo (aclara 06 §3.6 y 10 §3; precisa ADR-046 y ADR-138).
+- **Descartadas:** no mostrar el aviso en el ritual.
+- **Motivo:** respuesta del usuario, fase 4 del roadmap.
+
+### ADR-150 — Subtareas en la `MigrationCard` (pregunta f)
+- **Decisión:** la `MigrationCard` muestra todas las entradas hijas de la tarea, cada una con el estilo de su propio estado y solo de lectura (aclara 10 §3).
+- **Descartadas:** mostrar solo las subtareas pendientes (las que viajan al migrar).
+- **Motivo:** respuesta del usuario, fase 4 del roadmap.
+
+### ADR-151 — Orden de la lista de tags y de las secciones de agrupar (pregunta g)
+- **Decisión:** la lista de tags disponibles (hoja del filtro y sugerencias del compositor) y las secciones de agrupar por tag se ordenan alfabéticamente por el nombre en MAYÚSCULAS, con comparación independiente del idioma del dispositivo (`Locale.ROOT`). El grupo «sin tag» va siempre al final (aclara 09 §3.3 y §3.4).
+- **Descartadas:** orden de primera aparición en el archivo, el más nuevo primero, con «sin tag» al final.
+- **Motivo:** respuesta del usuario, fase 4 del roadmap.
+
+### ADR-152 — Las tareas `UNKNOWN` entran en la cola del ritual (pregunta h)
+- **Decisión:** la cola del ritual incluye también las tareas `UNKNOWN` de primer nivel con fecha anterior a hoy (aclara 10 §3; aplica ADR-081).
+- **Descartadas:** excluir las `UNKNOWN` de la cola.
+- **Motivo:** respuesta del usuario, fase 4 del roadmap.
+
+### ADR-153 — Rótulos de tres controles sin texto aprobado (pregunta i)
+- **Decisión:** «Aplicar filtro» confirma la hoja del filtro, «Guardar hora» confirma el selector de hora y «Cerrar» cierra el panel de «Ver qué pasó». Se añaden a la tabla de textos de la UI-SPEC de la fase 4.
+- **Descartadas:** sin botón de confirmar en el filtro (se aplica al tocar los tags), la hora aplicada al cerrar el selector y el panel cerrado solo con atrás o tocando el velo; rótulos propios del usuario.
+- **Motivo:** respuesta del usuario, fase 4 del roadmap.

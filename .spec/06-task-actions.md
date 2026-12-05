@@ -63,6 +63,7 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 
 ### 3.6 Dónde aplican
 - En todas las pantallas de tareas ([05](05-views.md)), el ritual ([10](10-migration-ritual.md)) y, el tap en el círculo, en el widget ([12](12-widget.md)).
+- En el ritual, el aviso "Deshacer" aparece tras migrar, cancelar y marcar como hecha; deshacer devuelve la tarea a la cola, que se vuelve a proyectar desde el archivo (ADR-149).
 
 ## 4. UI e interacción
 - `TaskRow`, `SwipeBackground`, `EditSheet`, `UndoSnackbar` y `ContextMenu` ([01-design.md](01-design.md) §7).

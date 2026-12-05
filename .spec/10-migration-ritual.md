@@ -19,13 +19,13 @@ Reproducir el ritual de migración del bullet journal: revisar una por una todas
 ## 3. Comportamiento detallado y flujos de usuario
 ### Flujo: ritual
 1. El usuario entra (desde la notificación o desde el menú de pantallas).
-2. Se arma la cola: tareas `[ ]` de **primer nivel** con fecha **anterior a hoy**, ordenadas de la más reciente a la más antigua. Las subtareas viajan con su padre al migrar ([03](03-markdown-format.md) §3.8.1).
-3. Se muestra la primera en una `MigrationCard` (texto, tags, fecha, subtareas).
+2. Se arma la cola: tareas `[ ]` de **primer nivel** con fecha **anterior a hoy**, ordenadas de la más reciente a la más antigua. También entran las tareas `UNKNOWN` de primer nivel con fecha anterior a hoy (ADR-152). Las subtareas viajan con su padre al migrar ([03](03-markdown-format.md) §3.8.1).
+3. Se muestra la primera en una `MigrationCard` (texto, tags, fecha, subtareas). La tarjeta muestra todas las entradas hijas de la tarea, cada una con el estilo de su propio estado y solo de lectura (ADR-150).
 4. El usuario elige:
    - **Migrar** (botón o swipe a la derecha): original y subtareas pendientes a `[>]`, copia bajo mañana ([06](06-task-actions.md) §3.2).
    - **Cancelar** (botón o swipe a la izquierda): `[ ]` → `[-]`.
    - **Hecha** (botón o tap en el círculo): `[ ]` → `[x]`.
-5. Pasa a la siguiente con animación. **No hay botón "saltar".**
+5. Pasa a la siguiente con animación. **No hay botón "saltar".** Tras migrar, cancelar y marcar como hecha aparece el aviso "Deshacer" ([06](06-task-actions.md) §3.5); deshacer devuelve la tarea a la cola, porque la cola se vuelve a proyectar desde el archivo (ADR-149).
 6. El usuario puede **salir** en cualquier momento: lo decidido se queda escrito y el resto sigue pendiente. La próxima vez, la cola se arma de nuevo (ADR-093).
 7. Al terminar la cola, mensaje de cierre; se guarda la fecha del ritual completado en las preferencias locales y se vuelve a Pendientes.
 
@@ -50,7 +50,7 @@ Reproducir el ritual de migración del bullet journal: revisar una por una todas
 | El usuario sale o cierra la app a medias | Lo decidido se queda; el ritual no cuenta como hecho; la próxima vez solo aparecen las que siguen pendientes. |
 
 ## 7. Criterios de aceptación
-- [ ] La cola contiene todas las `[ ]` de primer nivel anteriores a hoy, de la más reciente a la más antigua.
+- [ ] La cola contiene todas las `[ ]` y las `UNKNOWN` de primer nivel anteriores a hoy, de la más reciente a la más antigua.
 - [ ] Cada tarjeta permite migrar, cancelar y marcar como hecha; no hay opción de saltar.
 - [ ] Se puede salir a medias sin perder lo decidido.
 - [ ] El menú muestra "✓ hecho hoy" cuando el ritual se completó hoy.
@@ -64,4 +64,4 @@ Reproducir el ritual de migración del bullet journal: revisar una por una todas
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-01
+- **Última actualización:** 2026-12-05

@@ -209,6 +209,9 @@ All UI copy is Spanish. One transformation only: the specs write labels lowercas
 | Ritual closing message | Ritual completado |
 | Ritual exit | Salir |
 | Filter sheet labels | Incluir / Excluir / Agrupar por tag |
+| Filter sheet confirm button (user answer, ADR-153) | Aplicar filtro |
+| Time picker confirm button, settings (user answer, ADR-153) | Guardar hora |
+| "Ver qué pasó" panel close button (user answer, ADR-153) | Cerrar |
 | Composer placeholders, tags field | Escribe una tarea / Escribe una nota / Tags |
 | Settings: storage permission status, notifications denied | Concedido / No concedido; Las notificaciones están desactivadas en el sistema. / Conceder |
 | Accessibility: circle, swipe custom actions | Marcar como hecha / Marcar como pendiente; Migrar / Cancelar (swipe actions exposed as TalkBack custom actions **[DEFAULT]**) |

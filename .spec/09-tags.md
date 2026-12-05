@@ -30,13 +30,15 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 ### 3.3 Filtro booleano
 1. El usuario pulsa **filtrar** en el riel ([14](14-foldable-layout.md)).
 2. Construye la condición (ADR-092): elige tags **incluidos**, que se combinan con **Y** (todos) u **O** (alguno), y tags **excluidos** (**NO**). Sin paréntesis ni anidación.
-3. La pantalla muestra solo las entradas (con tags propios o heredados) que cumplen la condición.
-4. El filtro activo se ve claramente y se puede quitar.
-5. El filtro aplica **solo a la pantalla actual** (cada pantalla tiene el suyo) y **no se recuerda** al cerrar la app (ADR-092).
+3. La pantalla muestra solo las entradas (con tags propios o heredados) que cumplen la condición. Cada fila se evalúa con sus tags efectivos (propios más los del padre); un hijo que cumple cuyo padre no cumple trae a su padre como fila de contexto, igual que en [05](05-views.md) §3.1 (ADR-146).
+4. La lista de tags disponibles en la hoja del filtro (y las sugerencias al crear) se ordena alfabéticamente por el nombre en MAYÚSCULAS, con comparación independiente del idioma del dispositivo (`Locale.ROOT`) (ADR-151).
+5. El filtro activo se ve claramente y se puede quitar.
+6. El filtro aplica **solo a la pantalla actual** (cada pantalla tiene el suyo) y **no se recuerda** al cerrar la app (ADR-092).
 
 ### 3.4 Agrupar por tag
 - Modo que se **activa a mano** (no es la vista por defecto).
-- Con el modo activo, la lista se divide en secciones por tag, con un grupo "sin tag". Una entrada con varios tags (propios o heredados) **aparece en cada uno de sus grupos** (ADR-092).
+- Con el modo activo, la lista se divide en secciones por tag, con un grupo "sin tag". Una entrada con varios tags (propios o heredados) **aparece en cada uno de sus grupos** (ADR-092). Cada fila se evalúa con sus tags efectivos y un hijo cuyo padre no pertenece al grupo trae a su padre como fila de contexto (ADR-146).
+- Las secciones se ordenan alfabéticamente por el nombre del tag en MAYÚSCULAS (`Locale.ROOT`) y el grupo "sin tag" va siempre al final (ADR-151).
 
 ### 3.5 Colores
 - A cada tag se le **asigna automáticamente** un color de los acentos de **Catppuccin Mocha**. Los colores **se pueden repetir** si hay más tags que colores (ADR-058; detalle en [01](01-design.md) §4).
@@ -73,4 +75,4 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-01
+- **Última actualización:** 2026-12-05
