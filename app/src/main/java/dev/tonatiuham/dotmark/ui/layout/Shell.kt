@@ -28,9 +28,15 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -64,7 +70,7 @@ internal const val SHELL_LIST_TAG = "entryList"
 /**
  * The closed-fold shell of every entry screen (spec 14 section 3.1, UI-SPEC "Shell"): the full-screen list with the
  * screen [title] as its first item and no bottom bar or top app bar, and, drawn after it as siblings outside the
- * rubber-band node, the [banners] slot at the top, the rail above the "+" at the bottom end, and [overlays] (scrim,
+ * rubber-band node, the [banners] slot at the top (the list's top padding clears it), the rail above the "+" at the bottom end, and [overlays] (scrim,
  * menus, sheets, notices) on top. The rail and "+" hide when the list scrolls down and return when it scrolls up or
  * stops (LAY-03). The list's bottom padding is the height of the rail, the gap and the "+", `space.lg` and the
  * navigation-bar inset ([listBottomPadding]), so the last row is never covered by the "+" or the rail.
@@ -87,6 +93,11 @@ fun Shell(
     val hide = rememberHideOnScroll(listState)
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // The banner stack is an overlay, so the list clears it: its top padding is the bottom edge of the banners (which
+    // include the status-bar inset) plus a gap, and never less than the status-bar inset (UI-SPEC "Shell").
+    var bannersBottomPx by remember { mutableIntStateOf(0) }
+    val bannersBottom = with(LocalDensity.current) { bannersBottomPx.toDp() }
+    val listTop = if (bannersBottom > statusBarTop) bannersBottom + Spacing.sm else statusBarTop
     GlassScreen(
         modifier = modifier.fillMaxSize().background(colors.background),
         list = { listModifier ->
@@ -97,7 +108,7 @@ fun Shell(
                     contentPadding = PaddingValues(
                         start = Spacing.lg,
                         end = Spacing.lg,
-                        top = statusBarTop,
+                        top = listTop,
                         bottom = listBottomPadding(navigationBarBottom),
                     ),
                 ) {
@@ -123,8 +134,10 @@ fun Shell(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
+                        .onSizeChanged { bannersBottomPx = it.height }
                         .statusBarsPadding()
                         .padding(horizontal = Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                     content = banners,
                 )
                 // The padding is inside the visibility so the slide of its full height takes the stack off screen.

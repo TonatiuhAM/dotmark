@@ -15,7 +15,6 @@ import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -52,7 +51,9 @@ class TracerEndToEndTest {
         // Row "a" comes first (same day, file order).
         rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
         rule.waitUntil(5_000) { !file.readBytes().contentEquals(original) }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("a").fetchSemanticsNodes().isEmpty() }
+        // "a" leaves the pending rows and moves to the recent-done block (VIEW-01): one circle marks done ("b"), one
+        // marks pending ("a").
+        rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription("Marcar como hecha").fetchSemanticsNodes().size == 1 }
 
         val after = file.readBytes()
         val diff = ByteDiff.diff(original, after)
@@ -66,7 +67,7 @@ class TracerEndToEndTest {
         assertEquals(' ', oldLine[changed.single()])
         assertEquals('x', newLine[changed.single()])
 
-        assertTrue(rule.onAllNodesWithText("a").fetchSemanticsNodes().isEmpty())
+        assertEquals(1, rule.onAllNodesWithContentDescription("Marcar como pendiente").fetchSemanticsNodes().size)
         rule.onNodeWithText("b").assertExists()
     }
 }

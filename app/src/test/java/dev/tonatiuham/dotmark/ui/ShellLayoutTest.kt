@@ -202,7 +202,8 @@ class ShellLayoutTest {
 
     @Test
     fun aListThatFitsTheViewportKeepsTheRailAndThePlusVisible() {
-        launch(rows = 2)
+        // The list's bottom padding clears the rail stack, so on the small Robolectric screen only one row still fits.
+        launch(rows = 1)
         dragHeld(dy = -40f)
         rule.onNodeWithContentDescription("Agregar").assertIsDisplayed()
         rule.onNodeWithContentDescription("Pantallas").assertIsDisplayed()
