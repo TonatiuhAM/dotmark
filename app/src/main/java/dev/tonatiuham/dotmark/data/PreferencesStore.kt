@@ -1,11 +1,13 @@
 package dev.tonatiuham.dotmark.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.tonatiuham.dotmark.domain.settings.Accent
@@ -16,9 +18,11 @@ import dev.tonatiuham.dotmark.domain.settings.RECENT_DONE_RANGE
 import dev.tonatiuham.dotmark.domain.settings.ThemeMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.File
+import java.io.IOException
 import java.time.DateTimeException
 import java.time.LocalDate
 import java.time.LocalTime
@@ -66,9 +70,17 @@ class DataStorePreferencesStore(
     private val dataStore: DataStore<Preferences>,
 ) : PreferencesStore {
 
-    override suspend fun activeFile(): String? = dataStore.data.first()[ACTIVE_FILE]
+    /**
+     * The stored values; a file that cannot be read (an IO failure) reads as empty, so the app starts with the spec
+     * defaults and no active file instead of dying on every launch. Anything else still propagates.
+     */
+    private val data: Flow<Preferences> = dataStore.data.catch { error ->
+        if (error is IOException) emit(emptyPreferences()) else throw error
+    }
 
-    override suspend fun recents(): List<String> = readRecents(dataStore.data.first())
+    override suspend fun activeFile(): String? = data.first()[ACTIVE_FILE]
+
+    override suspend fun recents(): List<String> = readRecents(data.first())
 
     override suspend fun useFile(path: String) {
         dataStore.edit { prefs ->
@@ -83,7 +95,7 @@ class DataStorePreferencesStore(
         }
     }
 
-    override fun settings(): Flow<AppSettings> = dataStore.data.map(::readSettings)
+    override fun settings(): Flow<AppSettings> = data.map(::readSettings)
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[THEME_MODE] = mode.name }
@@ -185,7 +197,12 @@ class DataStorePreferencesStore(
 
         fun create(file: File, scope: CoroutineScope): DataStorePreferencesStore =
             DataStorePreferencesStore(
-                PreferenceDataStoreFactory.create(scope = scope, produceFile = { file }),
+                PreferenceDataStoreFactory.create(
+                    // A corrupt file is replaced by an empty one (defaults, no active file) instead of crashing on every launch.
+                    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+                    scope = scope,
+                    produceFile = { file },
+                ),
             )
     }
 }

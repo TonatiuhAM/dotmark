@@ -49,6 +49,20 @@ class PreferencesStoreTest {
         assertEquals(emptyList<String>(), other.recents())
     }
 
+    @Test
+    fun aCorruptPreferencesFileReadsAsEmptyDefaultsAndStaysUsable() = runTest {
+        val file = tmp.newFolder().resolve("prefs.preferences_pb")
+        file.writeBytes(ByteArray(64) { (it * 31 + 7).toByte() })
+        val store = DataStorePreferencesStore.create(file, backgroundScope)
+
+        assertNull(store.activeFile())
+        assertEquals(emptyList<String>(), store.recents())
+        assertEquals(AppSettings(), store.settings().first())
+
+        store.useFile("/a.md")
+        assertEquals("/a.md", store.activeFile())
+    }
+
     // --- contract cases, one function per case, run against both stores ---
 
     private suspend fun emptyStore(store: PreferencesStore) {
