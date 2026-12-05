@@ -7,22 +7,30 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.tonatiuham.dotmark.data.FileRepository
 import dev.tonatiuham.dotmark.core.action.ActionWarning
 import dev.tonatiuham.dotmark.core.action.DiscardInfo
+import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
+import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.di.AppContainer
+import dev.tonatiuham.dotmark.domain.HeadingFixPreview
 import dev.tonatiuham.dotmark.domain.UndoKind
 import dev.tonatiuham.dotmark.domain.UseCaseResult
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
+import dev.tonatiuham.dotmark.domain.projection.FormatProblem
 import dev.tonatiuham.dotmark.domain.projection.FormatProblemList
 import dev.tonatiuham.dotmark.domain.projection.FormatProblems
 import dev.tonatiuham.dotmark.domain.projection.ListOptions
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
+import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.projection.originalDateLabel
 import dev.tonatiuham.dotmark.domain.settings.AppSettings
+import dev.tonatiuham.dotmark.domain.tags.availableTags
+import dev.tonatiuham.dotmark.domain.tags.ownTagsOf
 import dev.tonatiuham.dotmark.ui.components.SwipeAction
+import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -134,10 +142,48 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** Whether the format-problem list is open; plan 04-14 renders it. */
     val formatListOpen: StateFlow<Boolean> = _formatListOpen.asStateFlow()
 
-    private val _editRow = MutableStateFlow<EntryRow?>(null)
+    private val entryUseCases = container.entryUseCases
 
-    /** The row whose edit sheet was requested (tap on its body); plan 04-14 renders the sheet. */
-    val editRow: StateFlow<EntryRow?> = _editRow.asStateFlow()
+    private var sheetSequence = 0L
+
+    private val _editTarget = MutableStateFlow<EditTarget?>(null)
+
+    /** The entry whose edit sheet is open (tap on its body), with the model the sheet was opened from. */
+    val editTarget: StateFlow<EditTarget?> = _editTarget.asStateFlow()
+
+    private val _composer = MutableStateFlow<ComposerState?>(null)
+
+    /** The open composer (a new entry from the "+", or a child of the entry being edited), or null. */
+    val composer: StateFlow<ComposerState?> = _composer.asStateFlow()
+
+    private val _fixChoice = MutableStateFlow<FixChoice?>(null)
+
+    /** The malformed entry chosen from the format-problem list whose fix choice is open, or null. */
+    val fixChoice: StateFlow<FixChoice?> = _fixChoice.asStateFlow()
+
+    private val _headingFix = MutableStateFlow<HeadingFix?>(null)
+
+    /** The heading fix waiting for confirmation (spec 03 section 3.9): nothing is written until it is confirmed. */
+    val headingPreview: StateFlow<HeadingFixPreview?> = _headingFix
+        .map { it?.preview }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _busy = MutableStateFlow(false)
+
+    /** True while a write started from a sheet runs: every confirm of the sheets is disabled meanwhile (T-04-26). */
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    /** The tags of the file, offered by the tag field (spec 09 section 3.2); empty while the file is not loaded. */
+    val suggestions: StateFlow<List<String>> = container.repository.state
+        .map { state -> if (state is RepositoryState.Loaded) availableTags(state.model) else emptyList() }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Whether any sheet (composer, edit, fixes, format list) is open: back closes those before anything else. */
+    val sheetOpen: StateFlow<Boolean> = combine(_composer, _editTarget, _fixChoice, _headingFix, _formatListOpen) {
+            composer, edit, fix, heading, list ->
+        composer != null || edit != null || fix != null || heading != null || list
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** The date label under an entry (ADR-147): the heading text, with the year only when it is not this year's. */
     fun dateLabel(date: LocalDate): String = originalDateLabel(date, container.clock.today())
@@ -153,9 +199,141 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _formatListOpen.value = false
     }
 
-    /** Tap on the body of [row]: stores it as the edit target. */
-    fun openEdit(row: EntryRow) {
-        _editRow.value = row
+    /**
+     * Tap on the body of [row] of [list]: opens its edit sheet. The target keeps the model [list] was projected from
+     * (every write is built from it, Pitfall 3) and the entry's own tags, which the sheet prefills.
+     */
+    fun openEdit(list: ProjectedList, row: EntryRow) {
+        _editTarget.value = EditTarget(++sheetSequence, list.model, row, ownTagsOf(list.model, row.index))
+    }
+
+    /** "+": opens the composer for a new entry (spec 07). It always starts on Tarea (ADR-094). */
+    fun openComposer() {
+        _composer.value = ComposerState(++sheetSequence, ComposerMode.NEW)
+    }
+
+    /** "Añadir subtarea" or "Añadir subnota" of the open edit sheet: the sheet gives way to the child composer. */
+    fun openChildComposer(kind: NewEntryKind) {
+        val parent = _editTarget.value ?: return
+        _editTarget.value = null
+        _composer.value = ComposerState(++sheetSequence, ComposerMode.CHILD, parent, kind)
+    }
+
+    /** Closes the composer and the edit sheet without writing. */
+    fun closeSheet() {
+        _composer.value = null
+        _editTarget.value = null
+    }
+
+    fun closeFixChoice() {
+        _fixChoice.value = null
+    }
+
+    /** "Dejar como está": the heading fix is dropped and nothing is written. */
+    fun onCancelHeadingFix() {
+        _headingFix.value = null
+    }
+
+    /** Whether "Hacer subtarea de la anterior" is offered for the entry of [target] (ADR-117). */
+    fun canMakeChild(target: EditTarget): Boolean = entryUseCases.canMakeChildOfPrevious(target.model, target.row.index)
+
+    /** Whether "Hacer subtarea de la anterior" is offered for the malformed entry of [choice] (ADR-117). */
+    fun canMakeChild(choice: FixChoice): Boolean = entryUseCases.canMakeChildOfPrevious(choice.model, choice.index)
+
+    /** Confirm of the composer: a new entry under today's heading, or a child of the entry being edited. */
+    fun onCompose(kind: NewEntryKind, text: String, tags: List<String>) {
+        val state = _composer.value ?: return
+        val parent = state.parent
+        sheetWrite(noteTarget = parent?.row?.kind == RowKind.Note) {
+            if (parent == null) {
+                entryUseCases.createEntry(kind, text, tags)
+            } else {
+                entryUseCases.createChild(parent.model, parent.row.index, kind, text, tags)
+            }
+        }
+    }
+
+    /** "Guardar cambios": rewrites only the text and tags of the entry being edited. */
+    fun onSaveEdit(text: String, tags: List<String>) {
+        val target = _editTarget.value ?: return
+        sheetWrite(noteTarget = target.row.kind == RowKind.Note) {
+            entryUseCases.editEntry(target.model, target.row.index, text, tags)
+        }
+    }
+
+    /** "Convertir en tarea" of a note. */
+    fun onConvert() {
+        val target = _editTarget.value ?: return
+        sheetWrite(noteTarget = true) { entryUseCases.convertNoteToTask(target.model, target.row.index) }
+    }
+
+    /** "Pasar a nivel superior" of a malformed entry (from its edit sheet or the format list). */
+    fun onFixHoist() {
+        val target = fixTarget() ?: return
+        sheetWrite(noteTarget = false) { entryUseCases.hoistMalformed(target.model, target.index) }
+    }
+
+    /** "Hacer subtarea de la anterior" of a malformed entry (from its edit sheet or the format list). */
+    fun onFixChild() {
+        val target = fixTarget() ?: return
+        sheetWrite(noteTarget = false) { entryUseCases.childOfPrevious(target.model, target.index) }
+    }
+
+    private fun fixTarget(): FixChoice? =
+        _fixChoice.value ?: _editTarget.value?.let { FixChoice(it.model, it.row.index) }
+
+    /** "Borrar": deletes the entry and its children at once, with no confirmation (ADR-084, ADR-088). */
+    fun onDelete() {
+        val target = _editTarget.value ?: return
+        sheetWrite(noteTarget = target.row.kind == RowKind.Note) {
+            container.taskUseCases.delete(target.model, target.row.index)
+        }
+    }
+
+    /**
+     * "Corregir" of a problem of the format list: a heading shows what would change and waits for the confirmation
+     * (spec 03 section 3.9); a malformed entry opens its two fixes.
+     */
+    fun onFixProblem(problem: FormatProblem) {
+        val model = formatProblems.value?.model ?: return
+        when (problem.kind) {
+            ProblemKind.HEADING ->
+                _headingFix.value = HeadingFix(model, problem.index, entryUseCases.fixHeadingPreview(model, problem.index))
+            ProblemKind.ENTRY -> _fixChoice.value = FixChoice(model, problem.index)
+        }
+    }
+
+    /** "Corregir encabezado": the only place the heading fix is written, after the user confirmed its preview. */
+    fun onConfirmHeadingFix() {
+        val fix = _headingFix.value ?: return
+        if (fix.preview !is HeadingFixPreview.Ready) return
+        sheetWrite(noteTarget = false) { entryUseCases.fixHeading(fix.model, fix.index) }
+    }
+
+    /**
+     * Runs the write of a sheet. One runs at a time ([busy] is claimed atomically, so a second tap before the first
+     * result writes nothing, T-04-26). The result goes through the same exhaustive mapping as the gestures; then a
+     * write that landed (Done) or was discarded (Warn) closes the sheets, and anything else (a rollback, nothing to
+     * do) leaves them open with what the user typed. [noteTarget] marks a discard of a note, which has its own copy.
+     */
+    private fun sheetWrite(noteTarget: Boolean, call: suspend () -> UseCaseResult) {
+        if (!_busy.compareAndSet(expect = false, update = true)) return
+        viewModelScope.launch {
+            try {
+                val result = call()
+                handle(result, noteTarget)
+                if (result is UseCaseResult.Done || result is UseCaseResult.Warn) closeSheets()
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
+
+    private fun closeSheets() {
+        _composer.value = null
+        _editTarget.value = null
+        _fixChoice.value = null
+        _headingFix.value = null
     }
 
     fun openMenu() {
@@ -173,10 +351,27 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /**
-     * Back (UI-SPEC "Back behavior"): an open "Ver qué pasó" panel closes first, then an open menu, then any screen
-     * other than Pendientes returns to it. Returns true when the back was consumed here, false when the app should leave.
+     * Back (UI-SPEC "Back behavior"): the heading confirmation closes first, then the fix choice, then the composer or
+     * edit sheet, then the format list, then an open "Ver qué pasó" panel, then an open menu, then any screen other
+     * than Pendientes returns to it. Returns true when the back was consumed here, false when the app should leave.
      */
     fun onBack(): Boolean = when {
+        _headingFix.value != null -> {
+            _headingFix.value = null
+            true
+        }
+        _fixChoice.value != null -> {
+            _fixChoice.value = null
+            true
+        }
+        _composer.value != null || _editTarget.value != null -> {
+            closeSheet()
+            true
+        }
+        _formatListOpen.value -> {
+            _formatListOpen.value = false
+            true
+        }
         _discardOpen.value -> {
             _discardOpen.value = false
             true
@@ -250,6 +445,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** The data of the last write the pipeline discarded; non-null shows the "No se aplicó el cambio" banner. */
     val discard: StateFlow<DiscardInfo?> = _discard.asStateFlow()
 
+    private val _discardIsNote = MutableStateFlow(false)
+
+    /** Whether the discarded write targeted a note: the banner then says "La nota cambió por fuera" (spec 08 section 6). */
+    val discardIsNote: StateFlow<Boolean> = _discardIsNote.asStateFlow()
+
     private val _discardOpen = MutableStateFlow(false)
 
     /** Whether the "Ver qué pasó" panel is open. */
@@ -268,6 +468,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** Removes the banner and closes the panel. */
     fun dismissDiscard() {
         _discard.value = null
+        _discardIsNote.value = false
         _discardOpen.value = false
     }
 
@@ -291,13 +492,16 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * [UseCaseResult.Warn] of the same write already carries the discard, so observing the event would show a second
      * notice for one write (review IN-01).
      */
-    private fun handle(result: UseCaseResult) {
+    private fun handle(result: UseCaseResult, noteTarget: Boolean = false) {
         when (result) {
             is UseCaseResult.Done -> {
                 result.offerUndo?.let { _notice.value = Notice.Undo(it, ++noticeSequence) }
                 if (ActionWarning.COPY_KEPT in result.warnings) showMessage(COPY_KEPT_TEXT)
             }
-            is UseCaseResult.Warn -> _discard.value = result.info
+            is UseCaseResult.Warn -> {
+                _discard.value = result.info
+                _discardIsNote.value = noteTarget
+            }
             is UseCaseResult.UndoDiscarded -> showMessage(UNDO_DISCARDED_TEXT, next = result.next)
             is UseCaseResult.RolledBack -> showMessage(WRITE_FAILED_TEXT)
             UseCaseResult.NotReady -> Unit
@@ -340,3 +544,23 @@ fun UndoKind.noticeText(): String = when (this) {
 internal const val WRITE_FAILED_TEXT = "No se pudo guardar el cambio. El archivo no se modificó."
 internal const val UNDO_DISCARDED_TEXT = "No se pudo deshacer: esas líneas cambiaron por fuera."
 internal const val COPY_KEPT_TEXT = "La copia ya se modificó, así que se dejó como está."
+
+/**
+ * The entry whose edit sheet is open. [model] is the model its row was projected from and [ownTags] its own tags;
+ * [id] is unique per opening, so a sheet opened again starts from the entry and not from what was typed before.
+ */
+data class EditTarget(val id: Long, val model: JournalModel, val row: EntryRow, val ownTags: List<String>)
+
+/** The open composer: [parent] is the entry being edited when [mode] is child, and [kind] the kind its action chose. */
+data class ComposerState(
+    val id: Long,
+    val mode: ComposerMode,
+    val parent: EditTarget? = null,
+    val kind: NewEntryKind = NewEntryKind.TASK,
+)
+
+/** A malformed entry chosen from the format-problem list: [index] is its line in [model]. */
+data class FixChoice(val model: JournalModel, val index: Int)
+
+/** A heading fix waiting for its confirmation: what [preview] says is exactly what the confirmation writes. */
+class HeadingFix(val model: JournalModel, val index: Int, val preview: HeadingFixPreview)

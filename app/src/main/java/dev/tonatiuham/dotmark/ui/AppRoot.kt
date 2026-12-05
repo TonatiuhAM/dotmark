@@ -2,7 +2,9 @@ package dev.tonatiuham.dotmark.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -13,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
+import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.tags.tagAccent
 import dev.tonatiuham.dotmark.ui.components.Banner
 import dev.tonatiuham.dotmark.ui.components.ACTION_WHAT_HAPPENED
@@ -42,12 +46,20 @@ import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberViewHaptics
+import dev.tonatiuham.dotmark.ui.sheets.EditSheet
+import dev.tonatiuham.dotmark.ui.sheets.EntryComposer
+import dev.tonatiuham.dotmark.ui.sheets.FormatProblemsList
+import dev.tonatiuham.dotmark.ui.sheets.HeadingFixConfirm
+import dev.tonatiuham.dotmark.ui.sheets.MalformedFixSheet
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import dev.tonatiuham.dotmark.ui.theme.color
 
 /** Accessibility label of the loading indicator; it has no visible text (UI-SPEC "Copywriting Contract"). */
 internal const val DESCRIPTION_LOADING = "Cargando"
+
+/** The banner text of a write that was discarded because a note changed outside the app (spec 08 section 6). */
+internal const val NOTE_CHANGED_BANNER_TEXT = "La nota cambió por fuera; se recargó la lista."
 
 /** Height of the loading indicator (UI-SPEC accent list, item 5). */
 private val LoadingBarHeight = 2.dp
@@ -71,9 +83,10 @@ fun AppRoot(viewModel: AppViewModel) {
         val recentDone by viewModel.recentDone.collectAsStateWithLifecycle()
         val lastContent by viewModel.lastContent.collectAsStateWithLifecycle()
         val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
-        // Back closes the "Ver qué pasó" panel, then the menu, then returns to Pendientes; at Pendientes it is not
-        // intercepted (leaves the app).
-        BackHandler(enabled = discardOpen || menuOpen || screen != Screen.Home) { viewModel.onBack() }
+        val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
+        // Back closes an open sheet first, then the "Ver qué pasó" panel, then the menu, then returns to Pendientes; at
+        // Pendientes it is not intercepted (leaves the app).
+        BackHandler(enabled = sheetOpen || discardOpen || menuOpen || screen != Screen.Home) { viewModel.onBack() }
         when (state) {
             is RepositoryState.Loaded -> {
                 val list = current
@@ -134,6 +147,7 @@ internal fun EntriesScreen(
     val formatProblems by viewModel.formatProblems.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val discard by viewModel.discard.collectAsStateWithLifecycle()
+    val discardIsNote by viewModel.discardIsNote.collectAsStateWithLifecycle()
     val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
     val noticeTimeout = rememberNoticeTimeoutMillis()
     val tagColor = { name: String -> tagAccent(name).color() }
@@ -144,13 +158,17 @@ internal fun EntriesScreen(
         onScreens = viewModel::openMenu,
         onFilter = {}, // The filter sheet arrives in plan 04-15.
         onSettings = {}, // The settings screen arrives in plan 04-17.
-        onAdd = {}, // The composer arrives in plan 04-13.
+        onAdd = viewModel::openComposer,
         banners = {
             if (conflictFiles.isNotEmpty()) SyncConflictBanner(conflictFiles)
             val problems = formatProblems?.count ?: 0
             if (problems > 0) FormatBanner(count = problems, onReview = viewModel::openFormatList)
             if (discard != null) {
-                Banner(text = DISCARD_BANNER_TEXT, actionLabel = ACTION_WHAT_HAPPENED, onAction = viewModel::openDiscard)
+                Banner(
+                    text = if (discardIsNote) NOTE_CHANGED_BANNER_TEXT else DISCARD_BANNER_TEXT,
+                    actionLabel = ACTION_WHAT_HAPPENED,
+                    onAction = viewModel::openDiscard,
+                )
             }
         },
         list = {
@@ -163,7 +181,7 @@ internal fun EntriesScreen(
                     tagColor = tagColor,
                     onCircleTap = { row -> viewModel.onCircleTap(list, row) },
                     onSwipe = { row, action -> viewModel.onSwipe(list, row, action) },
-                    onBodyClick = viewModel::openEdit,
+                    onBodyClick = { row -> viewModel.openEdit(list, row) },
                 )
             }
             if (recentDone != null) {
@@ -173,17 +191,20 @@ internal fun EntriesScreen(
                     tagColor = tagColor,
                     onCircleTap = { row -> viewModel.onCircleTap(recentDone, row) },
                     onSwipe = { row, action -> viewModel.onSwipe(recentDone, row, action) },
-                    onBodyClick = viewModel::openEdit,
+                    onBodyClick = { row -> viewModel.openEdit(recentDone, row) },
                     onShowAll = viewModel::showAll,
                 )
             }
         },
         overlays = {
             if (loading) LoadingBar(Modifier.align(Alignment.TopCenter).statusBarsPadding())
-            // The notice sits at the bottom start; its end padding keeps it clear of the "+" and the rail stack.
+            Sheets(viewModel)
+            // The notice sits at the bottom start; its end padding keeps it clear of the "+" and the rail stack. It is
+            // drawn after the sheets so a failed write is told while the sheet stays open, and it clears the keyboard.
             notice?.let { shown ->
                 val position = Modifier
                     .align(Alignment.BottomStart)
+                    .imePadding()
                     .navigationBarsPadding()
                     .padding(start = Spacing.lg, bottom = Spacing.lg, end = AddButtonSize + Spacing.lg * 2)
                 key(shown.id) {
@@ -217,4 +238,99 @@ internal fun EntriesScreen(
             if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = viewModel::closeDiscard)
         },
     )
+}
+
+/** The last non-null value of a sheet's state, so the sheet can play its exit after the state that opened it is cleared. */
+private class Last<T : Any> {
+    var value: T? = null
+}
+
+/**
+ * Composes [content] for the last non-null [value]; `visible` is false once [value] is null, which plays the sheet's exit.
+ * Each sheet keys its own state to what opened it, so opening it again never shows what was typed the time before.
+ */
+@Composable
+private fun <T : Any> Held(value: T?, content: @Composable (held: T, visible: Boolean) -> Unit) {
+    val last = remember { Last<T>() }
+    if (value != null) last.value = value
+    last.value?.let { content(it, value != null) }
+}
+
+/**
+ * The in-window sheets of the entry screens (specs 03, 06, 07, 08): the format-problem list, the edit sheet, the
+ * composer and the two format confirmations. Each is a sibling overlay with its own scrim, drawn in this order, so the
+ * confirmations sit over the list and the edit sheet gives way to the child composer.
+ */
+@Composable
+private fun Sheets(viewModel: AppViewModel) {
+    val formatListOpen by viewModel.formatListOpen.collectAsStateWithLifecycle()
+    val formatProblems by viewModel.formatProblems.collectAsStateWithLifecycle()
+    val editTarget by viewModel.editTarget.collectAsStateWithLifecycle()
+    val composer by viewModel.composer.collectAsStateWithLifecycle()
+    val fixChoice by viewModel.fixChoice.collectAsStateWithLifecycle()
+    val headingPreview by viewModel.headingPreview.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+
+    Held(if (formatListOpen) formatProblems else null) { problems, visible ->
+        FormatProblemsList(
+            problems = problems,
+            onFix = viewModel::onFixProblem,
+            onDismiss = viewModel::closeFormatList,
+            visible = visible,
+        )
+    }
+    Held(editTarget) { target, visible ->
+        key(target.id) {
+            val malformed = target.row.kind == RowKind.Malformed
+            EditSheet(
+                row = target.row,
+                suggestions = suggestions,
+                busy = busy,
+                canMakeChild = malformed && remember(target) { viewModel.canMakeChild(target) },
+                onSave = viewModel::onSaveEdit,
+                onAddChild = viewModel::openChildComposer,
+                onConvert = viewModel::onConvert,
+                onFixHoist = viewModel::onFixHoist,
+                onFixChild = viewModel::onFixChild,
+                onDelete = viewModel::onDelete,
+                onDismiss = viewModel::closeSheet,
+                initialTags = target.ownTags,
+                fixExpanded = malformed,
+                visible = visible,
+            )
+        }
+    }
+    Held(composer) { state, visible ->
+        key(state.id) {
+            EntryComposer(
+                mode = state.mode,
+                startKind = state.kind,
+                suggestions = suggestions,
+                busy = busy,
+                onConfirm = viewModel::onCompose,
+                onDismiss = viewModel::closeSheet,
+                visible = visible,
+            )
+        }
+    }
+    Held(fixChoice) { choice, visible ->
+        MalformedFixSheet(
+            canMakeChild = remember(choice) { viewModel.canMakeChild(choice) },
+            busy = busy,
+            onHoist = viewModel::onFixHoist,
+            onChild = viewModel::onFixChild,
+            onDismiss = viewModel::closeFixChoice,
+            visible = visible,
+        )
+    }
+    Held(headingPreview) { preview, visible ->
+        HeadingFixConfirm(
+            preview = preview,
+            busy = busy,
+            onConfirm = viewModel::onConfirmHeadingFix,
+            onCancel = viewModel::onCancelHeadingFix,
+            visible = visible,
+        )
+    }
 }

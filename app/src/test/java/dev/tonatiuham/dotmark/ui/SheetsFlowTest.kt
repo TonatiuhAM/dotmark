@@ -1,0 +1,363 @@
+package dev.tonatiuham.dotmark.ui
+
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
+import dev.tonatiuham.dotmark.data.ByteDiff
+import dev.tonatiuham.dotmark.data.FakeFileWatcher
+import dev.tonatiuham.dotmark.data.FaultyFileOps
+import dev.tonatiuham.dotmark.data.FileOps
+import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
+import dev.tonatiuham.dotmark.data.NioFileOps
+import dev.tonatiuham.dotmark.data.PermissionChecker
+import dev.tonatiuham.dotmark.data.testRepository
+import dev.tonatiuham.dotmark.di.AppContainer
+import dev.tonatiuham.dotmark.domain.Clock
+import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
+import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.TAG_FIELD_TAG
+import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.LocalDate
+
+/**
+ * The sheets end to end over real temp files (CRE-01..03, ACT-04, NOTE-02, STATE-01): the composer, the edit sheet, the
+ * child composer, the conversion, the delete with its undo and the format fixes write exactly their lines, a failure
+ * keeps the sheet open with the text, and a note changed outside is discarded with its own banner.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class SheetsFlowTest {
+    @get:Rule val rule = createComposeRule()
+    @get:Rule val folder = TemporaryFolder()
+
+    private val today = LocalDate.of(2026, 12, 2)
+    private lateinit var file: File
+    private lateinit var container: AppContainer
+    private lateinit var viewModel: AppViewModel
+
+    private fun bytesOf(lines: List<String>): ByteArray =
+        lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
+
+    /** Opens the app on a journal whose lines are [lines] (under today's heading unless [raw]). */
+    private fun launch(vararg lines: String, ops: FileOps = NioFileOps(), raw: Boolean = false) {
+        val content = if (raw) lines.toList() else listOf("# 2026", "", dayHeading(today)) + lines
+        file = folder.newFile("bujo.md")
+        file.writeBytes(bytesOf(content))
+        val preferences = InMemoryPreferencesStore()
+        val repository = testRepository(ops = ops, prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
+        runBlocking { repository.setActiveFile(file.absolutePath) }
+        container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
+        viewModel = AppViewModel(container)
+        rule.setContent { DotmarkTheme { AppRoot(viewModel) } }
+        waitFor { rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun count(text: String): Int = rule.onAllNodesWithText(text).fetchSemanticsNodes().size
+
+    private fun countTag(tag: String): Int = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    /** Polls [condition] in real time: file writes run on another thread and the test clock does not wait for them. */
+    private fun waitFor(timeoutMillis: Long = 10_000, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + timeoutMillis
+        rule.waitForIdle()
+        while (!condition()) {
+            check(System.currentTimeMillis() < end) { "condition not met after $timeoutMillis ms" }
+            Thread.sleep(10)
+            rule.waitForIdle()
+        }
+    }
+
+    private fun waitForText(text: String) = waitFor { count(text) > 0 }
+
+    private fun waitForNoText(text: String) = waitFor { count(text) == 0 }
+
+    private fun waitForBytes(original: ByteArray) = waitFor { !file.readBytes().contentEquals(original) }
+
+    private fun fileLines(): List<String> = file.readText().removeSuffix("\n").split("\n")
+
+    private fun openComposer() {
+        rule.onNodeWithContentDescription("Agregar").performClick()
+        waitFor { countTag(COMPOSER_TEXT_TAG) > 0 }
+    }
+
+    private fun showScreen(screen: ListScreen) {
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(screen)) }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun plusThenTextAndATagWritesTheLineUnderTodaysHeadingAndClosesTheSheet() {
+        launch("- [ ] a")
+        val original = file.readBytes()
+
+        openComposer()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("psico ")
+        rule.onNodeWithText("Agregar tarea").performClick()
+        waitForBytes(original)
+
+        val diff = ByteDiff.diff(original, file.readBytes())
+        assertEquals("nothing is removed", emptyList<Int>(), diff.removed)
+        assertEquals(1, diff.added.size)
+        assertEquals("- [ ] \$PSICO: llamar", ByteDiff.lines(file.readBytes())[diff.added.single()].trimEnd('\n'))
+        assertTrue("under today's heading", fileLines().indexOf(dayHeading(today)) < fileLines().indexOf("- [ ] \$PSICO: llamar"))
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+        waitForText("llamar")
+    }
+
+    @Test
+    fun switchingToNotaAndConfirmingWritesAPlainNoteThatShowsInNotas() {
+        launch("- [ ] a")
+        val original = file.readBytes()
+
+        openComposer()
+        rule.onNode(isToggleable()).performClick()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("idea")
+        rule.onNodeWithText("Agregar nota").performClick()
+        waitForBytes(original)
+
+        assertTrue("- idea" in fileLines())
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+        showScreen(ListScreen.NOTAS)
+        waitForText("idea")
+    }
+
+    @Test
+    fun twoQuickTapsOnAgregarTareaWriteExactlyOneEntry() {
+        launch("- [ ] a")
+        val original = file.readBytes()
+
+        openComposer()
+        // Both taps reach the view model before the first write answers, as two quick taps would.
+        rule.runOnUiThread {
+            viewModel.onCompose(NewEntryKind.TASK, "una vez", emptyList())
+            viewModel.onCompose(NewEntryKind.TASK, "una vez", emptyList())
+        }
+        waitForBytes(original)
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+
+        assertEquals(1, fileLines().count { it == "- [ ] una vez" })
+        assertEquals(1, ByteDiff.diff(original, file.readBytes()).added.size)
+    }
+
+    @Test
+    fun anExternalChangeWhileTheComposerIsOpenKeepsTheTextAndTheInsertionKeepsTheOtherLines() {
+        launch("- [ ] a")
+        openComposer()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("mi texto")
+        // An editor outside the app appends a task while the composer is open.
+        val external = bytesOf(listOf("# 2026", "", dayHeading(today), "- [ ] a", "- [ ] externa"))
+        file.writeBytes(external)
+        rule.waitForIdle()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).assertTextContains("mi texto")
+
+        rule.onNodeWithText("Agregar tarea").performClick()
+        waitFor { fileLines().contains("- [ ] mi texto") }
+
+        val lines = fileLines()
+        assertTrue("the external line is still there", "- [ ] externa" in lines)
+        val diff = ByteDiff.diff(external, file.readBytes())
+        assertEquals(emptyList<Int>(), diff.removed)
+        assertEquals(1, diff.added.size)
+    }
+
+    @Test
+    fun savingAnEditedChildKeepsItsIndentationAndCheckboxAndChangesOnlyThatLine() {
+        launch("- [ ] a", "\t- [ ] b")
+        val original = file.readBytes()
+
+        rule.onNodeWithText("b").performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) > 0 }
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextClearance()
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextInput("nuevo")
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+        waitForBytes(original)
+
+        val diff = ByteDiff.diff(original, file.readBytes())
+        assertEquals(1, diff.removed.size)
+        assertEquals(1, diff.added.size)
+        assertEquals("\t- [ ] b", ByteDiff.lines(original)[diff.removed.single()].trimEnd('\n'))
+        assertEquals("\t- [ ] nuevo", ByteDiff.lines(file.readBytes())[diff.added.single()].trimEnd('\n'))
+        waitFor { countTag(EDIT_TEXT_TAG) == 0 }
+    }
+
+    @Test
+    fun aFailedSaveKeepsTheSheetOpenWithTheTextAndShowsTheFailureNotice() {
+        val faulty = FaultyFileOps()
+        launch("- [ ] a", ops = faulty)
+        val original = file.readBytes()
+
+        rule.onNodeWithText("a").performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) > 0 }
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextClearance()
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextInput("nuevo")
+        faulty.failAt = FaultyFileOps.FailPoint.TEMP_WRITE
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+
+        waitForText("No se pudo guardar el cambio. El archivo no se modificó.")
+        rule.onNodeWithTag(EDIT_TEXT_TAG).assertTextContains("nuevo")
+        assertTrue(file.readBytes().contentEquals(original))
+        assertFalse("the busy flag is released so the user can try again", viewModel.busy.value)
+    }
+
+    @Test
+    fun anadirSubtareaInsertsTheChildOneLevelDeeperRightAfterTheParent() {
+        launch("- [ ] p", "- [ ] otra")
+        val original = file.readBytes()
+
+        rule.onNodeWithText("p").performClick()
+        waitFor { count("Añadir subtarea") > 0 }
+        rule.onNodeWithText("Añadir subtarea").performClick()
+        waitFor { countTag(COMPOSER_TEXT_TAG) > 0 }
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("hija")
+        rule.runOnUiThread {
+            viewModel.onCompose(NewEntryKind.TASK, "hija", emptyList())
+            viewModel.onCompose(NewEntryKind.TASK, "hija", emptyList())
+        }
+        waitForBytes(original)
+
+        val lines = fileLines()
+        assertEquals("right after the parent, one unit deeper", "\t- [ ] hija", lines[lines.indexOf("- [ ] p") + 1])
+        assertEquals("exactly one child", 1, lines.count { it == "\t- [ ] hija" })
+        assertEquals(1, ByteDiff.diff(original, file.readBytes()).added.size)
+    }
+
+    @Test
+    fun convertirEnTareaTurnsTheNoteIntoATaskAndItLeavesNotas() {
+        launch("- idea")
+        showScreen(ListScreen.NOTAS)
+        waitForText("idea")
+        val original = file.readBytes()
+
+        rule.onNodeWithText("idea").performClick()
+        waitFor { count("Convertir en tarea") > 0 }
+        rule.onNodeWithText("Convertir en tarea").performClick()
+        waitForBytes(original)
+
+        assertTrue("- [ ] idea" in fileLines())
+        assertTrue("- idea" !in fileLines())
+        waitForNoText("idea")
+    }
+
+    @Test
+    fun borrarRemovesTheEntryAndItsChildrenAndDeshacerRestoresTheBytes() {
+        launch("- [ ] p", "\t- [ ] c1", "\t- [ ] c2", "- [ ] otra")
+        val original = file.readBytes()
+
+        rule.onNodeWithText("p").performClick()
+        waitFor { count("Borrar") > 0 }
+        rule.onNodeWithText("Borrar").performClick()
+        waitForBytes(original)
+
+        val lines = fileLines()
+        assertTrue("the three lines are gone", "- [ ] p" !in lines && "\t- [ ] c1" !in lines && "\t- [ ] c2" !in lines)
+        assertTrue("the neighbour stays", "- [ ] otra" in lines)
+        assertEquals(3, ByteDiff.diff(original, file.readBytes()).removed.size)
+        waitForText("Entrada borrada")
+        rule.onNodeWithText("Deshacer").assertExists()
+
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { file.readBytes().contentEquals(original) }
+    }
+
+    @Test
+    fun theFormatListFixesAHeadingOnlyAfterTheConfirmation() {
+        launch("# 2026", "", "## 1.Dic.Mar", "- [ ] a", raw = true)
+        waitForText("Revisar")
+        rule.onNodeWithText("Revisar").performClick()
+        waitForText("Problemas de formato")
+        val original = file.readBytes()
+
+        rule.onNodeWithText("Corregir").performClick()
+        waitForText("Se cambiará «## 1.Dic.Mar» por «## 01.Dic.Mar».")
+        assertTrue("nothing is written before the confirmation", file.readBytes().contentEquals(original))
+
+        rule.onNodeWithText("Dejar como está").performClick()
+        waitForNoText("Se cambiará «## 1.Dic.Mar» por «## 01.Dic.Mar».")
+        assertTrue("Dejar como está writes nothing", file.readBytes().contentEquals(original))
+
+        rule.onNodeWithText("Corregir").performClick()
+        waitForText("Corregir encabezado")
+        rule.onNodeWithText("Corregir encabezado").performClick()
+        waitForBytes(original)
+
+        val diff = ByteDiff.diff(original, file.readBytes())
+        assertEquals(1, diff.removed.size)
+        assertEquals(1, diff.added.size)
+        assertEquals("## 01.Dic.Mar", ByteDiff.lines(file.readBytes())[diff.added.single()].trimEnd('\n'))
+        assertEquals("no Deshacer after a format fix", 0, count("Deshacer"))
+    }
+
+    @Test
+    fun aHeadingThatCannotBeFixedShowsTheReasonAndOffersNoFix() {
+        launch("# 2026", "", "## 31.Feb.Lun", "- [ ] a", raw = true)
+        waitForText("Revisar")
+        rule.onNodeWithText("Revisar").performClick()
+        waitForText("Problemas de formato")
+        val original = file.readBytes()
+
+        rule.onNodeWithText("Corregir").performClick()
+
+        waitForText("No se puede corregir: el mes no se lee o la fecha no existe.")
+        assertEquals(0, count("Corregir encabezado"))
+        assertTrue(file.readBytes().contentEquals(original))
+    }
+
+    @Test
+    fun aNoteChangedOutsideIsDiscardedWithItsOwnBannerAndTheSaveWritesNothing() {
+        launch("- idea")
+        showScreen(ListScreen.NOTAS)
+        waitForText("idea")
+        rule.onNodeWithText("idea").performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) > 0 }
+        // An editor outside the app rewrites the note while its sheet is open.
+        val rewritten = bytesOf(listOf("# 2026", "", dayHeading(today), "- idea editada fuera"))
+        file.writeBytes(rewritten)
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextClearance()
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextInput("mi cambio")
+
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+
+        waitForText("La nota cambió por fuera; se recargó la lista.")
+        assertEquals("not the generic discard text", 0, count("No se aplicó el cambio: el archivo cambió mientras tanto."))
+        assertTrue("the save wrote nothing", file.readBytes().contentEquals(rewritten))
+        waitFor { countTag(EDIT_TEXT_TAG) == 0 }
+    }
+
+    @Test
+    fun backClosesAnOpenSheetBeforeLeavingTheScreen() {
+        launch("- idea")
+        showScreen(ListScreen.NOTAS)
+        openComposer()
+
+        val consumed = rule.runOnUiThread { viewModel.onBack() }
+
+        assertTrue(consumed)
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+        assertEquals("the screen did not change", Screen.Entries(ListScreen.NOTAS), viewModel.screen.value)
+    }
+}
