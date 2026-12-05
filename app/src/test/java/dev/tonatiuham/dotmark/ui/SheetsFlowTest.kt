@@ -25,9 +25,11 @@ import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.TAG_ERROR_TAG
 import dev.tonatiuham.dotmark.ui.sheets.TAG_FIELD_TAG
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import kotlinx.coroutines.runBlocking
@@ -127,6 +129,43 @@ class SheetsFlowTest {
         assertTrue("under today's heading", fileLines().indexOf(dayHeading(today)) < fileLines().indexOf("- [ ] \$PSICO: llamar"))
         waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
         waitForText("llamar")
+    }
+
+    @Test
+    fun aTagCoreRejectsKeepsTheSheetOpenShowsTheErrorAndWritesNothing() {
+        launch("- [ ] a")
+        val original = file.readBytes()
+
+        openComposer()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("año")
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
+        assertEquals(1, countTag(COMPOSER_TEXT_TAG))
+        assertTrue("nothing was written", file.readBytes().contentEquals(original))
+        assertEquals("no failure notice either: this is not a write failure", 0, count("No se pudo guardar el cambio. El archivo no se modificó."))
+    }
+
+    @Test
+    fun aTextThatIsOnlyATagPrefixWritesNothingAndTheViewModelRefusesTheCallToo() {
+        launch("- [ ] a")
+        val original = file.readBytes()
+
+        openComposer()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("\$A: ")
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
+        // Even a call that gets past the sheet writes nothing and leaves the composer open.
+        rule.runOnUiThread { viewModel.onCompose(NewEntryKind.TASK, "\$A: ", emptyList()) }
+        rule.runOnUiThread { viewModel.onCompose(NewEntryKind.TASK, "llamar", listOf("año")) }
+        rule.waitForIdle()
+        Thread.sleep(200)
+        rule.waitForIdle()
+
+        assertTrue("nothing was written", file.readBytes().contentEquals(original))
+        assertEquals(1, countTag(COMPOSER_TEXT_TAG))
+        assertFalse(viewModel.busy.value)
     }
 
     @Test

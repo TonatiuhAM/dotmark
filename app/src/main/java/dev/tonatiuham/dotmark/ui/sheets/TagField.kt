@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.domain.isValidTagName
 import dev.tonatiuham.dotmark.domain.tags.tagAccent
 import dev.tonatiuham.dotmark.ui.components.TagChip
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
@@ -40,6 +41,16 @@ internal const val TAG_SUGGESTIONS_TAG = "tagSuggestions"
 
 /** Placeholder of the tag field (UI-SPEC "Composer placeholders, tags field"). */
 internal const val TAG_FIELD_PLACEHOLDER = "Tags"
+
+/**
+ * The inline error of the tag field when a tag has characters core does not accept or the text is only a tag prefix
+ * (ADR-160). It names the allowed characters; the exact wording is not in the specs yet, so this is a placeholder to be
+ * confirmed by the user (open question of plan 04-14).
+ */
+internal const val TAG_ERROR_TEXT = "Los tags solo admiten letras A-Z sin acentos, dígitos y _."
+
+/** Test tag of the inline error of the tag field. */
+internal const val TAG_ERROR_TAG = "tagError"
 
 /** Click label of a chosen tag chip: a tap removes it. */
 internal const val ACTION_REMOVE_TAG = "Quitar"
@@ -75,7 +86,9 @@ internal fun sheetTextFieldColors(): TextFieldColors {
  * with a space or Enter, or by tapping a suggestion; it is shown and kept uppercase.
  *
  * The state is hoisted: [chosen] are the committed tags, [pending] the text being typed. The owner reads both on confirm
- * so a tag typed but not yet committed is not lost.
+ * so a tag typed but not yet committed is not lost. Characters core does not accept are never removed in silence
+ * (ADR-160): a word that is not a valid tag is not committed and stays in the input, and [error], when set, is shown
+ * inline under the field so the user sees why the sheet will not confirm.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -86,13 +99,14 @@ fun TagField(
     onChosenChange: (List<String>) -> Unit,
     onPendingChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    error: String? = null,
 ) {
     val colors = LocalDotmarkColors.current
 
-    /** Commits [names] in order on top of [chosen]; a name already chosen is not added twice. */
+    /** Commits the valid [names] in order on top of [chosen]; a name already chosen is not added twice. */
     fun commit(names: List<String>) {
         var next = chosen
-        names.map { it.uppercase(Locale.ROOT) }.forEach { tag -> if (tag.isNotEmpty() && tag !in next) next = next + tag }
+        names.filter(::isValidTagName).map { it.uppercase(Locale.ROOT) }.forEach { tag -> if (tag !in next) next = next + tag }
         if (next != chosen) onChosenChange(next)
     }
 
@@ -123,10 +137,17 @@ fun TagField(
                 if (typed.none(Char::isWhitespace)) {
                     onPendingChange(typed)
                 } else {
-                    // A space (or a pasted list) ends a tag: every complete word is committed, the last stays typed.
+                    // A space (or a pasted list) ends a tag: every complete word is committed, the last stays typed. From
+                    // the first word that is not a valid tag on, nothing is committed and the words stay in the input.
                     val words = typed.split(Regex("\\s+"))
-                    commit(words.dropLast(1))
-                    onPendingChange(words.last())
+                    val firstInvalid = words.dropLast(1).indexOfFirst { !isValidTagName(it) && it.isNotEmpty() }
+                    if (firstInvalid < 0) {
+                        commit(words.dropLast(1))
+                        onPendingChange(words.last())
+                    } else {
+                        commit(words.take(firstInvalid))
+                        onPendingChange(words.drop(firstInvalid).joinToString(""))
+                    }
                 }
             },
             modifier = Modifier
@@ -134,7 +155,7 @@ fun TagField(
                 .testTag(TAG_FIELD_TAG)
                 .onPreviewKeyEvent { event ->
                     if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
-                        if (event.type == KeyEventType.KeyDown && pending.isNotEmpty()) {
+                        if (event.type == KeyEventType.KeyDown && isValidTagName(pending)) {
                             commit(listOf(pending))
                             onPendingChange("")
                         }
@@ -146,6 +167,10 @@ fun TagField(
             placeholder = { Text(TAG_FIELD_PLACEHOLDER, style = MaterialTheme.typography.bodyLarge) },
             textStyle = MaterialTheme.typography.bodyLarge,
             singleLine = true,
+            isError = error != null,
+            supportingText = error?.let { message ->
+                { Text(message, modifier = Modifier.testTag(TAG_ERROR_TAG), style = MaterialTheme.typography.bodySmall) }
+            },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             shape = MaterialTheme.shapes.medium,
             colors = sheetTextFieldColors(),

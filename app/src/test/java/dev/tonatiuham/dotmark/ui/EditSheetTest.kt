@@ -29,6 +29,7 @@ import dev.tonatiuham.dotmark.ui.sheets.EditSheet
 import dev.tonatiuham.dotmark.ui.sheets.FORMAT_LIST_TAG
 import dev.tonatiuham.dotmark.ui.sheets.FormatProblemsList
 import dev.tonatiuham.dotmark.ui.sheets.HeadingFixConfirm
+import dev.tonatiuham.dotmark.ui.sheets.TAG_ERROR_TAG
 import dev.tonatiuham.dotmark.ui.sheets.TAG_FIELD_TAG
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import org.junit.Assert.assertEquals
@@ -226,6 +227,30 @@ class EditSheetTest {
         // Only the entry's own tag is a chip: a tag inherited from the parent is not written into the line on save.
         rule.onAllNodesWithText("PSICO").assertCountEquals(1)
         rule.onAllNodesWithText("CASA").assertCountEquals(0)
+    }
+
+    @Test
+    fun aTagCoreRejectsBlocksSavingWithAnInlineErrorAndTheSheetStaysOpen() {
+        showSheet(row())
+
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("año")
+
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag(EDIT_SAVE_TAG).assertIsNotEnabled()
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+        assertEquals(0, calls.saved.size)
+        rule.onNodeWithTag(EDIT_TEXT_TAG).assertExists()
+    }
+
+    @Test
+    fun aTextThatIsOnlyATagPrefixBlocksSavingToo() {
+        showSheet(row())
+
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextClearance()
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextInput("\$A: ")
+
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag(EDIT_SAVE_TAG).assertIsNotEnabled()
     }
 
     // --- Format fixes ---------------------------------------------------------------------------------------------

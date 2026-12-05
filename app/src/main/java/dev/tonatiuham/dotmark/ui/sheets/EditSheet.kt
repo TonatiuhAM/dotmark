@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
+import dev.tonatiuham.dotmark.domain.entryInputProblem
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
@@ -70,7 +71,10 @@ fun EditSheet(
     var chosen by rememberSaveable { mutableStateOf(initialTags) }
     var pending by rememberSaveable { mutableStateOf("") }
     var showFix by rememberSaveable { mutableStateOf(fixExpanded) }
-    val canSave = text.isNotBlank() && !busy
+    val tags = withPending(chosen, pending)
+    // ADR-160: a tag core rejects, or a text that is only a tag prefix, blocks saving with an inline error.
+    val tagError = if (!malformed && entryInputProblem(text, tags) != null) TAG_ERROR_TEXT else null
+    val canSave = text.isNotBlank() && !busy && tagError == null
 
     GlassSheet(visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
         if (malformed) {
@@ -98,6 +102,7 @@ fun EditSheet(
                 onChosenChange = { chosen = it },
                 onPendingChange = { pending = it },
                 modifier = Modifier.padding(top = Spacing.sm),
+                error = tagError,
             )
         }
         if (row.firstLevel) {
@@ -117,7 +122,7 @@ fun EditSheet(
             ConfirmButton(
                 label = ACTION_SAVE,
                 enabled = canSave,
-                onClick = { if (canSave) onSave(text, withPending(chosen, pending)) },
+                onClick = { if (canSave) onSave(text, tags) },
                 modifier = Modifier.padding(top = Spacing.lg),
                 buttonModifier = Modifier.testTag(EDIT_SAVE_TAG),
             )

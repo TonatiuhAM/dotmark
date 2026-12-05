@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.remember
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
+import dev.tonatiuham.dotmark.domain.entryInputProblem
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import java.util.Locale
@@ -103,9 +104,12 @@ fun EntryComposer(
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     val kind = if (isNote) NewEntryKind.NOTE else NewEntryKind.TASK
-    val canConfirm = text.isNotBlank() && !busy
+    val tags = withPending(chosen, pending)
+    // ADR-160: a tag core rejects, or a text that is only a tag prefix, blocks the confirmation with an inline error.
+    val tagError = if (entryInputProblem(text, tags) != null) TAG_ERROR_TEXT else null
+    val canConfirm = text.isNotBlank() && !busy && tagError == null
     fun confirm() {
-        if (canConfirm) onConfirm(kind, text, withPending(chosen, pending))
+        if (canConfirm) onConfirm(kind, text, tags)
     }
 
     GlassSheet(visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
@@ -143,6 +147,7 @@ fun EntryComposer(
             onChosenChange = { chosen = it },
             onPendingChange = { pending = it },
             modifier = Modifier.padding(top = Spacing.sm),
+            error = tagError,
         )
         ConfirmButton(
             label = if (isNote) CONFIRM_NOTE else CONFIRM_TASK,

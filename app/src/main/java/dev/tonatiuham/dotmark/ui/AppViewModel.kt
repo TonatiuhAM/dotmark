@@ -14,6 +14,7 @@ import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.HeadingFixPreview
 import dev.tonatiuham.dotmark.domain.UndoKind
+import dev.tonatiuham.dotmark.domain.entryInputProblem
 import dev.tonatiuham.dotmark.domain.UseCaseResult
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.FormatProblem
@@ -243,6 +244,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** Confirm of the composer: a new entry under today's heading, or a child of the entry being edited. */
     fun onCompose(kind: NewEntryKind, text: String, tags: List<String>) {
         val state = _composer.value ?: return
+        // ADR-160: the sheet blocks these inputs itself; a call that still gets here writes nothing.
+        if (entryInputProblem(text, tags) != null) return
         val parent = state.parent
         sheetWrite(noteTarget = parent?.row?.kind == RowKind.Note) {
             if (parent == null) {
@@ -256,6 +259,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** "Guardar cambios": rewrites only the text and tags of the entry being edited. */
     fun onSaveEdit(text: String, tags: List<String>) {
         val target = _editTarget.value ?: return
+        if (entryInputProblem(text, tags) != null) return
         sheetWrite(noteTarget = target.row.kind == RowKind.Note) {
             entryUseCases.editEntry(target.model, target.row.index, text, tags)
         }
