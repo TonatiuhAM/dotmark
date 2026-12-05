@@ -1,7 +1,8 @@
 ---
 phase: "04"
 slug: "outer-screen-app"
-status: draft
+status: approved
+reviewed_at: "2026-12-04"
 shadcn_initialized: false
 preset: none
 created: "2026-12-04"
@@ -307,30 +308,50 @@ Springs and haptics are the approved tokens (ADR-106, ADR-107). With the system 
 
 ## UI Considerations
 
-> Elements considered: entry lists (Pendientes, Terminadas, Migradas, Canceladas, Notas), tag chips, `Banner` and format-problem list, `EntryComposer`/`EditSheet` forms, settings screen, ritual card, first-use/state screens, `ScreensMenu`. Copy rows referenced below are in the Copywriting Contract (proposals approved, Q1).
+> Resolved by the UI-consideration probe on 2026-12-04, after the checker approved this UI-SPEC (`ui-consideration-probe.cjs`, 11 elements, 70 combinations raised, 1 unclassified). The user accepted the mapping below and resolved every open item. Copy referenced here lives in the Copywriting Contract (proposals approved, Q1) and is not restated.
+>
+> Elements: E1 entry lists · E2 task row · E3 ActionRail + AddButton · E4 ScreensMenu · E5 EntryComposer / EditSheet · E6 TagFilterSheet · E7 Banner (unclassified by the engine; classified by the user as static content plus an action button) · E8 Ritual / MigrationCard · E9 Settings · E10 first-use and state screens · E11 UndoSnackbar.
 
-Applicable state considerations resolved: 13 covered, 3 backstop, 2 unresolved.
+Coverage: 16 resolved considerations (12 explicit, 4 backstop) grouping the raised combinations they answer, 0 unresolved; every other raised combination is dismissed with a reason.
 
-| Category | Element(s) | Status | Resolution / Reason |
-|----------|------------|--------|---------------------|
-| empty | entry lists | ✅ covered | Each screen has its own empty copy; Pendientes keeps "+" reachable and still shows recent done; empty by filter offers "Quitar filtro" |
-| loading | entry lists, first-use/state screens | ✅ covered | Discreet 2 dp progress at the top; the previous version stays visible when one exists |
-| error | entry lists, composer, edit sheet | ✅ covered | State screens for no permission, not found, read/write error (with "Reintentar"); a failed write rolls the row back and shows the failure notice |
-| populated | entry lists | 🧪 backstop | Held-out device run on the real file (about 1.000 lines, about 117 format problems): scroll stays smooth, row keys stay stable across a write |
-| partial | task rows, ritual card | ✅ covered | Done parent with pending child shown in done style; empty-text task keeps a 48 dp tappable row; `[>]` without a found copy is absent from Pendientes but present in Migradas |
-| overflow | entry lists, format-problem list, recents | ✅ covered | `LazyColumn` everywhere (the problem list holds about 117 items); recents are capped at 5 by the repository |
-| zero-one-many | format banner, recent done block, filter | ✅ covered | "Hay N problemas de formato" with the singular proposal for N=1; recent done shows what exists (0 hides block and button); filter with zero matches shows the empty-by-filter state |
-| long-text | entry text, tag chips, settings path | ✅ covered | Entry text wraps, never truncates; chips wrap on several lines; the settings path is ellipsized in the middle; the composer field wraps and never accepts a newline |
-| loading | composer/edit confirm | ✅ covered | Confirm disables while the write runs and the sheet closes on `Written`; on failure it stays open with the text kept (spec 11 §6 precedent) |
-| error | file picker | ✅ covered | Non-`.md` and non-local URIs show a short message and keep the current file; cancel keeps it too |
-| empty | tag suggestions (`TagField`) | ✅ covered | No tags in the file: free typing only, no empty dropdown shown |
-| partial | settings recents | ✅ covered | An unavailable recent is marked and removable, still listed |
-| overflow | `ScreensMenu` with large font | ✅ covered | The menu scrolls if entries exceed the height; rows keep 48 dp minimum |
-| populated | glass legibility over scrolling rows | 🧪 backstop | Device check of text contrast through each glass surface in light, dark and the no-blur fallback (research §3.6) |
-| long-text | `Banner` with several `.sync-conflict` names | 🧪 backstop | Device check that several long names wrap inside the banner without covering the list's first row |
-| overflow | thumb zone with rail + "+" at 200% font | ⚠ unresolved | Spec 14 gives no size rules for large font; planner treats it as an assumption |
-| zero-one-many | ritual queue | ⚠ unresolved | Spec 10 gives no progress or count indicator; none is added (CLAUDE.md rule 6) |
-| error | undo while the stack head was discarded externally | ✅ covered | Warning shown, entry dropped, next entry offered (D-08, D-09) |
+### Resolved — explicit (lift into `must_haves.truths`)
+
+- "Each entry screen (Pendientes, Terminadas, Migradas, Canceladas, Notas) shows its own empty-state copy; Pendientes keeps "+" reachable and still shows recent done; a filter with zero matches shows the empty-by-filter state with "Quitar filtro"." (E1 empty, E6 empty)
+- "While the file loads, a discreet 2 dp accent LinearProgressIndicator shows at the top and the previous content stays visible when one exists." (E1, E10 loading)
+- "No permission, file not found and read/write error each show their glass state card; read/write error offers "Reintentar"; a failed write rolls the row back and shows the failure notice." (E1, E2, E10 error)
+- "A done parent with a pending child shows in done style with the pending child below; an empty-text task keeps a 48 dp tappable row; a `[>]` original whose copy is not found is absent from Pendientes but present in Migradas." (E1, E2 partial)
+- "Every list (entry lists, format-problem list of ~117 items, ScreensMenu with large font) scrolls in a LazyColumn/scroll container; recents are capped at 5; menu rows keep a 48 dp minimum." (E1, E4, E9 overflow)
+- "The format banner reads "Hay N problemas de formato" with the singular copy for N = 1; the recent-done block shows what exists and N = 0 hides the block and "Ver todas"." (E1, E7 zero-one-many)
+- "Entry text wraps and is never truncated; tag chips wrap onto several lines; the settings file path is ellipsized in the middle; the composer field wraps and never accepts a newline." (E1, E2, E5, E9 long-text)
+- "The composer/edit confirm button is disabled for empty or whitespace-only text and while the write runs; the sheet closes on `Written`; on failure it stays open with the text kept." (E5 empty, loading, error)
+- "With no tags in the file, `TagField` allows free typing only and shows no empty suggestion list." (E5, E6 empty)
+- "A non-`.md` or non-local picker result shows a short message and keeps the current file; cancelling the picker keeps it too; an unavailable recent is marked and removable." (E9 error, partial)
+- "When the undo stack head was discarded by an external change, its warning is shown, the entry is dropped and the next entry is offered (D-08, D-09)." (E11 error)
+- "The ritual card shows text, tags, date and subtasks with text wrapping; with no earlier first-level pending tasks the ritual ends and "✓ hecho hoy" is stored." (E8 overflow, long-text, empty)
+
+### Resolved — backstop (device run on the Z Fold; lift as `{ statement, verification: backstop }`)
+
+- `{ statement: "On the real file (~1,000 lines, ~117 format problems) the entry lists scroll smoothly and row keys stay stable across a write", verification: backstop }` (E1 populated)
+- `{ statement: "Text stays legible through every glass surface in light, dark and the no-blur fallback", verification: backstop }` (E3, E4, E5, E6, E11 populated)
+- `{ statement: "Several long .sync-conflict file names wrap inside the banner without covering the list's first row", verification: backstop }` (E7 long-text, overflow)
+- `{ statement: "At 200% system font the rail, "+" and undo notice keep 48 dp targets (icons do not scale with font) and do not overlap row actions", verification: backstop }` (E3, E11 overflow, long-text — user decision 2026-12-04)
+
+### Dismissed (reason recorded)
+
+| Element | Categories | Reason |
+|---------|------------|--------|
+| E2 task row | empty, populated, zero-one-many, overflow | A row is one entry, not a collection; list-level states are covered under E1 |
+| E2 task row | loading | Rows update optimistically; there is no per-row loading state (spec 06 §6) |
+| E3 ActionRail + AddButton | empty, loading, error, populated | Static controls with no data of their own; they stay visible in every list state |
+| E4 ScreensMenu | empty, loading, error, populated, partial, zero-one-many | Fixed list of six screens, never loaded and never empty |
+| E4 ScreensMenu | long-text | Screen names are fixed short Spanish labels from the spec |
+| E5 composer / edit sheet | populated, partial, zero-one-many, overflow | Single-entry form; the text field wraps (long-text row above) |
+| E6 TagFilterSheet | loading, error, populated, partial, zero-one-many, overflow, long-text | Tags come from the already-parsed file in memory, nothing loads or fails; the tag list wraps like chips |
+| E8 ritual | loading, error | The queue is projected from the in-memory parse; write failures follow the shared rollback notice (E1 error row) |
+| E8 ritual | zero-one-many (count indicator) | Spec 10 defines no progress or count indicator; CLAUDE.md rule 6 forbids adding one (user decision 2026-12-04) |
+| E9 settings | empty, loading, populated, zero-one-many | Fixed set of options with spec defaults; recents edge cases covered in the E9 row |
+| E10 state screens | empty, populated, partial, overflow, zero-one-many, long-text | Each is one fixed card with spec copy and at most two buttons |
+| E11 UndoSnackbar | loading | The notice appears after the write outcome; it never loads |
 
 ---
 
@@ -368,12 +389,12 @@ Revision 1 also declared, without changing any approved answer: the accent list 
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-12-04 (checker revision 1; non-blocking FLAGs on Dimension 1 single-word labels and Dimension 5 declared exceptions)
