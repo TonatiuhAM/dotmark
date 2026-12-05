@@ -63,6 +63,22 @@ fun StateIndicator(kind: RowKind, onTap: () -> Unit, modifier: Modifier = Modifi
     }
 }
 
+/** Size of the box of a [StateMark]: the glyph with a small margin, no touch target because it does nothing. */
+private val MarkBox = 32.dp
+
+/**
+ * The state glyph of [kind] as a read-only mark: no tap, no haptic, no semantics. Used where an entry is shown but
+ * cannot be acted on (the child entries of the `MigrationCard`, ADR-150). A note or a malformed entry keeps the empty
+ * box, so the text of every entry in a column starts at the same edge.
+ */
+@Composable
+fun StateMark(kind: RowKind, modifier: Modifier = Modifier) {
+    val state = (kind as? RowKind.Task)?.state
+    Box(modifier.size(MarkBox), contentAlignment = Alignment.Center) {
+        if (state != null) StateGlyph(state = state, modifier = Modifier.size(GlyphSize))
+    }
+}
+
 internal const val DESCRIPTION_MARK_DONE = "Marcar como hecha"
 internal const val DESCRIPTION_MARK_PENDING = "Marcar como pendiente"
 
