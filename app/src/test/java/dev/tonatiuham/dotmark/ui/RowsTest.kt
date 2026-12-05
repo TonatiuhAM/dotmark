@@ -15,7 +15,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextDecoration
@@ -333,8 +332,11 @@ class RowsTest {
         assertEquals(300, long.length)
         rule.setContent { Themed { TaskRowUnderTest(entry(RowKind.Task(TaskState.PENDING), text = long)) } }
         val layout = layoutOf(long)
-        assertTrue(layout.lineCount > 1)
+        // Robolectric measures glyphs with no width, so the line count cannot prove the wrap; the layout input does:
+        // soft wrap on, no line limit, no ellipsis, and every character visible.
+        assertTrue(layout.layoutInput.softWrap)
         assertFalse(layout.didOverflowHeight)
+        assertFalse(layout.didOverflowWidth)
         assertEquals(Int.MAX_VALUE, layout.layoutInput.maxLines)
         assertNotEquals(TextOverflow.Ellipsis, layout.layoutInput.overflow)
         assertEquals(long.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))

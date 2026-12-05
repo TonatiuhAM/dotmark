@@ -1,0 +1,31 @@
+package dev.tonatiuham.dotmark.ui.components
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import dev.tonatiuham.dotmark.domain.projection.EntryRow
+import dev.tonatiuham.dotmark.ui.theme.Spacing
+
+/**
+ * A note row (spec 01 section 7, NOTE-03): the same body as a task row with no indicator and no gesture other than
+ * tapping the body to open the edit sheet.
+ */
+@Composable
+fun NoteRow(
+    row: EntryRow,
+    dateLabel: String,
+    tagColor: (String) -> Color,
+    onBodyClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EntryRowContainer(depth = row.depth, modifier = modifier) {
+        EntryBody(
+            row = row,
+            dateLabel = dateLabel,
+            tagColor = tagColor,
+            onClick = onBodyClick,
+            modifier = Modifier.weight(1f),
+            leadingInset = Spacing.md,
+        )
+    }
+}
