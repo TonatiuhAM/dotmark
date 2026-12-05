@@ -41,25 +41,25 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 
 ### Insertion (`core`)
 
-- [ ] **INS-01**: A new line for target date D (today at confirmation time when creating; tomorrow when migrating) is inserted into the first valid `DayHeading` for D, after the last non-empty line of that section; blank lines in the middle do not end the section. New lines are `- [ ] text`, `- text`, with optional tags `- [ ] $TAG: text`. — `.spec/03-markdown-format.md` §3.8 steps 1–2; ADR-038, ADR-056
-- [ ] **INS-02**: If D's heading is missing but its `# AAAA` exists, `## DD.Mmm.Ddd` is created at its descending chronological position with the block format (one blank line before, entry immediately below, one blank line after; existing blanks reused, none duplicated or deleted). A heading that looks like D's but is malformed is not used: the correct one is created and the malformed one stays untouched. — `.spec/03-markdown-format.md` §3.8 steps 3, 5; `.spec/testing.md` §4.4; ADR-039
-- [ ] **INS-03**: If D's year is missing, `# AAAA` is created right before the first existing `# AAAA` (or the first older year), keeping undated top content (e.g. `TAGS: #bujo`) on top; a file with no `# AAAA` gets the new year at the end of existing content; an empty file gets `# AAAA` and the day heading; 31 December to 1 January creates the new year. — `.spec/03-markdown-format.md` §3.8 step 4, §6; `.spec/testing.md` §4.4; ADR-040
-- [ ] **INS-04**: A subtask or subnote (one level, from the app) is inserted below its parent, after the parent's existing children, with one more indentation unit than the parent: the file's dominant unit (tab or 4 spaces), tab if the file has no indentation. A new line after a last line without final newline adds the separator first and keeps the absence of final newline. — `.spec/03-markdown-format.md` §3.8, §3.10; `.spec/testing.md` §4.4; ADR-037, ADR-082
-- [ ] **INS-05**: Migrate is a compound, all-or-nothing edit: the original `[ ]` becomes `[>]`; its non-completed subtasks (pending or unknown) also become `[>]`; the copy (`- [ ] ` + original text with tags, plus the copied subtasks and the child notes, keeping relative indentation) is inserted under tomorrow (the day after today, whatever the task's date); done and cancelled subtasks are not copied and stay. Un-migrating returns the original and its subtasks to `[ ]` and deletes the copy (with its children) only if it was not modified; a modified copy is kept and the user is warned. — `.spec/03-markdown-format.md` §3.8.1, §3.9.1; `.spec/06-task-actions.md` §3.2; `.spec/testing.md` §4.3–§4.4; ADR-041, ADR-042, ADR-087
+- [x] **INS-01**: A new line for target date D (today at confirmation time when creating; tomorrow when migrating) is inserted into the first valid `DayHeading` for D, after the last non-empty line of that section; blank lines in the middle do not end the section. New lines are `- [ ] text`, `- text`, with optional tags `- [ ] $TAG: text`. — `.spec/03-markdown-format.md` §3.8 steps 1–2; ADR-038, ADR-056
+- [x] **INS-02**: If D's heading is missing but its `# AAAA` exists, `## DD.Mmm.Ddd` is created at its descending chronological position with the block format (one blank line before, entry immediately below, one blank line after; existing blanks reused, none duplicated or deleted). A heading that looks like D's but is malformed is not used: the correct one is created and the malformed one stays untouched. — `.spec/03-markdown-format.md` §3.8 steps 3, 5; `.spec/testing.md` §4.4; ADR-039
+- [x] **INS-03**: If D's year is missing, `# AAAA` is created right before the first existing `# AAAA` (or the first older year), keeping undated top content (e.g. `TAGS: #bujo`) on top; a file with no `# AAAA` gets the new year at the end of existing content; an empty file gets `# AAAA` and the day heading; 31 December to 1 January creates the new year. — `.spec/03-markdown-format.md` §3.8 step 4, §6; `.spec/testing.md` §4.4; ADR-040
+- [x] **INS-04**: A subtask or subnote (one level, from the app) is inserted below its parent, after the parent's existing children, with one more indentation unit than the parent: the file's dominant unit (tab or 4 spaces), tab if the file has no indentation. A new line after a last line without final newline adds the separator first and keeps the absence of final newline. — `.spec/03-markdown-format.md` §3.8, §3.10; `.spec/testing.md` §4.4; ADR-037, ADR-082
+- [x] **INS-05**: Migrate is a compound, all-or-nothing edit: the original `[ ]` becomes `[>]`; its non-completed subtasks (pending or unknown) also become `[>]`; the copy (`- [ ] ` + original text with tags, plus the copied subtasks and the child notes, keeping relative indentation) is inserted under tomorrow (the day after today, whatever the task's date); done and cancelled subtasks are not copied and stay. Un-migrating returns the original and its subtasks to `[ ]` and deletes the copy (with its children) only if it was not modified; a modified copy is kept and the user is warned. — `.spec/03-markdown-format.md` §3.8.1, §3.9.1; `.spec/06-task-actions.md` §3.2; `.spec/testing.md` §4.3–§4.4; ADR-041, ADR-042, ADR-087
 
 ### File Repository and Sync
 
 - [x] **SYNC-01**: The repository stores the active file path and a recent-files list in local preferences (never task data), keeps one active file at a time, exposes the all-files-access permission state (`MANAGE_EXTERNAL_STORAGE`), detects revocation, and marks a recent that no longer exists as unavailable and removable. — `.spec/04-file-sync.md` §3.1–§3.2, §6; ADR-008, ADR-021, ADR-073
 - [x] **SYNC-02**: Reading reads the bytes, passes them to the parser, stores a content-hash fingerprint of the version read and parses off the main thread; a 10,000-line file (synthetic) reads, parses and is available without perceptible delay (~1,000 lines is the real reference); a non-UTF-8 file is read-only with an error. — `.spec/04-file-sync.md` §3.3; `.spec/testing.md` §4.5; ADR-100
 - [x] **SYNC-03**: Every write is serialized (one at a time) and follows: the action yields a concrete edit; the file is re-read right before writing; the conflict policy is applied; the edit is applied to the freshly read content and written to the hidden temp `.<name>.dotmark-tmp` in the same directory; atomic rename over the original; new fingerprint and notification to UI and widget. A failure before the rename leaves the original untouched and the temp deleted; an orphan temp is deleted at the next start. The `.stignore` rule `.*.dotmark-tmp` is documented in the spec and the project README (the app does not show it). — `.spec/04-file-sync.md` §3.4, §3.6, §6; `.spec/testing.md` §4.5; ADR-011, ADR-071, ADR-097
-- [ ] **SYNC-04**: Conflict policy by action type when the file changed since the last read: insertions are retried on the new content; single-line changes (mark, cancel, migrate original, edit, delete, fix) are retried only if the line is still exactly the same, otherwise the action is discarded and the repository exposes what was attempted, the line as it was and as it is now (or that it no longer exists) for the "Ver qué pasó" notice; compound actions are validated whole and write nothing if the line part fails. — `.spec/04-file-sync.md` §3.5; `.spec/testing.md` §4.5; ADR-070, ADR-100
+- [x] **SYNC-04**: Conflict policy by action type when the file changed since the last read: insertions are retried on the new content; single-line changes (mark, cancel, migrate original, edit, delete, fix) are retried only if the line is still exactly the same, otherwise the action is discarded and the repository exposes what was attempted, the line as it was and as it is now (or that it no longer exists) for the "Ver qué pasó" notice; compound actions are validated whole and write nothing if the line part fails. — `.spec/04-file-sync.md` §3.5; `.spec/testing.md` §4.5; ADR-070, ADR-100
 - [x] **SYNC-05**: External changes: with the app open, a `FileObserver` on the file and its directory (Syncthing replaces via rename) triggers re-read, fingerprint comparison and re-parse; on open or return (resume) the file is re-read and compared; own writes are recognized by fingerprint and do not trigger needless reloads; with the app closed the file is not watched and no background service exists. — `.spec/04-file-sync.md` §3.7; `.spec/testing.md` §4.5; ADR-009, ADR-062
-- [ ] **SYNC-06**: When reading, and on each directory change with the app open, the repository looks for `*.sync-conflict-*` files that match the active file and reports their names; the app never opens, merges or deletes them. — `.spec/04-file-sync.md` §3.8; `.spec/testing.md` §4.5; ADR-072
+- [x] **SYNC-06**: When reading, and on each directory change with the app open, the repository looks for `*.sync-conflict-*` files that match the active file and reports their names; the app never opens, merges or deletes them. — `.spec/04-file-sync.md` §3.8; `.spec/testing.md` §4.5; ADR-072
 
 ### Architecture and Write Discipline
 
-- [ ] **ARCH-01**: A single repository per process owns the active file; the app (all windows), widget, tile, "Compartir" and notifications write only through it. There is no task database (only preferences: active file, recents, settings, last ritual date), and no write path exists outside the repository. — `.spec/02-architecture.md` §4, §9; ADR-006
-- [ ] **SC-02**: Every action modifies exactly the expected lines: each core write path (all EDIT and INS actions, through the repository) is covered by a diff test that asserts nothing else in the file changed. — `.spec/00-overview.md` §5; `.spec/03-markdown-format.md` §7; `.spec/testing.md` §4.3–§4.4, §6
+- [x] **ARCH-01**: A single repository per process owns the active file; the app (all windows), widget, tile, "Compartir" and notifications write only through it. There is no task database (only preferences: active file, recents, settings, last ritual date), and no write path exists outside the repository. — `.spec/02-architecture.md` §4, §9; ADR-006
+- [x] **SC-02**: Every action modifies exactly the expected lines: each core write path (all EDIT and INS actions, through the repository) is covered by a diff test that asserts nothing else in the file changed. — `.spec/00-overview.md` §5; `.spec/03-markdown-format.md` §7; `.spec/testing.md` §4.3–§4.4, §6
 - [ ] **ARCH-02**: The app wires dependencies manually through one `AppContainer`; use cases (`toggleDone`, `migrate`/`unmigrate`, `cancel`/`uncancel`, `editEntry`, `deleteEntry`, `createEntry`, `createChild`, `convertNoteToTask`, `fixMalformed`, `undo`) sit between the UI and the repository; ViewModels keep UI state (screen, filter, selection, undo stack) across configuration changes; the widget, tile, "Compartir" and shortcuts reuse the same use cases. — `.spec/02-architecture.md` §3–§4, §6, §9; ADR-078
 
 ### Views
@@ -201,19 +201,19 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | EDIT-03 | Phase 2 | Complete |
 | EDIT-04 | Phase 2 | Complete |
 | EDIT-05 | Phase 2 | Complete |
-| INS-01 | Phase 3 | Pending |
-| INS-02 | Phase 3 | Pending |
-| INS-03 | Phase 3 | Pending |
-| INS-04 | Phase 3 | Pending |
-| INS-05 | Phase 3 | Pending |
+| INS-01 | Phase 3 | Complete |
+| INS-02 | Phase 3 | Complete |
+| INS-03 | Phase 3 | Complete |
+| INS-04 | Phase 3 | Complete |
+| INS-05 | Phase 3 | Complete |
 | SYNC-01 | Phase 3 | Complete |
 | SYNC-02 | Phase 3 | Complete |
 | SYNC-03 | Phase 3 | Complete |
-| SYNC-04 | Phase 3 | Pending |
+| SYNC-04 | Phase 3 | Complete |
 | SYNC-05 | Phase 3 | Complete |
-| SYNC-06 | Phase 3 | Pending |
-| ARCH-01 | Phase 3 | Pending |
-| SC-02 | Phase 3 | Pending |
+| SYNC-06 | Phase 3 | Complete |
+| ARCH-01 | Phase 3 | Complete |
+| SC-02 | Phase 3 | Complete |
 | ARCH-02 | Phase 4 | Pending |
 | VIEW-01 | Phase 4 | Pending |
 | VIEW-02 | Phase 4 | Pending |

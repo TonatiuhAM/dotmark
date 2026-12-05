@@ -127,7 +127,7 @@ Plans:
   3. Every write goes through a re-read, the conflict policy, a hidden `.<name>.dotmark-tmp` file and an atomic rename; a failure before the rename leaves the original untouched, an orphan temp is deleted at next start, and concurrent writes are serialized.
   4. A changed file is handled by action type (insertions retried; single-line changes retried only if the line is unchanged, else discarded with the data for "Ver qué pasó"; compound actions all-or-nothing); external changes are detected on open, on resume and by a file-and-directory observer without reloading for the app's own writes; `.sync-conflict` files of the active file are reported and never touched.
   5. The repository tests (testing §4.4–§4.5) pass locally, a 10,000-line synthetic file parses without perceptible delay, and there is no write path outside the repository.
-**Plans**: 11/12 plans executed (Phase 2 must be executed first; 03-09 and 03-10 have blocking user checkpoints; 03-09 needs the Z Fold over adb and one real Syncthing round trip; 03-10 must run in the main checkout, where the git-ignored real fixture exists; 03-11 and 03-12 were split out of 03-03 and 03-07 to keep each plan inside its budget and run in waves 2 and 4)
+**Plans**: 12/12 plans executed (Phase 2 must be executed first; 03-09 and 03-10 have blocking user checkpoints; 03-09 needs the Z Fold over adb and one real Syncthing round trip; 03-10 must run in the main checkout, where the git-ignored real fixture exists; 03-11 and 03-12 were split out of 03-03 and 03-07 to keep each plan inside its budget and run in waves 2 and 4)
 
 Plans:
 **Wave 1**
@@ -154,7 +154,7 @@ Plans:
 - [x] 03-09-PLAN.md — Z Fold instrumented run: shared-storage rename, real observer, permission and revocation, 10,000-line timing, Syncthing round trip (wave 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 03-10-PLAN.md — Full gate on the real journal, ADRs and spec 03/04/06/testing bookkeeping, user review (wave 7)
+- [x] 03-10-PLAN.md — Full gate on the real journal, ADRs and spec 03/04/06/testing bookkeeping, user review (wave 7)
 
 ### Phase 4: Outer-Screen App
 **Goal**: On the closed Z Fold the user can run the whole daily bullet-journal workflow against the real file — see tasks and notes, create, edit, complete, migrate, cancel, delete and undo, filter by tag, walk the migration ritual and change settings — with the actions reachable by thumb.
@@ -231,7 +231,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 |-------|----------------|--------|-----------|
 | 1. Glass and Motion Research | 7/7 | Complete    | 2026-12-02 |
 | 2. Parser and Writer | 9/9 | Complete    | 2026-12-04 |
-| 3. Insertion and Atomic File I/O | 11/12 | In Progress | - |
+| 3. Insertion and Atomic File I/O | 12/12 | In Progress | - |
 | 4. Outer-Screen App | 0/TBD | Not started | - |
 | 5. Inner Screen | 0/TBD | Not started | - |
 | 6. Widget | 0/TBD | Not started | - |
