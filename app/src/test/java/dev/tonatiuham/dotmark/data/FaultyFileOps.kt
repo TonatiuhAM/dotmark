@@ -13,14 +13,28 @@ class FaultyFileOps(private val real: FileOps = NioFileOps()) : FileOps {
     enum class FailPoint { TEMP_WRITE, TEMP_WRITE_PARTIAL, REPLACE }
 
     var failAt: FailPoint? = null
+
+    /** When set, [read] throws it instead of reading (a file that exists but cannot be read, plan 04-18). */
+    var failRead: IOException? = null
+
+    /** How many times [read] was called, and how many times a temp file was created or a file replaced (plan 04-18). */
+    var reads = 0
+        private set
+    var writes = 0
+        private set
     var beforeWriteNew: (Path) -> Unit = {}
     var beforeReplace: (Path, Path) -> Unit = { _, _ -> }
 
-    override fun read(path: Path): ByteArray = real.read(path)
+    override fun read(path: Path): ByteArray {
+        reads++
+        failRead?.let { throw it }
+        return real.read(path)
+    }
 
     override fun exists(path: Path): Boolean = real.exists(path)
 
     override fun writeNew(path: Path, bytes: ByteArray) {
+        writes++
         beforeWriteNew(path)
         when (failAt) {
             FailPoint.TEMP_WRITE -> throw IOException("injected: temp write")
@@ -33,6 +47,7 @@ class FaultyFileOps(private val real: FileOps = NioFileOps()) : FileOps {
     }
 
     override fun replace(source: Path, target: Path) {
+        writes++
         beforeReplace(source, target)
         if (failAt == FailPoint.REPLACE) {
             throw AtomicMoveNotSupportedException(source.toString(), target.toString(), "injected")
