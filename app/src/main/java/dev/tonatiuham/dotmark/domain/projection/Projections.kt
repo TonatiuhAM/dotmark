@@ -43,6 +43,18 @@ object Projections {
         return ProjectedList(model, rows)
     }
 
+    // RED skeleton for Task 2; replaced by the real projections in the GREEN commit.
+    fun terminadas(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList = ProjectedList(model, emptyList())
+
+    fun migradas(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList = ProjectedList(model, emptyList())
+
+    fun canceladas(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList = ProjectedList(model, emptyList())
+
+    fun notas(model: JournalModel): ProjectedList = ProjectedList(model, emptyList())
+
+    fun forScreen(screen: ListScreen, model: JournalModel, options: ListOptions = ListOptions()): ProjectedList =
+        ProjectedList(model, emptyList())
+
     /**
      * One pass over the model for which lines qualify, a reverse pass that pulls the ancestors of every qualifying
      * task (ADR-144 context rows), then a block per first-level root, newest date first and file order within a

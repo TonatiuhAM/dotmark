@@ -5,8 +5,10 @@ import dev.tonatiuham.dotmark.core.model.LineKind
 import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.ListOptions
+import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.projection.RowKind
+import dev.tonatiuham.dotmark.domain.projection.originalDateLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -248,5 +250,113 @@ class ProjectionTest {
 
         assertTrue(pend(model).rows.isEmpty())
         assertEquals(listOf("hecha"), texts(Projections.recentDone(model, 5).rows))
+    }
+
+    // ---- Terminadas, Migradas, Canceladas (spec 05 sections 3.2-3.5) ------------------------------------------------
+
+    private fun mixedModel(): JournalModel = journal(
+        d(1), "- [x] h1", "- [>] m1", "- [-] c1", "- [/] c2", "- [ ] p1",
+        d(2), "- [x] h2", "- [x] h3", "- [>] m2", "- [ ] p2",
+    )
+
+    @Test
+    fun eachStateListHoldsOnlyItsOwnStateNewestDayFirstThenFileOrder() {
+        val model = mixedModel()
+
+        assertEquals(listOf("h2", "h3", "h1"), texts(Projections.terminadas(model).rows))
+        assertEquals(listOf("m2", "m1"), texts(Projections.migradas(model).rows))
+        assertEquals(listOf("c1", "c2"), texts(Projections.canceladas(model).rows))
+    }
+
+    @Test
+    fun emptyStateListsAreEmpty() {
+        val model = journal(d(1), "- [ ] solo pendiente")
+
+        assertTrue(Projections.terminadas(model).rows.isEmpty())
+        assertTrue(Projections.migradas(model).rows.isEmpty())
+        assertTrue(Projections.canceladas(model).rows.isEmpty())
+    }
+
+    @Test
+    fun migradasListsEveryMigratedTaskEvenWithoutACopy() {
+        val model = journal(d(1), "- [>] sin copia", "- [>] con copia", d(2), "- [x] con copia")
+
+        assertEquals(listOf("sin copia", "con copia"), texts(Projections.migradas(model).rows))
+    }
+
+    @Test
+    fun hierarchyAppliesToEveryList() {
+        val model = journal(
+            d(1), "- [ ] padre pendiente", "\t- [x] hijo hecho", "\t- [ ] hijo pendiente", "\t- nota hija",
+            "- [x] hecho con hijo pendiente", "\t- [ ] pendiente bajo hecho",
+        )
+
+        val rows = Projections.terminadas(model).rows
+
+        assertEquals(
+            listOf("padre pendiente", "hijo hecho", "nota hija", "hecho con hijo pendiente"),
+            texts(rows),
+        )
+        assertEquals(listOf(true, false, false, false), rows.map { it.isContext })
+        assertEquals(listOf(0, 1, 1, 0), rows.map { it.depth })
+    }
+
+    @Test
+    fun dayNotesFollowTheSameRuleInEveryList() {
+        val model = journal(
+            d(1), "- [x] h", "- nota del dia",
+            d(2), "- [ ] p", "- nota otro dia",
+        )
+
+        assertEquals(listOf("h", "nota del dia"), texts(Projections.terminadas(model, ListOptions(showNotes = true)).rows))
+        assertEquals(listOf("h"), texts(Projections.terminadas(model, ListOptions(showNotes = false)).rows))
+        assertTrue(Projections.canceladas(model, ListOptions(showNotes = true)).rows.isEmpty())
+    }
+
+    @Test
+    fun forScreenDispatchesToTheFiveProjections() {
+        val model = mixedModel()
+        val options = ListOptions(showNotes = true)
+
+        assertEquals(Projections.pendientes(model, options).rows, Projections.forScreen(ListScreen.PENDIENTES, model, options).rows)
+        assertEquals(Projections.terminadas(model, options).rows, Projections.forScreen(ListScreen.TERMINADAS, model, options).rows)
+        assertEquals(Projections.migradas(model, options).rows, Projections.forScreen(ListScreen.MIGRADAS, model, options).rows)
+        assertEquals(Projections.canceladas(model, options).rows, Projections.forScreen(ListScreen.CANCELADAS, model, options).rows)
+        assertEquals(Projections.notas(model).rows, Projections.forScreen(ListScreen.NOTAS, model, options).rows)
+    }
+
+    @Test
+    fun stateListKeysSurviveChangesElsewhere() {
+        val a = journal(d(1), "- [x] estable", d(2), "- [x] otra")
+        val b = journal(d(1), "- [x] estable", d(2), "- [x] otra", "- [x] extra", d(3), "- [ ] nueva")
+
+        val keyA = Projections.terminadas(a).rows.first { it.text == "estable" }.key
+        val keyB = Projections.terminadas(b).rows.first { it.text == "estable" }.key
+
+        assertEquals(keyA, keyB)
+        assertEquals(Projections.terminadas(a).rows, Projections.terminadas(a).rows)
+    }
+
+    // ---- original date label (ADR-147) ---------------------------------------------------------------------------
+
+    @Test
+    fun dateLabelOmitsTheYearOnlyInTheCurrentYear() {
+        val today = LocalDate.of(2026, 12, 4)
+
+        assertEquals("01.Dic.Mar", originalDateLabel(LocalDate.of(2026, 12, 1), today))
+        assertEquals("01.Dic.Lun · 2025", originalDateLabel(LocalDate.of(2025, 12, 1), today))
+        assertEquals("09.Ene.Vie", originalDateLabel(LocalDate.of(2026, 1, 9), today))
+        assertEquals("31.Dic.Jue · 2027", originalDateLabel(LocalDate.of(2027, 12, 31), today))
+    }
+
+    @Test
+    fun dateLabelEqualsTheHeadingTextWithoutTheMarker() {
+        val today = LocalDate.of(2026, 12, 4)
+        for (offset in 0L..400L) {
+            val date = LocalDate.of(2026, 1, 1).plusDays(offset)
+            val label = originalDateLabel(date, today)
+            val expected = dayHeading(date).removePrefix("## ") + if (date.year != today.year) " · ${date.year}" else ""
+            assertEquals(expected, label)
+        }
     }
 }
