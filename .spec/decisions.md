@@ -618,3 +618,8 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Decisión:** «Aplicar filtro» confirma la hoja del filtro, «Guardar hora» confirma el selector de hora y «Cerrar» cierra el panel de «Ver qué pasó». Se añaden a la tabla de textos de la UI-SPEC de la fase 4.
 - **Descartadas:** sin botón de confirmar en el filtro (se aplica al tocar los tags), la hora aplicada al cerrar el selector y el panel cerrado solo con atrás o tocando el velo; rótulos propios del usuario.
 - **Motivo:** respuesta del usuario, fase 4 del roadmap.
+
+### ADR-154 — Corrección de seis textos desfasados en `.spec/` (D-12)
+- **Decisión:** se corrigen seis textos que contradecían ADRs vigentes, sin cambiar ningún comportamiento: (1) `glossary.md`, fila «Migrar»: la copia va bajo **mañana** (ADR-041); (2) `09-tags.md` §3.1 y §6: los tags efectivos de una hija son los suyos **unidos** a los de su padre (ADR-085); (3) `00-overview.md` §3 y `08-notes.md` §2: las notas de cada día se muestran junto a las tareas visibles de ese día (ADR-090); (4) `glossary.md`, fila «Ritual de migración»: migrar, cancelar o marcar como hecha, salir a medias y «✓ hecho hoy» (ADR-093); (5) `glossary.md`, fila «Widget»: 2x2 como mínimo y redimensionable (ADR-061); (6) `glossary.md`, fila «Copia de migración»: en un día posterior o en el mismo día después de la original (ADR-123).
+- **Descartadas:** dejar los textos y seguir solo los ADR.
+- **Motivo:** aprobación del usuario, fase 4 del roadmap, 04-CONTEXT D-12.

@@ -162,14 +162,7 @@ ADR-009 amended by ADR-062; ADR-011 open point resolved by ADR-070; ADR-012 exte
 
 The ingest found places where the lower-precedence text in `.spec/` still says something an ADR has since replaced. Planning follows the ADR (later entry wins; ADR > SPEC > PRD > DOC). **Nothing in `.spec/` was edited.** Each item below is a pending spec correction that, per `CLAUDE.md` rule 3, must be put to the user for approval before the spec text is changed. If an executor meets the stale wording, the ADR reading governs and the executor reports the drift instead of choosing silently.
 
-| # | Stale text (where) | Current rule (where) | Affects |
-|---|--------------------|----------------------|---------|
-| 1 | `.spec/glossary.md` defines "Migrar" as taking a pending task "a hoy" (today) | ADR-041: the copy goes to **tomorrow**; `.spec/03-markdown-format.md` §3.8.1 and the glossary's own "Migrada" and "Fecha destino" rows already say tomorrow | INS-05, ACT-02, RIT-01 |
-| 2 | `.spec/09-tags.md` §3.1 and §6, and `.spec/glossary.md`, say a child "without own tags inherits" its parent's | ADR-085: effective tags are the **union** of the child's own and the parent's (`.spec/03-markdown-format.md` §3.7 and `.spec/testing.md` use the union) | PARSE-05, TAG-01..03 |
-| 3 | `.spec/00-overview.md` §3 and `.spec/08-notes.md` §2 speak of "today's notes" in Pendientes | ADR-090 and `.spec/05-views.md` §3.1: **each day's notes** appear next to that day's tasks (only days with at least one visible task) | VIEW-01, VIEW-02, NOTE-01 |
-| 4 | `.spec/glossary.md` "Ritual de migración" says only "migrar o cancelar" | ADR-093 and `.spec/10-migration-ritual.md`: migrate, cancel **or mark done**; can be exited midway; "✓ hecho hoy" mark | RIT-01, RIT-02 |
-| 5 | `.spec/glossary.md` describes the widget as "2x2" | ADR-061 and `.spec/12-widget.md`: **minimum** 2x2, resizable | WID-01 |
-| 6 | `.spec/glossary.md` "Copia de migración" says the copy is found "en un día posterior" | The user's OQ1 answer (2026-12-04) and `.spec/03-markdown-format.md` §3.9.1 (updated by plan 03-10) also accept a copy on the **same day** after the original | INS-05, ACT-02 |
+None pending: the six corrections were applied in Phase 4 (ADR-154).
 
 ## Provisional Items and Roadmap Questions to Confirm
 
@@ -203,4 +196,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state.
 
 ---
-*Last updated: 2026-12-04 after Phase 2*
+*Last updated: 2026-12-05 after Phase 4 plan 20*
