@@ -1,0 +1,200 @@
+package dev.tonatiuham.dotmark.ui.sheets
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.domain.HeadingFixPreview
+import dev.tonatiuham.dotmark.domain.projection.FormatProblem
+import dev.tonatiuham.dotmark.domain.projection.FormatProblemList
+import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
+import dev.tonatiuham.dotmark.ui.theme.Spacing
+
+/** Test tags of the format-problem list and its rows. */
+internal const val FORMAT_LIST_TAG = "formatProblemsList"
+
+/** Copy of the format fixes (UI-SPEC "Copywriting Contract"; spec 03 section 3.9). */
+internal const val FIX_HOIST = "Pasar a nivel superior"
+internal const val FIX_CHILD = "Hacer subtarea de la anterior"
+internal const val ACTION_FIX = "Corregir"
+internal const val ACTION_FIX_HEADING = "Corregir encabezado"
+internal const val ACTION_LEAVE_AS_IS = "Dejar como está"
+internal const val TITLE_FORMAT_PROBLEMS = "Problemas de formato"
+internal const val TEXT_CANNOT_FIX_HEADING = "No se puede corregir: el mes no se lee o la fecha no existe."
+
+/** "Se cambiará «{heading actual}» por «{heading nuevo}»." (UI-SPEC "Heading fix confirmation"). */
+internal fun headingFixSentence(current: String, preview: String): String = "Se cambiará «$current» por «$preview»."
+
+/** The 48 dp touch target (spec 01 section 6). */
+private val Target = 48.dp
+
+/** A full-width 48 dp text action of a sheet; [color] is `textPrimary` unless a role (the delete button) says otherwise. */
+@Composable
+internal fun SheetAction(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    color: Color = LocalDotmarkColors.current.textPrimary,
+) {
+    val colors = LocalDotmarkColors.current
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = Target)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = Spacing.md),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (enabled) color else colors.textDim,
+        )
+    }
+}
+
+/**
+ * The two ways to fix a malformed entry (spec 03 section 3.9, ADR-083): "Pasar a nivel superior" always, and "Hacer
+ * subtarea de la anterior" only when [canMakeChild] says the entry has an earlier task or note in its day (ADR-117).
+ * Plain content, so the edit sheet can show it inline; [MalformedFixSheet] puts it on its own sheet.
+ */
+@Composable
+fun MalformedFixChoice(
+    canMakeChild: Boolean,
+    onHoist: () -> Unit,
+    onChild: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Column(modifier.fillMaxWidth()) {
+        SheetAction(FIX_HOIST, onHoist, enabled = enabled)
+        if (canMakeChild) SheetAction(FIX_CHILD, onChild, enabled = enabled)
+    }
+}
+
+/** [MalformedFixChoice] on its own glass sheet, for a malformed entry chosen from the format-problem list. */
+@Composable
+fun MalformedFixSheet(
+    canMakeChild: Boolean,
+    busy: Boolean,
+    onHoist: () -> Unit,
+    onChild: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    visible: Boolean = true,
+    origin: TransformOrigin = SheetOrigin,
+) {
+    GlassSheet(visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
+        MalformedFixChoice(canMakeChild = canMakeChild, onHoist = onHoist, onChild = onChild, enabled = !busy)
+    }
+}
+
+/**
+ * The confirmation of a heading fix (spec 03 section 3.9): the heading as it is and the heading core would write, with
+ * "Corregir encabezado" (the single accent button) and "Dejar como está". Nothing is written before the first one. When
+ * core cannot fix the heading the sentence says so and only "Dejar como está" is offered.
+ */
+@Composable
+fun HeadingFixConfirm(
+    preview: HeadingFixPreview,
+    busy: Boolean,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+    visible: Boolean = true,
+    origin: TransformOrigin = SheetOrigin,
+) {
+    val colors = LocalDotmarkColors.current
+    GlassSheet(visible = visible, origin = origin, onDismiss = onCancel, modifier = modifier) {
+        when (preview) {
+            is HeadingFixPreview.Ready -> {
+                Text(
+                    text = headingFixSentence(preview.current, preview.preview),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.textPrimary,
+                )
+                ConfirmButton(
+                    label = ACTION_FIX_HEADING,
+                    enabled = !busy,
+                    onClick = onConfirm,
+                    modifier = Modifier.padding(top = Spacing.lg),
+                )
+            }
+            is HeadingFixPreview.CannotFix -> Text(
+                text = TEXT_CANNOT_FIX_HEADING,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.textPrimary,
+            )
+        }
+        SheetAction(ACTION_LEAVE_AS_IS, onCancel)
+    }
+}
+
+/**
+ * "Problemas de formato" (spec 03 section 3.9): a full-height in-window glass sheet with one row per problem (the line
+ * as it is in the file, wrapping) and its "Corregir" button. The list is lazy, so a file with over a hundred problems
+ * scrolls.
+ */
+@Composable
+fun FormatProblemsList(
+    problems: FormatProblemList,
+    onFix: (FormatProblem) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    visible: Boolean = true,
+    origin: TransformOrigin = SheetOrigin,
+) {
+    val colors = LocalDotmarkColors.current
+    GlassSheet(visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier, fullHeight = true) {
+        Text(
+            text = TITLE_FORMAT_PROBLEMS,
+            style = MaterialTheme.typography.titleLarge,
+            color = colors.textPrimary,
+            modifier = Modifier.padding(bottom = Spacing.md).semantics { heading() },
+        )
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(FORMAT_LIST_TAG)) {
+            items(problems.items, key = { it.index }) { problem ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Target),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    Text(
+                        text = problem.text,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.textPrimary,
+                        modifier = Modifier.weight(1f).padding(vertical = Spacing.sm),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = Target)
+                            .clickable(role = Role.Button) { onFix(problem) }
+                            .padding(horizontal = Spacing.md),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(text = ACTION_FIX, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
+                    }
+                }
+            }
+        }
+    }
+}

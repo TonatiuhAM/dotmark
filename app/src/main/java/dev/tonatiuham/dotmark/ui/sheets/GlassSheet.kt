@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
@@ -42,6 +44,9 @@ import dev.tonatiuham.dotmark.ui.theme.Spacing
 
 /** The "+" sits at the bottom end of the window, so a sheet opened from it grows from that corner. */
 val PlusOrigin = TransformOrigin(1f, 1f)
+
+/** Origin of the sheets that do not open from a button (edit, fixes, format list): the bottom edge, centered. */
+val SheetOrigin = TransformOrigin(0.5f, 1f)
 
 /** The scrim over the list while a sheet is open. The specs name the scrim but give no opacity; 0.32 is the M3 default. */
 private const val SCRIM_ALPHA = 0.32f
@@ -106,14 +111,14 @@ fun GlassSheet(
                 shape = RoundedCornerShape(topStart = Radii.sheet, topEnd = Radii.sheet),
                 modifier = Modifier
                     .then(if (fullHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
-                    // The sheet swallows taps so one on its own surface never reaches the scrim and closes it.
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
+                    // The sheet swallows taps so one on its own surface never reaches the scrim and closes it. A pointer
+                    // handler, not `clickable`: that would merge the whole sheet into one accessibility node.
+                    .pointerInput(Unit) { detectTapGestures { } },
             ) {
+                // A sheet that fills the window holds a lazy list of its own, so it cannot also scroll as a whole.
+                val body = Modifier.navigationBarsPadding().padding(Spacing.lg)
                 Column(
-                    Modifier
-                        .navigationBarsPadding()
-                        .padding(Spacing.lg)
-                        .verticalScroll(rememberScrollState()),
+                    if (fullHeight) body.fillMaxSize() else body.verticalScroll(rememberScrollState()),
                     content = content,
                 )
             }

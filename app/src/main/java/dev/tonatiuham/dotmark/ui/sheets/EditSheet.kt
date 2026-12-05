@@ -1,0 +1,126 @@
+package dev.tonatiuham.dotmark.ui.sheets
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
+import dev.tonatiuham.dotmark.domain.projection.EntryRow
+import dev.tonatiuham.dotmark.domain.projection.RowKind
+import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
+import dev.tonatiuham.dotmark.ui.theme.Spacing
+
+/** Test tags of the edit sheet. */
+internal const val EDIT_TEXT_TAG = "editText"
+internal const val EDIT_SAVE_TAG = "editSave"
+
+/** Labels of the edit sheet (UI-SPEC "Copywriting Contract"; spec 06 section 3.4, spec 08). */
+internal const val ACTION_SAVE = "Guardar cambios"
+internal const val ACTION_ADD_SUBTASK = "Añadir subtarea"
+internal const val ACTION_ADD_SUBNOTE = "Añadir subnota"
+internal const val ACTION_CONVERT = "Convertir en tarea"
+internal const val ACTION_DELETE = "Borrar"
+
+/**
+ * The edit sheet of an entry (spec 06 section 3.4, spec 08, UI-SPEC "EditSheet and EntryComposer"): a glass sheet with
+ * the entry's text and tags and, in this order and each only when it applies, "Añadir subtarea" and "Añadir subnota"
+ * (first-level entries only, ADR-037), "Convertir en tarea" (notes only), "Corregir" (malformed entries only, which
+ * expands "Pasar a nivel superior" and, when [canMakeChild], "Hacer subtarea de la anterior") and "Borrar" in the error
+ * color. "Borrar" deletes the entry with its children at once, without a confirmation (ADR-084, ADR-088). "Guardar
+ * cambios" is the single accent button; it is disabled for blank text and while [busy]. Every action is disabled while
+ * [busy], so a second tap cannot run a write twice.
+ *
+ * [initialTags] are the entry's own tags (not the ones inherited from its parent), so saving never writes an inherited
+ * tag into the line. A malformed entry has no entry text core can rewrite or delete, so its sheet offers the fixes
+ * only; [fixExpanded] opens them at once.
+ */
+@Composable
+fun EditSheet(
+    row: EntryRow,
+    suggestions: List<String>,
+    busy: Boolean,
+    canMakeChild: Boolean,
+    onSave: (String, List<String>) -> Unit,
+    onAddChild: (NewEntryKind) -> Unit,
+    onConvert: () -> Unit,
+    onFixHoist: () -> Unit,
+    onFixChild: () -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialTags: List<String> = row.tags,
+    fixExpanded: Boolean = false,
+    visible: Boolean = true,
+    origin: TransformOrigin = SheetOrigin,
+) {
+    val colors = LocalDotmarkColors.current
+    val malformed = row.kind == RowKind.Malformed
+    var text by rememberSaveable { mutableStateOf(row.text) }
+    var chosen by rememberSaveable { mutableStateOf(initialTags) }
+    var pending by rememberSaveable { mutableStateOf("") }
+    var showFix by rememberSaveable { mutableStateOf(fixExpanded) }
+    val canSave = text.isNotBlank() && !busy
+
+    GlassSheet(visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
+        if (malformed) {
+            // Core rewrites and deletes entries only; a malformed line is fixed first (spec 03 section 3.9).
+            Text(
+                text = row.text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.textPrimary,
+                modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.sm),
+            )
+        } else {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = flattenLineBreaks(it) },
+                modifier = Modifier.fillMaxWidth().testTag(EDIT_TEXT_TAG),
+                textStyle = MaterialTheme.typography.bodyLarge,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                shape = MaterialTheme.shapes.medium,
+                colors = sheetTextFieldColors(),
+            )
+            TagField(
+                chosen = chosen,
+                pending = pending,
+                suggestions = suggestions,
+                onChosenChange = { chosen = it },
+                onPendingChange = { pending = it },
+                modifier = Modifier.padding(top = Spacing.sm),
+            )
+        }
+        if (row.firstLevel) {
+            SheetAction(ACTION_ADD_SUBTASK, onClick = { onAddChild(NewEntryKind.TASK) }, enabled = !busy)
+            SheetAction(ACTION_ADD_SUBNOTE, onClick = { onAddChild(NewEntryKind.NOTE) }, enabled = !busy)
+        }
+        if (row.kind == RowKind.Note) {
+            SheetAction(ACTION_CONVERT, onClick = onConvert, enabled = !busy)
+        }
+        if (malformed) {
+            SheetAction(ACTION_FIX, onClick = { showFix = true }, enabled = !busy)
+            if (showFix) {
+                MalformedFixChoice(canMakeChild = canMakeChild, onHoist = onFixHoist, onChild = onFixChild, enabled = !busy)
+            }
+        } else {
+            SheetAction(ACTION_DELETE, onClick = onDelete, enabled = !busy, color = colors.error)
+            ConfirmButton(
+                label = ACTION_SAVE,
+                enabled = canSave,
+                onClick = { if (canSave) onSave(text, withPending(chosen, pending)) },
+                modifier = Modifier.padding(top = Spacing.lg),
+                buttonModifier = Modifier.testTag(EDIT_SAVE_TAG),
+            )
+        }
+    }
+}
