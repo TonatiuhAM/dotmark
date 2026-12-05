@@ -106,11 +106,11 @@ nvim → Syncthing reemplaza el archivo → `FileObserver` (app abierta) o resum
 | Plegado o cambio de configuración | El estado vive en los ViewModels o en el estado guardado. |
 
 ## 9. Criterios de aceptación
-- [ ] `core` compila y se testea sin Android.
-- [ ] Ninguna ruta de escritura fuera del repositorio.
+- [x] `core` compila y se testea sin Android.
+- [x] Ninguna ruta de escritura fuera del repositorio.
 - [ ] Sin base de datos de tareas.
 - [ ] Widget, tile, "Compartir" y atajos reutilizan los mismos casos de uso.
-- [ ] Cambiar entre Haze y blur nativo requiere tocar un solo punto.
+- [x] Cambiar entre Haze y blur nativo requiere tocar un solo punto.
 - [ ] El fixture real no está versionado.
 
 ## 10. Preguntas abiertas

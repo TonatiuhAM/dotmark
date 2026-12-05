@@ -2,6 +2,8 @@
 
 Términos del dominio y su nombre en el código. Los nombres de código son **propuestas** de convención (inglés, Kotlin) y se pueden cambiar al implementar, registrándolo en [decisions.md](decisions.md).
 
+Los nombres de la fase 4 que difieren de las propuestas están en la columna «Nombre en código» y se registran en [ADR-179](decisions.md#adr-179--nombres-de-código-de-la-fase-4) («Nombres de código de la fase 4»).
+
 | Término (dominio) | Definición | Nombre en código |
 |---|---|---|
 | **BuJo** (Bullet Journal) | Método de diario con viñetas: tareas, notas y migración diaria. El archivo markdown del usuario sigue este método. | `bujo` (prefijo o paquete), p. ej. `BujoFile` |
@@ -21,7 +23,7 @@ Términos del dominio y su nombre en el código. Los nombres de código son **pr
 | Desconocido | Cualquier otro carácter (`[X]`, `[?]`…): icono genérico; admite las acciones de una pendiente. | `TaskState.UNKNOWN` |
 | Agendada | **Fuera de alcance** (ADR-029). | — |
 | **Migrar** | Acción BuJo: llevar una tarea pendiente a mañana: la original queda `[>]` y su copia va bajo mañana (ADR-041). | `migrate()` |
-| **Ritual de migración** | Pantalla que recorre todas las pendientes de primer nivel anteriores a hoy, de la más reciente a la más antigua, para migrar, cancelar o marcar como hecha cada una (sin saltar); se puede salir a medias y, al completarla, el menú muestra «✓ hecho hoy» (ADR-093). | `MigrationRitual`, `MigrationScreen` |
+| **Ritual de migración** | Pantalla que recorre todas las pendientes de primer nivel anteriores a hoy, de la más reciente a la más antigua, para migrar, cancelar o marcar como hecha cada una (sin saltar); se puede salir a medias y, al completarla, el menú muestra «✓ hecho hoy» (ADR-093). | `RitualScreen`, `RitualViewModel` |
 | **Tag / etiqueta** | Uno o varios prefijos `$NOMBRE: ` al inicio del texto (`A–Z`, dígitos y `_`), siempre en MAYÚSCULAS. Tags efectivos de una hija = los suyos ∪ los del padre. | `Tag`, `Entry.tags`, `Entry.effectiveTags` |
 | **Filtro booleano** | Condición de tags combinados (Y/O/NO) que filtra las listas. No se guarda. | `TagFilter` |
 | **Fecha destino** | Fecha bajo la que se inserta: hoy al crear; mañana al migrar. | `targetDate` |
@@ -35,15 +37,15 @@ Términos del dominio y su nombre en el código. Los nombres de código son **pr
 | **Ida y vuelta** (round-trip) | Leer y escribir sin cambios produce un archivo idéntico byte a byte. | test `roundTrip_*` |
 | **Escritura atómica** | Escribir en un archivo temporal y renombrarlo sobre el original. | `AtomicWriter` |
 | **Cambio externo** | Modificación del archivo hecha fuera de la app (nvim vía Syncthing). | `ExternalChange`, `FileWatcher` |
-| **Pendientes (home)** | Pantalla principal con las tareas no terminadas. | `PendingScreen` / `HomeScreen` |
+| **Pendientes (home)** | Pantalla principal con las tareas no terminadas. | `Screen.Home` (`Screen.Entries(ListScreen.PENDIENTES)`, dibujada por `EntriesScreen`) |
 | **Riel de acciones** | Columna flotante (pantallas, filtrar, configuración) abajo a la derecha, o a la izquierda en modo zurdo; se oculta al hacer scroll. | `ActionRail` |
 | **Menú de pantallas** | Panel lateral de vidrio para navegar entre pantallas y el ritual. | `ScreensMenu` |
 | **Deshacer** | Revertir la última acción con el aviso "Deshacer". | `undo()`, `UndoSnackbar` |
 | **Archivos recientes** | Lista de archivos usados para alternar rápido. | `recentFiles` |
 | **Archivo temporal** | `.<nombre>.dotmark-tmp`, usado para la escritura atómica. | `AtomicWriter` |
 | **GlassBackend** | Abstracción del blur (Haze o nativo). | `GlassBackend` |
-| **Botón agregar** | Botón "+" separado del riel. | `AddButton` / `AddFab` |
-| **Pantalla exterior** | Pantalla de cubierta del Z Fold, con el teléfono cerrado ("modo pasaporte"). | `CoverLayout` / `compact` |
+| **Botón agregar** | Botón "+" separado del riel. | `AddButton` |
+| **Pantalla exterior** | Pantalla de cubierta del Z Fold, con el teléfono cerrado ("modo pasaporte"). | `Shell` |
 | **Pantalla interior** | Pantalla grande con el teléfono abierto: dos paneles. | `UnfoldedLayout` / `expanded` |
 | **Modo zurdo** | Opción que pone el riel y el "+" del lado izquierdo. | `leftHanded` |
 | **Frosted glass** | Superficie translúcida con blur, inspirada en Liquid Glass pero esmerilada. | `GlassSurface` |
