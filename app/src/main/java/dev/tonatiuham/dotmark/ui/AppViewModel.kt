@@ -28,7 +28,11 @@ import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.projection.originalDateLabel
 import dev.tonatiuham.dotmark.domain.settings.AppSettings
+import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.domain.tags.TagSection
+import dev.tonatiuham.dotmark.domain.tags.applyFilter
 import dev.tonatiuham.dotmark.domain.tags.availableTags
+import dev.tonatiuham.dotmark.domain.tags.groupByTag
 import dev.tonatiuham.dotmark.domain.tags.ownTagsOf
 import dev.tonatiuham.dotmark.ui.components.SwipeAction
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
@@ -84,6 +88,31 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     val overrides: StateFlow<Map<String, RowOverride>> = _overrides.asStateFlow()
 
+    private val _views = MutableStateFlow(ListScreen.entries.associateWith { ScreenView() })
+
+    /**
+     * The tag filter and the group mode of each entry screen (spec 09 sections 3.3 and 3.4, ADR-092). They live in memory
+     * only: the ViewModel keeps them over a configuration change and nothing writes them to the preferences, so every
+     * app start begins with no filter and the group mode off.
+     */
+    val views: StateFlow<Map<ListScreen, ScreenView>> = _views.asStateFlow()
+
+    init {
+        // A tag that is no longer on any entry leaves every stored filter as soon as the new model arrives (spec 09
+        // section 6, TAG-01). The lists prune on their own as well, so they never show a filter on a vanished tag.
+        viewModelScope.launch {
+            container.repository.state
+                .map { state -> if (state is RepositoryState.Loaded) availableTags(state.model).toSet() else null }
+                .flowOn(Dispatchers.Default)
+                .filterNotNull()
+                .collect { available ->
+                    _views.update { views ->
+                        views.mapValues { (_, view) -> view.copy(filter = view.filter.prunedTo(available)) }
+                    }
+                }
+        }
+    }
+
     private val projection = combine(container.repository.state, _screen, settings) { state, screen, settings ->
         if (state is RepositoryState.Loaded && screen is Screen.Entries) {
             screen.list to Projections.forScreen(screen.list, state.model, ListOptions(showNotes = settings.showNotes))
@@ -93,21 +122,27 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /**
-     * The rows of the current entry screen, or null while the file is not loaded. [ListOptions.showNotes] follows the
-     * stored "Mostrar notas en las listas" setting; the projection runs off the main thread (T-04-19). The optimistic
-     * [overrides] are applied on top of it.
+     * What the current entry screen shows, or null while the file is not loaded: the projection with the optimistic
+     * [overrides], then the screen's tag filter ([views]) and, when its group mode is on, the sections. [ListOptions.showNotes]
+     * follows the stored "Mostrar notas en las listas" setting. The projection, the filter and the grouping all run off
+     * the main thread (T-04-19, T-04-27), never in composition.
      */
-    val current: StateFlow<ProjectedList?> = combine(projection, _overrides) { projected, overrides ->
-        projected?.let { (screen, list) -> applyOverrides(list, overrides, staysOn(screen)) }
+    val content: StateFlow<ScreenContent?> = combine(projection, _overrides, _views) { projected, overrides, views ->
+        projected?.let { (screen, list) ->
+            screenContent(applyOverrides(list, overrides, staysOn(screen)), views.getValue(screen))
+        }
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** The rows of the current entry screen after the filter (the rows of [content]), or null while the file is not loaded. */
+    val current: StateFlow<ProjectedList?> = content.map { it?.list }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     /**
      * The recent-done block of Pendientes (ADR-048, ADR-145): the newest `[x]` tasks, as many as the stored "Terminadas
-     * recientes en el home" setting says. Null on every other screen and while the file is not loaded; an empty list
-     * (N = 0 or no done task) shows neither the block nor "Ver todas". A done row marked pending leaves the block at
-     * once (optimistic [overrides]).
+     * recientes en el home" setting says, with the Pendientes filter applied (spec 09 section 3.3 point 3). Null on every
+     * other screen and while the file is not loaded; an empty list (N = 0, no done task or none meets the filter) shows
+     * neither the block nor "Ver todas". A done row marked pending leaves the block at once (optimistic [overrides]).
      */
     val recentDone: StateFlow<ProjectedList?> = combine(
         combine(container.repository.state, _screen, settings) { state, screen, settings ->
@@ -118,7 +153,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             }
         },
         _overrides,
-    ) { list, overrides -> list?.let { applyOverrides(it, overrides, staysInRecentDone) } }
+        _views,
+    ) { list, overrides, views ->
+        list?.let { filteredBy(applyOverrides(it, overrides, staysInRecentDone), views.getValue(ListScreen.PENDIENTES).filter) }
+    }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -180,17 +218,59 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Whether any sheet (composer, edit, fixes, format list) is open: back closes those before anything else. */
-    val sheetOpen: StateFlow<Boolean> = combine(_composer, _editTarget, _fixChoice, _headingFix, _formatListOpen) {
-            composer, edit, fix, heading, list ->
-        composer != null || edit != null || fix != null || heading != null || list
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    private val _filterSheet = MutableStateFlow<FilterSheetState?>(null)
+
+    /** The open filter sheet, or null; each opening has its own id so it starts from the current filter again. */
+    val filterSheet: StateFlow<FilterSheetState?> = _filterSheet.asStateFlow()
+
+    /** Whether the filter sheet is open. */
+    val filterSheetOpen: StateFlow<Boolean> =
+        _filterSheet.map { it != null }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Whether any sheet (composer, edit, fixes, format list, filter) is open: back closes those before anything else. */
+    val sheetOpen: StateFlow<Boolean> = combine(
+        combine(_composer, _editTarget, _fixChoice, _headingFix, _formatListOpen) { composer, edit, fix, heading, list ->
+            composer != null || edit != null || fix != null || heading != null || list
+        },
+        _filterSheet,
+    ) { others, filter -> others || filter != null }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** The date label under an entry (ADR-147): the heading text, with the year only when it is not this year's. */
     fun dateLabel(date: LocalDate): String = originalDateLabel(date, container.clock.today())
 
     /** "Ver todas" of the recent-done block opens Terminadas (VIEW-03). */
     fun showAll() = navigate(Screen.Entries(ListScreen.TERMINADAS))
+
+    private fun currentListScreen(): ListScreen? = (_screen.value as? Screen.Entries)?.list
+
+    /** "Filtrar" of the rail: opens the filter sheet over the current screen. */
+    fun openFilter() {
+        val list = currentListScreen() ?: return
+        _filterSheet.value = FilterSheetState(++sheetSequence, list)
+    }
+
+    fun closeFilter() {
+        _filterSheet.value = null
+    }
+
+    /**
+     * Sets the filter and the group mode of the current screen only (spec 09 section 3.3 point 6) and closes the filter
+     * sheet. Tags that are no longer in the file are dropped from [filter] (spec 09 section 6). Applying the same view
+     * again changes nothing: the filter is a value, so the rows and the chip row stay the same.
+     */
+    fun applyView(filter: TagFilter, grouped: Boolean) {
+        val list = currentListScreen() ?: return
+        val available = currentModel()?.let { availableTags(it).toSet() }
+        val kept = if (available != null) filter.prunedTo(available) else filter
+        _views.update { it + (list to ScreenView(kept, grouped)) }
+        _filterSheet.value = null
+    }
+
+    /** "Quitar filtro": removes the filter of the current screen. The group mode is left as it is. */
+    fun clearFilter() {
+        val list = currentListScreen() ?: return
+        _views.update { it + (list to it.getValue(list).copy(filter = TagFilter())) }
+    }
 
     fun openFormatList() {
         _formatListOpen.value = true
@@ -355,11 +435,16 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /**
-     * Back (UI-SPEC "Back behavior"): the heading confirmation closes first, then the fix choice, then the composer or
-     * edit sheet, then the format list, then an open "Ver qué pasó" panel, then an open menu, then any screen other
-     * than Pendientes returns to it. Returns true when the back was consumed here, false when the app should leave.
+     * Back (UI-SPEC "Back behavior"): the filter sheet closes first, then the heading confirmation, then the fix choice,
+     * then the composer or edit sheet, then the format list, then an open "Ver qué pasó" panel, then an open menu, then
+     * any screen other than Pendientes returns to it. Returns true when the back was consumed here, false when the app
+     * should leave.
      */
     fun onBack(): Boolean = when {
+        _filterSheet.value != null -> {
+            _filterSheet.value = null
+            true
+        }
         _headingFix.value != null -> {
             _headingFix.value = null
             true
@@ -568,3 +653,34 @@ data class FixChoice(val model: JournalModel, val index: Int)
 
 /** A heading fix waiting for its confirmation: what [preview] says is exactly what the confirmation writes. */
 class HeadingFix(val model: JournalModel, val index: Int, val preview: HeadingFixPreview)
+
+/**
+ * The tag filter and the group mode of one entry screen (spec 09 sections 3.3 and 3.4). The default is no filter and the
+ * group mode off, which is what every screen starts with.
+ */
+data class ScreenView(val filter: TagFilter = TagFilter(), val grouped: Boolean = false)
+
+/**
+ * What an entry screen shows once its [ScreenView] is applied: [list] is the projection after the filter, [sections] are
+ * its groups when the group mode is on (otherwise null) and [filteredEmpty] tells that the screen has entries but none
+ * meets the filter. A class, not a data class: equality is identity, so comparing contents never walks the rows.
+ */
+class ScreenContent(val list: ProjectedList, val sections: List<TagSection>?, val filteredEmpty: Boolean)
+
+/** The open filter sheet: [id] is unique per opening and [screen] is the list it filters. */
+data class FilterSheetState(val id: Long, val screen: ListScreen)
+
+/** Applies [view] to [unfiltered]: the filter, pruned to the tags of the file, then the grouping when it is on. */
+internal fun screenContent(unfiltered: ProjectedList, view: ScreenView): ScreenContent {
+    if (!view.filter.isActive && !view.grouped) return ScreenContent(unfiltered, null, filteredEmpty = false)
+    val available = availableTags(unfiltered.model)
+    val filter = view.filter.prunedTo(available.toSet())
+    val filtered = applyFilter(unfiltered, filter)
+    val sections = if (view.grouped) groupByTag(filtered, available) else null
+    val filteredEmpty = filter.isActive && unfiltered.rows.isNotEmpty() && filtered.rows.isEmpty()
+    return ScreenContent(filtered, sections, filteredEmpty)
+}
+
+/** [list] with only the rows that meet [filter] (pruned to the tags of the file); an inactive filter returns [list]. */
+internal fun filteredBy(list: ProjectedList, filter: TagFilter): ProjectedList =
+    if (!filter.isActive) list else applyFilter(list, filter.prunedTo(availableTags(list.model).toSet()))

@@ -11,13 +11,16 @@ import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.RowKind
+import dev.tonatiuham.dotmark.domain.tags.TagSection
 import dev.tonatiuham.dotmark.ui.components.NoteRow
+import dev.tonatiuham.dotmark.ui.components.SectionHeader
 import dev.tonatiuham.dotmark.ui.components.ShowAllButton
 import dev.tonatiuham.dotmark.ui.components.SwipeAction
 import dev.tonatiuham.dotmark.ui.components.SwipeRow
 import dev.tonatiuham.dotmark.ui.components.TaskRow
 import dev.tonatiuham.dotmark.ui.motion.Springs
 import dev.tonatiuham.dotmark.ui.motion.motionSpring
+import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import java.time.LocalDate
 
 /** Key of the "Ver todas" item; row keys start with a day number, so it never collides with one. */
@@ -44,6 +47,54 @@ fun LazyListScope.entryRows(
     }
 }
 
+/** Key prefix of the section header items; row keys start with a day number or a tag name plus `/`, so it never collides. */
+private const val HEADER_KEY_PREFIX = "header|"
+
+/** Key of the header of the "sin tag" section; a tag name is uppercase letters, digits and `_`, never this. */
+private const val NO_TAG_KEY = "none"
+
+/** Key of the empty-by-filter item. */
+private const val FILTER_EMPTY_KEY = "filter-empty-state"
+
+/**
+ * The group-by-tag mode (spec 09 section 3.4): for each of [sections], in order, a [SectionHeader] (the tag in its own
+ * color, or "sin tag" in `textSecondary`) followed by the rows of the section, keyed by the section-prefixed keys of
+ * `groupByTag` so an entry that is in several sections is one distinct item in each. The callbacks receive the row
+ * with the key it has in the projection (the section prefix removed), because the optimistic overrides of a gesture
+ * are looked up by that key.
+ */
+fun LazyListScope.groupedRows(
+    sections: List<TagSection>,
+    dateLabel: (LocalDate) -> String,
+    tagColor: (String) -> Color,
+    onCircleTap: (EntryRow) -> Unit,
+    onSwipe: (EntryRow, SwipeAction) -> Unit,
+    onBodyClick: (EntryRow) -> Unit,
+) {
+    for (section in sections) {
+        item(key = HEADER_KEY_PREFIX + (section.tag ?: NO_TAG_KEY), contentType = "section-header") {
+            SectionHeader(
+                tag = section.tag,
+                color = section.tag?.let(tagColor) ?: LocalDotmarkColors.current.textSecondary,
+                modifier = Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy)),
+            )
+        }
+        items(section.rows, key = { it.key }) { row ->
+            EntryItem(
+                row = row,
+                dateLabel = dateLabel,
+                tagColor = tagColor,
+                onCircleTap = { onCircleTap(it.withoutSection()) },
+                onSwipe = { target, action -> onSwipe(target.withoutSection(), action) },
+                onBodyClick = { onBodyClick(it.withoutSection()) },
+            )
+        }
+    }
+}
+
+/** The row with the key it has in the projection: `groupByTag` prefixes it with `SECTION/`, and a section has no `/`. */
+private fun EntryRow.withoutSection(): EntryRow = copy(key = key.substringAfter('/'))
+
 /**
  * The recent-done block of Pendientes (spec 05 section 3.1): the rows of [list] (the done tasks of
  * `Projections.recentDone`) followed by "Ver todas". An empty [list] emits nothing, so neither the block nor the button
@@ -66,6 +117,11 @@ fun LazyListScope.recentDoneBlock(
 /** The empty state as a list item, so the "+" and a recent-done block stay in the same scrolling layout. */
 fun LazyListScope.emptyStateItem(screen: ListScreen) {
     item(key = EMPTY_KEY) { EmptyState(screen) }
+}
+
+/** The empty-by-filter state as a list item; the chip row above it stays so the filter can also be edited. */
+fun LazyListScope.filterEmptyStateItem(onClear: () -> Unit) {
+    item(key = FILTER_EMPTY_KEY) { FilterEmptyState(onClear) }
 }
 
 @Composable

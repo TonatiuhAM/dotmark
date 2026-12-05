@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.RowKind
+import dev.tonatiuham.dotmark.domain.tags.TagSection
 import dev.tonatiuham.dotmark.domain.tags.tagAccent
 import dev.tonatiuham.dotmark.ui.components.Banner
 import dev.tonatiuham.dotmark.ui.components.ACTION_WHAT_HAPPENED
@@ -36,11 +37,15 @@ import dev.tonatiuham.dotmark.ui.components.GlassNotice
 import dev.tonatiuham.dotmark.ui.components.SyncConflictBanner
 import dev.tonatiuham.dotmark.ui.components.UndoSnackbar
 import dev.tonatiuham.dotmark.ui.components.rememberNoticeTimeoutMillis
+import dev.tonatiuham.dotmark.ui.filter.ActiveFilterRow
+import dev.tonatiuham.dotmark.ui.filter.TagFilterSheet
 import dev.tonatiuham.dotmark.ui.layout.AddButtonSize
 import dev.tonatiuham.dotmark.ui.layout.ScreensMenu
 import dev.tonatiuham.dotmark.ui.layout.Shell
 import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.entryRows
+import dev.tonatiuham.dotmark.ui.lists.filterEmptyStateItem
+import dev.tonatiuham.dotmark.ui.lists.groupedRows
 import dev.tonatiuham.dotmark.ui.lists.recentDoneBlock
 import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
@@ -79,7 +84,7 @@ fun AppRoot(viewModel: AppViewModel) {
         val state by viewModel.repositoryState.collectAsStateWithLifecycle()
         val screen by viewModel.screen.collectAsStateWithLifecycle()
         val menuOpen by viewModel.menuOpen.collectAsStateWithLifecycle()
-        val current by viewModel.current.collectAsStateWithLifecycle()
+        val content by viewModel.content.collectAsStateWithLifecycle()
         val recentDone by viewModel.recentDone.collectAsStateWithLifecycle()
         val lastContent by viewModel.lastContent.collectAsStateWithLifecycle()
         val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
@@ -89,10 +94,13 @@ fun AppRoot(viewModel: AppViewModel) {
         BackHandler(enabled = sheetOpen || discardOpen || menuOpen || screen != Screen.Home) { viewModel.onBack() }
         when (state) {
             is RepositoryState.Loaded -> {
-                val list = current
+                val shownContent = content
                 val shown = screen
-                if (list != null && shown is Screen.Entries) {
-                    EntriesScreen(viewModel, shown, list, recentDone, menuOpen)
+                if (shownContent != null && shown is Screen.Entries) {
+                    EntriesScreen(
+                        viewModel, shown, shownContent.list, recentDone, menuOpen,
+                        sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
+                    )
                 }
             }
             RepositoryState.Loading -> {
@@ -128,9 +136,12 @@ private fun LoadingBar(modifier: Modifier = Modifier) {
 }
 
 /**
- * One entry screen in the shell: the banners in the top slot, the title, then the rows (or the empty state) and, on
- * Pendientes, the recent-done block with "Ver todas". [loading] adds the progress bar over the rows of [list], which
- * are then the previous content. [recentDone] is null on every screen but Pendientes.
+ * One entry screen in the shell: the banners in the top slot, the title, the chip row of an active filter, then the rows
+ * (or the empty state, or the empty-by-filter state) and, on Pendientes, the recent-done block with "Ver todas".
+ * [list] is the projection after the screen's filter; [sections], when not null, are its groups (group-by-tag mode) and
+ * are shown instead of the flat rows; [filteredEmpty] says the screen has entries but none meets the filter. [loading]
+ * adds the progress bar over the rows of [list], which are then the previous content. [recentDone] is null on every
+ * screen but Pendientes.
  */
 @Composable
 internal fun EntriesScreen(
@@ -140,6 +151,8 @@ internal fun EntriesScreen(
     recentDone: ProjectedList?,
     menuOpen: Boolean,
     loading: Boolean = false,
+    sections: List<TagSection>? = null,
+    filteredEmpty: Boolean = false,
 ) {
     // One scroll state per screen: a new screen starts at the top, a configuration change keeps the position.
     val listState = key(screen) { rememberLazyListState() }
@@ -151,12 +164,15 @@ internal fun EntriesScreen(
     val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
     val noticeTimeout = rememberNoticeTimeoutMillis()
     val tagColor = { name: String -> tagAccent(name).color() }
+    // Each screen keeps its own filter and group mode (spec 09 section 3.3 point 6, ADR-092).
+    val views by viewModel.views.collectAsStateWithLifecycle()
+    val view = views.getValue(screen.list)
     Shell(
         title = screen.list.displayName(),
         listState = listState,
-        filterActive = false,
+        filterActive = view.filter.isActive,
         onScreens = viewModel::openMenu,
-        onFilter = {}, // The filter sheet arrives in plan 04-15.
+        onFilter = viewModel::openFilter,
         onSettings = {}, // The settings screen arrives in plan 04-17.
         onAdd = viewModel::openComposer,
         banners = {
@@ -172,8 +188,29 @@ internal fun EntriesScreen(
             }
         },
         list = {
-            if (list.rows.isEmpty()) {
+            if (view.filter.isActive) {
+                item(key = "active-filter", contentType = "active-filter") {
+                    ActiveFilterRow(
+                        filter = view.filter,
+                        tagColor = tagColor,
+                        onChange = { viewModel.applyView(it, view.grouped) },
+                        onClear = viewModel::clearFilter,
+                    )
+                }
+            }
+            if (filteredEmpty) {
+                filterEmptyStateItem(onClear = viewModel::clearFilter)
+            } else if (list.rows.isEmpty()) {
                 emptyStateItem(screen.list)
+            } else if (sections != null) {
+                groupedRows(
+                    sections = sections,
+                    dateLabel = viewModel::dateLabel,
+                    tagColor = tagColor,
+                    onCircleTap = { row -> viewModel.onCircleTap(list, row) },
+                    onSwipe = { row, action -> viewModel.onSwipe(list, row, action) },
+                    onBodyClick = { row -> viewModel.openEdit(list, row) },
+                )
             } else {
                 entryRows(
                     list = list,
@@ -257,12 +294,14 @@ private fun <T : Any> Held(value: T?, content: @Composable (held: T, visible: Bo
 }
 
 /**
- * The in-window sheets of the entry screens (specs 03, 06, 07, 08): the format-problem list, the edit sheet, the
- * composer and the two format confirmations. Each is a sibling overlay with its own scrim, drawn in this order, so the
- * confirmations sit over the list and the edit sheet gives way to the child composer.
+ * The in-window sheets of the entry screens (specs 03, 06, 07, 08, 09): the filter sheet, the format-problem list, the
+ * edit sheet, the composer and the two format confirmations. Each is a sibling overlay with its own scrim, drawn in this
+ * order, so the confirmations sit over the list and the edit sheet gives way to the child composer.
  */
 @Composable
 private fun Sheets(viewModel: AppViewModel) {
+    val filterSheet by viewModel.filterSheet.collectAsStateWithLifecycle()
+    val views by viewModel.views.collectAsStateWithLifecycle()
     val formatListOpen by viewModel.formatListOpen.collectAsStateWithLifecycle()
     val formatProblems by viewModel.formatProblems.collectAsStateWithLifecycle()
     val editTarget by viewModel.editTarget.collectAsStateWithLifecycle()
@@ -272,6 +311,22 @@ private fun Sheets(viewModel: AppViewModel) {
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
 
+    Held(filterSheet) { state, visible ->
+        key(state.id) {
+            // The chips are the tags of the file now (a vanished tag leaves the sheet); the selection starts from the
+            // screen's own filter and group mode.
+            val view = views.getValue(state.screen)
+            TagFilterSheet(
+                available = suggestions,
+                current = view.filter,
+                grouped = view.grouped,
+                tagColor = { name -> tagAccent(name).color() },
+                onApply = viewModel::applyView,
+                onDismiss = viewModel::closeFilter,
+                visible = visible,
+            )
+        }
+    }
     Held(if (formatListOpen) formatProblems else null) { problems, visible ->
         FormatProblemsList(
             problems = problems,

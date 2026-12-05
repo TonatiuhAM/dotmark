@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
@@ -45,6 +46,9 @@ internal val IconStroke = 2.dp
 internal const val DESCRIPTION_SCREENS = "Pantallas"
 internal const val DESCRIPTION_FILTER = "Filtrar"
 internal const val DESCRIPTION_SETTINGS = "Configuración"
+
+/** The state of the Filtrar button while a filter is active: what the accent dot says to TalkBack (spec 09 section 3.3). */
+internal const val STATE_FILTER_ACTIVE = "Filtro activo"
 
 /**
  * The vertical glass rail of the closed fold (spec 14 section 3.1): Pantallas, Filtrar and Configuración, top to
@@ -99,7 +103,10 @@ private fun RailButton(
                 scaleX = press.scale
                 scaleY = press.scale
             }
-            .semantics { contentDescription = description }
+            .semantics {
+                contentDescription = description
+                if (showDot) stateDescription = STATE_FILTER_ACTIVE
+            }
             .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
