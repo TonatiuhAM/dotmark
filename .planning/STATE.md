@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-12-PLAN.md
-last_updated: "2026-12-05T20:09:24.779Z"
+stopped_at: Completed 04-13-PLAN.md
+last_updated: "2026-12-05T20:27:00.291Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: b646904fedd0fca6ffabc158096381d57de5697c
+state_head: 6ef0b02713d68c99a9c9f81bfc7cda2fd4a1838e
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 42
+  completed_plans: 43
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 15 of 22
+Plan: 16 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -100,6 +100,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P10 | 33 min | 3 tasks | 8 files |
 | Phase 04 P11 | 6 min | 3 tasks | 10 files |
 | Phase 04 P12 | 12 min | 3 tasks | 16 files |
+| Phase 04 P13 | 15 min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -173,6 +174,9 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-11: ScreensMenu is always composed with a visible flag so it can play its exit spring; interim rows show the circle on Pendientes task rows only until 04-12
 - [Phase 04]: 04-12: list bottom padding = rail height + gap + plus + space.lg + nav inset (ADR-170); availableTags counts only dated entries (ADR-158a)
 - [Phase 04]: 04-12: banner stack is an overlay and the list top padding clears it; rows are flush with no gap (no spec gives one)
+- [Phase 04]: 04-13: optimistic row overrides are bound to the model instance they were set against, so the projection of the model a write publishes replaces them without a flicker; non-Done results remove them at once
+- [Phase 04]: 04-13: the notice comes only from the UseCaseResult (ActionDiscarded event ignored, IN-01); a discarded undo shows its warning and then offers the next entry; ADR-162 TalkBack actions are derived from the anchored swipe directions and ADR-163 drops the swipe state per window signature
+- [Phase 04]: 04-13: open for the user - what dismisses the discard banner, whether a discarded undo also shows it, notice placement and replacement rules, Que se intentó wording and notice motion (see 04-13-SUMMARY.md)
 
 ### Pending Todos
 
@@ -199,6 +203,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T20:09:24.554Z
-Stopped at: Completed 04-12-PLAN.md
+Last session: 2026-12-05T20:27:00.060Z
+Stopped at: Completed 04-13-PLAN.md
 Resume file: None

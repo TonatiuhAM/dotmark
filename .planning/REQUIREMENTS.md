@@ -72,7 +72,7 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 
 - [ ] **ACT-01**: Tap on the circle toggles `[ ]` ↔ `[x]` with vibration and a marking animation and offers "Deshacer"; on a migrated, cancelled or `UNKNOWN` task it marks done; completing a parent also completes its pending children, unchecking changes only the parent. — `.spec/06-task-actions.md` §3.1, §7; ADR-044, ADR-087, ADR-089
 - [ ] **ACT-02**: Swipe right on a pending task migrates it (original and pending subtasks to `[>]`, copies under tomorrow); swipe right on a `[>]` returns it to pending and deletes an unmodified copy (a modified copy is kept and the user warned); vibration on crossing the threshold; releasing before the threshold writes nothing; "Deshacer" appears. — `.spec/06-task-actions.md` §3.2, §7; ADR-019, ADR-041, ADR-042, ADR-045, ADR-087
-- [ ] **ACT-03**: Swipe left on a pending or `UNKNOWN` task sets it and its pending children to `[-]`; swipe left on a cancelled task (`[-]` or `[/]`) returns only that task to `[ ]`; vibration on crossing the threshold; "Deshacer" appears. — `.spec/06-task-actions.md` §3.3, §7; ADR-019, ADR-045, ADR-089
+- [x] **ACT-03**: Swipe left on a pending or `UNKNOWN` task sets it and its pending children to `[-]`; swipe left on a cancelled task (`[-]` or `[/]`) returns only that task to `[ ]`; vibration on crossing the threshold; "Deshacer" appears. — `.spec/06-task-actions.md` §3.3, §7; ADR-019, ADR-045, ADR-089
 - [ ] **ACT-04**: Tap on the task or its text opens a glass edit sheet: change text (cannot be empty) and tags (uppercase), add a subtask or subnote (only on first-level entries; one level maximum), fix the format if malformed, and delete the task with its children with a dedicated button and no confirmation. An `UNKNOWN` task admits all gestures and editing like a pending one. — `.spec/06-task-actions.md` §3.4, §7; ADR-044, ADR-047, ADR-084, ADR-088
 - [ ] **ACT-05**: After completing, migrating, cancelling or deleting, a notice with "Deshacer" appears; undo reverts exactly the lines that action wrote (including inserted copies) through the same verified pipeline, and is discarded with a warning if those lines changed externally. Haptic feedback on marking, on crossing the swipe threshold and on migrating. Actions apply on all task screens and in the ritual. A write failure reverts the UI to the previous state and shows the error. — `.spec/06-task-actions.md` §3.5–§3.6, §6, §7; ADR-046, ADR-069
 
@@ -220,7 +220,7 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | VIEW-03 | Phase 4 | Complete |
 | ACT-01 | Phase 4 | Pending |
 | ACT-02 | Phase 4 | Pending |
-| ACT-03 | Phase 4 | Pending |
+| ACT-03 | Phase 4 | Complete |
 | ACT-04 | Phase 4 | Pending |
 | ACT-05 | Phase 4 | Pending |
 | CRE-01 | Phase 4 | Pending |

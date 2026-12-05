@@ -53,7 +53,7 @@ key-decisions:
   - "A discarded undo shows its warning as a Message that carries the next entry; the next undo notice appears when the warning times out"
   - "TalkBack custom actions are derived from the anchored swipe directions, so they cannot drift from the swipes"
 
-requirements-completed: []
+requirements-completed: [ACT-03]
 
 coverage:
   - id: D1
@@ -211,7 +211,7 @@ Nothing below blocks this plan. Each was implemented in the most conservative wa
 
 ## Requirements
 
-`requirements-completed` is empty on purpose: ACT-01, ACT-02, ACT-03, ACT-05, STATE-01 and ARCH-02 are each declared by other plans of this phase that have no SUMMARY yet (delete in 04-14, ritual in 04-16, device and integration runs in 04-19 and 04-21), so the shared-ID gate keeps them pending; STATE-01 was already Complete before this plan. REQUIREMENTS.md was not changed.
+ACT-03 is marked complete: every plan of this phase that declares it (04-02, 04-04, 04-05, 04-10, 04-13) now has a SUMMARY. ACT-01, ACT-02, ACT-05, STATE-01 and ARCH-02 stay pending through the shared-ID gate: other plans that declare them have no SUMMARY yet (delete in 04-14, ritual in 04-16, device and integration runs in 04-19 and 04-21); STATE-01 was already Complete before this plan.
 
 ## Known Stubs
 
