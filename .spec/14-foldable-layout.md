@@ -83,7 +83,7 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 | Archivo de solo lectura ([01](01-design.md) §9) | El riel se conserva (Pantallas, Filtrar, Configuración) para poder abrir la configuración y cambiar de archivo; el «+» queda desactivado; la hoja del filtro abre sobre una lista vacía y sin tags; el menú de pantallas funciona para las cinco listas y su entrada del ritual solo cierra el menú, porque el ritual necesita un archivo cargado; el título es el de la pantalla mostrada; no se muestran los banners de `.sync-conflict` ni de formato (ADR-177). |
 
 ## 7. Criterios de aceptación
-- [ ] Pantalla exterior: lista a pantalla completa, sin barra inferior, con el "+" separado y el riel (pantallas, filtrar, configuración) abajo a la derecha.
+- [x] Pantalla exterior: lista a pantalla completa, sin barra inferior, con el "+" separado y el riel (pantallas, filtrar, configuración) abajo a la derecha.
 - [x] El menú de pantallas se abre a un lado con vidrio y animación, e incluye las 5 pantallas y el ritual.
 - [ ] El riel y el "+" se ocultan al hacer scroll hacia abajo y reaparecen al subir o al detenerse, con animación elástica.
 - [ ] Los paneles tienen proporción fija 1/3 – 2/3.

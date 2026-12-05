@@ -318,5 +318,5 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 - **Migrar con el día destino ya con una línea idéntica:** migrar inserta una copia más (no fusiona) y §3.9.1 toma como copia la más temprana, que puede ser la línea que ya existía; al des-migrar se borra esa. ¿Debe fusionarse o contarse como copia la recién insertada?
 
 ## 9. Estado
-- **Estado:** Implementado (la confirmación previa a «corregir» llega con la UI, fase 3 del roadmap)
+- **Estado:** Implementado
 - **Última actualización:** 2026-12-05

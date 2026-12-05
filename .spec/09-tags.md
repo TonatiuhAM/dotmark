@@ -65,7 +65,7 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 | Hija bajo un padre con tags | Sus tags efectivos son los suyos más los del padre, al filtrar y al agrupar (ADR-085). |
 
 ## 7. Criterios de aceptación
-- [ ] Reconoce uno o varios `$NOMBRE: ` al inicio, con espacio obligatorio.
+- [x] Reconoce uno o varios `$NOMBRE: ` al inicio, con espacio obligatorio.
 - [x] Los tags se muestran en MAYÚSCULAS como chips de color.
 - [x] Filtro con incluidos (Y u O) y excluidos (NO), disponible en todas las pantallas de entradas y aplicado solo a la pantalla actual.
 - [x] El filtro no se recuerda al cerrar la app.
@@ -78,5 +78,5 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Aprobado
+- **Estado:** Implementado
 - **Última actualización:** 2026-12-05
