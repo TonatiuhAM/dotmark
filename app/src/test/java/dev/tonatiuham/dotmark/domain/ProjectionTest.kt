@@ -3,9 +3,12 @@ package dev.tonatiuham.dotmark.domain
 import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.LineKind
 import dev.tonatiuham.dotmark.core.model.TaskState
+import dev.tonatiuham.dotmark.data.SyntheticJournal
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
+import dev.tonatiuham.dotmark.domain.projection.FormatProblems
 import dev.tonatiuham.dotmark.domain.projection.ListOptions
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.projection.originalDateLabel
@@ -335,6 +338,57 @@ class ProjectionTest {
 
         assertEquals(keyA, keyB)
         assertEquals(Projections.terminadas(a).rows, Projections.terminadas(a).rows)
+    }
+
+    // ---- format problems (spec 03 section 3.9) ---------------------------------------------------------------------
+
+    @Test
+    fun formatProblemsListsEveryMalformedLineInFileOrder() {
+        val model = journal(
+            d(1), "  - [ ] mal sangrada", "- [ ] bien",
+            "## 45.Dic.Mar", "- [x] bajo el heading roto",
+            "   - nota mal sangrada",
+        )
+        val expected = (0 until model.size).filter {
+            val kind = model.kindAt(it)
+            kind is LineKind.MalformedEntry || kind is LineKind.MalformedDayHeading
+        }
+        assertEquals(3, expected.size)
+
+        val list = FormatProblems.of(model)
+
+        assertEquals(expected, list.items.map { it.index })
+        assertEquals(listOf(ProblemKind.ENTRY, ProblemKind.HEADING, ProblemKind.ENTRY), list.items.map { it.kind })
+        assertEquals(listOf("  - [ ] mal sangrada", "## 45.Dic.Mar", "   - nota mal sangrada"), list.items.map { it.text })
+        assertEquals(3, list.count)
+    }
+
+    @Test
+    fun cleanFileHasNoFormatProblems() {
+        val list = FormatProblems.of(journal(d(1), "- [ ] a", "- nota", "\t- [x] b"))
+
+        assertEquals(0, list.count)
+        assertTrue(list.items.isEmpty())
+    }
+
+    // ---- size smoke (ADR-133 scale) ----------------------------------------------------------------------------------
+
+    @Test
+    fun projectingTenThousandLinesStaysUnderOneSecond() {
+        val model = modelOf(SyntheticJournal.text(10_000))
+        val options = ListOptions(showNotes = true)
+        ListScreen.entries.forEach { Projections.forScreen(it, model, options) } // warm-up
+
+        val start = System.nanoTime()
+        val sizes = ListScreen.entries.associateWith { Projections.forScreen(it, model, options).rows.size }
+        FormatProblems.of(model)
+        val millis = (System.nanoTime() - start) / 1_000_000
+
+        assertTrue("projections took $millis ms", millis < 1000)
+        // The synthetic journal has pending, done and note entries but no migrated or cancelled ones.
+        assertTrue(sizes.getValue(ListScreen.PENDIENTES) > 0)
+        assertTrue(sizes.getValue(ListScreen.TERMINADAS) > 0)
+        assertTrue(sizes.getValue(ListScreen.NOTAS) > 0)
     }
 
     // ---- original date label (ADR-147) ---------------------------------------------------------------------------
