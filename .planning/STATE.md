@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-03-PLAN.md
-last_updated: "2026-12-05T17:20:51.755Z"
+stopped_at: Completed 04-04-PLAN.md
+last_updated: "2026-12-05T17:24:28.755Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: be914b2d1caba9583621f9e83ef084fd10b07603
+state_head: 3303dea697ed4df56ecb14572b9bfcc6b47d854a
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 30
+  completed_plans: 31
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 3 of 22
+Plan: 4 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -88,6 +88,7 @@ Progress: [████░░░░░░] 38%
 | Phase 03 P10 | ~55min | 3 tasks | 7 files |
 | Phase 04 P01 | 8 min | 2 tasks | 14 files |
 | Phase 04 P03 | 5 min | 3 tasks | 13 files |
+| Phase 04 P04 | 8 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -145,6 +146,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-01: lifecycle artifacts share one version key (2.9.4); Haze stays 1.7.2 because 2.x needs Kotlin 2.4; AppContainer is the only FileRepository construction site; row keys are epochDay|depth|rawText|occurrence, never the bare line index
 - [Phase 04]: 04-03: the glass backend is chosen only at DEFAULT_GLASS_BACKEND (NATIVE); NATIVE below API 33 resolves to the no-blur arm; backends are objects; the native surface translates by its position minus the source origin
 - [Phase 04]: 04-03: DotmarkColors carries isDark and glassUnderlay (Surface0 dark, Latte Base light); the Material ColorScheme is derived from the spec roles; letter spacing keeps the Material 3 baseline
+- [Phase 04]: RubberBandOverscrollEffect takes reduceMotion instead of a CoroutineScope; the factory is not composable so reduce motion is passed in via a data-class OverscrollFactory
 
 ### Pending Todos
 
@@ -171,6 +173,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T17:20:51.553Z
-Stopped at: Completed 04-03-PLAN.md
+Last session: 2026-12-05T17:24:28.552Z
+Stopped at: Completed 04-04-PLAN.md
 Resume file: None
