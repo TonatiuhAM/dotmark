@@ -3,6 +3,8 @@ package dev.tonatiuham.dotmark.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LinearProgressIndicator
@@ -21,8 +23,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.tags.tagAccent
+import dev.tonatiuham.dotmark.ui.components.Banner
+import dev.tonatiuham.dotmark.ui.components.ACTION_WHAT_HAPPENED
+import dev.tonatiuham.dotmark.ui.components.DISCARD_BANNER_TEXT
+import dev.tonatiuham.dotmark.ui.components.DiscardPanel
 import dev.tonatiuham.dotmark.ui.components.FormatBanner
+import dev.tonatiuham.dotmark.ui.components.GlassNotice
 import dev.tonatiuham.dotmark.ui.components.SyncConflictBanner
+import dev.tonatiuham.dotmark.ui.components.UndoSnackbar
+import dev.tonatiuham.dotmark.ui.components.rememberNoticeTimeoutMillis
+import dev.tonatiuham.dotmark.ui.layout.AddButtonSize
 import dev.tonatiuham.dotmark.ui.layout.ScreensMenu
 import dev.tonatiuham.dotmark.ui.layout.Shell
 import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
@@ -33,6 +43,7 @@ import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberViewHaptics
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
+import dev.tonatiuham.dotmark.ui.theme.Spacing
 import dev.tonatiuham.dotmark.ui.theme.color
 
 /** Accessibility label of the loading indicator; it has no visible text (UI-SPEC "Copywriting Contract"). */
@@ -59,8 +70,10 @@ fun AppRoot(viewModel: AppViewModel) {
         val current by viewModel.current.collectAsStateWithLifecycle()
         val recentDone by viewModel.recentDone.collectAsStateWithLifecycle()
         val lastContent by viewModel.lastContent.collectAsStateWithLifecycle()
-        // Back closes the menu first, then returns to Pendientes; at Pendientes it is not intercepted (leaves the app).
-        BackHandler(enabled = menuOpen || screen != Screen.Home) { viewModel.onBack() }
+        val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
+        // Back closes the "Ver qué pasó" panel, then the menu, then returns to Pendientes; at Pendientes it is not
+        // intercepted (leaves the app).
+        BackHandler(enabled = discardOpen || menuOpen || screen != Screen.Home) { viewModel.onBack() }
         when (state) {
             is RepositoryState.Loaded -> {
                 val list = current
@@ -119,6 +132,10 @@ internal fun EntriesScreen(
     val listState = key(screen) { rememberLazyListState() }
     val conflictFiles by viewModel.conflictFiles.collectAsStateWithLifecycle()
     val formatProblems by viewModel.formatProblems.collectAsStateWithLifecycle()
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
+    val discard by viewModel.discard.collectAsStateWithLifecycle()
+    val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
+    val noticeTimeout = rememberNoticeTimeoutMillis()
     val tagColor = { name: String -> tagAccent(name).color() }
     Shell(
         title = screen.list.displayName(),
@@ -132,6 +149,9 @@ internal fun EntriesScreen(
             if (conflictFiles.isNotEmpty()) SyncConflictBanner(conflictFiles)
             val problems = formatProblems?.count ?: 0
             if (problems > 0) FormatBanner(count = problems, onReview = viewModel::openFormatList)
+            if (discard != null) {
+                Banner(text = DISCARD_BANNER_TEXT, actionLabel = ACTION_WHAT_HAPPENED, onAction = viewModel::openDiscard)
+            }
         },
         list = {
             if (list.rows.isEmpty()) {
@@ -160,12 +180,41 @@ internal fun EntriesScreen(
         },
         overlays = {
             if (loading) LoadingBar(Modifier.align(Alignment.TopCenter).statusBarsPadding())
+            // The notice sits at the bottom start; its end padding keeps it clear of the "+" and the rail stack.
+            notice?.let { shown ->
+                val position = Modifier
+                    .align(Alignment.BottomStart)
+                    .navigationBarsPadding()
+                    .padding(start = Spacing.lg, bottom = Spacing.lg, end = AddButtonSize + Spacing.lg * 2)
+                key(shown.id) {
+                    when (shown) {
+                        is Notice.Undo -> UndoSnackbar(
+                            kindText = shown.kind.noticeText(),
+                            onUndo = viewModel::onUndo,
+                            onTimeout = viewModel::onNoticeTimeout,
+                            noticeKey = shown.id,
+                            modifier = position,
+                        )
+                        is Notice.Message -> GlassNotice(
+                            text = shown.text,
+                            actionLabel = null,
+                            onAction = {},
+                            onTimeout = viewModel::onNoticeTimeout,
+                            timeoutMillis = noticeTimeout,
+                            noticeKey = shown.id,
+                            modifier = position,
+                        )
+                    }
+                }
+            }
             ScreensMenu(
                 visible = menuOpen,
                 current = screen.list,
                 onSelect = { viewModel.navigate(Screen.Entries(it)) },
                 onDismiss = viewModel::closeMenu,
             )
+            val discarded = discard
+            if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = viewModel::closeDiscard)
         },
     )
 }
