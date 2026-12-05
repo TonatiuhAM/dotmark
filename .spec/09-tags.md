@@ -63,12 +63,12 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 ## 7. Criterios de aceptación
 - [ ] Reconoce uno o varios `$NOMBRE: ` al inicio, con espacio obligatorio.
 - [x] Los tags se muestran en MAYÚSCULAS como chips de color.
-- [ ] Filtro con incluidos (Y u O) y excluidos (NO), disponible en todas las pantallas de entradas y aplicado solo a la pantalla actual.
-- [ ] El filtro no se recuerda al cerrar la app.
-- [ ] El modo agrupar se activa a mano.
-- [ ] Los tags se extraen del archivo; los que desaparecen salen del filtro.
+- [x] Filtro con incluidos (Y u O) y excluidos (NO), disponible en todas las pantallas de entradas y aplicado solo a la pantalla actual.
+- [x] El filtro no se recuerda al cerrar la app.
+- [x] El modo agrupar se activa a mano.
+- [x] Los tags se extraen del archivo; los que desaparecen salen del filtro.
 - [x] Colores de Catppuccin Mocha derivados del nombre del tag (siempre el mismo).
-- [ ] En el modo agrupar, una entrada con varios tags aparece en todos sus grupos.
+- [x] En el modo agrupar, una entrada con varios tags aparece en todos sus grupos.
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.
