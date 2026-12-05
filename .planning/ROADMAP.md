@@ -42,7 +42,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Glass and Motion Research** - Documented research and user-approved tokens before any glass, spacing, typography, spring or haptic value is fixed (Fase 0) (completed 2026-12-02)
 - [x] **Phase 2: Parser and Writer** - Pure-JVM `core` that reads the journal and applies single-line edits, with a byte-for-byte round trip on the real file (Fase 1) (completed 2026-12-04)
-- [ ] **Phase 3: Insertion and Atomic File I/O** - Entries land under the right date; every write goes through one atomic, conflict-aware repository (Fase 2)
+- [x] **Phase 3: Insertion and Atomic File I/O** - Entries land under the right date; every write goes through one atomic, conflict-aware repository (Fase 2) (completed 2026-12-04)
 - [ ] **Phase 4: Outer-Screen App** - The full daily workflow on the closed Z Fold: views, actions, creation, notes, tags, ritual, settings (Fase 3)
 - [ ] **Phase 5: Inner Screen** - Two-panel layout, fold/unfold continuity and left-handed mode (Fase 4)
 - [ ] **Phase 6: Widget** - Interactive Glance widget with pending tasks and quick entry (Fase 5)
@@ -127,7 +127,7 @@ Plans:
   3. Every write goes through a re-read, the conflict policy, a hidden `.<name>.dotmark-tmp` file and an atomic rename; a failure before the rename leaves the original untouched, an orphan temp is deleted at next start, and concurrent writes are serialized.
   4. A changed file is handled by action type (insertions retried; single-line changes retried only if the line is unchanged, else discarded with the data for "Ver qué pasó"; compound actions all-or-nothing); external changes are detected on open, on resume and by a file-and-directory observer without reloading for the app's own writes; `.sync-conflict` files of the active file are reported and never touched.
   5. The repository tests (testing §4.4–§4.5) pass locally, a 10,000-line synthetic file parses without perceptible delay, and there is no write path outside the repository.
-**Plans**: 12/12 plans executed (Phase 2 must be executed first; 03-09 and 03-10 have blocking user checkpoints; 03-09 needs the Z Fold over adb and one real Syncthing round trip; 03-10 must run in the main checkout, where the git-ignored real fixture exists; 03-11 and 03-12 were split out of 03-03 and 03-07 to keep each plan inside its budget and run in waves 2 and 4)
+**Plans**: 12/12 plans complete (Phase 2 must be executed first; 03-09 and 03-10 have blocking user checkpoints; 03-09 needs the Z Fold over adb and one real Syncthing round trip; 03-10 must run in the main checkout, where the git-ignored real fixture exists; 03-11 and 03-12 were split out of 03-03 and 03-07 to keep each plan inside its budget and run in waves 2 and 4)
 
 Plans:
 **Wave 1**
@@ -231,7 +231,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 |-------|----------------|--------|-----------|
 | 1. Glass and Motion Research | 7/7 | Complete    | 2026-12-02 |
 | 2. Parser and Writer | 9/9 | Complete    | 2026-12-04 |
-| 3. Insertion and Atomic File I/O | 12/12 | In Progress | - |
+| 3. Insertion and Atomic File I/O | 12/12 | Complete    | 2026-12-04 |
 | 4. Outer-Screen App | 0/TBD | Not started | - |
 | 5. Inner Screen | 0/TBD | Not started | - |
 | 6. Widget | 0/TBD | Not started | - |
