@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-08-PLAN.md
-last_updated: "2026-12-05T18:00:34.112Z"
+stopped_at: Completed 04-09-PLAN.md
+last_updated: "2026-12-05T18:05:54.140Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: cd31629f5ee1b1209884bdf6900244bf334ac939
+state_head: a98f6d5b1579eba337d3ae79f2a8134f4402c1fa
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 38
+  completed_plans: 39
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 11 of 22
+Plan: 12 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -96,6 +96,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P06 | 30 min | 3 tasks | 6 files |
 | Phase 04 P07 | 25min | 2 tasks | 6 files |
 | Phase 04 P08 | 3 min | 2 tasks | 8 files |
+| Phase 04 P09 | 25 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -162,6 +163,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-06: ADR-144 context rows also show their child notes; a day's visible task counts only qualifying Task rows; a [>] original stays on the home only while its copy is PENDING
 - [Phase 04]: 04-06: recentDone row keys carry the prefix recent| so they never collide with Pendientes context rows in one lazy list
 - [Phase 04]: 04-07: settings times stored as minutes of day, ritual date as ISO string; FilePathResolver rejects relative raw: paths (T-04-13 hardening)
+- [Phase 04]: 04-09: core rejections in EntryUseCases map to RolledBack("Rejected") like TaskUseCases; EMPTY_TEXT and NOT_FIRST_LEVEL are the only app-side codes
 
 ### Pending Todos
 
@@ -188,6 +190,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T18:00:33.901Z
-Stopped at: Completed 04-08-PLAN.md
+Last session: 2026-12-05T18:05:53.932Z
+Stopped at: Completed 04-09-PLAN.md
 Resume file: None
