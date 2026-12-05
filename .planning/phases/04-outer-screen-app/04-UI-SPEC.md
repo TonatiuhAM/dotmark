@@ -76,7 +76,7 @@ Exceptions (every value is a multiple of 4; two sit off the generic 4/8/16/24/32
 - Touch targets are at least **48 dp** (spec 01 §6): circle/state icon, chips that act, rail buttons, switches, list rows' tap areas. A smaller visual (circle 24 dp) sits inside a 48 dp target.
 - "+" is **56 dp** **[DEFAULT]** (spec gives no size). Decision: keep 56 dp as a declared exception, the standard size for a primary floating button, one step above the 48 dp rail buttons so the primary action reads as the larger target; rail container padding `space.sm`.
 - Child indentation is **24 dp per level** (`space.xl`), visually capped at 3 levels (72 dp) on the narrow outer screen **[DEFAULT]** (spec: "indentados", no value).
-- List content bottom padding = "+" height + `space.lg` + system inset, so "+" and rail never cover content (spec 14 §4). Screen horizontal margin `space.lg`.
+- List content bottom padding = rail height + `space.sm` gap + "+" height + `space.lg` + system inset, so "+" and the rail above it never cover content (spec 14 §4). Screen horizontal margin `space.lg`.
 - Rail and "+" are stacked in one column at the bottom end, rail above "+", gap `space.sm` **[DEFAULT]** (ADR-024: "debajo o junto a él"). Left-handed mirroring is Phase 5; the setting is stored now.
 
 ---

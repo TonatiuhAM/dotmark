@@ -35,6 +35,9 @@ import kotlin.math.sin
 /** Touch target of every rail button (spec 01 section 6). */
 internal val RailButtonSize = 48.dp
 
+/** Height of the rail: its three 48 dp buttons plus the `space.sm` padding above and below them. */
+internal val ActionRailHeight = RailButtonSize * 3 + Spacing.sm * 2
+
 /** Visible size and stroke of the icons drawn in this file and in `AddButton`. */
 internal val IconSize = 24.dp
 internal val IconStroke = 2.dp

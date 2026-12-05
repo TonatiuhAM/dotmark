@@ -34,6 +34,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
@@ -47,6 +48,16 @@ import dev.tonatiuham.dotmark.ui.theme.Spacing
 /** Test tag of the screen title, the first item of the list. */
 internal const val SHELL_TITLE_TAG = "screenTitle"
 
+/** Gap between the rail and the "+" in the bottom-end column (UI-SPEC Spacing, `space.sm`). */
+internal val RailStackGap = Spacing.sm
+
+/**
+ * Bottom content padding of the list: the whole bottom-end stack (rail, gap and "+"), `space.lg` and the
+ * navigation-bar inset, so neither the "+" nor the rail covers the last row (spec 14 section 4).
+ */
+internal fun listBottomPadding(navigationBarBottom: Dp): Dp =
+    ActionRailHeight + RailStackGap + AddButtonSize + Spacing.lg + navigationBarBottom
+
 /** Test tag of the scrolling list. */
 internal const val SHELL_LIST_TAG = "entryList"
 
@@ -55,8 +66,8 @@ internal const val SHELL_LIST_TAG = "entryList"
  * screen [title] as its first item and no bottom bar or top app bar, and, drawn after it as siblings outside the
  * rubber-band node, the [banners] slot at the top, the rail above the "+" at the bottom end, and [overlays] (scrim,
  * menus, sheets, notices) on top. The rail and "+" hide when the list scrolls down and return when it scrolls up or
- * stops (LAY-03). The list's bottom padding is the "+" height, `space.lg` and the navigation-bar inset, so the last row
- * is never covered by the "+".
+ * stops (LAY-03). The list's bottom padding is the height of the rail, the gap and the "+", `space.lg` and the
+ * navigation-bar inset ([listBottomPadding]), so the last row is never covered by the "+" or the rail.
  */
 @Composable
 fun Shell(
@@ -87,7 +98,7 @@ fun Shell(
                         start = Spacing.lg,
                         end = Spacing.lg,
                         top = statusBarTop,
-                        bottom = AddButtonSize + Spacing.lg + navigationBarBottom,
+                        bottom = listBottomPadding(navigationBarBottom),
                     ),
                 ) {
                     item(key = "screen-title", contentType = "screen-title") {
@@ -126,7 +137,7 @@ fun Shell(
                     Column(
                         modifier = Modifier.navigationBarsPadding().padding(Spacing.lg),
                         horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(RailStackGap),
                     ) {
                         ActionRail(
                             filterActive = filterActive,

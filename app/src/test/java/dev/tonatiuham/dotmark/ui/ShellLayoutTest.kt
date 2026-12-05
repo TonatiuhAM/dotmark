@@ -16,7 +16,9 @@ import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.up
 import androidx.compose.ui.unit.dp
@@ -206,5 +208,20 @@ class ShellLayoutTest {
         rule.onNodeWithContentDescription("Pantallas").assertIsDisplayed()
         release()
         rule.onNodeWithContentDescription("Agregar").assertIsDisplayed()
+    }
+
+    @Test
+    fun theLastRowEndsAboveTheRailAndThePlusSoNeitherCoversIt() {
+        // Spec 14 section 4 and UI-SPEC Spacing: the bottom padding clears the "+" AND the rail stacked above it.
+        launch(rows = 60)
+        // The title is item 0 and the 60 rows follow it, so index 60 is the last row.
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToIndex(60)
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Pantallas").assertIsDisplayed()
+
+        val lastRowBottom = rule.onNodeWithText("tarea 60").fetchSemanticsNode().boundsInRoot.bottom
+        val railTop = top("Pantallas")
+
+        assertTrue("last row bottom $lastRowBottom must not pass the rail top $railTop", lastRowBottom <= railTop)
     }
 }
