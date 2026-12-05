@@ -4,9 +4,22 @@ import dev.tonatiuham.dotmark.core.action.Action
 import dev.tonatiuham.dotmark.core.action.Actions
 import dev.tonatiuham.dotmark.core.action.MigrationActions
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
+import dev.tonatiuham.dotmark.core.edit.EditOutcome
 import dev.tonatiuham.dotmark.core.model.JournalModel
+import dev.tonatiuham.dotmark.core.writer.FixEdits
+import dev.tonatiuham.dotmark.core.writer.HeadingFixOutcome
 import dev.tonatiuham.dotmark.data.FileRepository
+import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.data.WriteOutcome
+
+/** What the heading fix would do, shown for confirmation before it is written (spec 03 section 3.9). */
+sealed interface HeadingFixPreview {
+    /** [current] is the heading line in the file now; [preview] is the corrected line core would write. */
+    data class Ready(val current: String, val preview: String) : HeadingFixPreview
+
+    /** Core cannot fix this heading (month unreadable or date inexistent); [reason] is the core reject reason. */
+    data class CannotFix(val reason: String) : HeadingFixPreview
+}
 
 /**
  * Entry creation over the repository (spec 07). Every write is a core action passed to [FileRepository.write]; the
@@ -48,6 +61,62 @@ class EntryUseCases(
             return UseCaseResult.RolledBack(NOT_FIRST_LEVEL)
         }
         return run(MigrationActions.createChild(model, parentIndex, kind, rawText, tags))
+    }
+
+    /**
+     * Rewrites only the entry line [index] of [model] (the model the sheet was opened from) with [newText] and
+     * [tags]; core normalizes both. Saving the same text and tags changes nothing and is Done (ACT-04, ADR-057).
+     */
+    suspend fun editEntry(model: JournalModel, index: Int, newText: String, tags: List<String>): UseCaseResult {
+        if (newText.isBlank()) return UseCaseResult.RolledBack(EMPTY_TEXT)
+        return run(Actions.editEntry(model, index, newText, tags))
+    }
+
+    /** `- texto` becomes `- [ ] texto`: only the checkbox is inserted, the line keeps its day (NOTE-02). */
+    suspend fun convertNoteToTask(model: JournalModel, index: Int): UseCaseResult =
+        run(Actions.convertNoteToTask(model, index))
+
+    /**
+     * The heading as it is now and the exact line the fix would write, so the user confirms before anything is
+     * written (spec 03 section 3.9). Pure: nothing is written and nothing is pushed.
+     */
+    fun fixHeadingPreview(model: JournalModel, index: Int): HeadingFixPreview =
+        when (val fix = FixEdits.fixDayHeading(model, index)) {
+            is HeadingFixOutcome.Ready ->
+                HeadingFixPreview.Ready(current = model.document.lines[index].text, preview = fix.preview)
+            is HeadingFixOutcome.Rejected -> HeadingFixPreview.CannotFix(fix.reason.name)
+        }
+
+    /** Writes the corrected heading; the UI calls it only after the user confirmed [fixHeadingPreview]. */
+    suspend fun fixHeading(model: JournalModel, index: Int): UseCaseResult =
+        run(Actions.fixDayHeading(model, index))
+
+    /** "Pasar a nivel superior": removes the invalid indentation of a malformed entry. */
+    suspend fun hoistMalformed(model: JournalModel, index: Int): UseCaseResult =
+        run(Actions.hoistMalformedEntry(model, index))
+
+    /** "Hacer subtarea de la anterior": one dominant indentation unit for a malformed entry. */
+    suspend fun childOfPrevious(model: JournalModel, index: Int): UseCaseResult =
+        run(Actions.makeChildOfPrevious(model, index))
+
+    /**
+     * Whether "Hacer subtarea de la anterior" can be offered for [index]; false hides the option (ADR-117). Pure:
+     * it asks core to plan the fix and writes nothing.
+     */
+    fun canMakeChildOfPrevious(model: JournalModel, index: Int): Boolean =
+        FixEdits.makeChildOfPrevious(model, index) !is EditOutcome.Rejected
+
+    /**
+     * Makes [path] the active file (SET-02). The undo stack is cleared before the repository moves, so no entry of
+     * the previous file can run against the new one (D-10); a write that finishes after the clear cannot push
+     * either (generation guard of [UndoStack]). Choosing the file that is already loaded does nothing: neither the
+     * stack nor the repository is touched.
+     */
+    suspend fun switchFile(path: String): UseCaseResult {
+        if ((repository.state.value as? RepositoryState.Loaded)?.path == path) return UseCaseResult.Done()
+        undo.clear()
+        repository.setActiveFile(path)
+        return UseCaseResult.Done()
     }
 
     /** The only place a [WriteOutcome] is mapped; exhaustive on purpose, no else branch. */
