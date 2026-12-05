@@ -51,9 +51,9 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 | Permiso de notificaciones denegado | Se indica y se ofrece concederlo. |
 
 ## 7. Criterios de aceptación
-- [ ] Se accede desde el riel.
-- [ ] Están todas las opciones de la tabla, con sus valores por defecto.
-- [ ] Los cambios se aplican al momento y persisten entre sesiones.
+- [x] Se accede desde el riel.
+- [x] Están todas las opciones de la tabla, con sus valores por defecto.
+- [x] Los cambios se aplican al momento y persisten entre sesiones.
 - [ ] Los cambios de notificaciones las reprograman.
 
 ## 8. Preguntas abiertas
