@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-06-PLAN.md
-last_updated: "2026-12-05T17:50:08.910Z"
+stopped_at: Completed 04-07-PLAN.md
+last_updated: "2026-12-05T17:54:36.962Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: a64e25d9fb2a7d64981a3cc608eca86695e339bc
+state_head: 8d69a81152a84e6128658b1ac34e43f74d7dd984
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 36
+  completed_plans: 37
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 9 of 22
+Plan: 10 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -94,6 +94,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P02 | 25 min | 3 tasks | 9 files |
 | Phase 04 P20 | 1 min | 2 tasks | 6 files |
 | Phase 04 P06 | 30 min | 3 tasks | 6 files |
+| Phase 04 P07 | 25min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -159,6 +160,7 @@ Recent decisions affecting current work:
 - [Phase 04]: ADR-154: the six stale spec texts approved in D-12 corrected (glossary, 09, 00, 08); PROJECT.md pending table cleared
 - [Phase 04]: 04-06: ADR-144 context rows also show their child notes; a day's visible task counts only qualifying Task rows; a [>] original stays on the home only while its copy is PENDING
 - [Phase 04]: 04-06: recentDone row keys carry the prefix recent| so they never collide with Pendientes context rows in one lazy list
+- [Phase 04]: 04-07: settings times stored as minutes of day, ritual date as ISO string; FilePathResolver rejects relative raw: paths (T-04-13 hardening)
 
 ### Pending Todos
 
@@ -185,6 +187,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T17:50:08.703Z
-Stopped at: Completed 04-06-PLAN.md
+Last session: 2026-12-05T17:54:32.445Z
+Stopped at: Completed 04-07-PLAN.md
 Resume file: None
