@@ -176,8 +176,11 @@ object Projections {
     private fun newestFirst(model: JournalModel, indices: List<Int>): List<Int> =
         indices.sortedWith(compareByDescending<Int> { model.dateOf(it)!! }.thenBy { it })
 
-    /** Builds rows and their keys: `epochDay|depth|rawText|occurrence`, never the bare line index. */
-    private class RowFactory(private val model: JournalModel, private val keyPrefix: String = "") {
+    /**
+     * Builds rows and their keys: `epochDay|depth|rawText|occurrence`, never the bare line index. Internal so the
+     * ritual queue builds its card rows with the same key scheme.
+     */
+    internal class RowFactory(private val model: JournalModel, private val keyPrefix: String = "") {
         private val seen = HashMap<String, Int>()
 
         fun row(i: Int, depth: Int, isContext: Boolean): EntryRow {
