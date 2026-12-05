@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-10-PLAN.md
-last_updated: "2026-12-05T18:18:26.187Z"
+stopped_at: Completed 04-11-PLAN.md
+last_updated: "2026-12-05T18:28:02.985Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: 3b9caaf237e7cf7161a17206afb94b4aa329e2ca
+state_head: 84526e9e9a4cc6bf7ff15b1b526e89eb451acf57
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 40
+  completed_plans: 41
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 13 of 22
+Plan: 14 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -98,6 +98,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P08 | 3 min | 2 tasks | 8 files |
 | Phase 04 P09 | 25 min | 2 tasks | 4 files |
 | Phase 04 P10 | 33 min | 3 tasks | 8 files |
+| Phase 04 P11 | 6 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -167,6 +168,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-09: core rejections in EntryUseCases map to RolledBack("Rejected") like TaskUseCases; EMPTY_TEXT and NOT_FIRST_LEVEL are the only app-side codes
 - [Phase 04]: 04-10: swipe settles by position only (40% of the row width, release velocity ignored) through a custom FlingBehavior; anchors exist only for the D-06 directions so unlisted swipes cannot move, draw, vibrate or call back
 - [Phase 04]: 04-10: haptic.migrate plays only for MIGRATE; indentation is drawn inside the row surface; six open visual/accessibility points (un-migrate/un-cancel TalkBack actions, fold mid-swipe, stripe orientation) are in 04-10-SUMMARY.md for the user
+- [Phase 04]: 04-11: scroll stop reveals the rail and + per ADR-091 (onPostFling); ShellLayoutTest checks hidden while the finger scrolls down, shown after release
+- [Phase 04]: 04-11: ScreensMenu is always composed with a visible flag so it can play its exit spring; interim rows show the circle on Pendientes task rows only until 04-12
 
 ### Pending Todos
 
@@ -193,6 +196,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T18:18:25.974Z
-Stopped at: Completed 04-10-PLAN.md
+Last session: 2026-12-05T18:28:02.765Z
+Stopped at: Completed 04-11-PLAN.md
 Resume file: None
