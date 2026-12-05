@@ -30,6 +30,7 @@ import dev.tonatiuham.dotmark.domain.projection.EntryRow
  */
 @Composable
 fun AppRoot(viewModel: AppViewModel) {
+    RepositoryLifecycleEffect(viewModel.repository)
     val state by viewModel.repositoryState.collectAsStateWithLifecycle()
     val pendientes by viewModel.pendientes.collectAsStateWithLifecycle()
     when (state) {
