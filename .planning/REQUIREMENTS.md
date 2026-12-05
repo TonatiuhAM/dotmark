@@ -49,11 +49,11 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 
 ### File Repository and Sync
 
-- [ ] **SYNC-01**: The repository stores the active file path and a recent-files list in local preferences (never task data), keeps one active file at a time, exposes the all-files-access permission state (`MANAGE_EXTERNAL_STORAGE`), detects revocation, and marks a recent that no longer exists as unavailable and removable. — `.spec/04-file-sync.md` §3.1–§3.2, §6; ADR-008, ADR-021, ADR-073
-- [ ] **SYNC-02**: Reading reads the bytes, passes them to the parser, stores a content-hash fingerprint of the version read and parses off the main thread; a 10,000-line file (synthetic) reads, parses and is available without perceptible delay (~1,000 lines is the real reference); a non-UTF-8 file is read-only with an error. — `.spec/04-file-sync.md` §3.3; `.spec/testing.md` §4.5; ADR-100
-- [ ] **SYNC-03**: Every write is serialized (one at a time) and follows: the action yields a concrete edit; the file is re-read right before writing; the conflict policy is applied; the edit is applied to the freshly read content and written to the hidden temp `.<name>.dotmark-tmp` in the same directory; atomic rename over the original; new fingerprint and notification to UI and widget. A failure before the rename leaves the original untouched and the temp deleted; an orphan temp is deleted at the next start. The `.stignore` rule `.*.dotmark-tmp` is documented in the spec and the project README (the app does not show it). — `.spec/04-file-sync.md` §3.4, §3.6, §6; `.spec/testing.md` §4.5; ADR-011, ADR-071, ADR-097
+- [x] **SYNC-01**: The repository stores the active file path and a recent-files list in local preferences (never task data), keeps one active file at a time, exposes the all-files-access permission state (`MANAGE_EXTERNAL_STORAGE`), detects revocation, and marks a recent that no longer exists as unavailable and removable. — `.spec/04-file-sync.md` §3.1–§3.2, §6; ADR-008, ADR-021, ADR-073
+- [x] **SYNC-02**: Reading reads the bytes, passes them to the parser, stores a content-hash fingerprint of the version read and parses off the main thread; a 10,000-line file (synthetic) reads, parses and is available without perceptible delay (~1,000 lines is the real reference); a non-UTF-8 file is read-only with an error. — `.spec/04-file-sync.md` §3.3; `.spec/testing.md` §4.5; ADR-100
+- [x] **SYNC-03**: Every write is serialized (one at a time) and follows: the action yields a concrete edit; the file is re-read right before writing; the conflict policy is applied; the edit is applied to the freshly read content and written to the hidden temp `.<name>.dotmark-tmp` in the same directory; atomic rename over the original; new fingerprint and notification to UI and widget. A failure before the rename leaves the original untouched and the temp deleted; an orphan temp is deleted at the next start. The `.stignore` rule `.*.dotmark-tmp` is documented in the spec and the project README (the app does not show it). — `.spec/04-file-sync.md` §3.4, §3.6, §6; `.spec/testing.md` §4.5; ADR-011, ADR-071, ADR-097
 - [ ] **SYNC-04**: Conflict policy by action type when the file changed since the last read: insertions are retried on the new content; single-line changes (mark, cancel, migrate original, edit, delete, fix) are retried only if the line is still exactly the same, otherwise the action is discarded and the repository exposes what was attempted, the line as it was and as it is now (or that it no longer exists) for the "Ver qué pasó" notice; compound actions are validated whole and write nothing if the line part fails. — `.spec/04-file-sync.md` §3.5; `.spec/testing.md` §4.5; ADR-070, ADR-100
-- [ ] **SYNC-05**: External changes: with the app open, a `FileObserver` on the file and its directory (Syncthing replaces via rename) triggers re-read, fingerprint comparison and re-parse; on open or return (resume) the file is re-read and compared; own writes are recognized by fingerprint and do not trigger needless reloads; with the app closed the file is not watched and no background service exists. — `.spec/04-file-sync.md` §3.7; `.spec/testing.md` §4.5; ADR-009, ADR-062
+- [x] **SYNC-05**: External changes: with the app open, a `FileObserver` on the file and its directory (Syncthing replaces via rename) triggers re-read, fingerprint comparison and re-parse; on open or return (resume) the file is re-read and compared; own writes are recognized by fingerprint and do not trigger needless reloads; with the app closed the file is not watched and no background service exists. — `.spec/04-file-sync.md` §3.7; `.spec/testing.md` §4.5; ADR-009, ADR-062
 - [ ] **SYNC-06**: When reading, and on each directory change with the app open, the repository looks for `*.sync-conflict-*` files that match the active file and reports their names; the app never opens, merges or deletes them. — `.spec/04-file-sync.md` §3.8; `.spec/testing.md` §4.5; ADR-072
 
 ### Architecture and Write Discipline
@@ -206,11 +206,11 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | INS-03 | Phase 3 | Pending |
 | INS-04 | Phase 3 | Pending |
 | INS-05 | Phase 3 | Pending |
-| SYNC-01 | Phase 3 | Pending |
-| SYNC-02 | Phase 3 | Pending |
-| SYNC-03 | Phase 3 | Pending |
+| SYNC-01 | Phase 3 | Complete |
+| SYNC-02 | Phase 3 | Complete |
+| SYNC-03 | Phase 3 | Complete |
 | SYNC-04 | Phase 3 | Pending |
-| SYNC-05 | Phase 3 | Pending |
+| SYNC-05 | Phase 3 | Complete |
 | SYNC-06 | Phase 3 | Pending |
 | ARCH-01 | Phase 3 | Pending |
 | SC-02 | Phase 3 | Pending |

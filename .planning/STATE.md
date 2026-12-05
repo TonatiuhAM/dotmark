@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Insertion and Atomic File I/O
 status: executing
-stopped_at: Completed 03-08-PLAN.md
-last_updated: "2026-12-04T20:29:31.767Z"
+stopped_at: Completed 03-09-PLAN.md
+last_updated: "2026-12-05T00:55:25.529Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 03 execution started
-state_head: 67f3a574abf77b9f0cfa124246fb7e66754104c9
+state_head: afac260520368e3f2961e00ced94ba23b9851bc2
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 28
-  completed_plans: 26
+  completed_plans: 27
   percent: 25
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 03 (Insertion and Atomic File I/O) — EXECUTING
-Plan: 10 of 12 complete (01–08, 11, 12); next: 03-09 (Z Fold device checkpoint), then 03-10
-Status: Paused — 03-09 needs the Z Fold attached over USB (user away from device)
-Last activity: 2026-12-04 — Phase 03 waves 1–5 executed; paused before 03-09
+Plan: 11 of 12 complete (01–09, 11, 12); next: 03-10 (spec closure)
+Status: Executing — 03-09 device checks approved by the user (median 95.8 ms)
+Last activity: 2026-12-05 — 03-09 complete
 
 Progress: [███░░░░░░░] 25%
 
@@ -83,6 +83,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P06 | 25 min | 3 tasks | 8 files |
 | Phase 03 P12 | 15 min | 3 tasks | 4 files |
 | Phase 03 P08 | 15 min | 3 tasks | 9 files |
+| Phase 03 P09 | n/a (device checkpoint) | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -134,6 +135,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-12: orphan temp cleanup (D-14) goes through loadLocked(cleanOrphanTemp) so it shares the permission gate; only start and setActiveFile enable it
 - [Phase 03]: 03-08: watcher debounce is 250 ms (RESEARCH A4, flagged assumption, constructor parameter debounceMillis) to confirm in 03-10 review and on the device in 03-09
 - [Phase 03]: 03-08: FileRepository has no companion object (constants are file-level private); the architecture guard forbids one, the single instance is wired by AppContainer in Phase 4
+- [Phase 03]: 03-09: on the Z Fold A1-A3 hold with no production change and the 250 ms debounce held; 10,000-line median 95.8 ms (D-12 passes with a thin margin, JIT still warming over the 7 runs); revoked-path test counts file-touching FileOps calls but not exists (recents stat)
 
 ### Pending Todos
 
@@ -160,6 +162,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T20:29:31.634Z
-Stopped at: Completed 03-08-PLAN.md; paused before 03-09 (device not attached)
-Resume file: None — resume with /gsd-execute-phase 3
+Last session: 2026-12-05T00:55:25.390Z
+Stopped at: Completed 03-09-PLAN.md
+Resume file: None
