@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-11-PLAN.md
-last_updated: "2026-12-05T18:28:02.985Z"
+stopped_at: Completed 04-12-PLAN.md
+last_updated: "2026-12-05T20:09:24.779Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: 84526e9e9a4cc6bf7ff15b1b526e89eb451acf57
+state_head: b646904fedd0fca6ffabc158096381d57de5697c
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 41
+  completed_plans: 42
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 14 of 22
+Plan: 15 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -99,6 +99,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P09 | 25 min | 2 tasks | 4 files |
 | Phase 04 P10 | 33 min | 3 tasks | 8 files |
 | Phase 04 P11 | 6 min | 3 tasks | 10 files |
+| Phase 04 P12 | 12 min | 3 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -170,6 +171,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-10: haptic.migrate plays only for MIGRATE; indentation is drawn inside the row surface; six open visual/accessibility points (un-migrate/un-cancel TalkBack actions, fold mid-swipe, stripe orientation) are in 04-10-SUMMARY.md for the user
 - [Phase 04]: 04-11: scroll stop reveals the rail and + per ADR-091 (onPostFling); ShellLayoutTest checks hidden while the finger scrolls down, shown after release
 - [Phase 04]: 04-11: ScreensMenu is always composed with a visible flag so it can play its exit spring; interim rows show the circle on Pendientes task rows only until 04-12
+- [Phase 04]: 04-12: list bottom padding = rail height + gap + plus + space.lg + nav inset (ADR-170); availableTags counts only dated entries (ADR-158a)
+- [Phase 04]: 04-12: banner stack is an overlay and the list top padding clears it; rows are flush with no gap (no spec gives one)
 
 ### Pending Todos
 
@@ -196,6 +199,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T18:28:02.765Z
-Stopped at: Completed 04-11-PLAN.md
+Last session: 2026-12-05T20:09:24.554Z
+Stopped at: Completed 04-12-PLAN.md
 Resume file: None

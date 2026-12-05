@@ -65,8 +65,8 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 ### Views
 
 - [ ] **VIEW-01**: Pendientes is the home screen and the app always opens on it. It lists, flat and newest original date first (file order within a day): all `[ ]` tasks of all days (including future days created by migrating), `UNKNOWN` tasks (generic icon, same actions as pending), `[>]` originals whose copy is still pending (migrated icon), `MalformedEntry` entries (warning and fix), and each day's notes next to that day's visible tasks when "Mostrar notas en las listas" is on (only days with at least one visible task). Each task shows its original date below, smaller and less vivid; children appear under their parent, indented, and a done parent with a pending child is shown in its state style for context. At the end: the N most recent done tasks by heading date (default 5, 0–20, 0 hides the block), dimmed and struck through, with a "ver todas" button that opens Terminadas and is hidden when there are none. A format-problems `Banner` shows when needed. — `.spec/05-views.md` §3.1, §6, §7; ADR-048, ADR-049, ADR-051, ADR-052, ADR-081, ADR-090
-- [ ] **VIEW-02**: Terminadas lists all `[x]` tasks (newest by heading date first), Migradas all `[>]` tasks, Canceladas all `[-]` and `[/]` tasks. Common to all: flat list with the original date under each task and the child hierarchy, notes of visible days when the setting is on, tag filter and group-by-tag mode, update on file change, tap on circle = change state, tap on text = edit. — `.spec/05-views.md` §3.2–§3.5, §7; ADR-050, ADR-053, ADR-090
-- [ ] **VIEW-03**: Edge cases: no pending tasks shows the Pendientes empty state with access to "+" (recent done still shown); fewer done tasks than N show what exists, none hides the block and the button; a done parent with a pending child is shown with the child below; an entry without a date is not shown; a task migrated several times shows only the last original whose copy is still pending; a `[>]` with no found copy is not on home but is in Migradas; a future-dated task appears on top by its date. — `.spec/05-views.md` §6
+- [x] **VIEW-02**: Terminadas lists all `[x]` tasks (newest by heading date first), Migradas all `[>]` tasks, Canceladas all `[-]` and `[/]` tasks. Common to all: flat list with the original date under each task and the child hierarchy, notes of visible days when the setting is on, tag filter and group-by-tag mode, update on file change, tap on circle = change state, tap on text = edit. — `.spec/05-views.md` §3.2–§3.5, §7; ADR-050, ADR-053, ADR-090
+- [x] **VIEW-03**: Edge cases: no pending tasks shows the Pendientes empty state with access to "+" (recent done still shown); fewer done tasks than N show what exists, none hides the block and the button; a done parent with a pending child is shown with the child below; an entry without a date is not shown; a task migrated several times shows only the last original whose copy is still pending; a `[>]` with no found copy is not on home but is in Migradas; a future-dated task appears on top by its date. — `.spec/05-views.md` §6
 
 ### Task Actions
 
@@ -216,8 +216,8 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | SC-02 | Phase 3 | Complete |
 | ARCH-02 | Phase 4 | Pending |
 | VIEW-01 | Phase 4 | Pending |
-| VIEW-02 | Phase 4 | Pending |
-| VIEW-03 | Phase 4 | Pending |
+| VIEW-02 | Phase 4 | Complete |
+| VIEW-03 | Phase 4 | Complete |
 | ACT-01 | Phase 4 | Pending |
 | ACT-02 | Phase 4 | Pending |
 | ACT-03 | Phase 4 | Pending |
