@@ -346,7 +346,7 @@ class ProjectionTest {
         assertEquals("01.Dic.Mar", originalDateLabel(LocalDate.of(2026, 12, 1), today))
         assertEquals("01.Dic.Lun · 2025", originalDateLabel(LocalDate.of(2025, 12, 1), today))
         assertEquals("09.Ene.Vie", originalDateLabel(LocalDate.of(2026, 1, 9), today))
-        assertEquals("31.Dic.Jue · 2027", originalDateLabel(LocalDate.of(2027, 12, 31), today))
+        assertEquals("31.Dic.Vie · 2027", originalDateLabel(LocalDate.of(2027, 12, 31), today))
     }
 
     @Test

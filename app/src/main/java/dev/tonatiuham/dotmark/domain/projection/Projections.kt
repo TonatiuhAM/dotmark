@@ -43,17 +43,52 @@ object Projections {
         return ProjectedList(model, rows)
     }
 
-    // RED skeleton for Task 2; replaced by the real projections in the GREEN commit.
-    fun terminadas(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList = ProjectedList(model, emptyList())
+    /** Terminadas (spec 05 section 3.2): every `[x]` task, newest heading date first, hierarchy per ADR-144. */
+    fun terminadas(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList =
+        buildList(model, ListScreen.TERMINADAS, options)
 
-    fun migradas(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList = ProjectedList(model, emptyList())
+    /** Migradas (spec 05 section 3.3): every `[>]` task, with or without a copy. */
+    fun migradas(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList =
+        buildList(model, ListScreen.MIGRADAS, options)
 
-    fun canceladas(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList = ProjectedList(model, emptyList())
+    /** Canceladas (spec 05 section 3.4): every `[-]` and `[/]` task. */
+    fun canceladas(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList =
+        buildList(model, ListScreen.CANCELADAS, options)
 
-    fun notas(model: JournalModel): ProjectedList = ProjectedList(model, emptyList())
+    /**
+     * Notas (spec 08 section 3): every dated note, first level and children, newest heading date first and file
+     * order within a day. A child note is indented under its parent note; a note whose parent is a task is listed
+     * at depth 0 because the task is not part of this list. No context rows, no day-notes setting.
+     */
+    fun notas(model: JournalModel): ProjectedList {
+        val notes = ArrayList<Int>()
+        for (i in 0 until model.size) {
+            if (model.kindAt(i) is LineKind.Note && model.dateOf(i) != null) notes += i
+        }
+        val factory = RowFactory(model)
+        val rows = newestFirst(model, notes).map { i -> factory.row(i, noteAncestors(model, i), isContext = false) }
+        return ProjectedList(model, rows)
+    }
 
+    /** Dispatches to the projection of [screen]; [options] only matters for the four task lists. */
     fun forScreen(screen: ListScreen, model: JournalModel, options: ListOptions = ListOptions()): ProjectedList =
-        ProjectedList(model, emptyList())
+        when (screen) {
+            ListScreen.PENDIENTES -> pendientes(model, options)
+            ListScreen.TERMINADAS -> terminadas(model, options)
+            ListScreen.MIGRADAS -> migradas(model, options)
+            ListScreen.CANCELADAS -> canceladas(model, options)
+            ListScreen.NOTAS -> notas(model)
+        }
+
+    private fun noteAncestors(model: JournalModel, i: Int): Int {
+        var depth = 0
+        var p = model.parentOf(i)
+        while (p != null) {
+            if (model.kindAt(p) is LineKind.Note) depth++
+            p = model.parentOf(p)
+        }
+        return depth
+    }
 
     /**
      * One pass over the model for which lines qualify, a reverse pass that pulls the ancestors of every qualifying
