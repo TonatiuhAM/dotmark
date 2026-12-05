@@ -20,12 +20,12 @@ Términos del dominio y su nombre en el código. Los nombres de código son **pr
 | Cancelada | `[-]` o `[/]`: ya no se hará (la app escribe `-`). | `TaskState.CANCELLED` |
 | Desconocido | Cualquier otro carácter (`[X]`, `[?]`…): icono genérico; admite las acciones de una pendiente. | `TaskState.UNKNOWN` |
 | Agendada | **Fuera de alcance** (ADR-029). | — |
-| **Migrar** | Acción BuJo: llevar una tarea pendiente a hoy. | `migrate()` |
-| **Ritual de migración** | Pantalla que recorre todas las pendientes anteriores a hoy, de la más reciente a la más antigua, para migrar o cancelar cada una (sin saltar). | `MigrationRitual`, `MigrationScreen` |
+| **Migrar** | Acción BuJo: llevar una tarea pendiente a mañana: la original queda `[>]` y su copia va bajo mañana (ADR-041). | `migrate()` |
+| **Ritual de migración** | Pantalla que recorre todas las pendientes de primer nivel anteriores a hoy, de la más reciente a la más antigua, para migrar, cancelar o marcar como hecha cada una (sin saltar); se puede salir a medias y, al completarla, el menú muestra «✓ hecho hoy» (ADR-093). | `MigrationRitual`, `MigrationScreen` |
 | **Tag / etiqueta** | Uno o varios prefijos `$NOMBRE: ` al inicio del texto (`A–Z`, dígitos y `_`), siempre en MAYÚSCULAS. Tags efectivos de una hija = los suyos ∪ los del padre. | `Tag`, `Entry.tags`, `Entry.effectiveTags` |
 | **Filtro booleano** | Condición de tags combinados (Y/O/NO) que filtra las listas. No se guarda. | `TagFilter` |
 | **Fecha destino** | Fecha bajo la que se inserta: hoy al crear; mañana al migrar. | `targetDate` |
-| **Copia de migración** | Primera tarea de primer nivel con el mismo texto que una `[>]`, en un día posterior. | `findMigrationCopy()` |
+| **Copia de migración** | Primera tarea de primer nivel con el mismo texto que una `[>]`, en un día posterior o en el mismo día después de la original (ADR-123, [03](03-markdown-format.md) §3.9.1). | `findMigrationCopy()` |
 | **Heading de año** | Línea `# AAAA` (p. ej. `# 2026`). | `YearHeading` |
 | **Heading de día** | Línea `## DD.Mmm.Ddd` (p. ej. `## 30.Nov.Lun`). | `DayHeading` |
 | **Sección de día** | Líneas entre un heading de día y el siguiente heading. | `DaySection` |
@@ -49,5 +49,5 @@ Términos del dominio y su nombre en el código. Los nombres de código son **pr
 | **Frosted glass** | Superficie translúcida con blur, inspirada en Liquid Glass pero esmerilada. | `GlassSurface` |
 | **Quick Settings tile** | Botón del panel de ajustes rápidos para agregar tarea. | `AddTaskTileService` |
 | **Compartir (share target)** | Opción en "Compartir" de otras apps que crea una tarea. | `ShareReceiverActivity` |
-| **Widget** | Widget 2x2 de pantalla de inicio (Glance). | `TasksWidget` |
+| **Widget** | Widget de pantalla de inicio (Glance), de 2x2 como mínimo y redimensionable (ADR-061). | `TasksWidget` |
 | **Fixture** | Copia del archivo real del usuario para tests (no versionada) y archivos sintéticos. | `core/src/test/resources/fixtures/` (`private/` en `.gitignore`) |

@@ -16,7 +16,7 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 ### No incluye
 - Crear notas desde "+": [07](07-create-entries.md).
 - Marcar notas como hechas: las notas no son interactivas como tareas.
-- Mostrar las notas de hoy en Pendientes: [05](05-views.md) (ajuste en [15](15-settings.md)).
+- Mostrar las notas de cada día junto a las tareas visibles de ese día en Pendientes (ADR-090): [05](05-views.md) (ajuste en [15](15-settings.md)).
 
 ## 3. Comportamiento detallado y flujos de usuario
 ### Flujo: ver notas
@@ -67,4 +67,4 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-01
+- **Última actualización:** 2026-12-05

@@ -22,7 +22,7 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 ### 3.1 Sintaxis (resumen de [03](03-markdown-format.md) §3.7)
 - `- [ ] $PSICO: Tarea 1 de psico`; `- $NAVIDAD: Posibles regalos son...`; `- [ ] $CASA: $URGENTE: Pagar luz`.
 - Espacio obligatorio tras `:`. Al leer no se distinguen mayúsculas; se muestran y escriben en MAYÚSCULAS.
-- Una hija sin tags propios **hereda** los de su padre.
+- Los tags efectivos de una hija son los suyos **unidos** a los de su padre (ADR-085, [03](03-markdown-format.md) §3.7).
 
 ### 3.2 Origen de los tags
 - La lista de tags disponibles se **extrae de las entradas del archivo** (no se guarda en otro sitio). Un tag que ya no está en ninguna entrada **desaparece** de la lista y de cualquier filtro activo.
@@ -58,7 +58,7 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 | `$PSICO:texto` sin espacio | No es tag. |
 | `$psico: ` y `$PSICO: ` | Mismo tag, mostrado `PSICO`. |
 | Tag filtrado que desaparece | Se quita del filtro. |
-| Hija sin tags bajo un padre con tags | Hereda los del padre al filtrar y agrupar. |
+| Hija bajo un padre con tags | Sus tags efectivos son los suyos más los del padre, al filtrar y al agrupar (ADR-085). |
 
 ## 7. Criterios de aceptación
 - [ ] Reconoce uno o varios `$NOMBRE: ` al inicio, con espacio obligatorio.
