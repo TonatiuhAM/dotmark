@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -114,6 +115,9 @@ internal const val STORAGE_NOT_GRANTED = "No concedido"
 internal const val ACTION_GRANT_STORAGE = "Conceder acceso"
 
 /** The three notifications by their name (UI-SPEC "Copywriting Contract", spec 13 section 3). */
+/** The Catppuccin name of an accent as spec 01 section 3 writes it ("Rosewater", "Mauve"...); what a screen reader says. */
+internal fun Accent.displayName(): String = name.lowercase().replaceFirstChar { it.uppercase() }
+
 internal fun NotificationKind.displayName(): String = when (this) {
     NotificationKind.RITUAL -> "Ritual de migración"
     NotificationKind.AFTERNOON -> "Revisión de la tarde"
@@ -301,11 +305,14 @@ private fun SettingsButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    description: String? = null,
 ) {
     val colors = LocalDotmarkColors.current
     val shape = RoundedCornerShape(Radii.surface)
     Box(
         modifier = modifier
+            // What a screen reader says when the label alone does not say what the button belongs to.
+            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
             .heightIn(min = Target)
             .widthIn(min = Target)
             .clip(shape)
@@ -378,6 +385,7 @@ private fun RecentRow(recent: RecentFile, onOpen: () -> Unit, onRemove: () -> Un
             SettingsButton(
                 label = ACTION_REMOVE_RECENT,
                 onClick = onRemove,
+                description = "$ACTION_REMOVE_RECENT ${recent.path}",
                 modifier = Modifier.testTag(SETTINGS_REMOVE_TAG_PREFIX + recent.path),
             )
         }
@@ -473,6 +481,7 @@ private fun AccentSection(current: Accent, onChange: (Accent) -> Unit) {
                     modifier = Modifier
                         .size(Target)
                         .testTag(SETTINGS_ACCENT_TAG_PREFIX + accent.name)
+                        .semantics { contentDescription = accent.displayName() }
                         .selectable(selected = selected, role = Role.RadioButton, onClick = { onChange(accent) }),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -512,12 +521,14 @@ private fun NotificationsSection(
                 SettingsButton(
                     label = setting.time.format(TimeFormat),
                     onClick = { onEditTime(kind) },
+                    description = "${kind.displayName()} ${setting.time.format(TimeFormat)}",
                     modifier = Modifier.testTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + kind.name),
                 )
                 Box(
                     modifier = Modifier
                         .heightIn(min = Target)
                         .testTag(SETTINGS_NOTIFICATION_SWITCH_TAG_PREFIX + kind.name)
+                        .semantics { contentDescription = kind.displayName() }
                         .toggleable(
                             value = setting.enabled,
                             role = Role.Switch,

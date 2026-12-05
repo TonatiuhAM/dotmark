@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
@@ -363,6 +364,34 @@ class SettingsScreenTest {
         rule.onNodeWithText("Guardar hora").performClick()
         waitFor { count(TIME_PICKER_SAVE_TAG, byTag = true) == 0 }
         assertEquals(listOf(NotificationKind.NIGHT to LocalTime.of(19, 0)), times)
+    }
+
+    @Test
+    fun theControlsThatOnlyHaveAGlyphOrATimeSayWhatTheyBelongTo() {
+        rule.setContent {
+            DotmarkTheme {
+                SettingsScreen(
+                    settings = AppSettings(),
+                    activePath = "/a/b.md",
+                    recentFiles = listOf(RecentFile("/a/gone.md", available = false)),
+                    message = null,
+                    storageGranted = true,
+                    notificationsBlocked = false,
+                    callbacks = SettingsCallbacks(),
+                )
+            }
+        }
+
+        fun description(tag: String) = rule.onNodeWithTag(tag).performScrollTo().fetchSemanticsNode()
+            .config[SemanticsProperties.ContentDescription].single()
+
+        assertEquals("Teal", description(SETTINGS_ACCENT_TAG_PREFIX + "TEAL"))
+        assertEquals("Rosewater", description(SETTINGS_ACCENT_TAG_PREFIX + "ROSEWATER"))
+        assertEquals("Ritual de migración", description(SETTINGS_NOTIFICATION_SWITCH_TAG_PREFIX + "RITUAL"))
+        assertEquals("Revisión de la noche 19:00", description(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + "NIGHT"))
+        assertEquals("Quitar /a/gone.md", description(SETTINGS_REMOVE_TAG_PREFIX + "/a/gone.md"))
+        // The visible text is still what it was: the time button keeps its "09:00" for sighted users.
+        rule.onNodeWithTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + "RITUAL").performScrollTo().assertTextContains("09:00")
     }
 
     @Test
