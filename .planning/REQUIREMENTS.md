@@ -60,7 +60,7 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 
 - [x] **ARCH-01**: A single repository per process owns the active file; the app (all windows), widget, tile, "Compartir" and notifications write only through it. There is no task database (only preferences: active file, recents, settings, last ritual date), and no write path exists outside the repository. — `.spec/02-architecture.md` §4, §9; ADR-006
 - [x] **SC-02**: Every action modifies exactly the expected lines: each core write path (all EDIT and INS actions, through the repository) is covered by a diff test that asserts nothing else in the file changed. — `.spec/00-overview.md` §5; `.spec/03-markdown-format.md` §7; `.spec/testing.md` §4.3–§4.4, §6
-- [ ] **ARCH-02**: The app wires dependencies manually through one `AppContainer`; use cases (`toggleDone`, `migrate`/`unmigrate`, `cancel`/`uncancel`, `editEntry`, `deleteEntry`, `createEntry`, `createChild`, `convertNoteToTask`, `fixMalformed`, `undo`) sit between the UI and the repository; ViewModels keep UI state (screen, filter, selection, undo stack) across configuration changes; the widget, tile, "Compartir" and shortcuts reuse the same use cases. — `.spec/02-architecture.md` §3–§4, §6, §9; ADR-078
+- [x] **ARCH-02**: The app wires dependencies manually through one `AppContainer`; use cases (`toggleDone`, `migrate`/`unmigrate`, `cancel`/`uncancel`, `editEntry`, `deleteEntry`, `createEntry`, `createChild`, `convertNoteToTask`, `fixMalformed`, `undo`) sit between the UI and the repository; ViewModels keep UI state (screen, filter, selection, undo stack) across configuration changes; the widget, tile, "Compartir" and shortcuts reuse the same use cases. — `.spec/02-architecture.md` §3–§4, §6, §9; ADR-078
 
 ### Views
 
@@ -73,21 +73,21 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 - [ ] **ACT-01**: Tap on the circle toggles `[ ]` ↔ `[x]` with vibration and a marking animation and offers "Deshacer"; on a migrated, cancelled or `UNKNOWN` task it marks done; completing a parent also completes its pending children, unchecking changes only the parent. — `.spec/06-task-actions.md` §3.1, §7; ADR-044, ADR-087, ADR-089
 - [ ] **ACT-02**: Swipe right on a pending task migrates it (original and pending subtasks to `[>]`, copies under tomorrow); swipe right on a `[>]` returns it to pending and deletes an unmodified copy (a modified copy is kept and the user warned); vibration on crossing the threshold; releasing before the threshold writes nothing; "Deshacer" appears. — `.spec/06-task-actions.md` §3.2, §7; ADR-019, ADR-041, ADR-042, ADR-045, ADR-087
 - [x] **ACT-03**: Swipe left on a pending or `UNKNOWN` task sets it and its pending children to `[-]`; swipe left on a cancelled task (`[-]` or `[/]`) returns only that task to `[ ]`; vibration on crossing the threshold; "Deshacer" appears. — `.spec/06-task-actions.md` §3.3, §7; ADR-019, ADR-045, ADR-089
-- [ ] **ACT-04**: Tap on the task or its text opens a glass edit sheet: change text (cannot be empty) and tags (uppercase), add a subtask or subnote (only on first-level entries; one level maximum), fix the format if malformed, and delete the task with its children with a dedicated button and no confirmation. An `UNKNOWN` task admits all gestures and editing like a pending one. — `.spec/06-task-actions.md` §3.4, §7; ADR-044, ADR-047, ADR-084, ADR-088
-- [ ] **ACT-05**: After completing, migrating, cancelling or deleting, a notice with "Deshacer" appears; undo reverts exactly the lines that action wrote (including inserted copies) through the same verified pipeline, and is discarded with a warning if those lines changed externally. Haptic feedback on marking, on crossing the swipe threshold and on migrating. Actions apply on all task screens and in the ritual. A write failure reverts the UI to the previous state and shows the error. — `.spec/06-task-actions.md` §3.5–§3.6, §6, §7; ADR-046, ADR-069
+- [x] **ACT-04**: Tap on the task or its text opens a glass edit sheet: change text (cannot be empty) and tags (uppercase), add a subtask or subnote (only on first-level entries; one level maximum), fix the format if malformed, and delete the task with its children with a dedicated button and no confirmation. An `UNKNOWN` task admits all gestures and editing like a pending one. — `.spec/06-task-actions.md` §3.4, §7; ADR-044, ADR-047, ADR-084, ADR-088
+- [x] **ACT-05**: After completing, migrating, cancelling or deleting, a notice with "Deshacer" appears; undo reverts exactly the lines that action wrote (including inserted copies) through the same verified pipeline, and is discarded with a warning if those lines changed externally. Haptic feedback on marking, on crossing the swipe threshold and on migrating. Actions apply on all task screens and in the ritual. A write failure reverts the UI to the previous state and shows the error. — `.spec/06-task-actions.md` §3.5–§3.6, §6, §7; ADR-046, ADR-069
 
 ### Creating Entries
 
 - [ ] **CRE-01**: "+" opens the `EntryComposer` with focus on the text; a switch chooses task (it always starts on task) or note; below the text a tags field offers a dropdown (tags existing in the file) and free typing, tags become UPPERCASE. Confirming inserts `- [ ] $TAG1: $TAG2: text` or `- $TAG1: text` under today's heading (date at the moment of confirming; heading and year created if missing) and the entry appears in Pendientes (and Notas if a note) with animation. There is no date picker. With a physical keyboard Enter confirms. No other line changes. — `.spec/07-create-entries.md` §3 "Flujo: crear tarea o nota", §7; ADR-017, ADR-054, ADR-056, ADR-094
-- [ ] **CRE-02**: From the edit sheet of a first-level task or note, "add subtask" / "add subnote" lets the user write text (and optional tags) and inserts it below the parent, after its existing children, one indentation unit deeper. One level maximum; not offered for a child of a subtask. — `.spec/07-create-entries.md` §3 "Flujo: crear hija", §7; ADR-036, ADR-037
-- [ ] **CRE-03**: Text rules: line breaks (when pasting) become a space; text starting with `$NAME: ` is read as a tag and uppercased; syntax-looking text (`[x] algo`) is left as is (`- [ ] [x] algo`); empty or whitespace-only text cannot be confirmed; if the file changed while writing, the insertion is retried on the new content; confirming past midnight uses the date at that moment. — `.spec/07-create-entries.md` §3 "Reglas de texto", §6; ADR-055, ADR-056
+- [x] **CRE-02**: From the edit sheet of a first-level task or note, "add subtask" / "add subnote" lets the user write text (and optional tags) and inserts it below the parent, after its existing children, one indentation unit deeper. One level maximum; not offered for a child of a subtask. — `.spec/07-create-entries.md` §3 "Flujo: crear hija", §7; ADR-036, ADR-037
+- [x] **CRE-03**: Text rules: line breaks (when pasting) become a space; text starting with `$NAME: ` is read as a tag and uppercased; syntax-looking text (`[x] algo`) is left as is (`- [ ] [x] algo`); empty or whitespace-only text cannot be confirmed; if the file changed while writing, the insertion is retried on the new content; confirming past midnight uses the date at that moment. — `.spec/07-create-entries.md` §3 "Reglas de texto", §6; ADR-055, ADR-056
 
 ### Notes Screen
 
 Source: `.spec/08-notes.md` (classified SPEC in the ingest; its behavior is carried in `.planning/intel/constraints.md` "Notes screen: behavior and data" and is a Phase 4 deliverable per `.spec/roadmap.md` Fase 3).
 
 - [ ] **NOTE-01**: A Notas screen, reached from the screens menu, lists all notes of the file (`- text` lines without checkbox) as a flat list, newest on top, each with its small original date, tags and indented children; empty state when there are none. — `.spec/08-notes.md` §3 "Flujo: ver notas", §6, §7; ADR-053, ADR-090
-- [ ] **NOTE-02**: From the note's edit sheet the user can edit text (cannot be empty) and tags (uppercase); convert the note to a task (`- texto` → `- [ ] texto`, keeping its original date; it leaves Notas and appears in Pendientes with that date); delete the note with its children via a button, without confirmation and with "Deshacer"; add a subnote or subtask to a first-level note (one level). A note changed externally is discarded, the screen reloads and the user is warned. — `.spec/08-notes.md` §3 "Flujo: editar / convertir / borrar", §6, §7; ADR-036, ADR-037, ADR-057, ADR-084, ADR-088
+- [x] **NOTE-02**: From the note's edit sheet the user can edit text (cannot be empty) and tags (uppercase); convert the note to a task (`- texto` → `- [ ] texto`, keeping its original date; it leaves Notas and appears in Pendientes with that date); delete the note with its children via a button, without confirmation and with "Deshacer"; add a subnote or subtask to a first-level note (one level). A note changed externally is discarded, the screen reloads and the user is warned. — `.spec/08-notes.md` §3 "Flujo: editar / convertir / borrar", §6, §7; ADR-036, ADR-037, ADR-057, ADR-084, ADR-088
 - [ ] **NOTE-03**: Notes are not interactive like tasks: no checkbox, no state gestures, no swipe; every action is done from the edit sheet. Tag filter and group-by-tag work on Notas (spec 09). — `.spec/08-notes.md` §2, §7; ADR-101 (agent-chosen)
 
 ### Tags
@@ -214,20 +214,20 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | SYNC-06 | Phase 3 | Complete |
 | ARCH-01 | Phase 3 | Complete |
 | SC-02 | Phase 3 | Complete |
-| ARCH-02 | Phase 4 | Pending |
+| ARCH-02 | Phase 4 | Complete |
 | VIEW-01 | Phase 4 | Pending |
 | VIEW-02 | Phase 4 | Complete |
 | VIEW-03 | Phase 4 | Complete |
 | ACT-01 | Phase 4 | Pending |
 | ACT-02 | Phase 4 | Pending |
 | ACT-03 | Phase 4 | Complete |
-| ACT-04 | Phase 4 | Pending |
-| ACT-05 | Phase 4 | Pending |
+| ACT-04 | Phase 4 | Complete |
+| ACT-05 | Phase 4 | Complete |
 | CRE-01 | Phase 4 | Pending |
-| CRE-02 | Phase 4 | Pending |
-| CRE-03 | Phase 4 | Pending |
+| CRE-02 | Phase 4 | Complete |
+| CRE-03 | Phase 4 | Complete |
 | NOTE-01 | Phase 4 | Pending |
-| NOTE-02 | Phase 4 | Pending |
+| NOTE-02 | Phase 4 | Complete |
 | NOTE-03 | Phase 4 | Pending |
 | TAG-01 | Phase 4 | Pending |
 | TAG-02 | Phase 4 | Pending |
