@@ -1,0 +1,264 @@
+package dev.tonatiuham.dotmark.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import dev.tonatiuham.dotmark.domain.tags.Combiner
+import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.components.SectionHeader
+import dev.tonatiuham.dotmark.ui.filter.ACTIVE_FILTER_ROW_TAG
+import dev.tonatiuham.dotmark.ui.filter.ActiveFilterRow
+import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
+import dev.tonatiuham.dotmark.ui.filter.FILTER_EXCLUDE_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.FILTER_GROUP_TAG
+import dev.tonatiuham.dotmark.ui.filter.FILTER_INCLUDE_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.TagFilterSheet
+import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * TAG-02 and TAG-03 pieces in isolation (spec 09 sections 3.3 and 3.4, ADR-092, ADR-153): the filter sheet builds exactly
+ * the [TagFilter] the user selected and confirms it with "Aplicar filtro", the chip row shows and edits the active
+ * filter, and the section header names a tag or "sin tag".
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class TagFilterSheetTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val applied = mutableListOf<Pair<TagFilter, Boolean>>()
+    private val changed = mutableListOf<TagFilter>()
+    private var cleared = 0
+
+    private fun showSheet(
+        available: List<String> = listOf("CASA", "PSICO"),
+        current: TagFilter = TagFilter(),
+        grouped: Boolean = false,
+    ) {
+        rule.setContent {
+            DotmarkTheme {
+                TagFilterSheet(
+                    available = available,
+                    current = current,
+                    grouped = grouped,
+                    tagColor = { Color.Magenta },
+                    onApply = { filter, group -> applied += filter to group },
+                    onDismiss = {},
+                )
+            }
+        }
+    }
+
+    private fun showRow(filter: TagFilter) {
+        rule.setContent {
+            DotmarkTheme {
+                ActiveFilterRow(
+                    filter = filter,
+                    tagColor = { Color.Magenta },
+                    onChange = { changed += it },
+                    onClear = { cleared++ },
+                )
+            }
+        }
+    }
+
+    private fun include(tag: String) = rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + tag)
+
+    private fun exclude(tag: String) = rule.onNodeWithTag(FILTER_EXCLUDE_TAG_PREFIX + tag)
+
+    private fun apply() = rule.onNodeWithTag(FILTER_APPLY_TAG).performClick()
+
+    @Test
+    fun theSheetShowsItsLabelsAndStartsOnYWithNothingSelected() {
+        showSheet()
+
+        rule.onNodeWithText("Incluir").assertIsDisplayed()
+        rule.onNodeWithText("Excluir").assertIsDisplayed()
+        rule.onNodeWithText("Agrupar por tag").assertIsDisplayed()
+        rule.onNodeWithText("Aplicar filtro").assertIsDisplayed()
+        rule.onNodeWithText("Y (todos)").assertIsSelected()
+        rule.onNodeWithText("O (alguno)").assertIsNotSelected()
+        // Each tag of the file is offered in both areas, so it appears twice and neither is selected.
+        rule.onAllNodesWithText("CASA").assertCountEquals(2)
+        rule.onAllNodesWithText("PSICO").assertCountEquals(2)
+        include("CASA").assertIsOff()
+        exclude("CASA").assertIsOff()
+        rule.onNodeWithTag(FILTER_GROUP_TAG).assertIsOff()
+    }
+
+    @Test
+    fun tappingATagUnderIncluirAndApplyingCallsOnApplyWithThatTag() {
+        showSheet()
+
+        include("CASA").performClick()
+        include("CASA").assertIsOn()
+        apply()
+
+        assertEquals(listOf(TagFilter(setOf("CASA"), Combiner.AND, emptySet()) to false), applied)
+    }
+
+    @Test
+    fun tappingAnIncludedTagAgainUnselectsItInsteadOfAddingItTwice() {
+        showSheet()
+
+        include("CASA").performClick()
+        include("CASA").performClick()
+        include("CASA").assertIsOff()
+        apply()
+
+        assertEquals(listOf(TagFilter() to false), applied)
+    }
+
+    @Test
+    fun aTagIsInOnlyOneOfTheTwoAreasSelectingItInTheOtherMovesIt() {
+        showSheet()
+
+        include("CASA").performClick()
+        exclude("CASA").performClick()
+        include("CASA").assertIsOff()
+        exclude("CASA").assertIsOn()
+        apply()
+        assertEquals(TagFilter(emptySet(), Combiner.AND, setOf("CASA")), applied.last().first)
+
+        // And back: choosing it under Incluir takes it out of Excluir.
+        include("CASA").performClick()
+        exclude("CASA").assertIsOff()
+        include("CASA").assertIsOn()
+        apply()
+        assertEquals(TagFilter(setOf("CASA"), Combiner.AND, emptySet()), applied.last().first)
+    }
+
+    @Test
+    fun choosingOAndApplyingGivesTheOrCombiner() {
+        showSheet()
+
+        rule.onNodeWithText("O (alguno)").performClick()
+        rule.onNodeWithText("O (alguno)").assertIsSelected()
+        rule.onNodeWithText("Y (todos)").assertIsNotSelected()
+        include("CASA").performClick()
+        include("PSICO").performClick()
+        apply()
+
+        assertEquals(listOf(TagFilter(setOf("CASA", "PSICO"), Combiner.OR, emptySet()) to false), applied)
+    }
+
+    @Test
+    fun theSheetStartsFromTheCurrentFilterAndApplyingItUntouchedGivesTheSameFilter() {
+        val current = TagFilter(setOf("PSICO"), Combiner.OR, setOf("CASA"))
+        showSheet(current = current, grouped = true)
+
+        include("PSICO").assertIsOn()
+        exclude("CASA").assertIsOn()
+        rule.onNodeWithText("O (alguno)").assertIsSelected()
+        rule.onNodeWithTag(FILTER_GROUP_TAG).assertIsOn()
+        apply()
+        apply()
+
+        assertEquals(listOf(current to true, current to true), applied)
+    }
+
+    @Test
+    fun theGroupSwitchIsAppliedTogetherWithTheFilter() {
+        showSheet()
+
+        rule.onNodeWithTag(FILTER_GROUP_TAG).performClick()
+        rule.onNodeWithTag(FILTER_GROUP_TAG).assertIsOn()
+        apply()
+
+        assertEquals(listOf(TagFilter() to true), applied)
+    }
+
+    @Test
+    fun aTagThatLeftTheFileIsNotOfferedAndNotKeptInTheAppliedFilter() {
+        showSheet(available = listOf("PSICO"), current = TagFilter(setOf("CASA", "PSICO"), Combiner.AND, setOf("URGENTE")))
+
+        rule.onAllNodesWithText("CASA").assertCountEquals(0)
+        rule.onAllNodesWithText("URGENTE").assertCountEquals(0)
+        apply()
+
+        assertEquals(listOf(TagFilter(setOf("PSICO"), Combiner.AND, emptySet()) to false), applied)
+    }
+
+    @Test
+    fun theChipRowShowsTheIncludedTagsTheCombinerAndTheExcludedOnes() {
+        showRow(TagFilter(setOf("CASA", "PSICO"), Combiner.OR, setOf("URGENTE")))
+
+        rule.onNodeWithText("CASA").assertIsDisplayed()
+        rule.onNodeWithText("PSICO").assertIsDisplayed()
+        rule.onNodeWithText("NO URGENTE").assertIsDisplayed()
+        rule.onNodeWithText("O").assertIsDisplayed()
+        rule.onAllNodesWithText("Y").assertCountEquals(0)
+        rule.onNodeWithText("Quitar filtro").assertIsDisplayed()
+    }
+
+    @Test
+    fun theAndCombinerIsLabelledY() {
+        showRow(TagFilter(setOf("CASA", "PSICO"), Combiner.AND, emptySet()))
+
+        rule.onNodeWithText("Y").assertIsDisplayed()
+        rule.onAllNodesWithText("O").assertCountEquals(0)
+    }
+
+    @Test
+    fun removingAChipCallsOnChangeWithoutThatTag() {
+        showRow(TagFilter(setOf("CASA", "PSICO"), Combiner.OR, setOf("URGENTE")))
+
+        rule.onNodeWithText("CASA").performClick()
+        rule.onNodeWithText("NO URGENTE").performClick()
+
+        assertEquals(
+            listOf(
+                TagFilter(setOf("PSICO"), Combiner.OR, setOf("URGENTE")),
+                TagFilter(setOf("CASA", "PSICO"), Combiner.OR, emptySet()),
+            ),
+            changed,
+        )
+    }
+
+    @Test
+    fun quitarFiltroCallsOnClear() {
+        showRow(TagFilter(setOf("CASA"), Combiner.AND, emptySet()))
+
+        rule.onNodeWithText("Quitar filtro").performClick()
+
+        assertEquals(1, cleared)
+        assertTrue(changed.isEmpty())
+    }
+
+    @Test
+    fun anInactiveFilterShowsNoRowAtAll() {
+        showRow(TagFilter())
+
+        rule.onAllNodesWithTag(ACTIVE_FILTER_ROW_TAG).assertCountEquals(0)
+        rule.onAllNodesWithText("Quitar filtro").assertCountEquals(0)
+    }
+
+    @Test
+    fun theSectionHeaderNamesTheTagOrSinTag() {
+        rule.setContent {
+            DotmarkTheme {
+                SectionHeader(tag = "PSICO", color = Color.Magenta)
+                SectionHeader(tag = null, color = Color.Gray)
+            }
+        }
+
+        rule.onNodeWithText("PSICO").assertIsDisplayed()
+        rule.onNodeWithText("sin tag").assertIsDisplayed()
+    }
+}
