@@ -73,6 +73,7 @@ Si el archivo cambió desde la última lectura:
 
 ### 3.7 Detección de cambios externos (ADR-009, ADR-062)
 - **Con la app abierta:** `FileObserver` sobre el archivo **y su directorio** (Syncthing reemplaza con rename). Ante un cambio: relectura, comparación de huella y re-parseo si cambió. Se actualizan la UI y el widget.
+- Los eventos del observer que llegan en ráfaga se agrupan durante **250 ms** en una sola relectura; el valor se confirmó en el Z Fold (ADR-136).
 - **Al abrir o volver a la app** (resume): relectura y comparación de huella; se actualizan la UI y **el widget**.
 - **Con la app cerrada:** no se vigila. El widget muestra lo último conocido hasta que se abra la app o hasta que el propio widget, el tile o "Compartir" escriban (ADR-062).
 - Las escrituras propias se reconocen por la huella y no disparan recargas innecesarias.
@@ -127,4 +128,4 @@ Si el archivo cambió desde la última lectura:
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-04

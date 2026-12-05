@@ -319,4 +319,4 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 
 ## 9. Estado
 - **Estado:** Implementado (la confirmación previa a «corregir» llega con la UI, fase 3 del roadmap)
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-04

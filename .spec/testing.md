@@ -104,4 +104,4 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 
 ## 9. Estado
 - **Estado:** Aprobado (§4.1–§4.5 implementados; §4.6 queda para las fases de UI, widget, plegable y DeX)
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-04

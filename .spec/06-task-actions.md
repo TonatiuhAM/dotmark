@@ -96,4 +96,4 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-04
