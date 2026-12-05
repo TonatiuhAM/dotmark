@@ -78,5 +78,5 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Aprobado
+- **Estado:** Implementado
 - **Última actualización:** 2026-12-05

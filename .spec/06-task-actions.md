@@ -96,7 +96,7 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 
 ## 7. Criterios de aceptación
 - [x] El tap en el círculo alterna `[ ]` ↔ `[x]`; sobre una migrada, cancelada o `UNKNOWN` la marca como hecha.
-- [ ] Completar o cancelar un padre aplica el mismo estado a sus hijos pendientes.
+- [x] Completar o cancelar un padre aplica el mismo estado a sus hijos pendientes.
 - [x] Des-migrar borra la copia si no se modificó.
 - [x] El tap en la tarea o el texto abre la edición.
 - [x] El swipe a la derecha migra (original y subtareas pendientes a `[>]`, copias bajo mañana); sobre una `[>]`, la devuelve a pendiente.

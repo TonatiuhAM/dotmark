@@ -59,13 +59,13 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 - [x] Se pueden editar el texto y los tags; no se puede guardar vacía.
 - [x] Convertir en tarea solo inserta `[ ] ` y conserva la fecha.
 - [x] Se puede borrar una nota (con sus hijas), con "Deshacer" y sin confirmación.
-- [ ] Las notas no tienen gestos de swipe; todo se hace desde la edición.
+- [x] Las notas no tienen gestos de swipe; todo se hace desde la edición.
 - [x] Filtrado y agrupación por tag.
-- [ ] Las notas no tienen checkbox ni gestos de estado.
+- [x] Las notas no tienen checkbox ni gestos de estado.
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Aprobado
+- **Estado:** Implementado
 - **Última actualización:** 2026-12-05
