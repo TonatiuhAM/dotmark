@@ -9,6 +9,7 @@ import dev.tonatiuham.dotmark.data.NioFileOps
 import dev.tonatiuham.dotmark.data.PermissionChecker
 import dev.tonatiuham.dotmark.data.PreferencesStore
 import dev.tonatiuham.dotmark.domain.Clock
+import dev.tonatiuham.dotmark.domain.EntryUseCases
 import dev.tonatiuham.dotmark.domain.SystemClock
 import dev.tonatiuham.dotmark.domain.TaskUseCases
 import dev.tonatiuham.dotmark.domain.UndoStack
@@ -31,6 +32,7 @@ class AppContainer(
     /** The undo stack lives with the process (D-10, ADR-141): it survives fold, screen and configuration changes. */
     val undoStack = UndoStack()
     val taskUseCases = TaskUseCases(repository, undoStack, clock)
+    val entryUseCases = EntryUseCases(repository, undoStack, clock)
 
     companion object {
         fun create(app: Application): AppContainer {
