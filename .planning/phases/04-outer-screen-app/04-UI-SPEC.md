@@ -70,9 +70,10 @@ Approved tokens (`.spec/01-design.md` §6, ADR-104), 4 dp grid:
 
 Radii (ADR-104): `radius.chip` 8 dp (`TagChip`), `radius.row` 12 dp (`TaskRow`, `NoteRow`), `radius.surface` 16 dp (rail, menus, notices), `radius.sheet` 28 dp (sheets), `radius.pill` half the control height (rail buttons and "+").
 
-Exceptions (all multiples of 4):
+Exceptions (every value is a multiple of 4; two sit off the generic 4/8/16/24/32/48/64 set and are declared):
+- `space.md` 12 dp is the spec-approved row padding (ADR-104); it is kept as a declared exception.
 - Touch targets are at least **48 dp** (spec 01 §6): circle/state icon, chips that act, rail buttons, switches, list rows' tap areas. A smaller visual (circle 24 dp) sits inside a 48 dp target.
-- "+" is **56 dp** **[DEFAULT]** (spec gives no size); rail buttons 48 dp; rail container padding `space.sm`.
+- "+" is **56 dp** **[DEFAULT]** (spec gives no size). Decision: keep 56 dp as a declared exception, the standard size for a primary floating button, one step above the 48 dp rail buttons so the primary action reads as the larger target; rail container padding `space.sm`.
 - Child indentation is **24 dp per level** (`space.xl`), visually capped at 3 levels (72 dp) on the narrow outer screen **[DEFAULT]** (spec: "indentados", no value).
 - List content bottom padding = "+" height + `space.lg` + system inset, so "+" and rail never cover content (spec 14 §4). Screen horizontal margin `space.lg`.
 - Rail and "+" are stacked in one column at the bottom end, rail above "+", gap `space.sm` **[DEFAULT]** (ADR-024: "debajo o junto a él"). Left-handed mirroring is Phase 5; the setting is stored now.
@@ -120,9 +121,12 @@ Roles are `.spec/01-design.md` §4.2 (dark) and §4.3 (light), Catppuccin Mocha 
 
 Accent reserved for (never "all interactive elements"):
 1. The "+" button (`glass.tint.accent`: theme tint alpha over the accent color).
-2. The active/selected state in `ScreensMenu`, the selected accent swatch and selected segment in settings.
+2. The active/selected state in `ScreensMenu`, the selected accent swatch (a 2 dp outline in `accent` around the swatch) and the selected segment in settings.
 3. Switch on-states (composer task/note switch, settings switches).
 4. The single primary confirm button of each sheet (`EditSheet`, `EntryComposer`, `TagFilterSheet`) **[DEFAULT]** (spec lists "+", active selection, switches only; confirm buttons are an extension, accepted in Q4).
+5. The filter-active indicator dot on the rail's Filtrar button, and the 2 dp loading `LinearProgressIndicator` (both are "active/in-progress state" markers).
+
+This list is closed: no other element uses `accent`.
 
 Destructive color is `error` (Red) and only on the `Borrar` button in `EditSheet` and on error indications **[DEFAULT]** (spec defines the `error` role for errors, not a delete style). `stateCancelled` is Maroon on purpose, to avoid confusing cancel with error (spec 01 §4.2).
 
@@ -177,8 +181,8 @@ All UI copy is Spanish. One transformation only: the specs write labels lowercas
 | Primary CTA, first use (step 2) | Elegir archivo .md |
 | First use heading | Antes de empezar |
 | First use body (04 §3.1: why full access) | dotmark necesita acceso a todos los archivos para guardar tus cambios de forma segura, con un archivo temporal y un rename, en la carpeta de Syncthing. Sin este permiso no puede escribir en tu archivo. |
-| Primary CTA, composer confirm | Agregar |
-| Primary CTA, edit sheet confirm | Guardar |
+| Primary CTA, composer confirm (label follows the task/note switch) | Agregar tarea / Agregar nota |
+| Primary CTA, edit sheet confirm | Guardar cambios |
 | Empty, Pendientes (heading, body) | No tienes tareas pendientes / Toca + para agregar una. |
 | Empty, Terminadas / Migradas / Canceladas / Notas | Aún no hay tareas terminadas / migradas / canceladas / Aún no hay notas |
 | Empty by filter (message, action) | Ninguna entrada cumple el filtro / Quitar filtro |
@@ -197,7 +201,7 @@ All UI copy is Spanish. One transformation only: the specs write labels lowercas
 | `.sync-conflict` banner | Hay un archivo de conflicto de Syncthing: {nombre} (several: Hay archivos de conflicto de Syncthing: {nombres}) |
 | Format banner, singular and action | Hay 1 problema de formato / Revisar |
 | Format list heading | Problemas de formato |
-| Heading fix confirmation | Se cambiará «{heading actual}» por «{heading nuevo}». / Confirmar / Cancelar |
+| Heading fix confirmation | Se cambiará «{heading actual}» por «{heading nuevo}». / Corregir encabezado / Dejar como está |
 | Heading cannot be fixed | No se puede corregir: el mes no se lee o la fecha no existe. |
 | Picker: not `.md` (D-14) | Elige un archivo .md. |
 | Picker: URI not a local path (D-13) | No se pudo usar ese archivo. Elige uno del almacenamiento del teléfono. |
@@ -262,6 +266,8 @@ A done parent shown for a pending child keeps the done style with the pending ch
 **Settings** (spec 15). A glass full screen reached from the rail; system back returns to the previous screen. Sections in the order of the 15 §2 table. Archivo: active path (`type.secondary`, ellipsized in the middle), the up-to-5 recents (unavailable ones marked and removable), "Elegir otro". Modo zurdo: `Switch`. Tema: three-segment `SegmentedButton`. Color de acento: a grid of the 14 accents, 48 dp swatches, selected has an outline. Notificaciones: three rows (name, `Switch`, time button that opens a glass `TimePicker` sheet). Mostrar notas en las listas: `Switch`. Terminadas recientes en el home: 0 to 20 stepper (`-` N `+`) **[DEFAULT]**; 0 hides the block and "Ver todas". Permiso de almacenamiento: status plus grant button. Every change applies at once and persists locally.
 
 **First-use and state screens** (01 §9). No rail, no "+"; content centered on `background` inside one glass card (`radius.sheet`); heading `type.screenTitle`, body `type.entry`, one primary and at most one secondary button (48 dp). First use shows two steps: grant access, then choose the `.md` (enabled after the grant). No permission, file not found, read/write error each reuse the card. Loading is a discreet 2 dp top `LinearProgressIndicator` in `accent` over the previous content (kept on screen when one exists). Read-only is a permanent `warning` banner with write actions disabled.
+
+**Focal point per screen** (one visual anchor each): entry lists, the first row at the top of the list with the accent "+" as the single filled-accent control; ritual, the centered `MigrationCard`; first-use and state screens, the glass card heading (`type.screenTitle`) above its one primary button; settings, the "Archivo activo" section at the top; sheets, the text field with focus and the single accent confirm button; `ScreensMenu`, the accent-marked current screen.
 
 **Back behavior [DEFAULT].** Back closes an open sheet or menu first, then leaves Settings or Ritual to the previous screen, then returns to Pendientes from any other screen, then exits. The app always opens on Pendientes (VIEW-01).
 
@@ -354,6 +360,9 @@ Answered by the user on 2026-12-04. Per CLAUDE.md rule 5, the `.spec/` edits bel
 | Q7 | Control for "Terminadas recientes", and when to request `POST_NOTIFICATIONS` | **Default accepted**: stepper `-` N `+`; the permission request happens when the user turns a notification on |
 | Q8 | Spec 04 §8 OQ7: what "Ver qué pasó" shows when a line moved and changed | **Approved**: show the repository's data as is: the attempted action, the line as it was, the line now at the same position in the same region, or "Ya no existe"; no extra search. **Phase 4 spec edits:** record this as the resolution of spec 04 §8 OQ7 (move it out of "Preguntas abiertas", add an ADR) |
 | Q9 | D-07 versus spec 03 §3.9 last bullet on undo after fix-malformed | **Approved**: follow D-07, no "Deshacer" after fix-malformed. **Phase 4 spec edits:** update the last bullet of spec 03 §3.9 ("La corrección ... se puede deshacer") to remove the undo promise |
+| Rev 1 | Checker BLOCK, Dimension 1: CTAs must be specific verb + noun | **User decision 2026-12-04**: edit sheet confirm `Guardar cambios`; heading fix `Corregir encabezado` / `Dejar como está`; composer confirm `Agregar tarea` / `Agregar nota`, the label following the task/note switch state. Other single-verb labels (`Reintentar`, `Salir`, `Quitar`, `Revisar`) stay as approved in Q1 |
+
+Revision 1 also declared, without changing any approved answer: the accent list is closed (filter dot, loading bar and swatch outline added), 12 dp and 56 dp are declared spacing exceptions (56 dp kept), and each screen has a named focal point.
 
 ---
 
