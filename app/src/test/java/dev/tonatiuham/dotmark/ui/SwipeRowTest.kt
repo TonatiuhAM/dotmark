@@ -24,13 +24,19 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.SemanticsMatcher
 import dev.tonatiuham.dotmark.core.model.TaskState
+import dev.tonatiuham.dotmark.domain.projection.EntryRow
+import dev.tonatiuham.dotmark.ui.components.TaskRow
+import java.time.LocalDate
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.ui.components.SwipeAction
 import dev.tonatiuham.dotmark.ui.components.SwipeDirections
 import dev.tonatiuham.dotmark.ui.components.SwipeRow
 import dev.tonatiuham.dotmark.ui.components.SwipeValue
 import dev.tonatiuham.dotmark.ui.components.swipeDirectionsFor
+import dev.tonatiuham.dotmark.ui.components.swipeCustomActions
 import dev.tonatiuham.dotmark.ui.components.swipeSettleTarget
 import dev.tonatiuham.dotmark.ui.motion.HapticMoment
 import dev.tonatiuham.dotmark.ui.motion.Haptics
@@ -68,7 +74,7 @@ class SwipeRowTest {
     private fun TestRow(kind: RowKind, tag: String = "swipe") {
         Box(Modifier.width(400.dp)) {
             SwipeRow(kind = kind, onSwipe = { actions += it }, modifier = Modifier.testTag(tag)) {
-                Box(Modifier.fillMaxWidth().height(56.dp).testTag("$tag.content"))
+                Box(Modifier.fillMaxWidth().height(56.dp).testTag("$tag.content").swipeCustomActions())
             }
         }
     }
@@ -274,13 +280,41 @@ class SwipeRowTest {
     @Test
     fun pendingRowExposesMigrarAndCancelarAsCustomActions() {
         setRow(task(TaskState.PENDING))
-        val custom = rule.onNodeWithTag("swipe").fetchSemanticsNode()
-            .config.getOrNull(SemanticsActions.CustomActions)
+        val custom = customActionsOf("swipe")
         assertNotNull(custom)
         assertEquals(listOf("Migrar", "Cancelar"), custom!!.map { it.label })
         rule.runOnUiThread { custom.forEach { it.action() } }
         rule.waitForIdle()
         assertEquals(listOf(SwipeAction.MIGRATE, SwipeAction.CANCEL), actions)
+    }
+
+    @Test
+    fun theCustomActionsOfARealRowSitOnItsClickableBodyAndNotOnTheWrapper() {
+        rule.setContent {
+            Themed {
+                Box(Modifier.width(360.dp)) {
+                    SwipeRow(kind = task(TaskState.PENDING), onSwipe = {}, modifier = Modifier.testTag("wrapper")) {
+                        TaskRow(
+                            row = EntryRow(
+                                key = "k", index = 0, depth = 0, kind = task(TaskState.PENDING), text = "Comprar leche",
+                                tags = emptyList(), date = LocalDate.of(2026, 12, 5), isContext = false, firstLevel = true,
+                            ),
+                            dateLabel = "",
+                            tagColor = { Color.Magenta },
+                            onCircleTap = {},
+                            onBodyClick = {},
+                            onFix = {},
+                        )
+                    }
+                }
+            }
+        }
+        val withActions = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).fetchSemanticsNodes()
+
+        assertEquals("only the body carries them", 1, withActions.size)
+        // TalkBack focuses a node it can act on: the carrier is the clickable body, which also reads the row text.
+        assertTrue(withActions.single().config.contains(SemanticsActions.OnClick))
+        assertNull(rule.onNodeWithTag("wrapper").fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions))
     }
 
     @Test
@@ -295,12 +329,12 @@ class SwipeRowTest {
             }
         }
         listOf("done", "note", "bad").forEach { tag ->
-            assertNull(tag, rule.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions))
+            assertNull(tag, customActionsOf(tag))
         }
     }
 
     private fun customActionsOf(tag: String) =
-        rule.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions)
+        rule.onNodeWithTag("$tag.content").fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions)
 
     @Test
     fun migratedRowExposesDesmigrarAndNothingElse() {

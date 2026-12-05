@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -150,7 +152,8 @@ private class ThresholdFlingBehavior(
  * returns (the list restyles or removes it from the next projection). Notes, done tasks and malformed entries have no
  * anchors at all (NOTE-03). Every anchored direction is also a TalkBack custom action, so the actions are "Migrar" and
  * "Cancelar" on pending and unknown rows, "Desmigrar" on `[>]` and "Descancelar" on `[-]` and `[/]` (ADR-162); they
- * call [onSwipe] like the swipe and play no haptic (ADR-164). A change of the window (fold, unfold or resize) while a
+ * call [onSwipe] like the swipe and play no haptic (ADR-164). The actions are attached to the focusable body of the content
+ * with [swipeCustomActions], because that is the node TalkBack focuses. A change of the window (fold, unfold or resize) while a
  * swipe is in progress cancels the gesture: the row returns to rest and [onSwipe] is not called (ADR-163).
  */
 @Composable
@@ -218,17 +221,16 @@ fun SwipeRow(
         }
     }
     // TalkBack offers exactly what the swipes do (ADR-162): the label of each anchored direction, right then left.
-    val talkBackActions = listOfNotNull(directions.right, directions.left)
+    // They are carried by the focusable body of the row (see [swipeCustomActions]), not by this wrapper: a wrapper that is
+    // neither clickable nor merging is not a TalkBack focus stop, and a focused child does not offer its ancestor's actions.
+    val talkBackActions = remember(directions) {
+        listOfNotNull(directions.right, directions.left).map { action ->
+            CustomAccessibilityAction(action.talkBackLabel()) { onSwipeNow(action); true }
+        }
+    }
 
     Box(
         modifier = modifier
-            .semantics {
-                if (talkBackActions.isNotEmpty()) {
-                    customActions = talkBackActions.map { action ->
-                        CustomAccessibilityAction(action.talkBackLabel()) { onSwipeNow(action); true }
-                    }
-                }
-            }
             .onSizeChanged { size ->
                 widthPx = size.width.toFloat()
                 state.updateAnchors(anchorsFor(directionsNow, widthPx))
@@ -251,9 +253,23 @@ fun SwipeRow(
                 IntOffset(x = if (offset.isNaN()) 0 else offset.roundToInt(), y = 0)
             },
         ) {
-            content()
+            CompositionLocalProvider(LocalSwipeCustomActions provides talkBackActions) { content() }
         }
     }
+}
+
+/** The TalkBack custom actions of the enclosing [SwipeRow], for the focusable body of its content to carry. */
+private val LocalSwipeCustomActions = staticCompositionLocalOf<List<CustomAccessibilityAction>> { emptyList() }
+
+/**
+ * Attaches the custom actions of the enclosing [SwipeRow] (Migrar, Cancelar, Desmigrar, Descancelar; ADR-162) to this
+ * node. Use it on the node TalkBack focuses for the row (its clickable body): actions on a node that is not a focus stop
+ * are never offered. Nothing is added when the row has none (done tasks, notes, malformed entries) or outside a SwipeRow.
+ */
+@Composable
+internal fun Modifier.swipeCustomActions(): Modifier {
+    val actions = LocalSwipeCustomActions.current
+    return if (actions.isEmpty()) this else semantics { customActions = actions }
 }
 
 private fun anchorsFor(directions: SwipeDirections, width: Float): DraggableAnchors<SwipeValue> =

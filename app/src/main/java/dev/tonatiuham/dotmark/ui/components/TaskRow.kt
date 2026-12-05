@@ -100,6 +100,7 @@ internal fun EntryBody(
         modifier = modifier
             .heightIn(min = MinRowHeight)
             .clickable(onClick = onClick)
+            .swipeCustomActions()
             .padding(start = leadingInset, end = Spacing.md, top = Spacing.md, bottom = Spacing.md),
     ) {
         if (row.kind == RowKind.Malformed) {
