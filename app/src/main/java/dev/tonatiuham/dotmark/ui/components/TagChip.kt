@@ -1,0 +1,43 @@
+package dev.tonatiuham.dotmark.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
+import dev.tonatiuham.dotmark.ui.theme.Radii
+import dev.tonatiuham.dotmark.ui.theme.Spacing
+import java.util.Locale
+
+/** A tag chip (spec 09, UI-SPEC): uppercase `type.tag`, `radius.chip`, fill [color], content `onAccent`. */
+@Composable
+fun TagChip(name: String, color: Color, modifier: Modifier = Modifier) {
+    Text(
+        text = name.uppercase(Locale.ROOT),
+        style = MaterialTheme.typography.labelMedium,
+        color = LocalDotmarkColors.current.onAccent,
+        modifier = modifier
+            .background(color, RoundedCornerShape(Radii.chip))
+            .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+    )
+}
+
+/** The chips of an entry, wrapping onto further lines with `space.sm` gaps. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TagChipRow(tags: List<String>, tagColor: (String) -> Color, modifier: Modifier = Modifier) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        tags.forEach { tag -> TagChip(name = tag, color = tagColor(tag)) }
+    }
+}
