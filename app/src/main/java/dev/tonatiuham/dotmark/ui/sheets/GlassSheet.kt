@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import dev.tonatiuham.dotmark.ui.components.ACTION_CLOSE
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
@@ -92,6 +94,8 @@ fun GlassSheet(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
+                        onClickLabel = ACTION_CLOSE,
+                        role = Role.Button,
                         onClick = onDismiss,
                     )
                     .testTag(SHEET_SCRIM_TAG),

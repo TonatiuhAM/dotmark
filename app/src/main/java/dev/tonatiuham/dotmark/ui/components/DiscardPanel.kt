@@ -84,7 +84,13 @@ fun BoxScope.DiscardPanel(info: DiscardInfo, onClose: () -> Unit, modifier: Modi
         modifier
             .matchParentSize()
             .background(Color.Black.copy(alpha = SCRIM_ALPHA))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClickLabel = ACTION_CLOSE,
+                role = Role.Button,
+                onClick = onClose,
+            ),
     )
     GlassSurface(
         level = GlassLevel.SHEET,

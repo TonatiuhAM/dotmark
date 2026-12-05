@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.ui.components.ACTION_CLOSE
 import dev.tonatiuham.dotmark.ui.displayName
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
@@ -108,6 +109,8 @@ fun ScreensMenu(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
+                        onClickLabel = ACTION_CLOSE,
+                        role = Role.Button,
                         onClick = onDismiss,
                     ),
             )

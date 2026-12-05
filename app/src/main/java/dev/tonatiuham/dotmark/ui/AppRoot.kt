@@ -197,7 +197,9 @@ private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean)
     val list = (screen as? Screen.Entries)?.list ?: (app.previousScreen as? Screen.Entries)?.list ?: Screen.Home.list
     val listState = key(list) { rememberLazyListState() }
     val ritualDoneToday by app.ritualDoneToday.collectAsStateWithLifecycle()
+    val sheetOpen by app.sheetOpen.collectAsStateWithLifecycle()
     Shell(
+        backgroundHidden = sheetOpen || menuOpen,
         title = list.displayName(),
         listState = listState,
         filterActive = false,
@@ -277,7 +279,9 @@ internal fun EntriesScreen(
     // Each screen keeps its own filter and group mode (spec 09 section 3.3 point 6, ADR-092).
     val views by viewModel.views.collectAsStateWithLifecycle()
     val view = views.getValue(screen.list)
+    val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
     Shell(
+        backgroundHidden = sheetOpen || menuOpen || discardOpen,
         title = screen.list.displayName(),
         listState = listState,
         filterActive = view.filter.isActive,

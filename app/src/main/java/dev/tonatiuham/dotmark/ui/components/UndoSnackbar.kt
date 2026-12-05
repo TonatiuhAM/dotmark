@@ -18,7 +18,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
@@ -96,6 +99,8 @@ fun GlassNotice(
                 color = colors.textPrimary,
                 modifier = Modifier
                     .weight(1f, fill = false)
+                    // A notice that appears ("Tarea completada", a failed write) is read out by TalkBack (review WR-08).
+                    .semantics { liveRegion = LiveRegionMode.Polite }
                     .padding(
                         start = Spacing.lg,
                         end = if (actionLabel == null) Spacing.lg else Spacing.sm,

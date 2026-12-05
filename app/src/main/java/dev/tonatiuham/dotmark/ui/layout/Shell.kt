@@ -39,6 +39,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -73,7 +74,9 @@ internal const val SHELL_LIST_TAG = "entryList"
  * rubber-band node, the [banners] slot at the top (the list's top padding clears it), the rail above the "+" at the bottom end, and [overlays] (scrim,
  * menus, sheets, notices) on top. The rail and "+" hide when the list scrolls down and return when it scrolls up or
  * stops (LAY-03). The list's bottom padding is the height of the rail, the gap and the "+", `space.lg` and the
- * navigation-bar inset ([listBottomPadding]), so the last row is never covered by the "+" or the rail. With
+ * navigation-bar inset ([listBottomPadding]), so the last row is never covered by the "+" or the rail. While
+ * [backgroundHidden] is true (a sheet, the menu or the discard panel is open) the list, banners, rail and "+" are hidden
+ * from accessibility services. With
  * [writesEnabled] false (a read-only file, ADR-148) the "+" is disabled; every other control stays as it is.
  */
 @Composable
@@ -90,8 +93,12 @@ fun Shell(
     overlays: @Composable BoxScope.() -> Unit,
     modifier: Modifier = Modifier,
     writesEnabled: Boolean = true,
+    backgroundHidden: Boolean = false,
 ) {
     val colors = LocalDotmarkColors.current
+    // While a sheet, the screens menu or the "Ver qué pasó" panel is open, the list, the banners, the rail and the "+" are
+    // behind it: a screen reader must not focus or activate them (the overlays are in-window, not separate windows).
+    val behind = if (backgroundHidden) Modifier.semantics { hideFromAccessibility() } else Modifier
     val hide = rememberHideOnScroll(listState)
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -106,7 +113,7 @@ fun Shell(
             ProvideRubberBandOverscroll {
                 LazyColumn(
                     state = listState,
-                    modifier = listModifier.nestedScroll(hide.nestedScrollConnection).testTag(SHELL_LIST_TAG),
+                    modifier = listModifier.nestedScroll(hide.nestedScrollConnection).testTag(SHELL_LIST_TAG).then(behind),
                     contentPadding = PaddingValues(
                         start = Spacing.lg,
                         end = Spacing.lg,
@@ -138,7 +145,8 @@ fun Shell(
                         .fillMaxWidth()
                         .onSizeChanged { bannersBottomPx = it.height }
                         .statusBarsPadding()
-                        .padding(horizontal = Spacing.lg),
+                        .padding(horizontal = Spacing.lg)
+                        .then(behind),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                     content = banners,
                 )
@@ -150,7 +158,7 @@ fun Shell(
                     exit = railExit(),
                 ) {
                     Column(
-                        modifier = Modifier.navigationBarsPadding().padding(Spacing.lg),
+                        modifier = Modifier.navigationBarsPadding().padding(Spacing.lg).then(behind),
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(RailStackGap),
                     ) {

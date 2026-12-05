@@ -1,5 +1,10 @@
 package dev.tonatiuham.dotmark.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -27,12 +32,14 @@ import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.FORMAT_LIST_TAG
+import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.TAG_ERROR_TAG
 import dev.tonatiuham.dotmark.ui.sheets.TAG_FIELD_TAG
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
@@ -113,6 +120,36 @@ class SheetsFlowTest {
     private fun showScreen(screen: ListScreen) {
         rule.runOnUiThread { viewModel.navigate(Screen.Entries(screen)) }
         rule.waitForIdle()
+    }
+
+    private val behindASheet = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
+
+    @Test
+    fun anOpenSheetHidesTheListTheRailAndThePlusFromAccessibilityAndClosingItBringsThemBack() {
+        launch("- [ ] a")
+        rule.onNodeWithTag(SHELL_LIST_TAG).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility))
+        rule.onNodeWithContentDescription("Agregar").assert(!behindASheet)
+
+        openComposer()
+
+        rule.onNodeWithTag(SHELL_LIST_TAG).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
+        rule.onNodeWithContentDescription("Agregar").assert(behindASheet)
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).assert(!behindASheet)
+
+        rule.runOnUiThread { viewModel.closeSheet() }
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+        rule.onNodeWithTag(SHELL_LIST_TAG).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility))
+        rule.onNodeWithContentDescription("Agregar").assert(!behindASheet)
+    }
+
+    @Test
+    fun theScrimOfASheetIsAButtonThatSaysItCloses() {
+        launch("- [ ] a")
+        openComposer()
+
+        val scrim = rule.onNodeWithTag(SHEET_SCRIM_TAG).fetchSemanticsNode().config
+        assertEquals(Role.Button, scrim[SemanticsProperties.Role])
+        assertEquals("Cerrar", scrim[SemanticsActions.OnClick].label)
     }
 
     @Test

@@ -16,7 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
@@ -62,6 +65,8 @@ fun Banner(
                 color = colors.textPrimary,
                 modifier = Modifier
                     .weight(1f)
+                    // A banner that appears (a failed or discarded write, a conflict) is read out by TalkBack (review WR-08).
+                    .semantics { liveRegion = LiveRegionMode.Polite }
                     .padding(horizontal = Spacing.md, vertical = Spacing.sm),
             )
             if (actionLabel != null && onAction != null) {

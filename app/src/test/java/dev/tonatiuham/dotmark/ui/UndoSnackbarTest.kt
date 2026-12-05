@@ -1,11 +1,15 @@
 package dev.tonatiuham.dotmark.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dev.tonatiuham.dotmark.ui.components.Banner
 import dev.tonatiuham.dotmark.ui.components.GlassNotice
 import dev.tonatiuham.dotmark.ui.components.UndoSnackbar
 import dev.tonatiuham.dotmark.ui.components.noticeTimeoutMillis
@@ -85,6 +89,25 @@ class UndoSnackbarTest {
         assertEquals("the first countdown was replaced", 0, timeouts)
         rule.mainClock.advanceTimeBy(1_500)
         assertEquals(1, timeouts)
+    }
+
+    @Test
+    fun theNoticeTextsAreLiveRegionsSoTalkBackReadsThemWhenTheyAppear() {
+        rule.setContent {
+            DotmarkTheme {
+                Column {
+                    UndoSnackbar(kindText = "Tarea completada", onUndo = {}, onTimeout = {}, noticeKey = 1L)
+                    GlassNotice(
+                        text = "No se pudo guardar el cambio. El archivo no se modificó.",
+                        actionLabel = null, onAction = {}, onTimeout = {}, timeoutMillis = 5_000, noticeKey = 2L,
+                    )
+                    Banner(text = "No se aplicó el cambio")
+                }
+            }
+        }
+        listOf("Tarea completada", "No se pudo guardar el cambio. El archivo no se modificó.", "No se aplicó el cambio").forEach {
+            assertEquals(it, LiveRegionMode.Polite, rule.onNodeWithText(it).fetchSemanticsNode().config[SemanticsProperties.LiveRegion])
+        }
     }
 
     @Test
