@@ -1,5 +1,8 @@
 package dev.tonatiuham.dotmark.ui
 
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -29,6 +32,7 @@ import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.FORMAT_LIST_TAG
 import dev.tonatiuham.dotmark.ui.sheets.TAG_ERROR_TAG
 import dev.tonatiuham.dotmark.ui.sheets.TAG_FIELD_TAG
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
@@ -299,6 +303,9 @@ class SheetsFlowTest {
 
         assertTrue("- [ ] idea" in fileLines())
         assertTrue("- idea" !in fileLines())
+        val diff = ByteDiff.diff(original, file.readBytes())
+        assertEquals("only the checkbox is inserted in that one line", 1, diff.removed.size)
+        assertEquals(1, diff.added.size)
         waitForNoText("idea")
     }
 
@@ -398,5 +405,83 @@ class SheetsFlowTest {
         assertTrue(consumed)
         waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
         assertEquals("the screen did not change", Screen.Entries(ListScreen.NOTAS), viewModel.screen.value)
+    }
+
+    @Test
+    fun theComposerCreatesTodaysHeadingWhenTheFileHasNoneForToday() {
+        val yesterday = today.minusDays(1)
+        launch("# 2026", "", dayHeading(yesterday), "- [ ] a", raw = true)
+        val original = file.readBytes()
+
+        openComposer()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("de hoy")
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        waitForBytes(original)
+
+        val lines = fileLines()
+        assertEquals("the new heading comes right before the entry", dayHeading(today), lines[lines.indexOf("- [ ] de hoy") - 1])
+        assertEquals("nothing is removed", emptyList<Int>(), ByteDiff.diff(original, file.readBytes()).removed)
+    }
+
+    @Test
+    fun borrarOnANoteRemovesItAndItsChildNotesAndDeshacerRestoresTheBytes() {
+        launch("- idea", "\t- detalle", "- [ ] a")
+        showScreen(ListScreen.NOTAS)
+        waitForText("idea")
+        val original = file.readBytes()
+
+        rule.onNodeWithText("idea").performClick()
+        waitFor { count("Borrar") > 0 }
+        rule.onNodeWithText("Borrar").performClick()
+        waitForBytes(original)
+
+        val lines = fileLines()
+        assertTrue("- idea" !in lines && "\t- detalle" !in lines)
+        assertTrue("- [ ] a" in lines)
+        assertEquals(2, ByteDiff.diff(original, file.readBytes()).removed.size)
+        waitForText("Entrada borrada")
+
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { file.readBytes().contentEquals(original) }
+    }
+
+    @Test
+    fun corregirOnAMalformedEntryOffersBothFixesAndHoistingRewritesOnlyThatLine() {
+        launch("- [ ] a", " - [ ] mal")
+        val original = file.readBytes()
+
+        rule.onNodeWithText("mal").performClick()
+        waitForText("Pasar a nivel superior")
+        rule.onNodeWithText("Hacer subtarea de la anterior").assertExists()
+        rule.onNodeWithText("Pasar a nivel superior").performClick()
+        waitForBytes(original)
+
+        val diff = ByteDiff.diff(original, file.readBytes())
+        assertEquals(1, diff.removed.size)
+        assertEquals(1, diff.added.size)
+        assertEquals(" - [ ] mal", ByteDiff.lines(original)[diff.removed.single()].trimEnd('\n'))
+        assertEquals("- [ ] mal", ByteDiff.lines(file.readBytes())[diff.added.single()].trimEnd('\n'))
+        assertEquals("no Deshacer after a format fix", 0, count("Deshacer"))
+    }
+
+    @Test
+    fun theFormatListOffersTheTwoFixesOfAMalformedEntryAndChildOfPreviousIndentsOneUnit() {
+        launch("- [ ] a", " - [ ] mal")
+        waitForText("Revisar")
+        rule.onNodeWithText("Revisar").performClick()
+        waitForText("Problemas de formato")
+        val original = file.readBytes()
+
+        // The list row, not the badge of the entry behind the sheet.
+        rule.onNode(hasText("Corregir") and hasAnyAncestor(hasTestTag(FORMAT_LIST_TAG))).performClick()
+        waitForText("Hacer subtarea de la anterior")
+        rule.onNodeWithText("Pasar a nivel superior").assertExists()
+        rule.onNodeWithText("Hacer subtarea de la anterior").performClick()
+        waitForBytes(original)
+
+        val diff = ByteDiff.diff(original, file.readBytes())
+        assertEquals(1, diff.removed.size)
+        assertEquals(1, diff.added.size)
+        assertEquals("\t- [ ] mal", ByteDiff.lines(file.readBytes())[diff.added.single()].trimEnd('\n'))
     }
 }
