@@ -14,6 +14,8 @@ class ArchitectureGuardTest {
     private val appMain = File("src/main/java")
     private val coreMain = File("../core/src/main/kotlin")
     private val dataDir = "dev/tonatiuham/dotmark/data/"
+    private val domainDir = "dev/tonatiuham/dotmark/domain/"
+    private val uiDir = "dev/tonatiuham/dotmark/ui/"
 
     private class Source(val relativePath: String, val code: String)
 
@@ -78,6 +80,42 @@ class ArchitectureGuardTest {
             "FileRepository must not declare a global instance (the single instance is wired by AppContainer, ARCH-02)",
             offenders(listOf(repository!!), listOf("companion object")),
         )
+    }
+
+    @Test
+    fun domainIsPure() {
+        val domain = scan(appMain).filter { it.relativePath.startsWith(domainDir) }
+        assertTrue("no domain/ source scanned", domain.isNotEmpty())
+        assertNone("Android imports in domain/", offenders(domain, listOf("import android.", "import androidx.")))
+    }
+
+    @Test
+    fun repositoryBuiltOnlyInContainer() {
+        val sources = scan(appMain)
+        assertTrue("no source scanned under ${appMain.path}", sources.isNotEmpty())
+        val allowed = setOf("di/AppContainer.kt", "${dataDir}FileRepository.kt")
+        assertTrue("di/AppContainer.kt not among the scanned sources", sources.any { it.relativePath.endsWith("di/AppContainer.kt") })
+        val found = offenders(sources.filterNot { source -> allowed.any { source.relativePath.endsWith(it) } }, listOf("FileRepository("))
+        assertNone("FileRepository constructed outside di/AppContainer.kt (ARCH-02)", found)
+    }
+
+    @Test
+    fun noSeparateWindowsInUi() {
+        val ui = scan(appMain).filter { it.relativePath.startsWith(uiDir) }
+        assertTrue("no ui/ source scanned", ui.isNotEmpty())
+        val tokens = listOf(
+            "Dialog(", "ModalBottomSheet(", "DropdownMenu(", "ExposedDropdownMenu", "Popup(",
+            "import androidx.compose.ui.window.", "material3.Snackbar", "SnackbarHost",
+        )
+        assertNone("separate-window APIs in ui/ (they break the native glass)", offenders(ui, tokens))
+    }
+
+    @Test
+    fun noLoggingInUiOrDomain() {
+        val sources = scan(appMain).filter { it.relativePath.startsWith(uiDir) || it.relativePath.startsWith(domainDir) }
+        assertTrue("no ui/ or domain/ source scanned", sources.isNotEmpty())
+        val tokens = listOf("android.util.Log", "Log.d(", "Log.i(", "Log.w(", "Log.e(", "Log.v(", "println(")
+        assertNone("logging in ui/ or domain/ (entry text must never be emitted)", offenders(sources, tokens))
     }
 
     @Test
