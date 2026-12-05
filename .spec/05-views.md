@@ -26,14 +26,14 @@ Mostrar las tareas del archivo como una lista bonita al estilo Reminders o Todoi
 - Es la pantalla que se ve **siempre al abrir la app**.
 - Contenido:
   - **Todas las tareas pendientes** `[ ]` del archivo, de **todos los días** (incluidos días futuros creados al migrar).
-  - **Las tareas migradas originales** `[>]` **cuya copia sigue pendiente**, cada una con el **icono de migrada** ([01](01-design.md) §7). La copia aparece aparte como una tarea normal. Cuando la copia se completa, se cancela o se vuelve a migrar, la original deja de mostrarse en el home (sigue en Migradas). Relación original–copia: [03](03-markdown-format.md) §3.9.1 (ADR-049, ADR-090).
-  - **Notas de cada día**, junto a las tareas de ese día y en su orden del archivo, si el ajuste "Mostrar notas en las listas" está activo ([15](15-settings.md), ADR-053, ADR-090). Solo se muestran las notas de los días que tienen al menos una tarea visible en esa lista.
+  - **Las tareas migradas originales** `[>]` **cuya copia sigue pendiente**, cada una con el **icono de migrada** ([01](01-design.md) §7). La copia aparece aparte como una tarea normal. Cuando la copia se completa, se cancela o se vuelve a migrar, la original deja de mostrarse en el home (sigue en Migradas). Una copia `UNKNOWN` no mantiene la original en el home: solo la mantiene una copia en `[ ]` (ADR-155). Relación original–copia: [03](03-markdown-format.md) §3.9.1 (ADR-049, ADR-090).
+  - **Notas de cada día**, junto a las tareas de ese día y en su orden del archivo, si el ajuste "Mostrar notas en las listas" está activo ([15](15-settings.md), ADR-053, ADR-090). Solo se muestran las notas de los días que tienen al menos una tarea visible en esa lista; una entrada con formato incorrecto no cuenta como tarea visible (ADR-155).
   - Tareas con **estado desconocido** (`UNKNOWN`) con icono genérico; admiten las mismas acciones que una pendiente (ADR-081).
   - Entradas con **formato incorrecto** (`MalformedEntry`) con aviso y acción corregir ([03](03-markdown-format.md) §3.9).
 - **Orden:** por fecha original descendente (las más nuevas arriba); dentro del mismo día, en el orden del archivo.
 - Cada tarea muestra **debajo, en más pequeño y con un color menos vivo**, su **fecha original**: el texto del heading sin `## ` (p. ej. `01.Dic.Mar`), seguido de ` · 2025` solo cuando el año no es el actual (ADR-147). Las tareas viejas **no se arrastran a hoy**.
 - **Lista plana**, sin encabezados por día (ADR-051).
-- **Jerarquía:** los hijos (subtareas y subnotas) aparecen **siempre bajo su padre**, indentados. Si un hijo está pendiente y el padre no (p. ej. está hecho), el padre se muestra igualmente en Pendientes, con su estilo de estado, para dar contexto al hijo (ADR-052). Esto se generaliza a todas las listas (ADR-144): cada lista muestra las entradas que le corresponden por su estado; un hijo que cumple la lista va precedido por sus ancestros como filas de contexto, cada una con el estilo de su propio estado; bajo una entrada mostrada solo se muestran los hijos tarea que cumplen la lista y las notas hijas se muestran siempre.
+- **Jerarquía:** los hijos (subtareas y subnotas) aparecen **siempre bajo su padre**, indentados. Si un hijo está pendiente y el padre no (p. ej. está hecho), el padre se muestra igualmente en Pendientes, con su estilo de estado, para dar contexto al hijo (ADR-052). Esto se generaliza a todas las listas (ADR-144): cada lista muestra las entradas que le corresponden por su estado; un hijo que cumple la lista va precedido por sus ancestros como filas de contexto, cada una con el estilo de su propio estado; bajo una entrada mostrada solo se muestran los hijos tarea que cumplen la lista y las notas hijas se muestran siempre, también bajo una fila de contexto (ADR-155).
 - **Al final:** las **terminadas más recientes**, por fecha de heading (las de días más nuevos), atenuadas y **tachadas**. El bloque cuenta solo las tareas `[x]` de **primer nivel**, cada una con sus hijas hechas debajo (ADR-145). Por defecto son **5**, configurable de 0 a 20 en [15](15-settings.md); con 0 no se muestra el bloque (ADR-048, ADR-097). Debajo, un **botón "ver todas"** que abre Terminadas; **se oculta si no hay terminadas**.
 - Al marcar una tarea como hecha, sale de la lista y, si corresponde, entra al bloque de terminadas recientes con animación.
 
@@ -81,6 +81,8 @@ Mostrar las tareas del archivo como una lista bonita al estilo Reminders o Todoi
 | Tarea con fecha futura (destino de una migración) | Aparece arriba en Pendientes por su fecha. |
 | Hijo que cumple la lista y padre que no | El padre se muestra como fila de contexto, con el estilo de su estado, y el hijo debajo (ADR-144). |
 | Entrada de un año distinto al actual | La fecha lleva ` · AAAA` al final, p. ej. `01.Dic.Mar · 2025` (ADR-147). |
+
+Esta tabla es la lista completa de casos límite de las pantallas de tareas; no se implementa ninguna otra clase de caso (ADR-155).
 
 ## 7. Criterios de aceptación
 - [ ] La app abre siempre en Pendientes.

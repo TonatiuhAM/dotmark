@@ -26,6 +26,7 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 2. Se ven la ruta activa y la lista de recientes.
 3. Se toca un reciente, o "Elegir otro" abre el selector de `.md`.
 4. La app lee y vigila el archivo nuevo; el anterior deja de vigilarse; el widget se actualiza.
+5. Volver a elegir la ruta del archivo activo solo lo vuelve a leer si no estaba cargado; la comparación de rutas es exacta ([04](04-file-sync.md) §3.2, ADR-157).
 
 ### Flujo: otras opciones
 - Cada cambio se aplica **al momento** (tema, acento, zurdo, número de terminadas, mostrar notas) y se guarda en las preferencias locales.
@@ -42,7 +43,7 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 ## 6. Casos límite y manejo de errores
 | Caso | Comportamiento esperado |
 |---|---|
-| Se elige un archivo que no es `.md` | No se permite. |
+| Se elige un archivo que no es `.md` | No se permite. Un archivo llamado exactamente `.md` sí se acepta (ADR-156). |
 | Archivo sin tareas | Válido; estados vacíos. |
 | Un reciente ya no existe | Se marca como no disponible y se puede quitar. |
 | Se cancela el selector | Se mantiene el archivo actual. |
@@ -60,4 +61,4 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-01
+- **Última actualización:** 2026-12-05

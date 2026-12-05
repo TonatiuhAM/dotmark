@@ -38,9 +38,10 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
   - Notas
   - Ritual de migración
 - Al elegir una, el menú se cierra con animación y se muestra la pantalla.
+- No hay gesto de deslizar para cerrar el panel. En la pantalla exterior se ancla en el borde final inferior y puede solapar el riel en una pantalla estrecha (ADR-167).
 
 ### 3.3 Ocultar el riel al hacer scroll (ADR-065)
-- Al hacer scroll hacia abajo en una lista, el "+" y el riel **se ocultan** con una animación elástica (bouncy, tipo spring de Android), con la estética de vidrio. **Reaparecen** al hacer scroll hacia arriba **y** cuando el scroll se detiene (ADR-091).
+- Al hacer scroll hacia abajo en una lista, el "+" y el riel **se ocultan** con una animación elástica (bouncy, tipo spring de Android), con la estética de vidrio. **Reaparecen** al hacer scroll hacia arriba **y** cuando el scroll se detiene (ADR-091); no se quedan ocultos tras un tiempo sin actividad (ADR-166).
 
 ### 3.4 Pantalla interior (abierto)
 - **Dos paneles:**
@@ -74,7 +75,7 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 | Caso | Comportamiento esperado |
 |---|---|
 | Abrir o cerrar con una hoja abierta | La hoja se conserva con su contenido. |
-| Abrir o cerrar a mitad de un swipe | El gesto se cancela sin escribir. |
+| Abrir o cerrar a mitad de un swipe | El gesto se cancela sin escribir (ADR-163). |
 | Multiventana o pantalla dividida | El layout depende del tamaño de la ventana, no del dispositivo. |
 | La selección del panel izquierdo deja de existir (tag o día eliminados por fuera) | Se vuelve a Pendientes sin filtro. |
 | La lista es tan corta que no hay scroll | El riel siempre está visible. |
@@ -93,4 +94,4 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-01
+- **Última actualización:** 2026-12-05

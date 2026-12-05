@@ -21,7 +21,7 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 ## 3. Comportamiento detallado y flujos de usuario
 ### Flujo: ver notas
 1. El usuario abre "Notas" desde el menú de pantallas ([14](14-foldable-layout.md)).
-2. Ve todas las notas, más recientes arriba, con su fecha en pequeño, sus tags y sus hijas indentadas.
+2. Ve todas las notas, más recientes arriba, con su fecha en pequeño, sus tags y sus hijas indentadas. Una nota que cuelga de una tarea se lista sin indentación (profundidad 0): la indentación cuenta solo los ancestros que son notas (ADR-155).
 
 ### Flujo: editar
 1. Tap en la nota → hoja de edición.
@@ -52,6 +52,7 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 | `==resaltado==` o emojis | Se muestran y editan como texto. |
 | Nota con hijas | Las hijas se muestran bajo ella; al borrar la nota se borran también. |
 | Sin notas | Estado vacío. |
+| Filtro por tag y una nota hija que cumple cuyo padre no | El padre se muestra como fila de contexto, como en [09](09-tags.md) §3.3 (ADR-158). |
 
 ## 7. Criterios de aceptación
 - [ ] Existe una pantalla con todas las notas, su fecha y sus hijas.

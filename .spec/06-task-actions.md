@@ -37,12 +37,15 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 - Sobre una migrada `[>]`: **la devuelve a pendiente** `[ ]` con el mismo gesto (ADR-045), y también a sus subtareas que se migraron con ella. Además **se borra la copia** (con sus hijos), siempre que no se haya modificado. Si la copia cambió (texto, estado o hijos), se deja como está y se avisa (ADR-087). Relación original–copia: [03](03-markdown-format.md) §3.9.1; la copia se busca en cualquier día posterior o en el mismo día después de la original (ADR-123), y solo se borra si su bloque es idéntico al que insertaría migrar (ADR-121).
 - Vibración al superar el umbral. Aparece "Deshacer".
 - Sobre `[x]`, `[-]` y `[/]` el swipe a la derecha no hace nada: la fila no se mueve, no hay fondo, vibración ni escritura. Las notas nunca hacen swipe (ADR-137).
+- **Háptico de confirmación:** solo migrar reproduce `haptic.migrate` al confirmar; des-migrar, cancelar y des-cancelar no tienen háptico de confirmación (el de umbral al arrastrar no cambia) y las acciones de TalkBack no vibran (ADR-164).
+- **TalkBack:** las filas pendientes y `UNKNOWN` ofrecen la acción «Migrar» y las `[>]`, «Desmigrar» (ADR-162).
 
 ### 3.3 Swipe izquierda: cancelar ↔ pendiente (toggle)
 - Sobre una pendiente (o `UNKNOWN`): → `[-]`. Sus hijos **pendientes** también pasan a `[-]` (ADR-089).
 - Sobre una cancelada (`[-]` o `[/]`): → `[ ]` (ADR-045). Solo cambia esa tarea.
 - Vibración al superar el umbral. Aparece "Deshacer".
 - Sobre `[x]` y `[>]` el swipe a la izquierda no hace nada: la fila no se mueve, no hay fondo, vibración ni escritura (ADR-137).
+- **TalkBack:** las filas pendientes y `UNKNOWN` ofrecen la acción «Cancelar» y las `[-]` y `[/]`, «Descancelar» (ADR-162).
 
 ### 3.4 Edición (tap en la tarea o su texto)
 1. Se abre la hoja de edición de vidrio con el texto y los tags.
@@ -80,6 +83,7 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 | La línea cambió por fuera | Se descarta y se avisa ([04](04-file-sync.md) §3.5). |
 | Swipe soltado antes del umbral | Vuelve a su sitio; no se escribe nada. |
 | Swipe en una dirección no listada | No se mueve ni se escribe nada (ADR-137). |
+| Plegar o desplegar con un swipe en curso | El gesto se cancela sin escribir ([14](14-foldable-layout.md) §6, ADR-163). |
 | Guardar la edición con texto vacío | No se permite. |
 | Añadir hija a una subtarea | No se ofrece (un nivel máximo). |
 | Fallo de escritura | La UI vuelve al estado anterior y se muestra el error. |

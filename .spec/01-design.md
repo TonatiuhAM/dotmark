@@ -137,7 +137,7 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `TaskRow` | **Círculo** de estado (tap = marcar) + texto (tap = editar) + chips de tag + fecha original debajo. Indentación para hijos. Admite swipe. | [05](05-views.md), [06](06-task-actions.md) |
 | `DoneTaskRow` | Variante atenuada (`textDim`) y tachada. | [05](05-views.md) |
 | `MigratedIndicator` | El círculo se reemplaza por una **flecha hacia la derecha** (`→`, Material Symbols "arrow_forward") en `stateMigrated` (ADR-049). Solo en las `[>]` cuya copia sigue pendiente. | [05](05-views.md) |
-| `CancelledIndicator` | Círculo con una raya (`stateCancelled`) y texto tachado. | [05](05-views.md) |
+| `CancelledIndicator` | Círculo con una raya horizontal (`stateCancelled`, ADR-165) y texto tachado. | [05](05-views.md) |
 | `UnknownStateIcon` | Icono genérico (círculo con "?") en `stateUnknown`; admite las mismas acciones que el círculo de una pendiente. | [05](05-views.md) |
 | `MalformedBadge` | Aviso "formato incorrecto" en `warning`, con acción **Corregir**. | [03](03-markdown-format.md), [05](05-views.md) |
 | `NoteRow` | Texto de nota, sin círculo, con tags e hijas. | [05](05-views.md), [08](08-notes.md) |
@@ -155,6 +155,8 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `MigrationCard` | Tarjeta del ritual con migrar y cancelar. | [10](10-migration-ritual.md) |
 | `ShowAllButton` | Botón "ver todas" al final del home (se oculta si no hay terminadas). | [05](05-views.md) |
 | `Banner` | Aviso no bloqueante (conflicto con "Ver qué pasó", `.sync-conflict`, "Hay N problemas de formato"). | [04](04-file-sync.md), [03](03-markdown-format.md) |
+
+Una fila con la fecha o el texto vacíos no dibuja esa línea ni pone texto de relleno (ADR-165).
 
 ## 8. Animaciones, transiciones y hápticos
 Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
@@ -176,7 +178,8 @@ Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
 
 - Se respeta la preferencia del sistema de reducir animaciones.
 - Con reducir movimiento, los springs pasan a `spring.reduced` (amortiguamiento crítico y más cortos) y la escala o el desplazamiento se cambian por un fundido `motion.fade.reduced` donde el movimiento no hace falta.
-- Al tocar una superficie de vidrio: escala `press.scale` con `spring.press` y brillo `press.brighten` en el borde y el tinte.
+- Al tocar una superficie de vidrio: escala `press.scale` con `spring.press` y brillo `press.brighten` en el borde y el tinte. En el riel, el botón pulsado escala y el riel entero aumenta su brillo (ADR-168).
+- Del swipe, solo migrar reproduce un háptico de confirmación (`haptic.migrate`); des-migrar, cancelar, des-cancelar y las acciones de TalkBack no vibran (ADR-164).
 
 **Tokens de springs y movimiento**
 
@@ -271,4 +274,4 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md).
 
 ## 13. Estado
 - **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107)
-- **Última actualización:** 2026-12-02
+- **Última actualización:** 2026-12-05

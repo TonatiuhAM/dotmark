@@ -27,11 +27,12 @@ Garantizar que la app lea y escriba el archivo markdown del usuario sin perder n
 3. Con el permiso concedido, el usuario elige **un** archivo `.md`.
 4. La ruta se guarda como archivo activo y se añade a la lista de **recientes** (ADR-073).
 5. Si el permiso se revoca, la app muestra el error correspondiente con acceso para concederlo de nuevo.
-- **Selección del archivo:** el primer uso y «Elegir otro» abren el selector de documentos del sistema. La URI devuelta se convierte en una ruta real (proveedor de almacenamiento externo); una URI que no se puede convertir se rechaza con un mensaje corto. Solo se acepta `.md`, sin distinguir mayúsculas; otro nombre recibe un mensaje corto. En ambos rechazos, y al cancelar el selector, se conserva el archivo actual (ADR-143).
+- **Selección del archivo:** el primer uso y «Elegir otro» abren el selector de documentos del sistema. La URI devuelta se convierte en una ruta real (proveedor de almacenamiento externo); una URI que no se puede convertir se rechaza con un mensaje corto. Solo se acepta `.md`, sin distinguir mayúsculas; otro nombre recibe un mensaje corto. En ambos rechazos, y al cancelar el selector, se conserva el archivo actual (ADR-143). Un archivo llamado exactamente `.md` se acepta; un identificador `primary:` con el resto vacío se rechaza como «no es Markdown» y no como «no es una ruta local» (ADR-156).
 
 ### 3.2 Archivos recientes
 - La app recuerda los archivos usados recientemente para alternar rápido entre ellos ([15](15-settings.md); en la pantalla interior, [14](14-foldable-layout.md)). Es útil porque el usuario podría usar **un archivo por año**.
 - Solo hay **un archivo activo** a la vez (ADR-021).
+- Elegir otra vez la ruta del archivo activo solo hace algo si ese archivo no está cargado (no encontrado, solo lectura o fallo de lectura): se vacía la pila de deshacer y se vuelve a leer. Un archivo cargado cuenta como «ya activo» y no hace nada. La comparación de rutas es exacta, sin canonicalizar (ADR-157).
 - Se guardan como máximo **5** recientes, ordenados por último uso: el más reciente primero, con el archivo activo arriba. Usar uno otra vez lo sube al primer lugar y un sexto quita el más antiguo (ADR-134).
 - Un reciente que ya no existe se marca como no disponible, se queda en la lista y se puede quitar.
 

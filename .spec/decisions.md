@@ -623,3 +623,77 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Decisión:** se corrigen seis textos que contradecían ADRs vigentes, sin cambiar ningún comportamiento: (1) `glossary.md`, fila «Migrar»: la copia va bajo **mañana** (ADR-041); (2) `09-tags.md` §3.1 y §6: los tags efectivos de una hija son los suyos **unidos** a los de su padre (ADR-085); (3) `00-overview.md` §3 y `08-notes.md` §2: las notas de cada día se muestran junto a las tareas visibles de ese día (ADR-090); (4) `glossary.md`, fila «Ritual de migración»: migrar, cancelar o marcar como hecha, salir a medias y «✓ hecho hoy» (ADR-093); (5) `glossary.md`, fila «Widget»: 2x2 como mínimo y redimensionable (ADR-061); (6) `glossary.md`, fila «Copia de migración»: en un día posterior o en el mismo día después de la original (ADR-123).
 - **Descartadas:** dejar los textos y seguir solo los ADR.
 - **Motivo:** aprobación del usuario, fase 4 del roadmap, 04-CONTEXT D-12.
+
+### ADR-155 — Detalles de la proyección de las listas (planes 04-06)
+- **Decisión:** (a) una fila de contexto (p. ej. un padre hecho que se muestra por un hijo pendiente) muestra también sus notas hijas, como cualquier entrada mostrada (aclara ADR-144); (b) las notas de un día solo aparecen en una lista cuando ese día tiene al menos una fila de tarea visible en ella; una entrada con formato incorrecto no cuenta como tarea visible (aclara ADR-090); (c) una `[>]` original se queda en Pendientes solo mientras su copia está en `[ ]`; una copia `UNKNOWN` no la mantiene (aclara ADR-049 y ADR-086); (d) en Notas, una nota que cuelga de una tarea se lista en profundidad 0, porque la profundidad cuenta solo ancestros que son notas (aclara 08 §3); (e) la tabla de [05](05-views.md) §6 es la lista completa de casos límite de las pantallas de tareas (VIEW-03) y ninguna otra clase de caso se implementa.
+- **Descartadas:** ocultar las notas hijas de las filas de contexto; que una copia `UNKNOWN` mantenga la original en Pendientes.
+- **Motivo:** respuesta del usuario del 2026-12-05 a los puntos abiertos del SUMMARY del plan 04-06; confirma el comportamiento ya implementado.
+
+### ADR-156 — Selector de archivo: nombre `.md` exacto y `primary:` vacío
+- **Decisión:** (a) un archivo cuyo nombre es exactamente `.md` pasa la puerta del selector, porque «termina en `.md`»; (b) un identificador `primary:` con el resto vacío se rechaza como «no es Markdown» (`NotMarkdown`) y no como «no es una ruta local» (`NotLocal`): resuelve a la raíz del almacenamiento, que no es un archivo `.md`, y el usuario ve el mensaje «Elige un archivo .md.» (precisa ADR-143).
+- **Descartadas:** rechazar un archivo llamado solo `.md`; tratar `primary:` vacío como `NotLocal`.
+- **Motivo:** respuesta del usuario del 2026-12-05 a las preguntas del SUMMARY del plan 04-07; confirma el comportamiento ya implementado.
+
+### ADR-157 — `switchFile`: mismo archivo sin estado cargado y comparación de rutas
+- **Decisión:** (a) elegir la ruta del archivo activo cuando el repositorio no está en estado cargado (`NotFound`, `ReadOnly` o `ReadFailed`) vacía la pila de deshacer y vuelve a leer el archivo, para que el usuario pueda recuperarse volviendo a elegirlo; solo un archivo cargado cuenta como «ya es el activo» y no hace nada; (b) la comparación entre la ruta nueva y la activa es exacta, carácter a carácter, sin canonicalizar: dos escrituras de la misma ruta (barra final, enlace simbólico, mayúsculas distintas) cuentan como archivos distintos y provocan el cambio (precisa ADR-141 y ADR-143).
+- **Descartadas:** tratar como «ya activo» cualquier estado con la misma ruta; canonicalizar las rutas antes de compararlas.
+- **Motivo:** respuesta del usuario del 2026-12-05 a las preguntas 1 y 2 del SUMMARY del plan 04-09; confirma el comportamiento ya implementado.
+
+### ADR-158 — Tags disponibles y filtro: qué entradas cuentan y qué filas son contexto
+- **Decisión:** (a) la lista de tags disponibles cuenta solo las entradas `Task` y `Note`; un tag que solo aparece en una `MalformedEntry` o en entradas sin fecha no se lista (precisa 09 §3.2); (b) al filtrar Notas, una nota hija que cumple el filtro cuyo padre no lo cumple trae a su padre como fila de contexto (aplica ADR-146 a Notas); (c) las filas de contexto de la lista de origen nunca cumplen el filtro por sí mismas: se conservan solo cuando un descendiente conservado las necesita (precisa ADR-146).
+- **Descartadas:** listar los tags de entradas mal formadas o sin fecha.
+- **Motivo:** respuesta del usuario del 2026-12-05 a las preguntas 2 a 4 del SUMMARY del plan 04-08. Nota de implementación: `availableTags` aún toma los tags de toda `Task` y `Note` del modelo, también sin fecha; el código debe ajustarse a (a).
+
+### ADR-159 — «Entradas hijas» de la `MigrationCard` son solo las directas
+- **Decisión:** la `MigrationCard` muestra las hijas directas de la tarea (un nivel); las nietas no aparecen en la tarjeta, aunque viajen con su padre al migrar (precisa ADR-150).
+- **Descartadas:** mostrar todo el subárbol de la tarea.
+- **Motivo:** respuesta del usuario del 2026-12-05 a la pregunta 1 de «Judgment calls» del SUMMARY del plan 04-08; 03 distingue «hija» de «nieta».
+
+### ADR-160 — El compositor bloquea los tags que `core` no acepta
+- **Decisión:** si el campo de tags tiene un nombre con caracteres fuera de `[A-Za-z0-9_]` (p. ej. `año`), o el texto es solo un prefijo de tag (`$A: `), el compositor bloquea la confirmación con un error en línea en el campo de tags que nombra los caracteres permitidos; no se escribe nada y la hoja sigue abierta. El texto exacto del mensaje se fija en el plan 04-14 (implementa 03 §3.7 y ADR-085 en la UI; precisa ADR-055).
+- **Descartadas:** quitar en silencio los caracteres no admitidos; solo desactivar el botón de confirmar sin explicar; dejar que `core` rechace con un `Rejected` indistinguible.
+- **Motivo:** respuesta del usuario del 2026-12-05 a la pregunta 3 del SUMMARY del plan 04-09; implementado en el plan 04-14.
+
+### ADR-161 — `createChild` fuera del modelo o sobre una línea que no es entrada
+- **Decisión:** `createChild` con un índice fuera del modelo o que no apunta a una entrada devuelve `RolledBack("NOT_FIRST_LEVEL")` sin escribir, en lugar de lanzar una excepción (aclara 07 §6, «Hija de una subtarea»). Los demás casos de uso (`editEntry`, `convertNoteToTask`, las correcciones de formato) mantienen la precondición de `core`: quien llama pasa índices del modelo mostrado.
+- **Descartadas:** lanzar la excepción de precondición de las fábricas de `Actions` de `core`.
+- **Motivo:** respuesta del usuario del 2026-12-05 a la pregunta 4 del SUMMARY del plan 04-09; confirma el comportamiento ya implementado.
+
+### ADR-162 — Acciones de TalkBack «Desmigrar» y «Descancelar»
+- **Decisión:** una fila `[>]` expone la acción personalizada de TalkBack «Desmigrar» (equivale al swipe a la derecha que des-migra) y una fila `[-]` o `[/]` expone «Descancelar» (equivale al swipe a la izquierda que des-cancela). Se suman a «Migrar» y «Cancelar» de las filas pendientes y `UNKNOWN` (aclara 06 §3.2 y §3.3; las demás filas no tienen acción personalizada, ADR-137).
+- **Descartadas:** dejar sin alternativa accesible los toggles inversos.
+- **Motivo:** respuesta del usuario del 2026-12-05 a la pregunta 1 del SUMMARY del plan 04-10; implementado en el plan 04-13.
+- **Rótulos:** «Desmigrar» y «Descancelar» se añaden a la tabla de textos de la UI-SPEC de la fase 4.
+
+### ADR-163 — Plegar o desplegar a mitad de un swipe cancela el gesto
+- **Decisión:** abrir o cerrar el plegable (o cambiar el tamaño de la ventana) con un swipe en curso cancela el gesto sin escribir nada, según 14 §6. La regla ya estaba en el spec; esta decisión confirma que rige para el swipe de las filas de la fase 4 (aclara 06 §6).
+- **Descartadas:** dejar que las anclas sigan el ancho nuevo con el gesto aún activo.
+- **Motivo:** respuesta del usuario del 2026-12-05 a la pregunta 2 del SUMMARY del plan 04-10; implementado en el plan 04-13.
+
+### ADR-164 — Solo migrar vibra al confirmar un swipe
+- **Decisión:** de las acciones de swipe, solo MIGRATE reproduce un háptico de confirmación (`haptic.migrate`). Des-migrar, cancelar y des-cancelar no lo tienen, y las acciones de TalkBack tampoco vibran. El háptico de umbral (`haptic.swipeThreshold`) al arrastrar no cambia (aclara 01 §8 y 06 §7).
+- **Motivo:** respuesta del usuario del 2026-12-05 a la pregunta 5 del SUMMARY del plan 04-10: la tabla de hápticos de 01 §8 solo lista migrar.
+
+### ADR-165 — Raya horizontal del cancelado y nada de relleno en textos vacíos
+- **Decisión:** (a) el círculo de una tarea cancelada (`[-]` y `[/]`) lleva una raya **horizontal**; el mismo trazo sirve de icono de cancelar en el fondo del swipe (aclara 01 §7, `CancelledIndicator`); (b) una fila con la etiqueta de fecha vacía no dibuja esa línea y una fila con el texto vacío no dibuja texto: no hay fecha ni texto de relleno.
+- **Descartadas:** raya diagonal; un texto o una fecha de relleno.
+- **Motivo:** respuesta del usuario del 2026-12-05 a las preguntas 3 y 6 del SUMMARY del plan 04-10.
+
+### ADR-166 — El riel y el «+» reaparecen al detenerse el scroll
+- **Decisión:** el riel y el «+» reaparecen cuando el scroll se detiene, como dicen 14 §3.3 y ADR-091; no se quedan ocultos tras un tiempo sin actividad.
+- **Descartadas:** mantenerlos ocultos después de quedarse quieta la lista.
+- **Motivo:** respuesta del usuario del 2026-12-05 a la pregunta 1 del SUMMARY del plan 04-11; el texto del plan que decía lo contrario se resolvió a favor del spec.
+
+### ADR-167 — Menú de pantallas: solo los bordes definidos, anclaje y velo
+- **Decisión:** (a) el menú de pantallas implementa únicamente los bordes de la UI-SPEC (entradas fijas, filas de 48 dp, desplazable con fuente grande y «atrás» lo cierra primero); no hay gesto de deslizar para cerrar el panel (LAY-02); (b) el panel se ancla en el borde final inferior de la pantalla y puede solapar el riel en una pantalla estrecha; el velo es negro con alfa 0,32 (precisa 14 §3.2).
+- **Descartadas:** un swipe para cerrar el panel.
+- **Motivo:** respuesta del usuario del 2026-12-05 a las preguntas 2 y 3 del SUMMARY del plan 04-11.
+
+### ADR-168 — Feedback de pulsación en el riel
+- **Decisión:** al pulsar un botón del riel, ese botón escala a `press.scale` (0,96) y el riel entero aumenta su brillo (`press.brighten`) (precisa 01 §8).
+- **Motivo:** respuesta del usuario del 2026-12-05 a la pregunta 5 del SUMMARY del plan 04-11.
+
+### ADR-169 — Un fotograma de título sobre filas previas al cambiar de pantalla
+- **Decisión:** al cambiar de pantalla, que durante un fotograma el título nuevo se vea sobre las filas de la pantalla anterior es aceptable y no se corrige; la proyección sigue derivándose de forma asíncrona y no se obliga a que cada proyección lleve su pantalla.
+- **Descartadas:** hacer que la proyección lleve su pantalla para evitar ese fotograma.
+- **Motivo:** respuesta del usuario del 2026-12-05 a la pregunta 6 del SUMMARY del plan 04-11; la proyección es rápida.

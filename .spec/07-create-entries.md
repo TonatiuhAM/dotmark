@@ -36,6 +36,7 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 - **Texto que empieza con `$NOMBRE: `:** se interpreta como tag (igual que si lo hubiera escrito en el archivo) y se pasa a mayúsculas. Así se acepta escribir los tags a mano en el propio texto.
 - **Texto que parece sintaxis** (`[x] algo`): se deja tal cual como parte del texto (`- [ ] [x] algo`).
 - No se permite confirmar con el texto vacío o solo con espacios.
+- **Tag no admitido:** si un tag escrito en el campo de tags tiene caracteres fuera de `A–Z`, dígitos y `_` (p. ej. `año`; [03](03-markdown-format.md) §3.7), o el texto es solo un prefijo de tag, el compositor bloquea la confirmación con un error en línea en el campo de tags que nombra los caracteres permitidos; no se escribe nada y la hoja sigue abierta (ADR-160).
 
 ## 4. UI e interacción
 - `AddButton`, `EntryComposer` (con interruptor y `TagField` con desplegable) ([01-design.md](01-design.md) §7). Animación de apertura desde el "+" (§8).
@@ -57,6 +58,8 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 | El archivo cambió mientras se escribía | La inserción se reintenta sobre el contenido nuevo ([04](04-file-sync.md) §3.5). |
 | Se confirma pasada la medianoche | Se usa la fecha del momento de confirmar. |
 | Hija de una subtarea | No se ofrece. |
+| Tag con caracteres no admitidos (p. ej. `año`) o texto que es solo un prefijo de tag | Error en línea en el campo de tags; no se escribe nada y la hoja sigue abierta (ADR-160). |
+| Crear una hija con un índice fuera del modelo o que no es una entrada de primer nivel | Se rechaza sin escribir (`NOT_FIRST_LEVEL`), sin lanzar excepción (ADR-161). |
 
 ## 7. Criterios de aceptación
 - [ ] "+" abre el compositor con el foco en el texto.
@@ -73,4 +76,4 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-01
+- **Última actualización:** 2026-12-05

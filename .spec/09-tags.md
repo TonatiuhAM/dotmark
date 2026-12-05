@@ -25,12 +25,12 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 - Los tags efectivos de una hija son los suyos **unidos** a los de su padre (ADR-085, [03](03-markdown-format.md) §3.7).
 
 ### 3.2 Origen de los tags
-- La lista de tags disponibles se **extrae de las entradas del archivo** (no se guarda en otro sitio). Un tag que ya no está en ninguna entrada **desaparece** de la lista y de cualquier filtro activo.
+- La lista de tags disponibles se **extrae de las entradas del archivo** (no se guarda en otro sitio). Un tag que ya no está en ninguna entrada **desaparece** de la lista y de cualquier filtro activo. Solo cuentan las entradas `Task` y `Note`: un tag que solo está en una entrada con formato incorrecto o sin fecha no se lista (ADR-158).
 
 ### 3.3 Filtro booleano
 1. El usuario pulsa **filtrar** en el riel ([14](14-foldable-layout.md)).
 2. Construye la condición (ADR-092): elige tags **incluidos**, que se combinan con **Y** (todos) u **O** (alguno), y tags **excluidos** (**NO**). Sin paréntesis ni anidación.
-3. La pantalla muestra solo las entradas (con tags propios o heredados) que cumplen la condición. Cada fila se evalúa con sus tags efectivos (propios más los del padre); un hijo que cumple cuyo padre no cumple trae a su padre como fila de contexto, igual que en [05](05-views.md) §3.1 (ADR-146).
+3. La pantalla muestra solo las entradas (con tags propios o heredados) que cumplen la condición. Cada fila se evalúa con sus tags efectivos (propios más los del padre); un hijo que cumple cuyo padre no cumple trae a su padre como fila de contexto, igual que en [05](05-views.md) §3.1 (ADR-146). Las filas de contexto no se evalúan contra el filtro: se conservan solo cuando un descendiente conservado las necesita. Esto rige también en Notas, donde una nota hija que cumple trae a su padre como fila de contexto (ADR-158).
 4. La lista de tags disponibles en la hoja del filtro (y las sugerencias al crear) se ordena alfabéticamente por el nombre en MAYÚSCULAS, con comparación independiente del idioma del dispositivo (`Locale.ROOT`) (ADR-151).
 5. El filtro activo se ve claramente y se puede quitar.
 6. El filtro aplica **solo a la pantalla actual** (cada pantalla tiene el suyo) y **no se recuerda** al cerrar la app (ADR-092).

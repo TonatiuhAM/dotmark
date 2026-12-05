@@ -20,7 +20,7 @@ Reproducir el ritual de migración del bullet journal: revisar una por una todas
 ### Flujo: ritual
 1. El usuario entra (desde la notificación o desde el menú de pantallas).
 2. Se arma la cola: tareas `[ ]` de **primer nivel** con fecha **anterior a hoy**, ordenadas de la más reciente a la más antigua. También entran las tareas `UNKNOWN` de primer nivel con fecha anterior a hoy (ADR-152). Las subtareas viajan con su padre al migrar ([03](03-markdown-format.md) §3.8.1).
-3. Se muestra la primera en una `MigrationCard` (texto, tags, fecha, subtareas). La tarjeta muestra todas las entradas hijas de la tarea, cada una con el estilo de su propio estado y solo de lectura (ADR-150).
+3. Se muestra la primera en una `MigrationCard` (texto, tags, fecha, subtareas). La tarjeta muestra todas las entradas hijas de la tarea, cada una con el estilo de su propio estado y solo de lectura (ADR-150). Son las hijas directas; las nietas viajan con su padre al migrar pero no se muestran en la tarjeta (ADR-159).
 4. El usuario elige:
    - **Migrar** (botón o swipe a la derecha): original y subtareas pendientes a `[>]`, copia bajo mañana ([06](06-task-actions.md) §3.2).
    - **Cancelar** (botón o swipe a la izquierda): `[ ]` → `[-]`.

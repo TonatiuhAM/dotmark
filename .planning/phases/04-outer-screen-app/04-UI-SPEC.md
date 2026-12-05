@@ -214,7 +214,8 @@ All UI copy is Spanish. One transformation only: the specs write labels lowercas
 | "Ver qué pasó" panel close button (user answer, ADR-153) | Cerrar |
 | Composer placeholders, tags field | Escribe una tarea / Escribe una nota / Tags |
 | Settings: storage permission status, notifications denied | Concedido / No concedido; Las notificaciones están desactivadas en el sistema. / Conceder |
-| Accessibility: circle, swipe custom actions | Marcar como hecha / Marcar como pendiente; Migrar / Cancelar (swipe actions exposed as TalkBack custom actions **[DEFAULT]**) |
+| Accessibility: circle, swipe custom actions | Marcar como hecha / Marcar como pendiente; Migrar / Cancelar (swipe actions exposed as TalkBack custom actions **[DEFAULT]**); Desmigrar on `[>]` rows and Descancelar on `[-]`/`[/]` rows (user decision, ADR-162) |
+| Composer: tag not accepted by core (user decision, ADR-160) | Inline error on the tag field naming the allowed characters (letters A-Z without accents, digits and `_`); the exact wording is set in plan 04-14 |
 
 ### Destructive actions
 
@@ -237,22 +238,22 @@ Outer screen only (D-05: when unfolded, the same single layout stretches to the 
 2. List layer: `LazyColumn` full screen, status-bar inset on top, `space.lg` horizontal margin, bottom padding per Spacing. This is the glass source. The rubber-band `OverscrollEffect` lives on this node.
 3. Glass siblings, drawn after the list and **outside** the overscroll node: `Banner` slot (top, "discreto arriba" per 03 §3.9), `ActionRail`, `AddButton`, `UndoSnackbar`, then scrim, then `ScreensMenu` / sheets on top.
 
-No bottom bar, no top app bar. Each screen shows its name as `type.screenTitle` at the start of the list, scrolling with it **[DEFAULT]** (spec defines the token, not its placement).
+No bottom bar, no top app bar. Each screen shows its name as `type.screenTitle` at the start of the list, scrolling with it **[DEFAULT]** (spec defines the token, not its placement). On a screen change, one frame with the new title over the previous screen's rows is accepted and not fixed (ADR-169).
 
 **ActionRail and AddButton** (spec 14 §3.1, 01 §7). Rail: vertical glass column, `radius.surface`, three 48 dp buttons (`radius.pill`) in order Pantallas, Filtrar, Configuración. "+": separate glass button, accent tint, `radius.pill`. Icons **[DEFAULT]**: `menu` (Pantallas), `filter_list` (Filtrar), `settings` (Configuración), `add` ("+"). The filter button shows an accent indicator dot while a filter is active.
 
 **Hide on scroll** (LAY-03, ADR-065, ADR-091). Scrolling down hides both with `spring.bouncy` translating off the bottom end; scrolling up or scroll stopping reveals them. If the list is too short to scroll, they are always visible. Direction threshold 8 dp of accumulated scroll **[DEFAULT]**. Reduce motion: `spring.reduced` plus `motion.fade.reduced` (150 ms) in place of translation.
 
-**ScreensMenu** (spec 14 §3.2). Opens from the rail's edge as a glass side panel, `glass.blur.sheet`, `radius.surface`, scale+opacity+offset from the rail button with `spring.bouncy`. Width 80% of the window, max 320 dp **[DEFAULT]**. Six entries of at least 48 dp: Pendientes, Terminadas, Migradas, Canceladas, Notas, Ritual de migración. The current screen has the `selection` background and an accent marker. "✓ hecho hoy" sits to the right of the ritual entry when the stored ritual date is today. Choosing an entry closes the menu and navigates (`spring.smooth`, 01 §8).
+**ScreensMenu** (spec 14 §3.2). Opens from the rail's edge as a glass side panel, `glass.blur.sheet`, `radius.surface`, scale+opacity+offset from the rail button with `spring.bouncy`. Width 80% of the window, max 320 dp **[DEFAULT]**. Six entries of at least 48 dp: Pendientes, Terminadas, Migradas, Canceladas, Notas, Ritual de migración. The current screen has the `selection` background and an accent marker. "✓ hecho hoy" sits to the right of the ritual entry when the stored ritual date is today. Choosing an entry closes the menu and navigates (`spring.smooth`, 01 §8). Only these edges are implemented: there is no swipe-to-close gesture on the panel (LAY-02). The panel is anchored at the bottom end edge of the window and may overlap the rail on a narrow screen; the scrim is black at 0,32 alpha (ADR-167).
 
-**Row anatomy** (`TaskRow`, 01 §7). `radius.row` 12 dp, `surface` fill, `space.md` padding. Start: 48 dp target holding the state indicator (tap = change state). Body (tap = open `EditSheet`): text (`type.entry`, `textPrimary`), tag chips wrap below the text (`space.sm` gaps), original date below (`type.secondary`, `textSecondary`). Children indented as in Spacing. An empty-text task keeps a 48 dp minimum height and shows no placeholder.
+**Row anatomy** (`TaskRow`, 01 §7). `radius.row` 12 dp, `surface` fill, `space.md` padding. Start: 48 dp target holding the state indicator (tap = change state). Body (tap = open `EditSheet`): text (`type.entry`, `textPrimary`), tag chips wrap below the text (`space.sm` gaps), original date below (`type.secondary`, `textSecondary`). Children indented as in Spacing. An empty-text task keeps a 48 dp minimum height and shows no placeholder; an empty date label draws no line and no placeholder (ADR-165).
 
 | State | Indicator | Text |
 |-------|-----------|------|
 | `[ ]` pending | Outlined circle, `overlay` stroke | `textPrimary` |
 | `[x]` done (`DoneTaskRow`) | Circle filled `stateDone` with check, `onAccent` | `textDim`, strikethrough |
 | `[>]` migrated, copy still pending (`MigratedIndicator`) | `arrow_forward` in `stateMigrated` replaces the circle | `textPrimary` |
-| `[-]` / `[/]` cancelled (`CancelledIndicator`) | Circle with a stripe, `stateCancelled` | `textDim`, strikethrough |
+| `[-]` / `[/]` cancelled (`CancelledIndicator`) | Circle with a horizontal stripe, `stateCancelled` (ADR-165) | `textDim`, strikethrough |
 | `UNKNOWN` (`UnknownStateIcon`) | Circle with "?", `stateUnknown`; same actions as pending | `textPrimary` |
 | `MalformedEntry` (`MalformedBadge`) | `warning` badge "Formato incorrecto" with action "Corregir" | `textPrimary` |
 | Note (`NoteRow`) | No circle, no swipe, no state gestures (NOTE-03) | `textPrimary`, chips, children |
@@ -286,7 +287,7 @@ Springs and haptics are the approved tokens (ADR-106, ADR-107). With the system 
 | Circle tap (mark/unmark) | Circle transition, strikethrough, dim; row reflows. `spring.bouncy` | `haptic.check` `KEYBOARD_TAP` / same |
 | Swipe drag | Row follows the finger; `SwipeBackground` revealed (right `stateMigrated` + arrow, left `stateCancelled` + cancel icon). The same colors serve the reverse toggles (un-migrate, un-cancel) **[DEFAULT]** | none while dragging |
 | Swipe crosses threshold | Clear visual change (background brightens, icon scales), once per crossing | `haptic.swipeThreshold` `GESTURE_THRESHOLD_ACTIVATE` / `CONTEXT_CLICK` |
-| Swipe released past threshold | Action runs, row exits, others reflow, `spring.bouncy` | migrate: `haptic.migrate` `CONTEXT_CLICK` / same |
+| Swipe released past threshold | Action runs, row exits, others reflow, `spring.bouncy` | migrate: `haptic.migrate` `CONTEXT_CLICK` / same; un-migrate, cancel, un-cancel and TalkBack actions: none (ADR-164) |
 | Swipe released before threshold | Springs back; **nothing is written** | none |
 | New entry | Row enters at its position, `spring.bouncy` | none |
 | Sheets, menus | Scale + opacity + offset from the origin button, `spring.bouncy` | none |
@@ -294,10 +295,10 @@ Springs and haptics are the approved tokens (ADR-106, ADR-107). With the system 
 | Screen navigation, fold/unfold, ritual card | `spring.smooth` | ritual decision: `haptic.ritualDecision` `SEGMENT_TICK` / `CONTEXT_CLICK` |
 | External reload | Insert/delete/move animated, no flicker, `spring.bouncy` | none |
 | Undo | Row returns to its place, `spring.bouncy` | none |
-| Press on any glass surface | Scale `press.scale` 0,96 with `spring.press`; rim and tint alpha +`press.brighten` 0,10 | none |
+| Press on any glass surface | Scale `press.scale` 0,96 with `spring.press`; rim and tint alpha +`press.brighten` 0,10. On the rail, the pressed button scales and the whole rail brightens (ADR-168) | none |
 | Highlight flash (Phase 6 widget entry) | `motion.fade` 180 ms | none |
 
-**Swipe rules (D-06).** Defined: right on `[ ]`/`UNKNOWN` migrates; right on `[>]` un-migrates; left on `[ ]`/`UNKNOWN` cancels; left on `[-]`/`[/]` un-cancels. Any other direction (right on `[x]`, `[-]`, `[/]`; left on `[x]`, `[>]`) has no anchor: the row does not move, no background, no haptic, no write. Notes never swipe. Threshold: 40% of the row width **[DEFAULT]**, to be tuned in the device feel run (spec gives no value; DeX in Phase 7 reuses it). A fold/unfold mid-swipe cancels the gesture without writing (spec 14 §6).
+**Swipe rules (D-06).** Defined: right on `[ ]`/`UNKNOWN` migrates; right on `[>]` un-migrates; left on `[ ]`/`UNKNOWN` cancels; left on `[-]`/`[/]` un-cancels. Any other direction (right on `[x]`, `[-]`, `[/]`; left on `[x]`, `[>]`) has no anchor: the row does not move, no background, no haptic, no write. Notes never swipe. Threshold: 40% of the row width **[DEFAULT]**, to be tuned in the device feel run (spec gives no value; DeX in Phase 7 reuses it). A fold/unfold mid-swipe cancels the gesture without writing (spec 14 §6, ADR-163).
 
 **Overscroll.** Every scrolling list uses the custom iOS rubber-band `OverscrollEffect` (c 0,55) on the list node only; glass siblings never deform.
 
