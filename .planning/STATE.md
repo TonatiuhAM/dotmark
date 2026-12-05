@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-17-PLAN.md
-last_updated: "2026-12-05T21:30:08.787Z"
+stopped_at: Completed 04-18-PLAN.md
+last_updated: "2026-12-05T21:38:55.177Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: d3d0134f51d9b6ca2e5f0b55f6919623f47f3e1f
+state_head: 3d4ec9c493f0cfd00b71d4a151034cf52e6b16c5
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 47
+  completed_plans: 48
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 20 of 22
+Plan: 21 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -105,6 +105,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P15 | 10 min | 3 tasks | 12 files |
 | Phase 04 P16 | 12 min | 3 tasks | 13 files |
 | Phase 04 P17 | 14 min | 3 tasks | 13 files |
+| Phase 04 P18 | 20 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -187,6 +188,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-16: RitualViewModel is built from the AppViewModel's own container (ritualViewModelFactory) so the app and the tests share one wiring path; back leaves the ritual for the screen it was opened from, Salir goes to Pendientes
 - [Phase 04]: 04-17: settings notification switch is stored whatever the system answers to POST_NOTIFICATIONS; a refusal shows the blocked line — The plan says request then store; whether a refusal should turn the switch off is an open question for the user
 - [Phase 04]: 04-17: settings render in every repository state and stay composed through a file switch; applyPickedFile is the single picker gate shared with 04-18 — Keeps scroll and the time sheet through Loading and lets a missing file be replaced from the settings
+- [Phase 04]: 04-18: state-card buttons are neutral (UI-SPEC accent list is closed); ADR-148 option A implemented as decided (banner, empty list, plus disabled)
 
 ### Pending Todos
 
@@ -213,6 +215,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T21:30:08.533Z
-Stopped at: Completed 04-17-PLAN.md
+Last session: 2026-12-05T21:38:54.906Z
+Stopped at: Completed 04-18-PLAN.md
 Resume file: None
