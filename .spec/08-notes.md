@@ -55,7 +55,7 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 | Filtro por tag y una nota hija que cumple cuyo padre no | El padre se muestra como fila de contexto, como en [09](09-tags.md) §3.3 (ADR-158). |
 
 ## 7. Criterios de aceptación
-- [ ] Existe una pantalla con todas las notas, su fecha y sus hijas.
+- [x] Existe una pantalla con todas las notas, su fecha y sus hijas.
 - [ ] Se pueden editar el texto y los tags; no se puede guardar vacía.
 - [ ] Convertir en tarea solo inserta `[ ] ` y conserva la fecha.
 - [ ] Se puede borrar una nota (con sus hijas), con "Deshacer" y sin confirmación.

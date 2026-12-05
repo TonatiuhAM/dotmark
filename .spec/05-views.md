@@ -87,14 +87,14 @@ Esta tabla es la lista completa de casos límite de las pantallas de tareas; no 
 ## 7. Criterios de aceptación
 - [ ] La app abre siempre en Pendientes.
 - [ ] Pendientes muestra todas las `[ ]`, las `UNKNOWN` y las `[>]` cuya copia sigue pendiente (con el icono de migrada), ordenadas por fecha descendente.
-- [ ] Listas planas con la fecha original debajo de cada tarea, más pequeña y menos viva.
+- [x] Listas planas con la fecha original debajo de cada tarea, más pequeña y menos viva.
 - [ ] Los hijos aparecen siempre bajo su padre, aunque el padre tenga otro estado.
-- [ ] Las notas de cada día aparecen junto a las tareas visibles de ese día si el ajuste está activo.
-- [ ] Al final del home aparecen las N terminadas más recientes por fecha de heading (N = 5 por defecto, configurable), atenuadas y tachadas.
-- [ ] El botón "ver todas" abre Terminadas y se oculta si no hay ninguna.
-- [ ] Existen Terminadas, Migradas y Canceladas (esta última incluye `[/]`).
+- [x] Las notas de cada día aparecen junto a las tareas visibles de ese día si el ajuste está activo.
+- [x] Al final del home aparecen las N terminadas más recientes por fecha de heading (N = 5 por defecto, configurable), atenuadas y tachadas.
+- [x] El botón "ver todas" abre Terminadas y se oculta si no hay ninguna.
+- [x] Existen Terminadas, Migradas y Canceladas (esta última incluye `[/]`).
 - [ ] Las entradas mal formadas se muestran con aviso y corregir; las de estado desconocido, con icono genérico.
-- [ ] Se muestra el `Banner` de problemas de formato cuando los hay ([03](03-markdown-format.md) §3.9).
+- [x] Se muestra el `Banner` de problemas de formato cuando los hay ([03](03-markdown-format.md) §3.9).
 - [ ] Al abrir desde el widget, la tarea indicada se resalta.
 
 ## 8. Preguntas abiertas

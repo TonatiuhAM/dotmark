@@ -118,7 +118,7 @@ Si el archivo cambió desde la última lectura:
 - [ ] Un archivo de 10.000 líneas se abre y se muestra sin retraso perceptible.
 - [ ] Con la app abierta, un cambio externo se refleja sin intervención.
 - [ ] Al abrir o volver a la app, se recarga y se actualiza el widget.
-- [ ] Se avisa si existen `.sync-conflict` del archivo activo.
+- [x] Se avisa si existen `.sync-conflict` del archivo activo.
 - [x] Un fallo de escritura nunca deja el original truncado o modificado.
 - [x] El parseo no bloquea la UI.
 

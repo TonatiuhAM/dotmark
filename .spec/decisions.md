@@ -642,7 +642,7 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 ### ADR-158 — Tags disponibles y filtro: qué entradas cuentan y qué filas son contexto
 - **Decisión:** (a) la lista de tags disponibles cuenta solo las entradas `Task` y `Note`; un tag que solo aparece en una `MalformedEntry` o en entradas sin fecha no se lista (precisa 09 §3.2); (b) al filtrar Notas, una nota hija que cumple el filtro cuyo padre no lo cumple trae a su padre como fila de contexto (aplica ADR-146 a Notas); (c) las filas de contexto de la lista de origen nunca cumplen el filtro por sí mismas: se conservan solo cuando un descendiente conservado las necesita (precisa ADR-146).
 - **Descartadas:** listar los tags de entradas mal formadas o sin fecha.
-- **Motivo:** respuesta del usuario del 2026-12-05 a las preguntas 2 a 4 del SUMMARY del plan 04-08. Nota de implementación: `availableTags` aún toma los tags de toda `Task` y `Note` del modelo, también sin fecha; el código debe ajustarse a (a).
+- **Motivo:** respuesta del usuario del 2026-12-05 a las preguntas 2 a 4 del SUMMARY del plan 04-08. Implementado en el plan 04-12: `availableTags` ignora las entradas sin fecha.
 
 ### ADR-159 — «Entradas hijas» de la `MigrationCard` son solo las directas
 - **Decisión:** la `MigrationCard` muestra las hijas directas de la tarea (un nivel); las nietas no aparecen en la tarjeta, aunque viajen con su padre al migrar (precisa ADR-150).
@@ -697,3 +697,8 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Decisión:** al cambiar de pantalla, que durante un fotograma el título nuevo se vea sobre las filas de la pantalla anterior es aceptable y no se corrige; la proyección sigue derivándose de forma asíncrona y no se obliga a que cada proyección lleve su pantalla.
 - **Descartadas:** hacer que la proyección lleve su pantalla para evitar ese fotograma.
 - **Motivo:** respuesta del usuario del 2026-12-05 a la pregunta 6 del SUMMARY del plan 04-11; la proyección es rápida.
+
+### ADR-170 — El margen inferior de la lista cubre el «+» y el riel apilado encima
+- **Decisión:** el margen inferior del contenido de la lista es la altura del riel, el hueco entre riel y «+» (`space.sm`), la altura del «+», `space.lg` y el inset de la barra de navegación, de modo que ni el «+» ni el riel tapan las últimas filas (precisa 14 §4 y la UI-SPEC, Spacing; la UI-SPEC solo contaba el «+»). Como ese margen forma parte del contenido desplazable, una lista corta puede necesitar scroll y entonces el riel y el «+» se ocultan al desplazarse hacia abajo (LAY-03).
+- **Descartadas:** margen solo del «+», que dejaba el riel sobre las últimas filas.
+- **Motivo:** corrección pedida por el usuario el 2026-12-05 para el plan 04-12; implementada con una prueba en `ShellLayoutTest`.
