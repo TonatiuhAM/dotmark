@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-20-PLAN.md
-last_updated: "2026-12-05T17:42:33.929Z"
+stopped_at: Completed 04-06-PLAN.md
+last_updated: "2026-12-05T17:50:08.910Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: ab365d56826d529e83956f6e9ca8fad9f8ccedf5
+state_head: a64e25d9fb2a7d64981a3cc608eca86695e339bc
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 35
+  completed_plans: 36
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 8 of 22
+Plan: 9 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -93,6 +93,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P22 | 15 min | 2 tasks | 7 files |
 | Phase 04 P02 | 25 min | 3 tasks | 9 files |
 | Phase 04 P20 | 1 min | 2 tasks | 6 files |
+| Phase 04 P06 | 30 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -156,6 +157,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-22: observation binds to the host lifecycle with repeatOnLifecycle(STARTED) (refresh, startObserving, stopObserving under NonCancellable); DotmarkApp is the only caller of AppContainer.create; FileRepository.serialized already survives caller cancellation, so the NonCancellable wrapper is defense in depth
 - [Phase 04]: ADR-144..ADR-153 record the user's option A for the ten projection, tag, ritual and copy questions (a to i); ADR-137..ADR-143 record D-06..D-14, Q8
 - [Phase 04]: ADR-154: the six stale spec texts approved in D-12 corrected (glossary, 09, 00, 08); PROJECT.md pending table cleared
+- [Phase 04]: 04-06: ADR-144 context rows also show their child notes; a day's visible task counts only qualifying Task rows; a [>] original stays on the home only while its copy is PENDING
+- [Phase 04]: 04-06: recentDone row keys carry the prefix recent| so they never collide with Pendientes context rows in one lazy list
 
 ### Pending Todos
 
@@ -182,6 +185,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T17:42:33.720Z
-Stopped at: Completed 04-20-PLAN.md
+Last session: 2026-12-05T17:50:08.703Z
+Stopped at: Completed 04-06-PLAN.md
 Resume file: None
