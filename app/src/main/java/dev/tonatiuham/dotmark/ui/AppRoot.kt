@@ -209,15 +209,15 @@ private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean)
         banners = { ReadOnlyBanner() },
         list = emptyList,
         overlays = {
+            val noticePosition = Modifier
+                .align(Alignment.BottomStart)
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(start = Spacing.lg, bottom = Spacing.lg, end = AddButtonSize + Spacing.lg * 2)
+            // UI-SPEC "Shell" layer order: the undo notice is drawn before the scrim and the sheets, so it stays below them.
+            Notices(app, noticePosition, NoticeLayer.UNDO)
             Sheets(app)
-            Notices(
-                app,
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .imePadding()
-                    .navigationBarsPadding()
-                    .padding(start = Spacing.lg, bottom = Spacing.lg, end = AddButtonSize + Spacing.lg * 2),
-            )
+            Notices(app, noticePosition, NoticeLayer.MESSAGE)
             ScreensMenu(
                 visible = menuOpen,
                 current = list,
@@ -345,17 +345,18 @@ internal fun EntriesScreen(
         },
         overlays = {
             if (loading) LoadingBar(Modifier.align(Alignment.TopCenter).statusBarsPadding())
+            // The notice sits at the bottom start; its end padding keeps it clear of the "+" and the rail stack, and it
+            // clears the keyboard. The undo notice follows the UI-SPEC "Shell" layer order: drawn before the scrim and the
+            // sheets, it stays below them while a sheet is open (user decision, point 49). A message is drawn after the
+            // sheets, so a failed write is told while the sheet stays open.
+            val noticePosition = Modifier
+                .align(Alignment.BottomStart)
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(start = Spacing.lg, bottom = Spacing.lg, end = AddButtonSize + Spacing.lg * 2)
+            Notices(viewModel, noticePosition, NoticeLayer.UNDO)
             Sheets(viewModel)
-            // The notice sits at the bottom start; its end padding keeps it clear of the "+" and the rail stack. It is
-            // drawn after the sheets so a failed write is told while the sheet stays open, and it clears the keyboard.
-            Notices(
-                viewModel,
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .imePadding()
-                    .navigationBarsPadding()
-                    .padding(start = Spacing.lg, bottom = Spacing.lg, end = AddButtonSize + Spacing.lg * 2),
-            )
+            Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
             ScreensMenu(
                 visible = menuOpen,
                 current = screen.list,
@@ -370,15 +371,19 @@ internal fun EntriesScreen(
     )
 }
 
+/** Which notices a [Notices] call draws: the screens that have sheets draw the two kinds at different layers. */
+private enum class NoticeLayer { ALL, UNDO, MESSAGE }
+
 /**
  * The notice being shown, or nothing: the undo notice with "Deshacer", or a message. [position] places it; every notice
- * has its own id, so a new one restarts the timeout even with the same text.
+ * has its own id, so a new one restarts the timeout even with the same text. [layer] limits what this call draws, so
+ * one screen can draw the undo notice below its sheets and the messages above them.
  */
 @Composable
-private fun Notices(viewModel: AppViewModel, position: Modifier) {
+private fun Notices(viewModel: AppViewModel, position: Modifier, layer: NoticeLayer = NoticeLayer.ALL) {
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val noticeTimeout = rememberNoticeTimeoutMillis()
-    notice?.let { shown ->
+    notice?.takeIf { layer == NoticeLayer.ALL || (layer == NoticeLayer.UNDO) == (it is Notice.Undo) }?.let { shown ->
         key(shown.id) {
             when (shown) {
                 is Notice.Undo -> UndoSnackbar(

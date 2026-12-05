@@ -331,6 +331,34 @@ class SheetsFlowTest {
     }
 
     @Test
+    fun theUndoNoticeIsDrawnBelowTheScrimWhileASheetIsOpen() {
+        launch("- [ ] p", "- [ ] otra")
+        val original = file.readBytes()
+        rule.onNodeWithText("p").performClick()
+        waitFor { count("Borrar") > 0 }
+        rule.onNodeWithText("Borrar").performClick()
+        waitForBytes(original)
+        waitForText("Deshacer")
+        val afterDelete = file.readBytes()
+
+        // UI-SPEC "Shell" layer order: the undo notice is drawn before the scrim and the sheets, so a tap on it while a sheet
+        // is open reaches the sheet or the scrim and never the notice (user decision, point 49 of plan 04-14).
+        openComposer()
+        rule.onNodeWithText("Deshacer").performClick()
+        rule.waitForIdle()
+        Thread.sleep(500)
+        rule.waitForIdle()
+        assertTrue("the tap did not reach the notice: nothing was undone", file.readBytes().contentEquals(afterDelete))
+        assertEquals("the notice is still offered", 1, count("Deshacer"))
+
+        // Once the sheet is closed the notice is on top of the list again and works.
+        rule.runOnUiThread { viewModel.closeSheet() }
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { file.readBytes().contentEquals(original) }
+    }
+
+    @Test
     fun theFormatListFixesAHeadingOnlyAfterTheConfirmation() {
         launch("# 2026", "", "## 1.Dic.Mar", "- [ ] a", raw = true)
         waitForText("Revisar")
