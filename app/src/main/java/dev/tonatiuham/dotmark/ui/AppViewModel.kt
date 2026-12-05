@@ -5,8 +5,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.tonatiuham.dotmark.data.FileRepository
+import dev.tonatiuham.dotmark.core.action.ActionWarning
+import dev.tonatiuham.dotmark.core.action.DiscardInfo
+import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.di.AppContainer
+import dev.tonatiuham.dotmark.domain.UndoKind
+import dev.tonatiuham.dotmark.domain.UseCaseResult
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.FormatProblemList
 import dev.tonatiuham.dotmark.domain.projection.FormatProblems
@@ -14,8 +19,10 @@ import dev.tonatiuham.dotmark.domain.projection.ListOptions
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.Projections
+import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.projection.originalDateLabel
 import dev.tonatiuham.dotmark.domain.settings.AppSettings
+import dev.tonatiuham.dotmark.ui.components.SwipeAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +33,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -59,16 +67,29 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     val settings: StateFlow<AppSettings> = container.preferences.settings()
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
+    private val _overrides = MutableStateFlow<Map<String, RowOverride>>(emptyMap())
+
     /**
-     * The rows of the current entry screen, or null while the file is not loaded. [ListOptions.showNotes] follows the
-     * stored "Mostrar notas en las listas" setting; the projection runs off the main thread (T-04-19).
+     * The optimistic state of the rows whose write is in flight, by row key (spec 06 section 6). It is applied over
+     * [current] and [recentDone] (and so [lastContent]) before they are exposed, so a gesture updates the row at once.
      */
-    val current: StateFlow<ProjectedList?> = combine(container.repository.state, _screen, settings) { state, screen, settings ->
+    val overrides: StateFlow<Map<String, RowOverride>> = _overrides.asStateFlow()
+
+    private val projection = combine(container.repository.state, _screen, settings) { state, screen, settings ->
         if (state is RepositoryState.Loaded && screen is Screen.Entries) {
-            Projections.forScreen(screen.list, state.model, ListOptions(showNotes = settings.showNotes))
+            screen.list to Projections.forScreen(screen.list, state.model, ListOptions(showNotes = settings.showNotes))
         } else {
             null
         }
+    }
+
+    /**
+     * The rows of the current entry screen, or null while the file is not loaded. [ListOptions.showNotes] follows the
+     * stored "Mostrar notas en las listas" setting; the projection runs off the main thread (T-04-19). The optimistic
+     * [overrides] are applied on top of it.
+     */
+    val current: StateFlow<ProjectedList?> = combine(projection, _overrides) { projected, overrides ->
+        projected?.let { (screen, list) -> applyOverrides(list, overrides, staysOn(screen)) }
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -76,15 +97,19 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /**
      * The recent-done block of Pendientes (ADR-048, ADR-145): the newest `[x]` tasks, as many as the stored "Terminadas
      * recientes en el home" setting says. Null on every other screen and while the file is not loaded; an empty list
-     * (N = 0 or no done task) shows neither the block nor "Ver todas".
+     * (N = 0 or no done task) shows neither the block nor "Ver todas". A done row marked pending leaves the block at
+     * once (optimistic [overrides]).
      */
-    val recentDone: StateFlow<ProjectedList?> = combine(container.repository.state, _screen, settings) { state, screen, settings ->
-        if (state is RepositoryState.Loaded && screen == Screen.Home) {
-            Projections.recentDone(state.model, settings.recentDoneCount)
-        } else {
-            null
-        }
-    }
+    val recentDone: StateFlow<ProjectedList?> = combine(
+        combine(container.repository.state, _screen, settings) { state, screen, settings ->
+            if (state is RepositoryState.Loaded && screen == Screen.Home) {
+                Projections.recentDone(state.model, settings.recentDoneCount)
+            } else {
+                null
+            }
+        },
+        _overrides,
+    ) { list, overrides -> list?.let { applyOverrides(it, overrides, staysInRecentDone) } }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -148,10 +173,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /**
-     * Back (UI-SPEC "Back behavior"): an open menu closes first, then any screen other than Pendientes returns to it.
-     * Returns true when the back was consumed here, false when the app should leave.
+     * Back (UI-SPEC "Back behavior"): an open "Ver qué pasó" panel closes first, then an open menu, then any screen
+     * other than Pendientes returns to it. Returns true when the back was consumed here, false when the app should leave.
      */
     fun onBack(): Boolean = when {
+        _discardOpen.value -> {
+            _discardOpen.value = false
+            true
+        }
         _menuOpen.value -> {
             _menuOpen.value = false
             true
@@ -163,9 +192,120 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         else -> false
     }
 
-    /** Tap on the circle of [row]; the action is built from the model [list] was projected from. */
+    /**
+     * Tap on the circle of [row]; the action is built from the model [list] was projected from (Pitfall 3). The row
+     * changes at once and returns to its previous state when the outcome is anything but a write (spec 06 section 6).
+     */
     fun onCircleTap(list: ProjectedList, row: EntryRow) {
-        viewModelScope.launch { container.taskUseCases.toggleDone(list.model, row.index) }
+        val task = row.kind as? RowKind.Task ?: return
+        val next = if (task.state == TaskState.DONE) TaskState.PENDING else TaskState.DONE
+        perform(list, row, RowKind.Task(next)) { container.taskUseCases.toggleDone(list.model, row.index) }
+    }
+
+    /** A completed swipe of [row] (D-06): migrate, un-migrate, cancel or un-cancel, with the same optimistic update. */
+    fun onSwipe(list: ProjectedList, row: EntryRow, action: SwipeAction) {
+        val useCases = container.taskUseCases
+        when (action) {
+            SwipeAction.MIGRATE ->
+                perform(list, row, RowKind.Task(TaskState.MIGRATED)) { useCases.migrate(list.model, row.index) }
+            SwipeAction.UNMIGRATE ->
+                perform(list, row, RowKind.Task(TaskState.PENDING)) { useCases.unmigrate(list.model, row.index) }
+            SwipeAction.CANCEL ->
+                perform(list, row, RowKind.Task(TaskState.CANCELLED)) { useCases.cancel(list.model, row.index) }
+            SwipeAction.UNCANCEL ->
+                perform(list, row, RowKind.Task(TaskState.PENDING)) { useCases.uncancel(list.model, row.index) }
+        }
+    }
+
+    /**
+     * Sets the optimistic [kind] of [row], runs [call] and maps its result. After a write the override stays until the
+     * projection of the new model replaces it (it only applies to the model it was set against); every other result
+     * removes it at once, so the row returns to its previous state (T-04-22).
+     */
+    private fun perform(list: ProjectedList, row: EntryRow, kind: RowKind, call: suspend () -> UseCaseResult) {
+        val override = RowOverride(kind, list.model)
+        _overrides.update { current -> current.filterValues { it.model === list.model } + (row.key to override) }
+        viewModelScope.launch {
+            val result = call()
+            handle(result)
+            if (result !is UseCaseResult.Done || currentModel() === list.model) removeOverride(row.key, override)
+        }
+    }
+
+    private fun currentModel() = (container.repository.state.value as? RepositoryState.Loaded)?.model
+
+    private fun removeOverride(key: String, override: RowOverride) {
+        _overrides.update { current -> if (current[key] === override) current - key else current }
+    }
+
+    private val _notice = MutableStateFlow<Notice?>(null)
+
+    /** The undo or message notice being shown, or null. Every new notice has its own id, so it restarts the timeout. */
+    val notice: StateFlow<Notice?> = _notice.asStateFlow()
+
+    private var noticeSequence = 0L
+
+    private val _discard = MutableStateFlow<DiscardInfo?>(null)
+
+    /** The data of the last write the pipeline discarded; non-null shows the "No se aplicó el cambio" banner. */
+    val discard: StateFlow<DiscardInfo?> = _discard.asStateFlow()
+
+    private val _discardOpen = MutableStateFlow(false)
+
+    /** Whether the "Ver qué pasó" panel is open. */
+    val discardOpen: StateFlow<Boolean> = _discardOpen.asStateFlow()
+
+    /** "Ver qué pasó": opens the panel over the last discarded write. */
+    fun openDiscard() {
+        if (_discard.value != null) _discardOpen.value = true
+    }
+
+    /** Closes the panel; the banner stays (no spec says when it goes away). */
+    fun closeDiscard() {
+        _discardOpen.value = false
+    }
+
+    /** Removes the banner and closes the panel. */
+    fun dismissDiscard() {
+        _discard.value = null
+        _discardOpen.value = false
+    }
+
+    /** "Deshacer" of the notice: undoes the newest entry and shows what the result asks for (D-08, D-09). */
+    fun onUndo() {
+        _notice.value = null
+        viewModelScope.launch { handle(container.taskUseCases.undo()) }
+    }
+
+    /**
+     * The notice timed out: it hides and the undo stack is not touched (D-09). A message that carries the next undo
+     * entry (after a discarded undo) is followed by the offer of that entry.
+     */
+    fun onNoticeTimeout() {
+        val shown = _notice.value
+        _notice.value = (shown as? Notice.Message)?.next?.let { Notice.Undo(it, ++noticeSequence) }
+    }
+
+    /**
+     * Maps a use case result exhaustively. `RepositoryEvent.ActionDiscarded` is deliberately not observed: the
+     * [UseCaseResult.Warn] of the same write already carries the discard, so observing the event would show a second
+     * notice for one write (review IN-01).
+     */
+    private fun handle(result: UseCaseResult) {
+        when (result) {
+            is UseCaseResult.Done -> {
+                result.offerUndo?.let { _notice.value = Notice.Undo(it, ++noticeSequence) }
+                if (ActionWarning.COPY_KEPT in result.warnings) showMessage(COPY_KEPT_TEXT)
+            }
+            is UseCaseResult.Warn -> _discard.value = result.info
+            is UseCaseResult.UndoDiscarded -> showMessage(UNDO_DISCARDED_TEXT, next = result.next)
+            is UseCaseResult.RolledBack -> showMessage(WRITE_FAILED_TEXT)
+            UseCaseResult.NotReady -> Unit
+        }
+    }
+
+    private fun showMessage(text: String, next: UndoKind? = null) {
+        _notice.value = Notice.Message(text, ++noticeSequence, next)
     }
 
     companion object {
@@ -174,3 +314,29 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 }
+
+/**
+ * A notice at the bottom start of the screen. [id] is unique per notice, so a notice with the same text as the one
+ * before still restarts its timeout.
+ */
+sealed interface Notice {
+    val id: Long
+
+    /** The text of [kind] with "Deshacer" for the newest undo entry (D-07, D-08). */
+    data class Undo(val kind: UndoKind, override val id: Long) : Notice
+
+    /** A message without action; [next], when set, is the undo entry offered once it times out (D-08). */
+    data class Message(val text: String, override val id: Long, val next: UndoKind? = null) : Notice
+}
+
+/** The text before "Deshacer" (UI-SPEC "Copywriting Contract"). */
+fun UndoKind.noticeText(): String = when (this) {
+    UndoKind.COMPLETED -> "Tarea completada"
+    UndoKind.MIGRATED -> "Tarea migrada"
+    UndoKind.CANCELLED -> "Tarea cancelada"
+    UndoKind.DELETED -> "Entrada borrada"
+}
+
+internal const val WRITE_FAILED_TEXT = "No se pudo guardar el cambio. El archivo no se modificó."
+internal const val UNDO_DISCARDED_TEXT = "No se pudo deshacer: esas líneas cambiaron por fuera."
+internal const val COPY_KEPT_TEXT = "La copia ya se modificó, así que se dejó como está."

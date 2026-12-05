@@ -13,6 +13,8 @@ import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.ui.components.NoteRow
 import dev.tonatiuham.dotmark.ui.components.ShowAllButton
+import dev.tonatiuham.dotmark.ui.components.SwipeAction
+import dev.tonatiuham.dotmark.ui.components.SwipeRow
 import dev.tonatiuham.dotmark.ui.components.TaskRow
 import dev.tonatiuham.dotmark.ui.motion.Springs
 import dev.tonatiuham.dotmark.ui.motion.motionSpring
@@ -27,17 +29,18 @@ private const val EMPTY_KEY = "empty-state"
 /**
  * One list item per row of [list], keyed by [EntryRow.key] so a write animates as an insert, a delete or a move
  * (`animateItem` with `spring.bouncy`, honouring reduce motion). A note renders as [NoteRow], every other entry as
- * [TaskRow]. The swipe of the task rows is attached in plan 04-13.
+ * [TaskRow]; task rows are wrapped in a `SwipeRow` (D-06) that calls [onSwipe].
  */
 fun LazyListScope.entryRows(
     list: ProjectedList,
     dateLabel: (LocalDate) -> String,
     tagColor: (String) -> Color,
     onCircleTap: (EntryRow) -> Unit,
+    onSwipe: (EntryRow, SwipeAction) -> Unit,
     onBodyClick: (EntryRow) -> Unit,
 ) {
     items(list.rows, key = { it.key }) { row ->
-        EntryItem(row, dateLabel, tagColor, onCircleTap, onBodyClick)
+        EntryItem(row, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick)
     }
 }
 
@@ -51,11 +54,12 @@ fun LazyListScope.recentDoneBlock(
     dateLabel: (LocalDate) -> String,
     tagColor: (String) -> Color,
     onCircleTap: (EntryRow) -> Unit,
+    onSwipe: (EntryRow, SwipeAction) -> Unit,
     onBodyClick: (EntryRow) -> Unit,
     onShowAll: () -> Unit,
 ) {
     if (list.rows.isEmpty()) return
-    entryRows(list, dateLabel, tagColor, onCircleTap, onBodyClick)
+    entryRows(list, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick)
     item(key = SHOW_ALL_KEY) { ShowAllButton(onClick = onShowAll) }
 }
 
@@ -70,6 +74,7 @@ private fun LazyItemScope.EntryItem(
     dateLabel: (LocalDate) -> String,
     tagColor: (String) -> Color,
     onCircleTap: (EntryRow) -> Unit,
+    onSwipe: (EntryRow, SwipeAction) -> Unit,
     onBodyClick: (EntryRow) -> Unit,
 ) {
     val modifier = Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy))
@@ -82,6 +87,18 @@ private fun LazyItemScope.EntryItem(
             onBodyClick = { onBodyClick(row) },
             modifier = modifier,
         )
+    } else if (row.kind is RowKind.Task) {
+        // Only task rows swipe (D-06): context rows too, by their own state. Notes and malformed entries never do.
+        SwipeRow(kind = row.kind, onSwipe = { onSwipe(row, it) }, modifier = modifier) {
+            TaskRow(
+                row = row,
+                dateLabel = label,
+                tagColor = tagColor,
+                onCircleTap = { onCircleTap(row) },
+                onBodyClick = { onBodyClick(row) },
+                onFix = { onBodyClick(row) },
+            )
+        }
     } else {
         TaskRow(
             row = row,

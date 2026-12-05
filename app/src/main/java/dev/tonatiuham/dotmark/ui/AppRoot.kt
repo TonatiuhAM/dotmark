@@ -142,6 +142,7 @@ internal fun EntriesScreen(
                     dateLabel = viewModel::dateLabel,
                     tagColor = tagColor,
                     onCircleTap = { row -> viewModel.onCircleTap(list, row) },
+                    onSwipe = { row, action -> viewModel.onSwipe(list, row, action) },
                     onBodyClick = viewModel::openEdit,
                 )
             }
@@ -151,6 +152,7 @@ internal fun EntriesScreen(
                     dateLabel = viewModel::dateLabel,
                     tagColor = tagColor,
                     onCircleTap = { row -> viewModel.onCircleTap(recentDone, row) },
+                    onSwipe = { row, action -> viewModel.onSwipe(recentDone, row, action) },
                     onBodyClick = viewModel::openEdit,
                     onShowAll = viewModel::showAll,
                 )
