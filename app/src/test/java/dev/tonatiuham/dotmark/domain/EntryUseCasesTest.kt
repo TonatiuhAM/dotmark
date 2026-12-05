@@ -338,6 +338,22 @@ class EntryUseCasesTest {
     }
 
     @Test
+    fun switchingToAPathThatDoesNotExistChangesNothing() = runBlocking {
+        val t = twoFiles()
+        t.completeBoth()
+        val missing = File(t.a.parentFile, "no-existe.md")
+        val printBefore = (t.repository.state.value as RepositoryState.Loaded).fingerprint
+
+        val result = t.entries.switchFile(missing.absolutePath)
+
+        assertEquals(UseCaseResult.RolledBack(EntryUseCases.FILE_NOT_FOUND), result)
+        assertEquals("the undo stack stays", 2, t.undo.size)
+        assertEquals(t.a.absolutePath, t.activePath)
+        assertEquals(printBefore, (t.repository.state.value as RepositoryState.Loaded).fingerprint)
+        assertEquals("the missing path is not in the recents", listOf(t.a.absolutePath), t.repository.recentFiles.value.map { it.path })
+    }
+
+    @Test
     fun switchingToTheActiveFileDoesNothing() = runBlocking {
         val t = twoFiles()
         t.completeBoth()

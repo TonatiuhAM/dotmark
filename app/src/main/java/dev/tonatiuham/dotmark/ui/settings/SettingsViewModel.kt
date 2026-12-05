@@ -42,7 +42,8 @@ internal const val PICK_NOT_LOCAL_MESSAGE = "No se pudo usar ese archivo. Elige 
  * Turns the outcome of the system document picker into the action it asks for (D-13, D-14, ADR-143, ADR-156).
  * [authority] and [documentId] are the two parts of the picked URI. A cancel (both null) does nothing and says nothing.
  * A URI without a document id cannot be a real path, so it is told as not local. An accepted `.md` path goes to
- * [switchFile]; a refusal returns its short message and [switchFile] is never called, so the current file stays.
+ * [switchFile]; a refusal returns its short message and [switchFile] is never called, so the current file stays. A path
+ * that [switchFile] cannot make active because it does not exist is told as not local too (review WR-06).
  * Shared with the first-use screen (plan 04-18). Returns the message to show, or null.
  */
 suspend fun applyPickedFile(
@@ -53,10 +54,8 @@ suspend fun applyPickedFile(
     if (authority == null && documentId == null) return null
     if (authority == null || documentId == null) return PICK_NOT_LOCAL_MESSAGE
     return when (val picked = FilePathResolver.check(authority, documentId)) {
-        is PickResult.Accepted -> {
-            switchFile(picked.path)
-            null
-        }
+        // A path that does not exist (the mapping of the picker's document id did not lead to a real file) is told as not local.
+        is PickResult.Accepted -> if (switchFile(picked.path) is UseCaseResult.RolledBack) PICK_NOT_LOCAL_MESSAGE else null
         PickResult.NotMarkdown -> PICK_NOT_MARKDOWN_MESSAGE
         PickResult.NotLocal -> PICK_NOT_LOCAL_MESSAGE
     }

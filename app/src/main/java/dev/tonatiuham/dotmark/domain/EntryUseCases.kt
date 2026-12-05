@@ -110,10 +110,13 @@ class EntryUseCases(
      * Makes [path] the active file (SET-02). The undo stack is cleared before the repository moves, so no entry of
      * the previous file can run against the new one (D-10); a write that finishes after the clear cannot push
      * either (generation guard of [UndoStack]). Choosing the file that is already loaded does nothing: neither the
-     * stack nor the repository is touched.
+     * stack nor the repository is touched. A path that does not exist is never made active: it would replace the working
+     * file in the preferences and the recents with one that cannot be opened. The result is then
+     * `RolledBack(FILE_NOT_FOUND)` and nothing changes.
      */
     suspend fun switchFile(path: String): UseCaseResult {
         if ((repository.state.value as? RepositoryState.Loaded)?.path == path) return UseCaseResult.Done()
+        if (!repository.fileExists(path)) return UseCaseResult.RolledBack(FILE_NOT_FOUND)
         undo.clear()
         repository.setActiveFile(path)
         return UseCaseResult.Done()
@@ -129,8 +132,10 @@ class EntryUseCases(
         is WriteOutcome.Failed -> UseCaseResult.RolledBack("Failed")
     }
 
-    private companion object {
-        const val EMPTY_TEXT = "EMPTY_TEXT"
-        const val NOT_FIRST_LEVEL = "NOT_FIRST_LEVEL"
+    companion object {
+        /** The reason of the `RolledBack` result of [switchFile] for a path that does not exist. */
+        const val FILE_NOT_FOUND = "FILE_NOT_FOUND"
+        private const val EMPTY_TEXT = "EMPTY_TEXT"
+        private const val NOT_FIRST_LEVEL = "NOT_FIRST_LEVEL"
     }
 }

@@ -201,6 +201,20 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun aPickedPathThatDoesNotExistIsToldAsNotLocalAndTheActiveFileStays() {
+        open()
+        val missing = File(first.parentFile, "no-existe.md")
+
+        picked(missing)
+
+        waitFor { viewModel.message.value != null }
+        assertEquals(notLocalMessage, viewModel.message.value)
+        assertEquals(first.absolutePath, loadedPath())
+        assertEquals(first.absolutePath, runBlocking { preferences.activeFile() })
+        assertEquals(listOf(first.absolutePath), viewModel.recentFiles.value.map { it.path })
+    }
+
+    @Test
     fun aNonMarkdownFileIsRefusedWithTheShortMessageAndTheActiveFileStays() {
         open()
         val text = newMarkdown("notas.txt")

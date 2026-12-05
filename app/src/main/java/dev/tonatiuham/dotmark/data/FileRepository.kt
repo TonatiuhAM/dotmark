@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
+import java.nio.file.InvalidPathException
 import java.nio.file.NoSuchFileException
 import java.nio.file.Paths
 
@@ -127,6 +128,15 @@ class FileRepository(
             observing = false
             endConsumerLocked()
             watcher.stop()
+        }
+    }
+
+    /** Whether [path] exists now; false for a path the filesystem cannot even represent. Reads nothing and changes no state. */
+    suspend fun fileExists(path: String): Boolean = serialized {
+        try {
+            ops.exists(Paths.get(path))
+        } catch (_: InvalidPathException) {
+            false
         }
     }
 
