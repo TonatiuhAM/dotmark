@@ -111,7 +111,7 @@ Si el archivo cambió desde la última lectura:
 | Archivo no UTF-8 | Solo lectura y error. |
 
 ## 7. Criterios de aceptación
-- [ ] La app pide acceso total al almacenamiento y explica por qué.
+- [x] La app pide acceso total al almacenamiento y explica por qué.
 - [x] Se recuerda el archivo activo y una lista de recientes.
 - [x] Toda escritura usa el temporal oculto `.<nombre>.dotmark-tmp` + rename.
 - [x] La política de conflictos se aplica según el tipo de acción (§3.5); cuando se descarta, el aviso permite ver qué pasó.
