@@ -114,7 +114,7 @@ Si el archivo cambió desde la última lectura:
 - [ ] La app pide acceso total al almacenamiento y explica por qué.
 - [x] Se recuerda el archivo activo y una lista de recientes.
 - [x] Toda escritura usa el temporal oculto `.<nombre>.dotmark-tmp` + rename.
-- [ ] La política de conflictos se aplica según el tipo de acción (§3.5); cuando se descarta, el aviso permite ver qué pasó.
+- [x] La política de conflictos se aplica según el tipo de acción (§3.5); cuando se descarta, el aviso permite ver qué pasó.
 - [ ] Un archivo de 10.000 líneas se abre y se muestra sin retraso perceptible.
 - [ ] Con la app abierta, un cambio externo se refleja sin intervención.
 - [ ] Al abrir o volver a la app, se recarga y se actualiza el widget.
