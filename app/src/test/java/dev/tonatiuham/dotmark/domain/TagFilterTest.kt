@@ -173,6 +173,35 @@ class TagFilterTest {
     }
 
     @Test
+    fun aTagOnlyOnUndatedEntriesIsNotListedButOneAlsoOnADatedEntryIs() {
+        // ADR-158 (a), spec 09 section 3.2: entries before the first day heading have no date and are never shown, so
+        // a tag carried only by them is not an available tag. A tag shared with a dated entry stays listed.
+        val model = modelOf(
+            listOf(
+                "# 2026",
+                "",
+                "- [ ] \$SINFECHA: tarea suelta",
+                "- \$SOLONOTA: nota suelta",
+                "- [ ] \$COMPARTIDO: tarea suelta con tag compartido",
+                "",
+                d(1),
+                "- [ ] \$COMPARTIDO: tarea con fecha",
+                "- [ ] \$CASA: otra con fecha",
+            ).joinToString("\n") + "\n",
+        )
+
+        assertEquals(listOf("CASA", "COMPARTIDO"), availableTags(model))
+    }
+
+    @Test
+    fun aTagOnlyOnAMalformedEntryIsNotListed() {
+        // ADR-158 (a): an entry with a format problem is not a Task or Note, so its tags do not count.
+        val model = journal(d(1), "- [ ] \$CASA: buena", "  - [ ] \$MALA: mal sangrada")
+
+        assertEquals(listOf("CASA"), availableTags(model))
+    }
+
+    @Test
     fun aFileWithNoTagsHasAnEmptyTagListAndEntriesWithoutTagsHaveNoTags() {
         val model = journal(d(1), "- [ ] sin nada", "- nota")
 
