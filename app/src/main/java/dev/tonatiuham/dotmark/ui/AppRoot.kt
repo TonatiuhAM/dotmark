@@ -17,13 +17,18 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.tonatiuham.dotmark.data.RepositoryState
@@ -55,10 +60,18 @@ import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberViewHaptics
+import dev.tonatiuham.dotmark.ui.permissions.allFilesAccessIntent
+import dev.tonatiuham.dotmark.ui.permissions.appNotificationSettingsIntent
+import dev.tonatiuham.dotmark.ui.permissions.notificationsBlocked
+import dev.tonatiuham.dotmark.ui.permissions.startSystemSettings
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_COMPLETED_TEXT
 import dev.tonatiuham.dotmark.ui.ritual.RitualEvent
 import dev.tonatiuham.dotmark.ui.ritual.RitualScreen
 import dev.tonatiuham.dotmark.ui.ritual.RitualViewModel
+import dev.tonatiuham.dotmark.ui.settings.SettingsCallbacks
+import dev.tonatiuham.dotmark.ui.settings.SettingsScreen
+import dev.tonatiuham.dotmark.ui.settings.SettingsViewModel
+import dev.tonatiuham.dotmark.ui.settings.rememberMarkdownPicker
 import dev.tonatiuham.dotmark.ui.sheets.EditSheet
 import dev.tonatiuham.dotmark.ui.sheets.EntryComposer
 import dev.tonatiuham.dotmark.ui.sheets.FormatProblemsList
@@ -101,7 +114,11 @@ fun AppRoot(viewModel: AppViewModel) {
         // Back closes an open sheet first, then the "Ver qué pasó" panel, then the menu, then returns to Pendientes; at
         // Pendientes it is not intercepted (leaves the app).
         BackHandler(enabled = sheetOpen || discardOpen || menuOpen || screen != Screen.Home) { viewModel.onBack() }
-        when (state) {
+        // The settings show in every repository state, so a file that went missing can still be replaced from there, and
+        // they stay composed while a file switch moves the state through Loading (their scroll position and sheet stay).
+        if (screen == Screen.Settings) {
+            SettingsHost(viewModel)
+        } else when (state) {
             is RepositoryState.Loaded -> {
                 val shownContent = content
                 val shown = screen
@@ -185,7 +202,7 @@ internal fun EntriesScreen(
         filterActive = view.filter.isActive,
         onScreens = viewModel::openMenu,
         onFilter = viewModel::openFilter,
-        onSettings = {}, // The settings screen arrives in plan 04-17.
+        onSettings = viewModel::openSettings,
         onAdd = viewModel::openComposer,
         banners = {
             if (conflictFiles.isNotEmpty()) SyncConflictBanner(conflictFiles)
@@ -373,6 +390,64 @@ private fun RitualHost(app: AppViewModel) {
             )
             val discarded = discard
             if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = app::closeDiscard)
+        },
+    )
+}
+
+/**
+ * The settings in place of the shell (spec 15): the stored options, the file switch through the recents and the system
+ * picker, and the two permissions. The storage permission and the notification block are read again on every resume,
+ * after the user may have used the system screen that [SettingsScreen] sends them to. The root's notice draws above it.
+ */
+@Composable
+private fun SettingsHost(app: AppViewModel) {
+    val model: SettingsViewModel = viewModel(factory = app.settingsViewModelFactory())
+    val settings by model.settings.collectAsStateWithLifecycle()
+    val activePath by model.activePath.collectAsStateWithLifecycle()
+    val recentFiles by model.recentFiles.collectAsStateWithLifecycle()
+    val message by model.message.collectAsStateWithLifecycle()
+    val storageGranted by model.storageGranted.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var blocked by remember { mutableStateOf(notificationsBlocked(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        model.refreshPermission()
+        blocked = notificationsBlocked(context)
+    }
+    val choose = rememberMarkdownPicker(model::onPicked)
+    val callbacks = remember(model, context) {
+        SettingsCallbacks(
+            onTheme = model::setTheme,
+            onAccent = model::setAccent,
+            onLeftHanded = model::setLeftHanded,
+            onShowNotes = model::setShowNotes,
+            onNotificationEnabled = model::setNotificationEnabled,
+            onNotificationTime = model::setNotificationTime,
+            onStepRecent = model::stepRecent,
+            onRecent = model::onRecent,
+            onRemoveRecent = model::removeRecent,
+            onChooseFile = choose,
+            onGrantStorage = { context.startSystemSettings(allFilesAccessIntent(context.packageName)) },
+            onGrantNotifications = { context.startSystemSettings(appNotificationSettingsIntent(context.packageName)) },
+            onNotificationPermissionResult = { blocked = notificationsBlocked(context) },
+            onClearMessage = model::clearMessage,
+        )
+    }
+    SettingsScreen(
+        settings = settings,
+        activePath = activePath,
+        recentFiles = recentFiles,
+        message = message,
+        storageGranted = storageGranted,
+        notificationsBlocked = blocked,
+        callbacks = callbacks,
+        overlays = {
+            Notices(
+                app,
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .navigationBarsPadding()
+                    .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg + RitualControlHeight + Spacing.lg),
+            )
         },
     )
 }

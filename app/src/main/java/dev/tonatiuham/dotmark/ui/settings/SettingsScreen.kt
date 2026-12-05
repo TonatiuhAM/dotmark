@@ -3,6 +3,7 @@ package dev.tonatiuham.dotmark.ui.settings
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -181,6 +182,8 @@ fun SettingsScreen(
     var openings by remember { mutableIntStateOf(0) }
     val kindOnSheet = editing
     if (kindOnSheet != null) lastEditing = kindOnSheet
+    // Back closes the open time sheet first, then the root leaves the settings (UI-SPEC "Back behavior").
+    BackHandler(enabled = kindOnSheet != null) { editing = null }
 
     GlassScreen(
         modifier = modifier.fillMaxSize().background(colors.background).testTag(SETTINGS_SCREEN_TAG),

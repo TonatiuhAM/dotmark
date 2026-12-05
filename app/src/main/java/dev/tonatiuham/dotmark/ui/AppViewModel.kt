@@ -36,6 +36,7 @@ import dev.tonatiuham.dotmark.domain.tags.groupByTag
 import dev.tonatiuham.dotmark.domain.tags.ownTagsOf
 import dev.tonatiuham.dotmark.ui.components.SwipeAction
 import dev.tonatiuham.dotmark.ui.ritual.RitualViewModel
+import dev.tonatiuham.dotmark.ui.settings.SettingsViewModel
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,8 +76,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     val menuOpen: StateFlow<Boolean> = _menuOpen.asStateFlow()
 
     /**
-     * The screen the ritual was opened from: back from the ritual returns there (UI-SPEC "Back behavior"). It is only
-     * written when the ritual opens, so it stays while the ritual is shown; Pendientes until the ritual first opens.
+     * The screen the ritual or the settings were opened from: back from either returns there (UI-SPEC "Back behavior").
+     * It is only written when one of them opens, so it stays while it is shown; Pendientes until one first opens.
      */
     var previousScreen: Screen = Screen.Home
         private set
@@ -445,9 +446,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _menuOpen.value = false
     }
 
-    /** Shows [screen] and closes the menu. Opening the ritual remembers the screen it was opened from. */
+    /** Shows [screen] and closes the menu. Opening the ritual or the settings remembers the screen it was opened from. */
     fun navigate(screen: Screen) {
-        if (screen == Screen.Ritual && _screen.value != Screen.Ritual) previousScreen = _screen.value
+        if ((screen == Screen.Ritual || screen == Screen.Settings) && _screen.value != screen) previousScreen = _screen.value
         _screen.value = screen
         _menuOpen.value = false
     }
@@ -455,8 +456,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** "Ritual de migración" of the screens menu (spec 14 section 3.2). */
     fun openRitual() = navigate(Screen.Ritual)
 
+    /** "Configuración" of the rail (spec 14 section 3.1, spec 15). */
+    fun openSettings() = navigate(Screen.Settings)
+
     /** The factory of the ritual's ViewModel over the same container as this one (ARCH-02). */
     fun ritualViewModelFactory() = RitualViewModel.factory(container)
+
+    /** The factory of the settings' ViewModel over the same container as this one (ARCH-02). */
+    fun settingsViewModelFactory() = SettingsViewModel.factory(container)
 
     /**
      * Back (UI-SPEC "Back behavior"): the filter sheet closes first, then the heading confirmation, then the fix choice,
@@ -495,6 +502,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
         _screen.value == Screen.Ritual -> {
             // Back leaves the ritual for the screen it was opened from; what was decided stays written (spec 10 section 6).
+            navigate(previousScreen)
+            true
+        }
+        _screen.value == Screen.Settings -> {
+            // Back leaves the settings for the screen it was opened from (UI-SPEC "Back behavior").
             navigate(previousScreen)
             true
         }
