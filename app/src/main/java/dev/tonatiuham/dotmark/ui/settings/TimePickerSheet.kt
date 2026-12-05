@@ -10,10 +10,12 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import dev.tonatiuham.dotmark.ui.sheets.ConfirmButton
 import dev.tonatiuham.dotmark.ui.sheets.GlassSheet
 import dev.tonatiuham.dotmark.ui.sheets.SheetOrigin
+import dev.tonatiuham.dotmark.ui.theme.DotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import java.time.LocalTime
@@ -25,11 +27,40 @@ internal const val SAVE_TIME_LABEL = "Guardar hora"
 internal const val TIME_PICKER_SHEET_TAG = "timePickerSheet"
 internal const val TIME_PICKER_SAVE_TAG = "timePickerSave"
 
+/** The colors the dial of the time picker is drawn with, one per [TimePickerDefaults.colors] slot that [TimePickerSheet] sets. */
+internal data class TimePickerRoles(
+    val dial: Color,
+    val dialUnselectedContent: Color,
+    val dialSelectedContent: Color,
+    val selector: Color,
+    val timeSelectorSelectedContainer: Color,
+    val timeSelectorSelectedContent: Color,
+    val timeSelectorUnselectedContainer: Color,
+    val timeSelectorUnselectedContent: Color,
+)
+
+/**
+ * The roles the dial of the time picker uses for the current theme: neutral ones only, because the UI-SPEC list of uses of
+ * the accent is closed and does not name the dial (user decision on point 78, ADR-176). The chosen hour or minute and the
+ * hand use `selection`, the role of every other neutral selected state (ADR-174 point 55), with `textPrimary` on it.
+ */
+internal fun timePickerRoles(colors: DotmarkColors): TimePickerRoles = TimePickerRoles(
+    dial = colors.surface,
+    dialUnselectedContent = colors.textPrimary,
+    dialSelectedContent = colors.textPrimary,
+    selector = colors.selection,
+    timeSelectorSelectedContainer = colors.selection,
+    timeSelectorSelectedContent = colors.textPrimary,
+    timeSelectorUnselectedContainer = colors.surface,
+    timeSelectorUnselectedContent = colors.textPrimary,
+)
+
 /**
  * The time picker of a notification (spec 15 section 2): the Material 3 [TimePicker] in a 24-hour dial inside an
  * in-window glass sheet, never a `TimePickerDialog`, which is a separate window and would break the native glass
- * (UI-SPEC "Component Inventory"). The time applies only on the single accent button "Guardar hora" (ADR-153);
- * closing the sheet any other way (the scrim, back) keeps the stored time. [initial] is the stored time.
+ * (UI-SPEC "Component Inventory"). The dial uses neutral roles, not the accent. The time applies only on the single accent
+ * button "Guardar hora" (ADR-153); closing the sheet any other way (the scrim, back) keeps the stored time. [initial] is
+ * the stored time.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,21 +71,21 @@ fun TimePickerSheet(
     modifier: Modifier = Modifier,
     visible: Boolean = true,
 ) {
-    val colors = LocalDotmarkColors.current
+    val roles = timePickerRoles(LocalDotmarkColors.current)
     val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
     GlassSheet(visible = visible, origin = SheetOrigin, onDismiss = onDismiss, modifier = modifier.testTag(TIME_PICKER_SHEET_TAG)) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             TimePicker(
                 state = state,
                 colors = TimePickerDefaults.colors(
-                    clockDialColor = colors.surface,
-                    clockDialUnselectedContentColor = colors.textPrimary,
-                    clockDialSelectedContentColor = colors.onAccent,
-                    selectorColor = colors.accent,
-                    timeSelectorSelectedContainerColor = colors.accent,
-                    timeSelectorSelectedContentColor = colors.onAccent,
-                    timeSelectorUnselectedContainerColor = colors.surface,
-                    timeSelectorUnselectedContentColor = colors.textPrimary,
+                    clockDialColor = roles.dial,
+                    clockDialUnselectedContentColor = roles.dialUnselectedContent,
+                    clockDialSelectedContentColor = roles.dialSelectedContent,
+                    selectorColor = roles.selector,
+                    timeSelectorSelectedContainerColor = roles.timeSelectorSelectedContainer,
+                    timeSelectorSelectedContentColor = roles.timeSelectorSelectedContent,
+                    timeSelectorUnselectedContainerColor = roles.timeSelectorUnselectedContainer,
+                    timeSelectorUnselectedContentColor = roles.timeSelectorUnselectedContent,
                 ),
             )
         }
