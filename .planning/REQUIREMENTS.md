@@ -88,13 +88,13 @@ Source: `.spec/08-notes.md` (classified SPEC in the ingest; its behavior is carr
 
 - [ ] **NOTE-01**: A Notas screen, reached from the screens menu, lists all notes of the file (`- text` lines without checkbox) as a flat list, newest on top, each with its small original date, tags and indented children; empty state when there are none. — `.spec/08-notes.md` §3 "Flujo: ver notas", §6, §7; ADR-053, ADR-090
 - [x] **NOTE-02**: From the note's edit sheet the user can edit text (cannot be empty) and tags (uppercase); convert the note to a task (`- texto` → `- [ ] texto`, keeping its original date; it leaves Notas and appears in Pendientes with that date); delete the note with its children via a button, without confirmation and with "Deshacer"; add a subnote or subtask to a first-level note (one level). A note changed externally is discarded, the screen reloads and the user is warned. — `.spec/08-notes.md` §3 "Flujo: editar / convertir / borrar", §6, §7; ADR-036, ADR-037, ADR-057, ADR-084, ADR-088
-- [ ] **NOTE-03**: Notes are not interactive like tasks: no checkbox, no state gestures, no swipe; every action is done from the edit sheet. Tag filter and group-by-tag work on Notas (spec 09). — `.spec/08-notes.md` §2, §7; ADR-101 (agent-chosen)
+- [x] **NOTE-03**: Notes are not interactive like tasks: no checkbox, no state gestures, no swipe; every action is done from the edit sheet. Tag filter and group-by-tag work on Notas (spec 09). — `.spec/08-notes.md` §2, §7; ADR-101 (agent-chosen)
 
 ### Tags
 
 - [ ] **TAG-01**: Tags display in UPPERCASE as colored chips; the tag list is extracted from the entries of the file (not stored elsewhere) and a tag that is no longer in any entry disappears from the list and from any active filter. A child's effective tags (union with its parent's) are used for filtering and grouping. — `.spec/09-tags.md` §3.1–§3.2, §6, §7; `.spec/03-markdown-format.md` §3.7; ADR-032, ADR-085
-- [ ] **TAG-02**: The rail's filter lets the user build a condition: included tags combined with AND (all) or OR (any), plus excluded tags (NOT), no nesting. The screen shows only entries (own or inherited tags) that meet it; the active filter is clearly visible and removable; it applies only to the current screen, on all entry screens, and is not remembered when the app closes; an empty result shows a message and an action to remove the filter. — `.spec/09-tags.md` §3.3, §6, §7; ADR-058, ADR-092
-- [ ] **TAG-03**: Group-by-tag is a mode switched on manually (not the default): sections per tag plus a "no tag" group, an entry with several tags appearing in each of its groups. Each tag gets a Catppuccin Mocha accent derived from the hash of its uppercase name, so it is always the same color on any device and session (colors may repeat). — `.spec/09-tags.md` §3.4–§3.5, §7; ADR-058, ADR-092
+- [x] **TAG-02**: The rail's filter lets the user build a condition: included tags combined with AND (all) or OR (any), plus excluded tags (NOT), no nesting. The screen shows only entries (own or inherited tags) that meet it; the active filter is clearly visible and removable; it applies only to the current screen, on all entry screens, and is not remembered when the app closes; an empty result shows a message and an action to remove the filter. — `.spec/09-tags.md` §3.3, §6, §7; ADR-058, ADR-092
+- [x] **TAG-03**: Group-by-tag is a mode switched on manually (not the default): sections per tag plus a "no tag" group, an entry with several tags appearing in each of its groups. Each tag gets a Catppuccin Mocha accent derived from the hash of its uppercase name, so it is always the same color on any device and session (colors may repeat). — `.spec/09-tags.md` §3.4–§3.5, §7; ADR-058, ADR-092
 
 ### Migration Ritual
 
@@ -228,10 +228,10 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | CRE-03 | Phase 4 | Complete |
 | NOTE-01 | Phase 4 | Pending |
 | NOTE-02 | Phase 4 | Complete |
-| NOTE-03 | Phase 4 | Pending |
+| NOTE-03 | Phase 4 | Complete |
 | TAG-01 | Phase 4 | Pending |
-| TAG-02 | Phase 4 | Pending |
-| TAG-03 | Phase 4 | Pending |
+| TAG-02 | Phase 4 | Complete |
+| TAG-03 | Phase 4 | Complete |
 | RIT-01 | Phase 4 | Pending |
 | RIT-02 | Phase 4 | Pending |
 | LAY-01 | Phase 4 | Complete |

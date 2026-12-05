@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Outer-Screen App
 status: executing
-stopped_at: Completed 04-14-PLAN.md
-last_updated: "2026-12-05T20:46:37.656Z"
+stopped_at: Completed 04-15-PLAN.md
+last_updated: "2026-12-05T21:01:54.631Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 04 execution started
-state_head: 8ea7385ee770726709afe9c6d23a8cdfdb34c303
+state_head: f0619b92791cb7920495af4322e6517549fae7fe
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 50
-  completed_plans: 44
+  completed_plans: 45
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 04 (Outer-Screen App) — EXECUTING
-Plan: 17 of 22
+Plan: 18 of 22
 Status: Ready to execute
 Last activity: 2026-12-05 — Phase 04 execution started
 
@@ -102,6 +102,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P12 | 12 min | 3 tasks | 16 files |
 | Phase 04 P13 | 15 min | 3 tasks | 12 files |
 | Phase 04 P14 | 17min | 3 tasks | 17 files |
+| Phase 04 P15 | 10 min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -179,6 +180,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-13: the notice comes only from the UseCaseResult (ActionDiscarded event ignored, IN-01); a discarded undo shows its warning and then offers the next entry; ADR-162 TalkBack actions are derived from the anchored swipe directions and ADR-163 drops the swipe state per window signature
 - [Phase 04]: 04-13: open for the user - what dismisses the discard banner, whether a discarded undo also shows it, notice placement and replacement rules, Que se intentó wording and notice motion (see 04-13-SUMMARY.md)
 - [Phase 04]: 04-14: edit sheet prefills the entry's own tags (not effective); malformed entries' sheet offers only the fixes; ADR-160 tag errors block with an inline placeholder message
+- [Phase 04]: 04-15: filter and group mode live per screen in AppViewModel.views (in memory only); content (list, sections, filteredEmpty) is one Dispatchers.Default combine; Quitar filtro leaves the group mode (open question for the user); the selected Y/O segment uses the selection role, not the accent
 
 ### Pending Todos
 
@@ -205,6 +207,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T20:46:32.658Z
-Stopped at: Completed 04-14-PLAN.md
+Last session: 2026-12-05T21:01:54.403Z
+Stopped at: Completed 04-15-PLAN.md
 Resume file: None
