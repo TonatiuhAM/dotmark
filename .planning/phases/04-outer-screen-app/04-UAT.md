@@ -48,12 +48,16 @@ result: [pending]
 expected: Vibración + animación de marcar (ACT-01); la entrada nueva aparece con animación (CRE-01); la tarjeta siguiente del ritual entra con animación y háptico (RIT-01).
 result: [pending]
 
+### 9. Pasada con TalkBack en el Fold (WR-07, WR-08, WR-10, ADR-180)
+expected: Las acciones Migrar/Cancelar/Desmigrar/Descancelar aparecen en el menú de acciones de cada fila; los avisos y banners se anuncian; con un sheet, el menú o el panel abiertos, TalkBack no llega a la lista de atrás, anuncia el título del panel y el scrim se lee «Cerrar»; cada fila dice su estado (Pendiente, Hecha, Migrada, Cancelada, Desconocido); el stepper dice «Reducir/Aumentar terminadas recientes».
+result: [pending]
+
 ## Summary
 
-total: 8
+total: 9
 passed: 0
 issues: 0
-pending: 8
+pending: 9
 skipped: 0
 blocked: 0
 
