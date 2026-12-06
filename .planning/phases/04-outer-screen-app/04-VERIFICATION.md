@@ -1,7 +1,7 @@
 ---
 phase: 04-outer-screen-app
-verified: 2026-12-05T12:00:00Z
-status: human_needed
+verified: 2026-12-06T02:30:00Z
+status: passed
 score: 5/5 must-haves verified
 covered_files:
   - ".planning/phases/04-outer-screen-app/04-01-PLAN.md"
@@ -50,58 +50,50 @@ covered_files:
   - ".planning/phases/04-outer-screen-app/04-22-SUMMARY.md"
   - "app/src/androidTest/java/dev/tonatiuham/dotmark/ui/OuterScreenInstrumentedTest.kt"
   - "app/src/androidTest/java/dev/tonatiuham/dotmark/ui/PickerPathInstrumentedTest.kt"
+  - "app/src/main/java/dev/tonatiuham/dotmark/data/FileRepository.kt"
+  - "app/src/main/java/dev/tonatiuham/dotmark/data/PreferencesStore.kt"
   - "app/src/main/java/dev/tonatiuham/dotmark/di/AppContainer.kt"
   - "app/src/main/java/dev/tonatiuham/dotmark/domain/EntryUseCases.kt"
   - "app/src/main/java/dev/tonatiuham/dotmark/domain/TaskUseCases.kt"
+  - "app/src/main/java/dev/tonatiuham/dotmark/domain/UndoStack.kt"
   - "app/src/main/java/dev/tonatiuham/dotmark/domain/ritual/RitualQueue.kt"
   - "app/src/main/java/dev/tonatiuham/dotmark/ui/AppRoot.kt"
   - "app/src/main/java/dev/tonatiuham/dotmark/ui/AppViewModel.kt"
   - "app/src/main/java/dev/tonatiuham/dotmark/ui/RepositoryLifecycle.kt"
+  - "app/src/main/java/dev/tonatiuham/dotmark/ui/components/Banner.kt"
+  - "app/src/main/java/dev/tonatiuham/dotmark/ui/components/DiscardPanel.kt"
+  - "app/src/main/java/dev/tonatiuham/dotmark/ui/components/StateIndicators.kt"
   - "app/src/main/java/dev/tonatiuham/dotmark/ui/components/SwipeRow.kt"
+  - "app/src/main/java/dev/tonatiuham/dotmark/ui/components/TaskRow.kt"
+  - "app/src/main/java/dev/tonatiuham/dotmark/ui/components/UndoSnackbar.kt"
+  - "app/src/main/java/dev/tonatiuham/dotmark/ui/layout/ScreensMenu.kt"
   - "app/src/main/java/dev/tonatiuham/dotmark/ui/layout/Shell.kt"
   - "app/src/main/java/dev/tonatiuham/dotmark/ui/ritual/RitualViewModel.kt"
   - "app/src/main/java/dev/tonatiuham/dotmark/ui/settings/SettingsScreen.kt"
-covered_digest: "v4:sha256:4e21b59b579b91e572d64f0318d5fffa7afb34f47081348cbf3de0b2d2674f78"
+  - "app/src/main/java/dev/tonatiuham/dotmark/ui/settings/SettingsViewModel.kt"
+  - "app/src/main/java/dev/tonatiuham/dotmark/ui/sheets/GlassSheet.kt"
+covered_digest: "v4:sha256:ba5da873099ce6ff8c858e83aa94c287b8c0bb68ac50f98bea01a6f1e60fa791"
 behavior_unverified: 0
 overrides_applied: 0
-re_verification: false
-human_verification:
-  - test: "Tacto y scroll sobre una copia real de ~1.000 líneas (cristal, muelles, hápticos, rubber-band)"
-    expected: "El cristal desenfoca la lista bajo riel, «+», menú, sheets y aviso; los hápticos de marcar, umbral de swipe y migrar suenan una vez cada uno; el scroll es fluido; las filas no saltan tras escribir."
-    why_human: "El desenfoque y la sensación de movimiento/háptica no se pueden juzgar en la JVM ni con Robolectric."
-  - test: "Temas claro/oscuro/automático, fallback sin blur y fuente al 200 %"
-    expected: "Texto legible en cada superficie de cristal; con 200 % el riel, «+» y el aviso conservan destinos de 48 dp y nada se solapa con el círculo de la fila."
-    why_human: "Legibilidad y tamaño de destinos son visuales."
-  - test: "«Quitar animaciones» de Samsung"
-    expected: "Menú, swipe y sheet pasan a fundidos cortos sin rebote; si el ajuste de Samsung no cambia el animator scale, reportarlo."
-    why_human: "Depende de cómo One UI expone la preferencia (pregunta abierta de la investigación)."
-  - test: "Primer uso y picker tras desinstalar"
-    expected: "«Conceder acceso» habilita el paso 2 solo tras conceder; un .md abre en Pendientes; .txt y Drive muestran sus mensajes; cancelar conserva el archivo; revocar y volver muestra «Falta el acceso a los archivos»."
-    why_human: "El selector y la pantalla de permiso del sistema están fuera de la app (la ruta del picker sí está probada en dispositivo: PickerPathInstrumentedTest, 3 tests)."
-  - test: "Syncthing real y nombres de conflicto"
-    expected: "Una edición hecha en nvim y sincronizada aparece con la app abierta sin reiniciar y conserva pantalla/scroll; el banner lista dos nombres `.sync-conflict` largos en varias líneas sin tapar la primera fila."
-    why_human: "Requiere el Syncthing real (el dispositivo prueba otro escritor, no Syncthing)."
-  - test: "SC-04: una semana de uso normal"
-    expected: "Ningún archivo `.sync-conflict` atribuible a dotmark tras una semana de uso."
-    why_human: "Es una observación temporal; no se puede verificar en una sola corrida."
-  - test: "Aviso (notice) bajo el scrim de un sheet y dial de hora neutro"
-    expected: "El aviso de «Deshacer» queda por debajo del scrim mientras hay un sheet abierto y el selector de hora es legible con los roles neutros."
-    why_human: "Apariencia y orden de capas percibido (decisión de usuario, UI-SPEC)."
-  - test: "Requisitos cuyo texto nombra vibración/animación: ACT-01, CRE-01, RIT-01"
-    expected: "Vibración + animación de marcar (ACT-01); la entrada nueva aparece con animación (CRE-01); la tarjeta siguiente del ritual entra con animación y háptico (RIT-01)."
-    why_human: "El código existe y está cableado (ver tabla), pero la sensación solo la juzga una persona; 04-21 los dejó Pending a propósito."
+re_verification:
+  previous_status: human_needed
+  previous_score: 5/5
+  gaps_closed:
+    - "8 human_verification items of the first run: all passed on the Z Fold (04-UAT.md 9/9, status complete)"
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Fase 4: Outer-Screen App — Informe de verificación
 
 **Objetivo de la fase:** En el Z Fold cerrado el usuario puede hacer todo el flujo diario del bullet journal contra el archivo real (ver tareas y notas, crear, editar, completar, migrar, cancelar, borrar y deshacer, filtrar por tag, recorrer el ritual de migración y cambiar ajustes), con las acciones al alcance del pulgar.
-**Verificado:** 2026-12-05
-**Estado:** human_needed
-**Re-verificación:** No, verificación inicial
+**Verificado:** 2026-12-06
+**Estado:** passed
+**Re-verificación:** Sí, tras los arreglos de la revisión de código (WR-02..WR-10, ADR-180) y tras el UAT humano completo
 
 ## Resumen
 
-El código existe, es sustancial, está cableado de extremo a extremo y las pruebas automáticas (923 tests, 0 fallos, build OK, según el orquestador; yo re-ejecuté un subconjunto de 124 tests y pasó sin fallos) y las dos suites en el Z Fold real (`OuterScreenInstrumentedTest` OK 5 tests, `PickerPathInstrumentedTest` OK 3 tests) respaldan los 5 criterios de éxito del ROADMAP. No encontré stubs, marcadores de deuda (`TBD`/`FIXME`/`XXX`) ni dominio con `import android.*`. El estado es `human_needed` y no `passed` porque quedan sin hacer los chequeos humanos que 04-19 y 04-21 dejaron abiertos (sensación, temas, Samsung, primer uso, Syncthing real, SC-04 de una semana). Ninguno de ellos se cuenta como verificado.
+La verificación anterior (`human_needed`) quedó obsoleta por dos hechos: 9 commits de arreglos de revisión cambiaron 25 archivos de producción (`git diff 5a7ba43..HEAD`: 39 archivos, 897 inserciones) y el usuario completó el UAT en el dispositivo. Esta pasada volvió a leer los diffs de los arreglos, comprobó el cableado resultante y confirmó que ningún arreglo rompe los 5 criterios del ROADMAP. Los 8 ítems humanos de la primera pasada y la pasada con TalkBack añadida después están en `04-UAT.md` con `result: pass` (9/9, 0 incidencias, 0 pendientes). Los 28 requisitos de la fase están satisfechos por código + pruebas + UAT. No hay brechas bloqueantes.
 
 ## Cumplimiento del objetivo
 
@@ -109,103 +101,86 @@ El código existe, es sustancial, está cableado de extremo a extremo y las prue
 
 | # | Verdad | Estado | Evidencia |
 |---|--------|--------|-----------|
-| 1 | Primer arranque explica el permiso, lleva a concederlo y a elegir el `.md`; luego abre siempre en Pendientes; cada estado de spec 01 §9 se muestra; una edición externa aparece al abrir o en vivo | ✓ VERIFIED (parte real-Syncthing: humano) | `AppRoot.kt` enruta cada `RepositoryState` (`NoFile`→`FirstUseScreen`, `NoPermission`→`NoPermissionCard`, `NotFound`→`NotFoundCard`, `ReadFailed`→`ReadFailedCard`, `ReadOnly`→`ReadOnlyScreen`, `Loading`→barra de 2 dp con contenido previo). `_screen = MutableStateFlow<Screen>(Screen.Home)`. Banners: `SyncConflictBanner`, `FormatBanner`, banner de descarte con `ACTION_WHAT_HAPPENED`. `RepositoryLifecycle.kt` re-lee y observa solo en STARTED (`repeatOnLifecycle`, `stopObserving` bajo `NonCancellable`). Tests: `StatesTest`, `ConflictBannerTest`, `LifecycleObserveTest`; dispositivo: `aWriteByAnotherWriterAppearsWithoutRestartingTheApp` |
-| 2 | El menú de pantallas lleva a Pendientes, Terminadas, Migradas, Canceladas y Notas, cada una con su proyección y estados vacíos | ✓ VERIFIED | `Screen.kt` (cinco `ListScreen`), `Projections.kt` (una proyección por lista, incluido el bloque de terminadas recientes y «ver todas» → `showAll()`), `ScreensMenu.kt` + `emptyStateItem(screen.list)`. Tests: `ProjectionTest`, `ListScreensTest`, `RowsTest`, `NotesTest`, `ShellLayoutTest` |
-| 3 | Completar por el círculo, editar tocando el texto, migrar/des-migrar con swipe derecho, cancelar/des-cancelar con swipe izquierdo, borrar y deshacer, con háptico y solo las líneas esperadas; «+» crea tarea/nota bajo hoy; notas se editan/convierten/borran solo desde su sheet | ✓ VERIFIED (sensación háptica/animación: humano) | `TaskUseCases` (`toggleDone`, `migrate`, `unmigrate`, `cancel`, `uncancel`, `delete`, `undo` con pila y generación) pasan solo por `repository.write(Action)`; `SwipeRow.kt` fija `PENDING/UNKNOWN → MIGRATE|CANCEL`, `MIGRATED → UNMIGRATE`, `CANCELLED → UNCANCEL`; `AppViewModel.perform` hace actualización optimista y la revierte en `RolledBack`/`Warn` (`handle` exhaustivo). `Haptics`: `CHECK` (StateIndicators), `SWIPE_THRESHOLD`/`MIGRATE` (SwipeRow). `EntryUseCases` (`createEntry`, `createChild`, `editEntry`, `convertNoteToTask`, fixes). `NoteRow` sin swipe ni checkbox. Tests: `TaskUseCasesTest`, `UndoChainTest`, `UndoStackTest`, `SwipeRowTest`, `ActionsUiTest`, `UndoSnackbarTest`, `EditSheetTest`, `SheetsFlowTest`, `ComposerTest`, `CreateEntryTest`; dispositivo: `OuterScreenInstrumentedTest` (5 tests) |
-| 4 | Filtro por tags (Y/O/NO, por pantalla, sin recordar), modo agrupar con colores estables, y ritual (anteriores de primer nivel, recientes primero, migrar/cancelar/hecho, sin saltar, salir a medias, «✓ hecho hoy»), cada decisión escrita al instante | ✓ VERIFIED (animación/háptico del ritual: humano) | `TagFilter`, `TagGrouping`, `tagAccent` (hash del nombre en mayúsculas), `TagFilterSheet`, `ActiveFilterRow`; `views` es un mapa por `ListScreen` en memoria. `ritualQueue` filtra `PENDING/UNKNOWN` de primer nivel con fecha < hoy, orden descendente; `RitualViewModel.decide` escribe por caso de uso, `advance` guarda `setLastRitualDate` solo al vaciarse la cola; `ScreensMenu` muestra `RITUAL_DONE_TODAY_MARK`; `RitualScreen` dispara `RITUAL_DECISION` y no tiene «saltar». Tests: `TagFilterTest`, `TagFilterSheetTest`, `FilterUiTest`, `RitualTest`, `RitualViewModelTest`, `RitualScreenTest` |
-| 5 | Layout de pantalla cerrada: lista a pantalla completa sin barra inferior, «+» separado y riel (pantallas, filtro, ajustes) abajo a la derecha que se oculta al bajar y vuelve al subir o parar; ajustes con todas las opciones y defaults, cambios inmediatos y persistentes (incluido cambiar el archivo activo) | ✓ VERIFIED (pulgar/blur/tacto: humano) | `Shell.kt` + `ActionRail`/`AddButton` + `HideOnScroll.kt` (`NestedScrollConnection`, umbral 8 dp, siempre visible si la lista no se desplaza). `SettingsScreen.kt` tiene las 8 secciones del spec 15 (Archivo activo, Modo zurdo, Tema, Color de acento, Notificaciones, Mostrar notas, Terminadas recientes, Permiso de almacenamiento); `MainActivity` re-tematiza con `settings` en vivo; `SettingsViewModel`/`EntryUseCases.switchFile` y `MarkdownPicker` para el cambio de archivo. Tests: `ShellLayoutTest`, `HideOnScrollTest`, `RubberBandOverscrollTest`, `SettingsScreenTest`, `SettingsViewModelTest`, `PreferencesStoreTest`, `FilePathResolverTest`; dispositivo: `PickerPathInstrumentedTest` (3 tests) |
+| 1 | Primer arranque explica el permiso, lo concede y elige el `.md`; luego abre en Pendientes; cada estado de spec 01 §9 se muestra; una edición externa (nvim/Syncthing) aparece al abrir o en vivo | ✓ VERIFIED | `AppRoot.kt` enruta cada `RepositoryState`; `RepositoryLifecycle.kt` ahora hace `ensureStarted()` y luego `observeWhileStarted` en una sola corrutina (WR-03), y `AppViewModel.ensureRepositoryStarted()` (job `LAZY` en `viewModelScope`) ejecuta `repository.start()` una vez por ViewModel, de modo que plegar/desplegar no reinicia el repositorio (`RepositoryStartupTest`, 2 tests, pasan). UAT 4 (primer uso y picker) y 5 (Syncthing real, nombres de conflicto): pass |
+| 2 | Menú de pantallas lleva a Pendientes, Terminadas, Migradas, Canceladas y Notas, cada una con su proyección, fechas originales y estados vacíos | ✓ VERIFIED | `Screen.kt`, `Projections.kt`, `ScreensMenu.kt`; el arreglo WR-08 solo añadió `paneTitle`/scrim «Cerrar» al menú (`PaneTitlesTest`, 11 tests, pasan). Sin regresión |
+| 3 | Completar, editar, migrar/des-migrar, cancelar/des-cancelar, borrar y deshacer con háptico y solo las líneas esperadas; «+» crea bajo hoy; notas solo desde su sheet | ✓ VERIFIED | `TaskUseCases` pasa solo por `repository.write`. Arreglos revisados: WR-02 (`popWithGeneration` + `pushIfGeneration`: un undo fallido no re-empuja tras `clear()`, `UndoChainTest`), WR-04 (`perform` ignora un segundo gesto sobre un override ya ligado al mismo modelo, `DoubleTapGuardTest`), WR-06 (`switchFile` comprueba `fileExists` antes de limpiar la pila o tocar preferencias), WR-07 (acciones personalizadas de TalkBack en el cuerpo clicable `EntryBody` vía `swipeCustomActions()`), WR-10 (`stateDescription` por estado). Ninguno cambia qué líneas toca una escritura. UAT 1 y 8 (hápticos, animaciones de ACT-01/CRE-01/RIT-01): pass |
+| 4 | Filtro por tags (Y/O/NO, por pantalla, sin recordar), agrupar con colores estables y ritual (primer nivel, recientes primero, migrar/cancelar/hecho, sin saltar, salir a medias, «✓ hecho hoy») con cada decisión escrita al instante | ✓ VERIFIED | `TagFilter`, `TagGrouping`, `RitualQueue`, `RitualViewModel`. WR-04 en el ritual: `lastDecided` ignora la segunda decisión sobre la misma tarjeta ya resuelta con `Done`, y una decisión obsoleta tras edición externa sigue produciendo el aviso (`RitualViewModelTest`, pasa). UAT 8: pass |
+| 5 | Layout de pantalla cerrada (lista completa sin barra inferior, «+» separado y riel que se oculta al bajar), ajustes con todas las opciones y defaults, cambios inmediatos y persistentes, cambio de archivo activo | ✓ VERIFIED | `Shell.kt` (parámetro `backgroundHidden` con `hideFromAccessibility()` mientras hay sheet/menú/panel; nada se oculta visualmente), `HideOnScroll.kt`, `SettingsScreen.kt`. WR-05: `PreferencesStore` usa `ReplaceFileCorruptionHandler` y un `data` flow que captura `IOException` (`PreferencesStoreTest`, pasa). WR-09: swatches, interruptores, botones de hora y stepper con nombre accesible (`SettingsScreenTest`). UAT 2 y 3 (temas, 200 % de fuente, blur, «Quitar animaciones»), 7 (aviso bajo scrim, dial neutro): pass |
 
-**Puntuación:** 5/5 verdades del ROADMAP verificadas por código y pruebas automáticas; 0 verdades dependientes de comportamiento sin test; los chequeos de sensación/visuales siguen como `human_verification`.
+**Puntuación:** 5/5 verdades del ROADMAP verificadas (código + pruebas automáticas + UAT en dispositivo); `behavior_unverified: 0`.
 
-### Artefactos requeridos (muestreo de nivel 1-4)
+### Cableado de los arreglos de revisión (verificado en el código actual)
 
-| Artefacto | Esperado | Estado | Detalle |
-|-----------|----------|--------|---------|
-| `di/AppContainer.kt` | Único punto de construcción de `FileRepository` | ✓ VERIFIED | `FileRepository(` solo aparece en `AppContainer.create`; `DotmarkApp` lo posee de forma lazy |
-| `domain/TaskUseCases.kt` | Casos de uso de estado + deshacer | ✓ VERIFIED | Real; solo escribe por `repository.write`; la pila solo se llena tras `Written` |
-| `domain/EntryUseCases.kt` | Crear/hija/editar/convertir/arreglar/cambiar archivo | ✓ VERIFIED | 8 funciones suspend, todas por `run(Action)` |
-| `domain/ritual/RitualQueue.kt` | Cola derivada, nunca guardada | ✓ VERIFIED | Recalculada del modelo; salir a medias no deja estado |
-| `ui/AppRoot.kt` / `AppViewModel.kt` | Raíz y estado de UI | ✓ VERIFIED | 652 y 766 líneas, sin stubs; `Sheets()` cablea filtro, formato, edición, composer y confirmaciones |
-| `ui/layout/Shell.kt`, `HideOnScroll.kt` | Layout pantalla cerrada | ✓ VERIFIED | Cableado desde `EntriesScreen` y `ReadOnlyScreen` |
-| `ui/ritual/*`, `ui/settings/*`, `ui/states/*` | Ritual, ajustes, estados | ✓ VERIFIED | Alojados en `RitualHost`, `SettingsHost`, `StateScreen` |
-| `OuterScreenInstrumentedTest`, `PickerPathInstrumentedTest` | Pruebas en dispositivo | ✓ VERIFIED | 5 y 3 `@Test`; ejecutadas en el Z Fold según 04-19 y el orquestador |
+| Arreglo | Evidencia en código | Estado |
+|---------|--------------------|--------|
+| WR-02 | `UndoStack.popWithGeneration`, `TaskUseCases.restore` → `undo.pushIfGeneration(popped.entry, popped.generation)` (TaskUseCases.kt:78) | ✓ WIRED |
+| WR-03 | `AppRoot.kt:110` pasa `viewModel::ensureRepositoryStarted`; `AppViewModel.kt:73` | ✓ WIRED |
+| WR-04 | `AppViewModel.perform` (guarda por `model ===`); `RitualViewModel.decide` (`lastDecided`) | ✓ WIRED |
+| WR-05 | `PreferencesStore.create` con `corruptionHandler` y flow `data` con `catch` | ✓ WIRED |
+| WR-06 | `FileRepository.fileExists` → `EntryUseCases.switchFile` (línea 119) → `SettingsViewModel.applyPickedFile` | ✓ WIRED |
+| WR-07 | `TaskRow.kt:106` `.swipeCustomActions()`; `SwipeRow.kt:256` provee `LocalSwipeCustomActions` | ✓ WIRED |
+| WR-08 | `Shell(backgroundHidden = …)` desde `AppRoot.kt:202` y `:284`; títulos de panel en sheets, menú y panel | ✓ WIRED |
+| WR-09, WR-10 | `SettingsScreen.kt`, `TaskRow.kt`/`StateIndicators.kt` | ✓ WIRED |
 
-### Verificación de enlaces clave
-
-| De | A | Vía | Estado |
-|----|---|-----|--------|
-| `MainActivity` | `AppRoot` / `AppViewModel` | `(application as DotmarkApp).container` → `AppViewModel.factory` | ✓ WIRED |
-| `EntriesScreen` (tap círculo/swipe) | `TaskUseCases` → `FileRepository.write` | `onCircleTap`/`onSwipe` → `perform` → `toggleDone`/`migrate`/… | ✓ WIRED |
-| `UndoSnackbar` «Deshacer» | `TaskUseCases.undo` | `Notices` → `viewModel::onUndo` | ✓ WIRED |
-| `RitualHost` | `RitualViewModel` + `app.handle` | `merge(results, events)`; `Completed` → `navigate(Home)` | ✓ WIRED |
-| `ScreensMenu` | `viewModel.openRitual` / `navigate` | `onRitual`/`onSelect` | ✓ WIRED |
-| `RepositoryLifecycleEffect` | `FileRepository.start/refresh/startObserving` | `LaunchedEffect` + `repeatOnLifecycle(STARTED)` | ✓ WIRED |
-| `SettingsHost` | `SettingsViewModel` + picker + permisos | `SettingsCallbacks` | ✓ WIRED |
-
-### Traza de flujo de datos (nivel 4)
-
-| Artefacto | Variable | Fuente | Datos reales | Estado |
-|-----------|----------|--------|--------------|--------|
-| `EntriesScreen` | `content` | `projection` (combina `repository.state` Loaded.model con overrides y vistas) | Sí, del modelo parseado del archivo | ✓ FLOWING |
-| `ScreensMenu` | `ritualDoneToday` | `settings.lastRitualDate` (DataStore) vs `clock.today()` | Sí | ✓ FLOWING |
-| `SettingsScreen` | `settings`, `recentFiles` | `container.preferences.settings()` | Sí, DataStore | ✓ FLOWING |
-
-### Comprobaciones de comportamiento
+### Comprobaciones de comportamiento y arquitectura
 
 | Comportamiento | Comando | Resultado | Estado |
 |----------------|---------|-----------|--------|
-| Guardas de arquitectura, casos de uso, deshacer, ritual, filtro, ciclo de vida, estados, conflicto, ajustes, shell, ocultar al desplazar | `./gradlew --offline :app:testDebugUnitTest --tests` (11 clases) | BUILD SUCCESSFUL; 124 tests, 0 fallos, 0 errores (XML de resultados) | ✓ PASS |
-| Suite completa | `:core:test :app:testDebugUnitTest :app:assembleDebug --rerun-tasks` | 923 tests, 0 fallos (hecho establecido por el orquestador; no re-ejecutado por mí) | ✓ PASS (declarado) |
-| Dispositivo | `am instrument` Z Fold SM-F971B | `OuterScreenInstrumentedTest` OK (5), `PickerPathInstrumentedTest` OK (3) (según 04-19; no re-ejecutado por mí) | ✓ PASS (declarado) |
+| Tests de los arreglos de revisión | `./gradlew --offline :app:testDebugUnitTest --tests` (PaneTitles, DoubleTapGuard, RepositoryStartup, UndoChain, PreferencesStore, SwipeRow, Rows, SettingsScreen, SettingsViewModel, EntryUseCases, RitualViewModel, SheetsFlow, UndoSnackbar, ArchitectureGuard) | BUILD SUCCESSFUL (ejecutado por mí) | ✓ PASS |
+| Suite completa | `:core:test :app:testDebugUnitTest :app:assembleDebug --rerun-tasks` | `:core:test` 317, `:app:testDebugUnitTest` 634, 0 fallos/errores/omitidos (los XML de resultados del árbol los confirman: 317 y 634); `assembleDebug` OK | ✓ PASS |
+| Dispositivo | `OuterScreenInstrumentedTest` (5), `PickerPathInstrumentedTest` (3) en el Z Fold según 04-19, más el UAT manual de 04-UAT.md (9/9) | pass | ✓ PASS |
+| Marcadores de deuda | `grep -E "\b(TBD|FIXME|XXX)\b"` en `app/src/main`, `app/src/androidTest`, `core/src/main` | sin coincidencias | ✓ PASS |
+| Dominio sin Android | `grep "import android\."` en `domain/` | sin coincidencias | ✓ PASS |
+| Único punto de construcción | `FileRepository(` en `app/src/main` | solo la declaración y `AppContainer.create` | ✓ PASS |
 
 ### Cobertura de requisitos
 
-Los 28 IDs de la fase aparecen en al menos un `requirements:` de los PLAN (cruzado uno a uno; ninguno huérfano en REQUIREMENTS.md): ARCH-02, VIEW-01/02/03, ACT-01..05, CRE-01..03, NOTE-01..03, TAG-01..03, RIT-01/02, LAY-01..03, SET-01/02, STATE-01, SC-03, SC-04. REQUIREMENTS.md asigna LAY-04..06, SC-06/07 a la Fase 5 y SC-05 a la Fase 7: correctamente fuera de esta fase.
+Los 28 IDs de la fase (ARCH-02, VIEW-01..03, ACT-01..05, CRE-01..03, NOTE-01..03, TAG-01..03, RIT-01..02, LAY-01..03, SET-01..02, STATE-01, SC-03, SC-04) aparecen en al menos un `requirements:` de los PLAN (el conjunto de IDs de los 22 planes coincide exactamente con el del ROADMAP) y todos figuran en REQUIREMENTS.md; ninguno huérfano. LAY-04..06, SC-06, SC-07 son de la Fase 5 y SC-05 de la Fase 7: correctamente fuera de esta fase.
 
-| Requisito | Estado en código | Marca en REQUIREMENTS.md | Observación |
-|-----------|------------------|--------------------------|-------------|
-| ARCH-02 | ✓ SATISFIED | Complete | `AppContainer` único, dominio sin `android.*` (comprobado con grep), `UndoStack` en el contenedor |
-| VIEW-01, VIEW-02, VIEW-03 | ✓ SATISFIED | Complete | Proyecciones y estados vacíos |
-| ACT-01 | ✓ implementado y cableado; sensación pendiente | **Pending** | Háptico `CHECK`, animación `animateFloatAsState`, «Deshacer»; el texto exige vibración y animación → UAT |
-| ACT-02, ACT-03, ACT-04, ACT-05 | ✓ SATISFIED | Complete | Ver verdad 3 |
-| CRE-01 | ✓ implementado y cableado; animación pendiente | **Pending** | `EntryComposer`, `createEntry`; «aparece con animación» (`animateItem`) → UAT |
-| CRE-02, CRE-03 | ✓ SATISFIED | Complete | `createChild`, `EntryInput`/`EntryInputTest` |
-| NOTE-01, NOTE-02, NOTE-03 | ✓ SATISFIED | Complete | `NotesTest`, `EditSheetTest`, `SwipeRowTest`/`RowsTest` |
-| TAG-01, TAG-02, TAG-03 | ✓ SATISFIED | Complete | Ver verdad 4 |
-| RIT-01 | ✓ implementado y cableado; animación/háptico pendiente | **Pending** | `AnimatedContent` + `RITUAL_DECISION` presentes → UAT |
-| RIT-02 | ✓ SATISFIED | Complete | `setLastRitualDate` solo al terminar; «✓ hecho hoy» |
-| LAY-01, LAY-02, LAY-03 | ✓ SATISFIED (tacto/blur: humano) | Complete | Ver nota de seguimiento abajo |
-| SET-01, SET-02 | ✓ SATISFIED | Complete | `SettingsScreen` con las 8 secciones |
-| STATE-01 | ✓ SATISFIED | Complete | Cada estado de §9 tiene pantalla/banner |
-| SC-03 | ✓ SATISFIED | Complete | Prueba en dispositivo con otro escritor; Syncthing real es humano |
-| SC-04 | ◐ banner verificado; observación de una semana abierta | **Pending** | Correcto dejarlo Pending |
+| Requisito | Estado | Evidencia |
+|-----------|--------|-----------|
+| ARCH-02 | ✓ SATISFIED | `AppContainer` único; casos de uso entre UI y repositorio; dominio sin `android.*` |
+| VIEW-01, VIEW-02, VIEW-03 | ✓ SATISFIED | Proyecciones y estados vacíos (verdad 2) |
+| ACT-01 | ✓ SATISFIED | Háptico `CHECK` + animación + «Deshacer»; UAT 8 pass (vibración y animación) |
+| ACT-02, ACT-03, ACT-04, ACT-05 | ✓ SATISFIED | Verdad 3; UAT 1 (hápticos de umbral y migrar) |
+| CRE-01 | ✓ SATISFIED | `EntryComposer` + `createEntry`; UAT 8 pass (la entrada nueva aparece con animación) |
+| CRE-02, CRE-03 | ✓ SATISFIED | `createChild`, `EntryInput` |
+| NOTE-01, NOTE-02, NOTE-03 | ✓ SATISFIED | `NotesTest`, `EditSheetTest`, `SwipeRowTest` |
+| TAG-01, TAG-02, TAG-03 | ✓ SATISFIED | Verdad 4 |
+| RIT-01 | ✓ SATISFIED | Cola + `RitualScreen`, sin «saltar»; UAT 8 pass (animación y háptico de la tarjeta siguiente) |
+| RIT-02 | ✓ SATISFIED | `setLastRitualDate` solo al vaciar la cola; «✓ hecho hoy» |
+| LAY-01, LAY-02, LAY-03 | ✓ SATISFIED | `Shell`, `ScreensMenu`, `HideOnScroll`; UAT 1, 2, 3 |
+| SET-01, SET-02 | ✓ SATISFIED | `SettingsScreen` (8 secciones), cambio de archivo con comprobación de existencia; UAT 4 |
+| STATE-01 | ✓ SATISFIED | Todos los estados de §9; UAT 2, 4, 5 |
+| SC-03 | ✓ SATISFIED | Prueba en dispositivo con otro escritor; UAT 5 con Syncthing real |
+| SC-04 | ✓ SATISFIED | Escritura atómica y banner de `.sync-conflict` verificados; UAT 6: una semana de uso sin `.sync-conflict` atribuible |
 
 ### Anti-patrones encontrados
 
 | Archivo | Línea | Patrón | Severidad | Impacto |
 |---------|-------|--------|-----------|---------|
-| `app/src/main/res/xml/data_extraction_rules.xml` | 8 | `TODO` de la plantilla de Android Studio | ℹ️ Info | No es de la fase ni es `TBD/FIXME/XXX`; sin efecto |
-| `ui/sheets/EntryComposer.kt`, `TagField.kt` | 53, 136, 167 | Coincidencias de «PLACEHOLDER» | ℹ️ Info | Son textos de marcador de posición del campo (copy de UI), no stubs |
+| `app/src/main/res/xml/data_extraction_rules.xml` | 8 | `TODO` de la plantilla de Android Studio | ℹ️ Info | Ajeno a la fase; no es `TBD/FIXME/XXX` |
+| `ui/sheets/EntryComposer.kt`, `TagField.kt` | varias | «PLACEHOLDER» | ℹ️ Info | Texto de marcador de posición del campo, no un stub |
 
-Sin marcadores `TBD/FIXME/XXX` en `app/src/main` ni `app/src/androidTest`. Sin cuerpos vacíos ni datos fijos que lleguen a la UI.
+Sin cuerpos vacíos ni datos fijos que lleguen a la UI.
 
 ### Verificación humana requerida
 
-Ver el bloque `human_verification` del frontmatter (8 ítems). Ninguno se cuenta como verificado.
+Ninguna. Los 8 ítems de la primera pasada y la pasada con TalkBack (WR-07, WR-08, WR-10, ADR-180) constan como `pass` en `04-UAT.md` (9/9, `status: complete`).
 
-### Brechas, desvíos y notas de seguimiento (advertencias, no bloqueos)
+## Advertencias y notas de seguimiento (no bloquean `passed`)
 
-1. **Marcas tempranas de 04-03.** LAY-01, STATE-01 y SET-01 constan como `[x]`/Complete desde 04-03, aunque sus ítems de sensación (cristal, 200 % de fuente, primer uso real) siguen abiertos en UAT. Esto es inconsistente con la política que 04-21 aplicó a ACT-01/CRE-01/RIT-01 (dejar Pending lo que depende de sensación). El código y las pruebas los respaldan, así que no es un fallo de objetivo; se recomienda al usuario decidir si los marca igual (política «código + pruebas») o los revierte hasta el UAT. Pregunta abierta ya registrada en 04-21 SUMMARY (punto 2).
-2. **`STATE.md` desfasado.** El frontmatter dice 50/50 planes completados, pero el cuerpo aún muestra «Phase 04 — EXECUTING», «Last activity: Phase 04 execution started» y «Total plans completed: 28». La causa es la ejecución fuera de orden (04-20, 04-22 numerados al final pero en la ola 2). Se corrige al cerrar la fase.
-3. **`04-VALIDATION.md`** sigue en `status: draft`, `nyquist_compliant: false`, sin firma de aprobación; 04-21 lo anticipó (`/gsd-validate-phase 4`).
-4. **Decisión pendiente (sin implementar por diseño):** el aviso «Ritual completado» reemplaza al aviso de deshacer de la última decisión; el comentario de `AppRoot.RitualHost` lo marca como pregunta abierta para el usuario. Igual para 04-17 (¿una negativa de `POST_NOTIFICATIONS` apaga el interruptor?).
+1. **`REQUIREMENTS.md` está desfasado respecto al UAT.** ACT-01, CRE-01, RIT-01 y SC-04 siguen con `[ ]` y «Pending» (líneas 73, 81, 101, 119 y la tabla de trazabilidad), porque 04-21 los dejó así a propósito hasta el UAT. Con el UAT en `pass` deben pasar a `[x]`/Complete. Es contabilidad, no una brecha de código; correspondía al cierre de la fase.
+2. **Specs aún en «Aprobado».** `.spec/06-task-actions.md:107` mantiene sin marcar «Hay feedback háptico al marcar, al pasar el umbral del swipe y al migrar», que el UAT 1 y 8 ya cubren; ese spec, `05-views.md` y `10-migration-ritual.md` siguen en «Aprobado». Los demás criterios sin marcar (widget, notificación de 9:00, reprogramación, 10.000 líneas, actualizar widget) pertenecen a fases posteriores. Regla de CLAUDE.md §5: al cerrar, actualizar Estado y criterios.
+3. **`04-VALIDATION.md`** sigue en `status: draft`, `nyquist_compliant: false`; `STATE.md` puede estar desfasado. Ambos se cierran con `/gsd-validate-phase 4` y al cerrar la fase.
+4. **Hallazgos de información abiertos** (`04-REVIEW-DISPOSITION.md`): IN-03 a IN-07 sin tratar (oferta de undo de una entrada no empujada, overrides hasta el siguiente gesto, `onNoticeTimeout()` sin id, palabras pegadas en tag inválido, «reducir movimiento» leído una vez). El valor numérico del stepper de terminadas recientes sigue siendo un `Text` suelto. WR-01 (título sobre filas anteriores un fotograma) aceptado por el usuario (ADR-169).
 5. **Pulido visual** diferido a la Fase 8 por decisión del usuario (ADR-178); no se evalúa aquí.
 
 ## Resumen de brechas
 
-No hay brechas bloqueantes: ningún criterio de éxito falla, ningún artefacto es stub ni está desconectado, y los 28 requisitos están contabilizados. La fase no puede declararse `passed` hasta que una persona haga los chequeos del Z Fold listados arriba; por eso el estado es `human_needed`.
+No hay brechas. Los 5 criterios de éxito del ROADMAP y los 28 requisitos de la fase están respaldados por código sustancial y cableado, 951 pruebas automáticas sin fallos, las dos suites instrumentadas en el Z Fold y el UAT humano completo (9/9). Las advertencias de arriba son de contabilidad documental.
 
 ---
 
-_Verificado: 2026-12-05_
+_Verificado: 2026-12-06_
 _Verificador: Claude (gsd-verifier)_
