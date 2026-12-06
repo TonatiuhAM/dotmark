@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -364,6 +365,32 @@ class SettingsScreenTest {
         rule.onNodeWithText("Guardar hora").performClick()
         waitFor { count(TIME_PICKER_SAVE_TAG, byTag = true) == 0 }
         assertEquals(listOf(NotificationKind.NIGHT to LocalTime.of(19, 0)), times)
+    }
+
+    @Test
+    fun theStepperButtonsAreReadAsReducirYAumentarTerminadasRecientesAndKeepTheirGlyphs() {
+        rule.setContent {
+            DotmarkTheme {
+                SettingsScreen(
+                    settings = AppSettings(),
+                    activePath = "/a/b.md",
+                    recentFiles = emptyList(),
+                    message = null,
+                    storageGranted = true,
+                    notificationsBlocked = false,
+                    callbacks = SettingsCallbacks(),
+                )
+            }
+        }
+
+        fun config(tag: String) = rule.onNodeWithTag(tag).performScrollTo().fetchSemanticsNode().config
+
+        assertEquals("Reducir terminadas recientes", config(SETTINGS_STEP_DOWN_TAG)[SemanticsProperties.ContentDescription].single())
+        assertEquals("Aumentar terminadas recientes", config(SETTINGS_STEP_UP_TAG)[SemanticsProperties.ContentDescription].single())
+        // Sighted users still see the glyphs, and both stay clickable buttons.
+        rule.onNodeWithTag(SETTINGS_STEP_DOWN_TAG).assertTextContains("-")
+        rule.onNodeWithTag(SETTINGS_STEP_UP_TAG).assertTextContains("+")
+        assertEquals(Role.Button, config(SETTINGS_STEP_UP_TAG)[SemanticsProperties.Role])
     }
 
     @Test

@@ -102,6 +102,10 @@ internal const val SECTION_ACCENT = "Color de acento"
 internal const val SECTION_NOTIFICATIONS = "Notificaciones"
 internal const val SECTION_SHOW_NOTES = "Mostrar notas en las listas"
 internal const val SECTION_RECENT_DONE = "Terminadas recientes en el home"
+
+/** What a screen reader says for the "-" and "+" of the stepper (ADR-180). */
+internal const val DESCRIPTION_STEP_DOWN = "Reducir terminadas recientes"
+internal const val DESCRIPTION_STEP_UP = "Aumentar terminadas recientes"
 internal const val SECTION_STORAGE = "Permiso de almacenamiento"
 internal const val ACTION_PICK_OTHER = "Elegir otro"
 internal const val ACTION_REMOVE_RECENT = "Quitar"
@@ -567,6 +571,7 @@ private fun RecentDoneSection(count: Int, onStep: (Int) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             SettingsButton(
                 label = "-",
+                description = DESCRIPTION_STEP_DOWN,
                 onClick = { onStep(-1) },
                 enabled = count > RECENT_DONE_RANGE.first,
                 modifier = Modifier.testTag(SETTINGS_STEP_DOWN_TAG),
@@ -580,6 +585,7 @@ private fun RecentDoneSection(count: Int, onStep: (Int) -> Unit) {
             )
             SettingsButton(
                 label = "+",
+                description = DESCRIPTION_STEP_UP,
                 onClick = { onStep(+1) },
                 enabled = count < RECENT_DONE_RANGE.last,
                 modifier = Modifier.testTag(SETTINGS_STEP_UP_TAG),
