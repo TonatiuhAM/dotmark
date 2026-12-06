@@ -39,7 +39,7 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 - En la pantalla interior se abre en el panel derecho ([14](14-foldable-layout.md)).
 - Se vuelve con el atrás del sistema: no hay botón de volver ni texto «Cerrar» (ADR-176).
 - «Modo zurdo» y «Mostrar notas en las listas» son una fila con interruptor cuya etiqueta es el nombre de la sección; las secciones con varios controles llevan un subtítulo.
-- Los muestrarios del acento y los botones «-» y «+» de las terminadas recientes no tienen nombre hablado propio: no se inventa texto de accesibilidad (ADR-176).
+- Nombres hablados (ADR-180, que sustituye aquí a ADR-176): los botones del selector de terminadas recientes se leen «Reducir terminadas recientes» y «Aumentar terminadas recientes»; los muestrarios del acento se leen con su nombre de Catppuccin en inglés (01 §4.1); el botón de hora de cada notificación se lee «{rótulo del tipo} {hora}», por ejemplo «Revisión de la noche 19:00».
 - La configuración se muestra en cualquier estado del repositorio, también con el archivo ausente o sin permiso, para poder reemplazarlo desde ella (ADR-176).
 
 ## 5. Datos y dependencias

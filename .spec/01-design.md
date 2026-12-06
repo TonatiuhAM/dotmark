@@ -158,6 +158,11 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 
 Una fila con la fecha o el texto vacíos no dibuja esa línea ni pone texto de relleno (ADR-165).
 
+### 7.1 Accesibilidad: títulos hablados y estados (ADR-180)
+- Cada hoja, el menú de pantallas y el panel «Ver qué pasó» llevan un título hablado, que es su nombre visible: hoja de creación, «Agregar tarea» o «Agregar nota» (como su botón de confirmar); hoja de edición, «Guardar cambios» («Corregir» si la entrada está mal formada); hoja de correcciones, «Corregir»; confirmación de encabezado, «Corregir encabezado»; lista de formato, «Problemas de formato»; hoja del filtro, «Aplicar filtro»; selector de hora, «Guardar hora»; menú de pantallas, «Pantallas»; panel, «Ver qué pasó».
+- Los velos de esas superficies son botones con la etiqueta «Cerrar».
+- Una fila de tarea lee su estado junto al texto con los nombres de [03](03-markdown-format.md) §3.2: Pendiente, Hecha, Migrada, Cancelada y Desconocido.
+
 ## 8. Animaciones, transiciones y hápticos
 Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
 

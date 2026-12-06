@@ -215,6 +215,9 @@ All UI copy is Spanish. One transformation only: the specs write labels lowercas
 | Composer placeholders, tags field | Escribe una tarea / Escribe una nota / Tags |
 | Settings: storage permission status, notifications denied | Concedido / No concedido; Las notificaciones están desactivadas en el sistema. / Conceder |
 | Accessibility: circle, swipe custom actions | Marcar como hecha / Marcar como pendiente; Migrar / Cancelar (swipe actions exposed as TalkBack custom actions **[DEFAULT]**); Desmigrar on `[>]` rows and Descancelar on `[-]`/`[/]` rows (user decision, ADR-162) |
+| Accessibility: spoken sheet titles (user decision, ADR-180) | Composer: Agregar tarea / Agregar nota; edit sheet: Guardar cambios (malformed entry: Corregir); malformed fix sheet: Corregir; heading fix: Corregir encabezado; format list: Problemas de formato; filter sheet: Aplicar filtro; time picker: Guardar hora; screens menu: Pantallas; discard panel: Ver qué pasó. Scrims: button labelled Cerrar |
+| Accessibility: settings controls (user decision, ADR-180) | Reducir terminadas recientes / Aumentar terminadas recientes; accent swatches keep the English Catppuccin names; notification time button: {kind label} {time} |
+| Accessibility: task state (user decision, ADR-180) | Pendiente, Hecha, Migrada, Cancelada, Desconocido (names of 03 §3.2) |
 | Composer: tag not accepted by core (user decision, ADR-160, ADR-173) | Inline error on the tag field: «Los tags solo admiten letras A-Z sin acentos, dígitos y _.» (final wording confirmed 2026-12-05; the same sentence for a text that is only a tag prefix) |
 
 ### Destructive actions
@@ -410,7 +413,7 @@ Open questions raised by the execution summaries of plans 04-12 to 04-18. The us
 | 69 | "Glass full screen" for settings: one `glass.blur.sheet` surface with square corners filling the window, insets outside the scroll (*provisional*) | 176 |
 | 70 | Settings has no back button or "Cerrar" text: system back only | 176 |
 | 71 | One-switch sections ("Modo zurdo", "Mostrar notas en las listas") are a single row labelled with the section name (`type.entry`); multi-control sections have a `type.label` caption | 176 |
-| 72 | The 14 swatches and the stepper "-" / "+" buttons have no spoken name (no copy exists) | 176 |
+| 72 | The 14 swatches and the stepper "-" / "+" buttons have no spoken name (no copy exists). Superseded by ADR-180: they now have the names in the copy table | 176, 180 |
 | 73 | An unavailable recent is dimmed (`textDim`), not clickable, with "Quitar"; no "No disponible" text | 176 |
 | 85 | Card buttons are neutral (primary filled with `surface` and outlined in `overlay`, secondary outline only); no accent | 177 |
 | 86 | The disabled "+" has a `textDim` icon, no click or press feedback; the circle keeps its accent tint (*provisional*) | 177 |
