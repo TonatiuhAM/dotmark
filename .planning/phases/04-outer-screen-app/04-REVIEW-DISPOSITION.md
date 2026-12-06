@@ -14,11 +14,11 @@ counts: { critical: 0, warning: 10, info: 7 }
 | WR-03 start()/refresh() race; start() re-runs on fold | warning | fixed | 96e5247 |
 | WR-04 second tap on optimistic row → false discard banner | warning | fixed | 8a0bcc1 |
 | WR-05 DataStore corruption crashes every launch | warning | fixed | 6a98a51; also closes SECURITY.md §5.4. |
-| WR-06 non-primary doc-id prefix mapping; switchFile stores unchecked path | warning | partial | a114884 (existence check). `home:` mapping needs user decision. |
+| WR-06 non-primary doc-id prefix mapping; switchFile stores unchecked path | warning | fixed | a114884 (existence check); `home:` mapping kept as it is per ADR-180 (bc0d661). |
 | WR-07 TalkBack custom actions on non-merged container | warning | fixed | 1652586; confirm with TalkBack on device. |
-| WR-08 notices not announced; sheets don't hide background | warning | partial | 0e9d030; spoken sheet/menu/panel titles need user decision. |
-| WR-09 unlabeled Settings controls | warning | partial | ed44502; stepper wording and time-button reading need user decision. |
-| WR-10 task state exposed only via next action | warning | fixed | 73b442b; confirm spoken state names (e.g. "Desconocido"). |
+| WR-08 notices not announced; sheets don't hide background | warning | fixed | 0e9d030, 76acb1e (pane titles, ADR-180); confirm with TalkBack on device. |
+| WR-09 unlabeled Settings controls | warning | fixed | ed44502, 7371c8d (stepper, ADR-180). |
+| WR-10 task state exposed only via next action | warning | fixed | 73b442b; state names confirmed by the user (ADR-180, bc0d661). |
 | IN-01 unreachable Loading-with-previous branch | info | accepted | User decision item 27 (ADR-171). |
 | IN-02 dismissDiscard() never called | info | accepted | User decision item 32 (ADR-172). |
 | IN-03 run() offers undo for unpushed entry | info | open | |
