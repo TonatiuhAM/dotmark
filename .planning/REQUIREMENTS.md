@@ -70,7 +70,7 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 
 ### Task Actions
 
-- [ ] **ACT-01**: Tap on the circle toggles `[ ]` ↔ `[x]` with vibration and a marking animation and offers "Deshacer"; on a migrated, cancelled or `UNKNOWN` task it marks done; completing a parent also completes its pending children, unchecking changes only the parent. — `.spec/06-task-actions.md` §3.1, §7; ADR-044, ADR-087, ADR-089
+- [x] **ACT-01**: Tap on the circle toggles `[ ]` ↔ `[x]` with vibration and a marking animation and offers "Deshacer"; on a migrated, cancelled or `UNKNOWN` task it marks done; completing a parent also completes its pending children, unchecking changes only the parent. — `.spec/06-task-actions.md` §3.1, §7; ADR-044, ADR-087, ADR-089
 - [x] **ACT-02**: Swipe right on a pending task migrates it (original and pending subtasks to `[>]`, copies under tomorrow); swipe right on a `[>]` returns it to pending and deletes an unmodified copy (a modified copy is kept and the user warned); vibration on crossing the threshold; releasing before the threshold writes nothing; "Deshacer" appears. — `.spec/06-task-actions.md` §3.2, §7; ADR-019, ADR-041, ADR-042, ADR-045, ADR-087
 - [x] **ACT-03**: Swipe left on a pending or `UNKNOWN` task sets it and its pending children to `[-]`; swipe left on a cancelled task (`[-]` or `[/]`) returns only that task to `[ ]`; vibration on crossing the threshold; "Deshacer" appears. — `.spec/06-task-actions.md` §3.3, §7; ADR-019, ADR-045, ADR-089
 - [x] **ACT-04**: Tap on the task or its text opens a glass edit sheet: change text (cannot be empty) and tags (uppercase), add a subtask or subnote (only on first-level entries; one level maximum), fix the format if malformed, and delete the task with its children with a dedicated button and no confirmation. An `UNKNOWN` task admits all gestures and editing like a pending one. — `.spec/06-task-actions.md` §3.4, §7; ADR-044, ADR-047, ADR-084, ADR-088
@@ -78,7 +78,7 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 
 ### Creating Entries
 
-- [ ] **CRE-01**: "+" opens the `EntryComposer` with focus on the text; a switch chooses task (it always starts on task) or note; below the text a tags field offers a dropdown (tags existing in the file) and free typing, tags become UPPERCASE. Confirming inserts `- [ ] $TAG1: $TAG2: text` or `- $TAG1: text` under today's heading (date at the moment of confirming; heading and year created if missing) and the entry appears in Pendientes (and Notas if a note) with animation. There is no date picker. With a physical keyboard Enter confirms. No other line changes. — `.spec/07-create-entries.md` §3 "Flujo: crear tarea o nota", §7; ADR-017, ADR-054, ADR-056, ADR-094
+- [x] **CRE-01**: "+" opens the `EntryComposer` with focus on the text; a switch chooses task (it always starts on task) or note; below the text a tags field offers a dropdown (tags existing in the file) and free typing, tags become UPPERCASE. Confirming inserts `- [ ] $TAG1: $TAG2: text` or `- $TAG1: text` under today's heading (date at the moment of confirming; heading and year created if missing) and the entry appears in Pendientes (and Notas if a note) with animation. There is no date picker. With a physical keyboard Enter confirms. No other line changes. — `.spec/07-create-entries.md` §3 "Flujo: crear tarea o nota", §7; ADR-017, ADR-054, ADR-056, ADR-094
 - [x] **CRE-02**: From the edit sheet of a first-level task or note, "add subtask" / "add subnote" lets the user write text (and optional tags) and inserts it below the parent, after its existing children, one indentation unit deeper. One level maximum; not offered for a child of a subtask. — `.spec/07-create-entries.md` §3 "Flujo: crear hija", §7; ADR-036, ADR-037
 - [x] **CRE-03**: Text rules: line breaks (when pasting) become a space; text starting with `$NAME: ` is read as a tag and uppercased; syntax-looking text (`[x] algo`) is left as is (`- [ ] [x] algo`); empty or whitespace-only text cannot be confirmed; if the file changed while writing, the insertion is retried on the new content; confirming past midnight uses the date at that moment. — `.spec/07-create-entries.md` §3 "Reglas de texto", §6; ADR-055, ADR-056
 
@@ -98,7 +98,7 @@ Source: `.spec/08-notes.md` (classified SPEC in the ingest; its behavior is carr
 
 ### Migration Ritual
 
-- [ ] **RIT-01**: The ritual screen walks all first-level `[ ]` tasks dated before today, most recent to oldest (subtasks travel with the parent). Each is shown in a `MigrationCard` (text, tags, date, subtasks) and the user chooses Migrate (button or swipe right: original and pending subtasks to `[>]`, copy under tomorrow), Cancel (button or swipe left) or Done (button or tap on the circle); the next card enters with animation and haptic feedback on deciding. There is no "skip". Each decision is written immediately through the verified pipeline; migrate and cancel buttons sit in the thumb zone. Empty state "no hay pendientes anteriores" counts as completed. — `.spec/10-migration-ritual.md` §3 "Flujo: ritual", §7; ADR-059, ADR-069, ADR-093
+- [x] **RIT-01**: The ritual screen walks all first-level `[ ]` tasks dated before today, most recent to oldest (subtasks travel with the parent). Each is shown in a `MigrationCard` (text, tags, date, subtasks) and the user chooses Migrate (button or swipe right: original and pending subtasks to `[>]`, copy under tomorrow), Cancel (button or swipe left) or Done (button or tap on the circle); the next card enters with animation and haptic feedback on deciding. There is no "skip". Each decision is written immediately through the verified pipeline; migrate and cancel buttons sit in the thumb zone. Empty state "no hay pendientes anteriores" counts as completed. — `.spec/10-migration-ritual.md` §3 "Flujo: ritual", §7; ADR-059, ADR-069, ADR-093
 - [x] **RIT-02**: The user may exit at any time (what was decided stays written, the queue is rebuilt next time). Finishing the queue shows a closing message, saves the completed-ritual date in local preferences (not in the `.md`) and returns to Pendientes; the screens menu shows "✓ hecho hoy" next to the ritual when it was completed today. If the file changes during the ritual it reloads and externally-resolved tasks leave the queue; on a write conflict the user is warned and the task is shown again with its current state. The ritual is optional and reachable from the screens menu (the 9:00 notification entry point is part of NOT-01). — `.spec/10-migration-ritual.md` §3 "Recordar el ritual", §6, §7; ADR-020, ADR-059, ADR-093
 
 ### Outer-Screen Layout and Navigation
@@ -116,7 +116,7 @@ Source: `.spec/08-notes.md` (classified SPEC in the ingest; its behavior is carr
 
 - [x] **STATE-01**: The app has every state of `.spec/01-design.md` §9: first use (explains why full storage access is needed — atomic `rename` in the Syncthing folder — opens the system screen to grant it, lets the user choose the `.md`), loading (discreet indicator, previous version kept), empty (per screen; "+" access in Pendientes), empty by filter (message and remove-filter action), no permission (grant button), file not found (choose another or a recent), read/write error (message and retry), read-only (non-UTF-8: permanent message, write actions disabled), write conflict (non-blocking `Banner` with "Ver qué pasó"), `.sync-conflict` detected (`Banner` with the name), wrong format (`MalformedBadge` and "Hay N problemas de formato" `Banner`). Built in Phase 4, glass styling included (04-CONTEXT D-01); Phase 8 verifies it against `.spec/01-design.md` §11. — `.spec/01-design.md` §9; `.spec/04-file-sync.md` §3.1, §4, §6; `.spec/03-markdown-format.md` §3.9; ADR-083, ADR-100
 - [x] **SC-03**: An edit made in nvim and synced by Syncthing appears in the app on opening it, or immediately if it is open (screen and scroll kept where possible). — `.spec/00-overview.md` §5; `.spec/04-file-sync.md` §3.7, §7
-- [ ] **SC-04**: The app generates no `.sync-conflict` files attributable to it (writes are atomic and verified); if any `.sync-conflict` of the active file appears, the app warns the user. — `.spec/00-overview.md` §5; `.spec/04-file-sync.md` §3.8, §7
+- [x] **SC-04**: The app generates no `.sync-conflict` files attributable to it (writes are atomic and verified); if any `.sync-conflict` of the active file appears, the app warns the user. — `.spec/00-overview.md` §5; `.spec/04-file-sync.md` §3.8, §7
 
 ### Inner Screen
 
@@ -218,12 +218,12 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | VIEW-01 | Phase 4 | Complete |
 | VIEW-02 | Phase 4 | Complete |
 | VIEW-03 | Phase 4 | Complete |
-| ACT-01 | Phase 4 | Pending |
+| ACT-01 | Phase 4 | Complete |
 | ACT-02 | Phase 4 | Complete |
 | ACT-03 | Phase 4 | Complete |
 | ACT-04 | Phase 4 | Complete |
 | ACT-05 | Phase 4 | Complete |
-| CRE-01 | Phase 4 | Pending |
+| CRE-01 | Phase 4 | Complete |
 | CRE-02 | Phase 4 | Complete |
 | CRE-03 | Phase 4 | Complete |
 | NOTE-01 | Phase 4 | Complete |
@@ -232,7 +232,7 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | TAG-01 | Phase 4 | Complete |
 | TAG-02 | Phase 4 | Complete |
 | TAG-03 | Phase 4 | Complete |
-| RIT-01 | Phase 4 | Pending |
+| RIT-01 | Phase 4 | Complete |
 | RIT-02 | Phase 4 | Complete |
 | LAY-01 | Phase 4 | Complete |
 | LAY-02 | Phase 4 | Complete |
@@ -241,7 +241,7 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | SET-02 | Phase 4 | Complete |
 | STATE-01 | Phase 4 | Complete |
 | SC-03 | Phase 4 | Complete |
-| SC-04 | Phase 4 | Pending |
+| SC-04 | Phase 4 | Complete |
 | LAY-04 | Phase 5 | Pending |
 | LAY-05 | Phase 5 | Pending |
 | LAY-06 | Phase 5 | Pending |

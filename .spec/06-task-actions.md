@@ -104,12 +104,12 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 - [x] La edición permite cambiar el texto y los tags, añadir una hija (un nivel) y borrar con un botón específico.
 - [x] "Deshacer" aparece tras completar, migrar, cancelar o borrar, y revierte exactamente lo escrito.
 - [x] Borrar no pide confirmación y elimina también los hijos.
-- [ ] Hay feedback háptico al marcar, al pasar el umbral del swipe y al migrar.
+- [x] Hay feedback háptico al marcar, al pasar el umbral del swipe y al migrar.
 - [x] Soltar antes del umbral no escribe nada.
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Aprobado
+- **Estado:** Implementado
 - **Última actualización:** 2026-12-05
