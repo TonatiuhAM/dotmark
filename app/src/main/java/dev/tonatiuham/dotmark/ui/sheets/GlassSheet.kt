@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import dev.tonatiuham.dotmark.ui.components.ACTION_CLOSE
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
@@ -66,10 +68,13 @@ internal const val SHEET_SCRIM_TAG = "sheetScrim"
  * padding, the navigation-bar inset and `imePadding()`, so the keyboard lifts it instead of covering it. It scales and
  * fades in from [origin] and leaves the same way with `spring.bouncy`; with reduce motion it only fades
  * (`motion.fade.reduced`). [visible] false plays the exit, so the caller keeps the composable in the tree until it ends.
- * [fullHeight] makes the sheet fill the window below the status bar (the format-problem list).
+ * [fullHeight] makes the sheet fill the window below the status bar (the format-problem list). [title] is the spoken
+ * title of the sheet (`paneTitle`): the visible name the UI-SPEC already gives the sheet, so a screen reader announces
+ * it when it opens (ADR-180).
  */
 @Composable
 fun GlassSheet(
+    title: String,
     visible: Boolean,
     origin: TransformOrigin,
     onDismiss: () -> Unit,
@@ -115,6 +120,7 @@ fun GlassSheet(
                 shape = RoundedCornerShape(topStart = Radii.sheet, topEnd = Radii.sheet),
                 modifier = Modifier
                     .then(if (fullHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
+                    .semantics { paneTitle = title }
                     // The sheet swallows taps so one on its own surface never reaches the scrim and closes it. A pointer
                     // handler, not `clickable`: that would merge the whole sheet into one accessibility node.
                     .pointerInput(Unit) { detectTapGestures { } },

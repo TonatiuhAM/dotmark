@@ -116,7 +116,7 @@ fun TagFilterSheet(
         )
     }
 
-    GlassSheet(visible = visible, origin = PlusOrigin, onDismiss = onDismiss, modifier = modifier) {
+    GlassSheet(title = APPLY_FILTER_LABEL, visible = visible, origin = PlusOrigin, onDismiss = onDismiss, modifier = modifier) {
         AreaLabel(LABEL_INCLUDE)
         TagChoices(available, included, tagColor, FILTER_INCLUDE_TAG_PREFIX, ::toggleInclude)
         CombinerChoice(combiner, onChange = { combiner = it })

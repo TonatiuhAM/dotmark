@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.core.action.ActionKind
 import dev.tonatiuham.dotmark.core.action.DiscardInfo
@@ -101,6 +103,8 @@ fun BoxScope.DiscardPanel(info: DiscardInfo, onClose: () -> Unit, modifier: Modi
             .padding(Spacing.lg)
             .fillMaxWidth()
             .widthIn(max = PanelMaxWidth)
+            // The panel is announced with the name of the action that opened it (ADR-180).
+            .semantics { paneTitle = ACTION_WHAT_HAPPENED }
             // The panel swallows taps so one on its own surface never reaches the scrim and closes it.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
     ) {

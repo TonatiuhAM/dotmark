@@ -112,7 +112,7 @@ fun EntryComposer(
         if (canConfirm) onConfirm(kind, text, tags)
     }
 
-    GlassSheet(visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
+    GlassSheet(title = if (isNote) CONFIRM_NOTE else CONFIRM_TASK, visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
         if (mode == ComposerMode.NEW) {
             KindSwitch(isNote = isNote, onChange = { isNote = it })
         }

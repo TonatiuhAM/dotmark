@@ -73,7 +73,7 @@ fun TimePickerSheet(
 ) {
     val roles = timePickerRoles(LocalDotmarkColors.current)
     val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
-    GlassSheet(visible = visible, origin = SheetOrigin, onDismiss = onDismiss, modifier = modifier.testTag(TIME_PICKER_SHEET_TAG)) {
+    GlassSheet(title = SAVE_TIME_LABEL, visible = visible, origin = SheetOrigin, onDismiss = onDismiss, modifier = modifier.testTag(TIME_PICKER_SHEET_TAG)) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             TimePicker(
                 state = state,

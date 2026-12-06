@@ -103,7 +103,7 @@ fun MalformedFixSheet(
     visible: Boolean = true,
     origin: TransformOrigin = SheetOrigin,
 ) {
-    GlassSheet(visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
+    GlassSheet(title = ACTION_FIX, visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
         MalformedFixChoice(canMakeChild = canMakeChild, onHoist = onHoist, onChild = onChild, enabled = !busy)
     }
 }
@@ -124,7 +124,7 @@ fun HeadingFixConfirm(
     origin: TransformOrigin = SheetOrigin,
 ) {
     val colors = LocalDotmarkColors.current
-    GlassSheet(visible = visible, origin = origin, onDismiss = onCancel, modifier = modifier) {
+    GlassSheet(title = ACTION_FIX_HEADING, visible = visible, origin = origin, onDismiss = onCancel, modifier = modifier) {
         when (preview) {
             is HeadingFixPreview.Ready -> {
                 Text(
@@ -164,7 +164,7 @@ fun FormatProblemsList(
     origin: TransformOrigin = SheetOrigin,
 ) {
     val colors = LocalDotmarkColors.current
-    GlassSheet(visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier, fullHeight = true) {
+    GlassSheet(title = TITLE_FORMAT_PROBLEMS, visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier, fullHeight = true) {
         Text(
             text = TITLE_FORMAT_PROBLEMS,
             style = MaterialTheme.typography.titleLarge,

@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
@@ -129,7 +131,12 @@ fun ScreensMenu(
             GlassSurface(
                 level = GlassLevel.SHEET,
                 shape = RoundedCornerShape(Radii.surface),
-                modifier = Modifier.systemBarsPadding().padding(Spacing.lg).width(panelWidth),
+                modifier = Modifier
+                    .systemBarsPadding()
+                    .padding(Spacing.lg)
+                    .width(panelWidth)
+                    // The menu has no heading: its spoken title is the name of the rail button that opens it (ADR-180).
+                    .semantics { paneTitle = DESCRIPTION_SCREENS },
             ) {
                 Column(
                     Modifier

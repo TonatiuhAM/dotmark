@@ -76,7 +76,7 @@ fun EditSheet(
     val tagError = if (!malformed && entryInputProblem(text, tags) != null) TAG_ERROR_TEXT else null
     val canSave = text.isNotBlank() && !busy && tagError == null
 
-    GlassSheet(visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
+    GlassSheet(title = if (malformed) ACTION_FIX else ACTION_SAVE, visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
         if (malformed) {
             // Core rewrites and deletes entries only; a malformed line is fixed first (spec 03 section 3.9).
             Text(
