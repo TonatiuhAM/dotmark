@@ -14,6 +14,7 @@ import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.projection.daysWithEntries
+import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -255,5 +256,197 @@ class LeftPanelSelectionTest {
         viewModel.openFilter()
 
         assertEquals(ViewKey.OfDay, viewModel.filterSheet.value?.key)
+    }
+
+    /** Tags out of file order, so the alphabetical order of the panel is visible: B, then C, then A (and AB with both). */
+    private val tagged = listOf(
+        "# 2026", "",
+        dayHeading(d1), "- [ ] \$B: b1", "- [x] \$C: c1", "- [x] \$A: \$B: ab", "",
+        dayHeading(d2), "- [ ] sin tag", "- [x] \$A: a2",
+    )
+
+    /** The same journal after an external edit removed every entry tagged C. */
+    private val withoutC = listOf(
+        "# 2026", "",
+        dayHeading(d1), "- [ ] \$B: b1", "- [x] \$A: \$B: ab", "",
+        dayHeading(d2), "- [ ] sin tag", "- [x] \$A: a2",
+    )
+
+    private fun viewOf(key: ViewKey) = viewModel.views.value.getValue(key)
+
+    private fun terminadas() = ViewKey.OfList(ListScreen.TERMINADAS)
+
+    /** Shows Terminadas with the filter of the sheet: A or B included, C excluded, grouping on. */
+    private fun terminadasWithAComplexFilter() {
+        viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        viewModel.applyView(TagFilter(included = setOf("A", "B"), combiner = Combiner.OR, excluded = setOf("C")), grouped = true)
+        assertEquals(setOf("A", "B"), viewOf(terminadas()).filter.included)
+    }
+
+    @Test
+    fun aTagTapReplacesTheWholeFilterOfTheShownListAndKeepsTheGroupMode() {
+        open(bytesOf(tagged))
+        terminadasWithAComplexFilter()
+
+        viewModel.onTagTap("b")
+
+        val view = viewOf(terminadas())
+        assertEquals(TagFilter(included = setOf("B")), view.filter)
+        assertEquals(Combiner.AND, view.filter.combiner)
+        assertTrue(view.filter.excluded.isEmpty())
+        assertTrue("the group mode is not changed by a tag tap", view.grouped)
+        assertFalse("another list keeps its own filter", pendientesView().filter.isActive)
+        assertEquals(Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
+    }
+
+    @Test
+    fun tappingTheOnlyIncludedTagClearsTheFilterAndAnotherTagReplacesIt() {
+        open(bytesOf(tagged))
+        viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        viewModel.onTagTap("A")
+        assertEquals(setOf("A"), viewOf(terminadas()).filter.included)
+
+        viewModel.onTagTap("C")
+        assertEquals("another tag replaces the filter", TagFilter(included = setOf("C")), viewOf(terminadas()).filter)
+
+        viewModel.onTagTap("C")
+        assertFalse("the only included tag clears the filter", viewOf(terminadas()).filter.isActive)
+    }
+
+    @Test
+    fun tappingAnIncludedTagOfSeveralReplacesTheFilterByThatTagOnly() {
+        open(bytesOf(tagged))
+        terminadasWithAComplexFilter()
+
+        viewModel.onTagTap("A")
+
+        assertEquals("not a toggle off: two tags were included", TagFilter(included = setOf("A")), viewOf(terminadas()).filter)
+    }
+
+    @Test
+    fun onADayViewATagTapChangesTheSharedDaySlot() {
+        open(bytesOf(tagged))
+        viewModel.navigate(Screen.Day(d1))
+
+        viewModel.onTagTap("B")
+
+        assertEquals(TagFilter(included = setOf("B")), viewOf(ViewKey.OfDay).filter)
+        assertFalse(pendientesView().filter.isActive)
+        assertEquals(Screen.Day(d1), viewModel.screen.value)
+        viewModel.navigate(Screen.Day(d2))
+        assertEquals("the slot follows the user to the next day", setOf("B"), viewOf(ViewKey.OfDay).filter.included)
+    }
+
+    @Test
+    fun aTagTapFromTheSettingsOpensPendientesFilteredByItAndWritesNothing() {
+        open(bytesOf(tagged))
+        val before = file.readBytes()
+        viewModel.navigate(Screen.Entries(ListScreen.MIGRADAS))
+        viewModel.navigate(Screen.Settings)
+
+        viewModel.onTagTap("a")
+
+        assertEquals(Screen.Home, viewModel.screen.value)
+        assertEquals(TagFilter(included = setOf("A")), pendientesView().filter)
+        assertArrayEquals(before, file.readBytes())
+    }
+
+    @Test
+    fun aTagTapFromTheRitualOpensPendientesFilteredByItKeepingTheGroupModeAndWritesNothing() {
+        open(bytesOf(tagged))
+        val before = file.readBytes()
+        viewModel.applyView(TagFilter(included = setOf("C"), excluded = setOf("B")), grouped = true)
+        viewModel.openRitual()
+        assertEquals(Screen.Ritual, viewModel.screen.value)
+
+        viewModel.onTagTap("B")
+
+        assertEquals(Screen.Home, viewModel.screen.value)
+        assertEquals("the filter is replaced, not combined", TagFilter(included = setOf("B")), pendientesView().filter)
+        assertTrue(pendientesView().grouped)
+        assertFalse(viewModel.menuOpen.value)
+        assertArrayEquals(before, file.readBytes())
+    }
+
+    @Test
+    fun aTagSetByAPanelTapThatVanishesReturnsToPendientesWithoutAFilter() {
+        open(bytesOf(tagged))
+        viewModel.applyView(TagFilter(included = setOf("A")), grouped = true)
+        viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        viewModel.onTagTap("C")
+        val written = bytesOf(withoutC)
+
+        externalRewrite(written)
+
+        waitFor { viewModel.screen.value == Screen.Home }
+        assertFalse("the Pendientes filter is cleared", pendientesView().filter.isActive)
+        assertTrue("the group mode is kept", pendientesView().grouped)
+        assertFalse(viewOf(terminadas()).filter.isActive)
+        assertArrayEquals("the rule writes nothing", written, file.readBytes())
+    }
+
+    @Test
+    fun aTagSetByAPanelTapThatVanishesWhileAnotherScreenIsShownLeavesThatScreenAlone() {
+        open(bytesOf(tagged))
+        viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        viewModel.onTagTap("C")
+        viewModel.navigate(Screen.Entries(ListScreen.MIGRADAS))
+
+        externalRewrite(bytesOf(withoutC))
+
+        waitFor { !viewOf(terminadas()).filter.isActive }
+        Thread.sleep(200)
+        assertEquals(Screen.Entries(ListScreen.MIGRADAS), viewModel.screen.value)
+    }
+
+    @Test
+    fun aTagSetThroughTheFilterSheetThatVanishesIsPrunedAndTheScreenStays() {
+        open(bytesOf(tagged))
+        viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        viewModel.applyView(TagFilter(included = setOf("C")), grouped = false)
+        assertEquals(setOf("C"), viewOf(terminadas()).filter.included)
+
+        externalRewrite(bytesOf(withoutC))
+
+        waitFor { !viewOf(terminadas()).filter.isActive }
+        Thread.sleep(200)
+        assertEquals("a sheet filter keeps the spec 09 prune only", Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
+    }
+
+    @Test
+    fun aPanelTagReplacedBySheetFilterIsForgotten() {
+        open(bytesOf(tagged))
+        viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        viewModel.onTagTap("C")
+        viewModel.applyView(TagFilter(included = setOf("C")), grouped = false)
+
+        externalRewrite(bytesOf(withoutC))
+
+        waitFor { !viewOf(terminadas()).filter.isActive }
+        Thread.sleep(200)
+        assertEquals("the filter is now the sheet's", Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
+    }
+
+    @Test
+    fun panelTagsListsTheAvailableTagsAlphabeticallyAndFollowsAnExternalEdit() {
+        open(bytesOf(tagged))
+
+        waitFor { viewModel.panelTags.value.isNotEmpty() }
+        assertEquals(listOf("A", "B", "C"), viewModel.panelTags.value)
+
+        externalRewrite(bytesOf(withoutC))
+
+        waitFor { viewModel.panelTags.value == listOf("A", "B") }
+    }
+
+    @Test
+    fun panelTagsIsEmptyWhenTheFileBecomesReadOnly() {
+        open(bytesOf(tagged))
+        waitFor { viewModel.panelTags.value.isNotEmpty() }
+
+        externalRewrite(byteArrayOf(0xC3.toByte(), 0x28, 0x0A))
+
+        waitFor { viewModel.repositoryState.value is RepositoryState.ReadOnly }
+        waitFor { viewModel.panelTags.value.isEmpty() }
     }
 }

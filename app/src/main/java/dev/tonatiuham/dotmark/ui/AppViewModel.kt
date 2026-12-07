@@ -387,6 +387,12 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _views.update { it + (key to it.getValue(key).copy(filter = TagFilter())) }
     }
 
+    /** Skeleton of plan 05-05 (RED): the tag tap rules come next. */
+    fun onTagTap(tag: String) = Unit
+
+    /** Skeleton of plan 05-05 (RED). */
+    val panelTags: StateFlow<List<String>> = MutableStateFlow(emptyList())
+
     fun openFormatList() {
         _formatListOpen.value = true
     }
