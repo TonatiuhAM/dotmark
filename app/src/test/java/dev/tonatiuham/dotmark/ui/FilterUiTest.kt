@@ -185,7 +185,7 @@ class FilterUiTest {
         assertEquals("no chip row on another screen", 0, countTag(ACTIVE_FILTER_ROW_TAG))
         assertFalse(railIsMarkedActive())
         waitForText("hecha casa")
-        assertTrue(viewModel.views.value.getValue(ListScreen.TERMINADAS).filter.isActive.not())
+        assertTrue(viewModel.views.value.getValue(ViewKey.OfList(ListScreen.TERMINADAS)).filter.isActive.not())
 
         showScreen(ListScreen.PENDIENTES)
 
@@ -201,7 +201,7 @@ class FilterUiTest {
         val settingsBefore = runBlocking { preferences.settings().first() }
         filterBy(include = listOf("CASA"), group = true)
         waitForNoText("sin etiqueta")
-        assertTrue(viewModel.views.value.getValue(ListScreen.PENDIENTES).grouped)
+        assertTrue(viewModel.views.value.getValue(ViewKey.OfList(ListScreen.PENDIENTES)).grouped)
 
         restart()
 
@@ -231,7 +231,7 @@ class FilterUiTest {
         assertEquals(0, count("llamar al doctor"))
         assertEquals(1, countTag(ACTIVE_FILTER_ROW_TAG))
         assertEquals(1, chipCount("CASA"))
-        assertEquals(1, viewModel.views.value.getValue(ListScreen.PENDIENTES).filter.included.size)
+        assertEquals(1, viewModel.views.value.getValue(ViewKey.OfList(ListScreen.PENDIENTES)).filter.included.size)
     }
 
     @Test
@@ -297,7 +297,7 @@ class FilterUiTest {
         waitForText("otra")
         assertEquals(1, count("única con tag"))
         assertFalse(railIsMarkedActive())
-        assertFalse(viewModel.views.value.getValue(ListScreen.PENDIENTES).filter.isActive)
+        assertFalse(viewModel.views.value.getValue(ViewKey.OfList(ListScreen.PENDIENTES)).filter.isActive)
         // The sheet no longer offers the vanished tag.
         openFilterSheet()
         assertEquals(0, countTag(FILTER_INCLUDE_TAG_PREFIX + "CASA"))

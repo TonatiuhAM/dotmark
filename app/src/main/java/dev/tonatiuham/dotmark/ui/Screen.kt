@@ -7,8 +7,18 @@ import dev.tonatiuham.dotmark.domain.projection.ListScreen
  * value held by `AppViewModel`. Plan 04-16 adds the ritual; plan 04-17 adds the settings screen.
  */
 sealed interface Screen {
+    /**
+     * A screen that shows entry rows: one of the five lists or a single day. Each keeps its own tag filter and group mode
+     * under its [viewKey] (spec 09 section 3.3 point 6).
+     */
+    sealed interface Listing : Screen {
+        val viewKey: ViewKey
+    }
+
     /** One of the five full-screen entry lists. */
-    data class Entries(val list: ListScreen) : Screen
+    data class Entries(val list: ListScreen) : Listing {
+        override val viewKey: ViewKey get() = ViewKey.OfList(list)
+    }
 
     /** The full-screen migration ritual (spec 10): no rail, no "+". Opened from the screens menu (spec 14 section 3.2). */
     data object Ritual : Screen
@@ -20,6 +30,16 @@ sealed interface Screen {
         /** Pendientes, the home screen: the app always opens on it (VIEW-01). */
         val Home: Entries = Entries(ListScreen.PENDIENTES)
     }
+}
+
+/**
+ * What a filter and a group mode belong to: each of the five lists has its own, and every day view shares the one
+ * [OfDay] slot (a filter applied on one day is the filter of the next, Q3).
+ */
+sealed interface ViewKey {
+    data class OfList(val screen: ListScreen) : ViewKey
+
+    data object OfDay : ViewKey
 }
 
 /** The Spanish name of a list, as shown in the screen title and the screens menu (spec 14 section 3.2). */

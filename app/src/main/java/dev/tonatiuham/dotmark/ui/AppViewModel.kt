@@ -151,14 +151,17 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     val overrides: StateFlow<Map<String, RowOverride>> = _overrides.asStateFlow()
 
-    private val _views = MutableStateFlow(ListScreen.entries.associateWith { ScreenView() })
+    private val _views: MutableStateFlow<Map<ViewKey, ScreenView>> = MutableStateFlow(
+        ListScreen.entries.associate<ListScreen, ViewKey, ScreenView> { ViewKey.OfList(it) to ScreenView() } +
+            (ViewKey.OfDay to ScreenView()),
+    )
 
     /**
-     * The tag filter and the group mode of each entry screen (spec 09 sections 3.3 and 3.4, ADR-092). They live in memory
-     * only: the ViewModel keeps them over a configuration change and nothing writes them to the preferences, so every
-     * app start begins with no filter and the group mode off.
+     * The tag filter and the group mode of each entry screen (spec 09 sections 3.3 and 3.4, ADR-092): one per list and one
+     * slot shared by every day view. They live in memory only: the ViewModel keeps them over a configuration change and
+     * nothing writes them to the preferences, so every app start begins with no filter and the group mode off.
      */
-    val views: StateFlow<Map<ListScreen, ScreenView>> = _views.asStateFlow()
+    val views: StateFlow<Map<ViewKey, ScreenView>> = _views.asStateFlow()
 
     init {
         // A tag that is no longer on any entry leaves every stored filter as soon as the new model arrives (spec 09
@@ -178,7 +181,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     private val projection = combine(container.repository.state, _screen, settings) { state, screen, settings ->
         if (state is RepositoryState.Loaded && screen is Screen.Entries) {
-            screen.list to Projections.forScreen(screen.list, state.model, ListOptions(showNotes = settings.showNotes))
+            screen.viewKey to Projections.forScreen(screen.list, state.model, ListOptions(showNotes = settings.showNotes))
         } else {
             null
         }
@@ -191,8 +194,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * the main thread (T-04-19, T-04-27), never in composition.
      */
     val content: StateFlow<ScreenContent?> = combine(projection, _overrides, _views) { projected, overrides, views ->
-        projected?.let { (screen, list) ->
-            screenContent(applyOverrides(list, overrides, staysOn(screen)), views.getValue(screen))
+        projected?.let { (key, list) ->
+            screenContent(applyOverrides(list, overrides, staysOn(key)), views.getValue(key))
         }
     }
         .flowOn(Dispatchers.Default)
@@ -218,7 +221,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _overrides,
         _views,
     ) { list, overrides, views ->
-        list?.let { filteredBy(applyOverrides(it, overrides, staysInRecentDone), views.getValue(ListScreen.PENDIENTES).filter) }
+        list?.let { filteredBy(applyOverrides(it, overrides, staysInRecentDone), views.getValue(ViewKey.OfList(ListScreen.PENDIENTES)).filter) }
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -304,12 +307,12 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** "Ver todas" of the recent-done block opens Terminadas (VIEW-03). */
     fun showAll() = navigate(Screen.Entries(ListScreen.TERMINADAS))
 
-    private fun currentListScreen(): ListScreen? = (_screen.value as? Screen.Entries)?.list
+    private fun currentViewKey(): ViewKey? = (_screen.value as? Screen.Listing)?.viewKey
 
     /** "Filtrar" of the rail: opens the filter sheet over the current screen. */
     fun openFilter() {
-        val list = currentListScreen() ?: return
-        _filterSheet.value = FilterSheetState(++sheetSequence, list)
+        val key = currentViewKey() ?: return
+        _filterSheet.value = FilterSheetState(++sheetSequence, key)
     }
 
     fun closeFilter() {
@@ -322,17 +325,17 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * again changes nothing: the filter is a value, so the rows and the chip row stay the same.
      */
     fun applyView(filter: TagFilter, grouped: Boolean) {
-        val list = currentListScreen() ?: return
+        val key = currentViewKey() ?: return
         val available = currentModel()?.let { availableTags(it).toSet() }
         val kept = if (available != null) filter.prunedTo(available) else filter
-        _views.update { it + (list to ScreenView(kept, grouped)) }
+        _views.update { it + (key to ScreenView(kept, grouped)) }
         _filterSheet.value = null
     }
 
     /** "Quitar filtro": removes the filter of the current screen. The group mode is left as it is. */
     fun clearFilter() {
-        val list = currentListScreen() ?: return
-        _views.update { it + (list to it.getValue(list).copy(filter = TagFilter())) }
+        val key = currentViewKey() ?: return
+        _views.update { it + (key to it.getValue(key).copy(filter = TagFilter())) }
     }
 
     fun openFormatList() {
@@ -757,8 +760,8 @@ data class ScreenView(val filter: TagFilter = TagFilter(), val grouped: Boolean 
  */
 class ScreenContent(val list: ProjectedList, val sections: List<TagSection>?, val filteredEmpty: Boolean)
 
-/** The open filter sheet: [id] is unique per opening and [screen] is the list it filters. */
-data class FilterSheetState(val id: Long, val screen: ListScreen)
+/** The open filter sheet: [id] is unique per opening and [key] is the view (a list or the day slot) it filters. */
+data class FilterSheetState(val id: Long, val key: ViewKey)
 
 /** Applies [view] to [unfiltered]: the filter, pruned to the tags of the file, then the grouping when it is on. */
 internal fun screenContent(unfiltered: ProjectedList, view: ScreenView): ScreenContent {

@@ -45,8 +45,16 @@ internal fun applyOverrides(
     return ProjectedList(list.model, rows)
 }
 
-/** Which row kinds belong on [screen] (the qualifying rule of each projection in spec 05, ADR-155c). */
-internal fun staysOn(screen: ListScreen): (RowKind) -> Boolean = when (screen) {
+/**
+ * Which row kinds belong on the view [key]: the qualifying rule of each list (spec 05, ADR-155c); the day view lists every
+ * state, so no kind ever leaves it (D-01).
+ */
+internal fun staysOn(key: ViewKey): (RowKind) -> Boolean = when (key) {
+    is ViewKey.OfList -> staysOnList(key.screen)
+    ViewKey.OfDay -> { _ -> true }
+}
+
+private fun staysOnList(screen: ListScreen): (RowKind) -> Boolean = when (screen) {
     // A migrated original stays only while its copy is pending, which is the state a migrate leaves it in.
     ListScreen.PENDIENTES -> { kind -> !(kind is RowKind.Task && (kind.state == TaskState.DONE || kind.state == TaskState.CANCELLED)) }
     ListScreen.TERMINADAS -> { kind -> kind == RowKind.Task(TaskState.DONE) }

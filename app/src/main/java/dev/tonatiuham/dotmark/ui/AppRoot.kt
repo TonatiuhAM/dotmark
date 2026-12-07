@@ -320,7 +320,7 @@ internal fun EntriesScreen(
     val tagColor = { name: String -> tagAccent(name).color() }
     // Each screen keeps its own filter and group mode (spec 09 section 3.3 point 6, ADR-092).
     val views by viewModel.views.collectAsStateWithLifecycle()
-    val view = views.getValue(screen.list)
+    val view = views.getValue(screen.viewKey)
     val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
     Shell(
         backgroundHidden = sheetOpen || menuOpen || discardOpen,
@@ -622,7 +622,7 @@ private fun Sheets(viewModel: AppViewModel) {
         key(state.id) {
             // The chips are the tags of the file now (a vanished tag leaves the sheet); the selection starts from the
             // screen's own filter and group mode.
-            val view = views.getValue(state.screen)
+            val view = views.getValue(state.key)
             TagFilterSheet(
                 available = suggestions,
                 current = view.filter,
