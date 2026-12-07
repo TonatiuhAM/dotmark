@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Inner Screen
 status: executing
-stopped_at: Completed 05-07-PLAN.md
-last_updated: "2026-12-07T20:04:29.898Z"
+stopped_at: Completed 05-08-PLAN.md
+last_updated: "2026-12-07T20:12:57.668Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 05 execution started
-state_head: e8b87c43a5dbdfb5bd3afbdb9dd79f6b91f6500d
+state_head: ecff641bce04828dceb686dd4ab16a432cd27ac4
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 60
-  completed_plans: 57
+  completed_plans: 58
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05 (Inner Screen) — EXECUTING
-Plan: 8 of 10
+Plan: 9 of 10
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 05 execution started
 
@@ -116,6 +116,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05 P05 | 14 min | 2 tasks | 7 files |
 | Phase 05 P06 | 31 min | 2 tasks | 8 files |
 | Phase 05 P07 | 30 min | 2 tasks | 7 files |
+| Phase 05 P08 | 35 min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -215,6 +216,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-06: ThumbSide is derived once in AppRoot from settings.leftHanded and passed as an explicit parameter (no CompositionLocal, no RTL); the undo notice keeps its bottom-start anchor and its clearing padding moves to the start side (Q2, ADR-197)
 - [Phase 05]: RecentFileRow gains reserveMarker (default false): the panel keeps the selection marker's space on unselected rows and exposes selected true/false; the settings look is unchanged — Paths in the panel line up; plan 05-07
 - [Phase 05]: The inert panel hides itself from accessibility on its own root and blocks input with a pointer-consuming Box above its LazyColumn (sheetOpen || menuOpen || discardOpen) — Q10, ADR-204; Robolectric measures glyphs about 1 px wide, so line breaks at 234 dp are left to the device check (05-09)
+- [Phase 05]: 05-08: continuity needed no production change; ContinuityTest (16 tests) covers every row of the UI-SPEC continuity table on the JVM, the hinge itself stays with plan 05-09 — Fixed key(content) slot, ViewModel-held state and the window-keyed SwipeRow already keep every row; the swipe case holds past the 40 percent threshold so it guards ADR-163
 
 ### Pending Todos
 
@@ -241,6 +243,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T20:04:29.568Z
-Stopped at: Completed 05-07-PLAN.md
+Last session: 2026-12-07T20:12:57.344Z
+Stopped at: Completed 05-08-PLAN.md
 Resume file: None
