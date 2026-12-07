@@ -1,22 +1,43 @@
 package dev.tonatiuham.dotmark.ui
 
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
 import dev.tonatiuham.dotmark.data.PermissionChecker
@@ -25,12 +46,22 @@ import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.filter.ACTIVE_FILTER_ROW_TAG
+import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
+import dev.tonatiuham.dotmark.ui.filter.FILTER_INCLUDE_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
+import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_TIME_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
+import dev.tonatiuham.dotmark.ui.settings.TIME_PICKER_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -45,11 +76,12 @@ import java.io.File
 import java.time.LocalDate
 
 /**
- * LAY-05 and SC-06, the Wave 0 proof of the fixed content slot (UI-SPEC "Continuity on fold and unfold"): a fold or an unfold
- * recreates the Activity, and the screen, the list scroll position, an open composer with its text and the open menu must
- * be the same afterwards. The ViewModel lives outside the composition as an Activity recreation keeps it; the saved state of
- * the composition goes through `StateRestorationTester`, with the navigation pane appearing and disappearing around the
- * content. Plan 05-08 extends these tests to every row of the continuity table.
+ * LAY-05 and SC-06, the proof of the fixed content slot (UI-SPEC "Continuity on fold and unfold"): a fold or an unfold
+ * recreates the Activity, and the screen, the list scroll position, the panel selection, the filter and group mode of each
+ * screen and every open sheet with its content must be the same afterwards. The ViewModel lives outside the composition as
+ * an Activity recreation keeps it; the saved state of the composition goes through `StateRestorationTester`, with the
+ * navigation pane appearing and disappearing around the content. Every case also asserts that the file is not written.
+ * The physical hinge is confirmed on the device (plan 05-09); this class covers recreation and window change on the JVM.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w933dp-h704dp")
@@ -58,22 +90,45 @@ class ContinuityTest {
     @get:Rule val folder = TemporaryFolder()
 
     private lateinit var viewModel: AppViewModel
+    private lateinit var container: AppContainer
     private lateinit var file: File
     private lateinit var restoration: StateRestorationTester
     private var layout by mutableStateOf(PaneLayout.ONE)
 
-    private fun launch(rows: Int) {
+    /** The window width the composition sees; 0 keeps the one of the test window. Changing it is a window change without recreation. */
+    private var configWidthDp by mutableIntStateOf(0)
+
+    private val today = LocalDate.of(2026, 12, 2)
+    private val day1 = LocalDate.of(2026, 12, 1)
+
+    /** A day with tagged pending and done tasks, a plain task and a note: enough for every screen of the continuity table. */
+    private val journal = listOf(
+        "# 2026", "",
+        dayHeading(day1),
+        "- [ ] \$CASA: limpiar", "- [ ] \$TRABAJO: informe", "- [x] \$CASA: lavar", "- [x] \$TRABAJO: enviar", "- [ ] suelta", "- nota",
+    )
+
+    private fun launch(rows: Int) =
+        launchLines(listOf("# 2026", "", dayHeading(day1)) + (1..rows).map { "- [ ] tarea $it" })
+
+    private fun launchLines(lines: List<String>, leftHanded: Boolean = false) {
         file = folder.newFile("bujo.md")
-        val lines = listOf("# 2026", "", dayHeading(LocalDate.of(2026, 12, 1))) + (1..rows).map { "- [ ] tarea $it" }
         file.writeBytes(lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8))
         val preferences = InMemoryPreferencesStore()
+        runBlocking { preferences.setLeftHanded(leftHanded) }
         val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher())
         runBlocking { repository.setActiveFile(file.absolutePath) }
-        val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { LocalDate.of(2026, 12, 2) })
+        container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
         restoration = StateRestorationTester(rule)
-        restoration.setContent { AppRoot(viewModel, paneLayout = layout) }
+        restoration.setContent {
+            val base = LocalConfiguration.current
+            val width = configWidthDp
+            val config = remember(base, width) { Configuration(base).apply { if (width > 0) screenWidthDp = width } }
+            CompositionLocalProvider(LocalConfiguration provides config) { AppRoot(viewModel, paneLayout = layout) }
+        }
         rule.waitUntil(5_000) { rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().isNotEmpty() }
+        waitFor { viewModel.settings.value.leftHanded == leftHanded }
     }
 
     /** After the Activity recreation of a fold or an unfold, the navigation pane follows the layout that was set. */
@@ -89,7 +144,67 @@ class ContinuityTest {
      */
     private fun emulateSaveAndRestore() = restoration.emulateSavedInstanceStateRestore()
 
+    /** A fold or an unfold: the layout changes across a save and restore of the composition (the Activity is recreated). */
+    private fun flip(next: PaneLayout) {
+        layout = next
+        emulateSaveAndRestore()
+        assertPanes(next)
+    }
+
     private fun count(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    private fun countText(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().size
+
+    /** Polls [condition] in real time: file reads and writes run on another thread and the test clock does not wait. */
+    private fun waitFor(timeoutMillis: Long = 10_000, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + timeoutMillis
+        rule.waitForIdle()
+        while (!condition()) {
+            check(System.currentTimeMillis() < end) { "condition not met after $timeoutMillis ms" }
+            Thread.sleep(10)
+            rule.waitForIdle()
+        }
+    }
+
+    private fun bounds(tag: String): Rect = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+
+    private fun windowWidth() = rule.onRoot().fetchSemanticsNode().boundsInRoot.width
+
+    private fun onePx() = rule.density.density
+
+    private fun hasPaneTitle(title: String) =
+        SemanticsMatcher("has the pane title $title") { it.config.getOrNull(SemanticsProperties.PaneTitle) == title }
+
+    private fun paneBounds(title: String): Rect = rule.onNode(hasPaneTitle(title)).fetchSemanticsNode().boundsInRoot
+
+    private fun assertInsideContentPane(what: String, b: Rect) {
+        val content = bounds(CONTENT_PANE_TAG)
+        assertTrue("$what lies inside the content pane: $b in $content", b.left >= content.left - onePx() && b.right <= content.right + onePx())
+    }
+
+    /**
+     * A sheet takes the width of the content pane when unfolded (D-14) and the window width when folded, and the
+     * navigation pane stays on screen next to it.
+     */
+    private fun assertSheetWidth(title: String, layout: PaneLayout) {
+        rule.waitForIdle()
+        val sheet = paneBounds(title)
+        if (layout == PaneLayout.TWO) {
+            val content = bounds(CONTENT_PANE_TAG)
+            assertEquals("$title takes the width of the content pane", content.width, sheet.width, onePx())
+            assertInsideContentPane(title, sheet)
+            assertEquals("the navigation pane stays at 1/3", windowWidth() / 3f, bounds(NAV_PANE_TAG).width, onePx())
+        } else {
+            assertEquals("$title takes the window width", windowWidth(), sheet.width, onePx())
+        }
+    }
+
+    private fun pressBack() {
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
+    private fun navList() = rule.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag(NAV_PANE_TAG)))
 
     private fun assertScrolledToRow30() {
         rule.onNodeWithText("tarea 30").assertIsDisplayed()
@@ -154,6 +269,8 @@ class ContinuityTest {
         assertTrue("the menu is still open", viewModel.menuOpen.value)
         assertEquals("the menu entries are still shown", 6, count(SCREENS_MENU_ENTRY_TAG))
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Terminadas")
+        // Re-anchored to the content pane's edge: every entry lies inside the content pane, not under the navigation pane.
+        rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG).fetchSemanticsNodes().forEach { assertInsideContentPane("a menu entry", it.boundsInRoot) }
 
         layout = PaneLayout.ONE
         emulateSaveAndRestore()
@@ -162,4 +279,228 @@ class ContinuityTest {
         assertTrue("the menu is still open", viewModel.menuOpen.value)
         assertEquals(6, count(SCREENS_MENU_ENTRY_TAG))
     }
+
+    @Test
+    fun theComposerTakesThePaneWidthUnfoldedAndTheWindowWidthFolded() {
+        launchLines(journal)
+        rule.onNodeWithContentDescription("Agregar").performClick()
+        rule.waitUntil(5_000) { count(COMPOSER_TEXT_TAG) > 0 }
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
+        assertSheetWidth("Agregar tarea", PaneLayout.ONE)
+
+        flip(PaneLayout.TWO)
+        assertSheetWidth("Agregar tarea", PaneLayout.TWO)
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).assertTextContains("llamar")
+
+        flip(PaneLayout.ONE)
+        assertSheetWidth("Agregar tarea", PaneLayout.ONE)
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).assertTextContains("llamar")
+    }
+
+    @Test
+    fun theEditSheetKeepsItsTargetAndEditedTextAndFollowsThePaneWidth() {
+        launchLines(journal)
+        val before = file.readBytes()
+        rule.onNodeWithText("suelta").performClick()
+        rule.waitUntil(5_000) { count(EDIT_TEXT_TAG) > 0 }
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextClearance()
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextInput("suelta extra")
+        val target = viewModel.editTarget.value
+        assertEquals("suelta", target?.row?.text)
+
+        flip(PaneLayout.TWO)
+        assertEquals("the edit sheet is still open", 1, count(EDIT_TEXT_TAG))
+        rule.onNodeWithTag(EDIT_TEXT_TAG).assertTextContains("suelta extra")
+        assertEquals("the same edit target", target, viewModel.editTarget.value)
+        assertSheetWidth("Guardar cambios", PaneLayout.TWO)
+
+        flip(PaneLayout.ONE)
+        assertEquals(1, count(EDIT_TEXT_TAG))
+        rule.onNodeWithTag(EDIT_TEXT_TAG).assertTextContains("suelta extra")
+        assertEquals("the same edit target", target, viewModel.editTarget.value)
+        assertSheetWidth("Guardar cambios", PaneLayout.ONE)
+        assertArrayEquals("a layout change writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun theFilterSheetKeepsItsChosenTagAndFollowsThePaneWidth() {
+        launchLines(journal)
+        val before = file.readBytes()
+        rule.onNodeWithContentDescription("Filtrar").performClick()
+        waitFor { count(FILTER_APPLY_TAG) > 0 }
+        rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").performClick()
+        rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").assertIsOn()
+
+        flip(PaneLayout.TWO)
+        assertEquals("the filter sheet is still open", 1, count(FILTER_APPLY_TAG))
+        rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").assertIsOn()
+        assertSheetWidth("Aplicar filtro", PaneLayout.TWO)
+
+        flip(PaneLayout.ONE)
+        assertEquals(1, count(FILTER_APPLY_TAG))
+        rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").assertIsOn()
+        assertSheetWidth("Aplicar filtro", PaneLayout.ONE)
+        assertTrue(
+            "the chosen tag is a draft until Aplicar",
+            !viewModel.views.value.getValue(ViewKey.OfList(ListScreen.PENDIENTES)).filter.isActive,
+        )
+        assertArrayEquals(before, file.readBytes())
+    }
+
+    @Test
+    fun theTimeSheetOfTheSettingsSurvivesTheFlipAndBackReturnsToTheScreenTheyWereOpenedFrom() {
+        launchLines(journal)
+        val before = file.readBytes()
+        rule.runOnUiThread {
+            viewModel.navigate(Screen.Entries(ListScreen.NOTAS))
+            viewModel.openSettings()
+        }
+        waitFor { count(SETTINGS_SCREEN_TAG) > 0 }
+        rule.onNodeWithTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + "NIGHT").performScrollTo().performClick()
+        waitFor { count(TIME_PICKER_SAVE_TAG) > 0 }
+
+        flip(PaneLayout.TWO)
+        assertEquals("still the settings", Screen.Settings, viewModel.screen.value)
+        assertEquals(1, count(SETTINGS_SCREEN_TAG))
+        assertEquals("the settings fill the content pane", bounds(CONTENT_PANE_TAG).width, bounds(SETTINGS_SCREEN_TAG).width, onePx())
+        assertEquals("the time sheet is still open", 1, count(TIME_PICKER_SAVE_TAG))
+        assertSheetWidth("Guardar hora", PaneLayout.TWO)
+
+        flip(PaneLayout.ONE)
+        assertEquals(Screen.Settings, viewModel.screen.value)
+        assertEquals("the time sheet is still open", 1, count(TIME_PICKER_SAVE_TAG))
+        assertSheetWidth("Guardar hora", PaneLayout.ONE)
+        assertArrayEquals("a layout change writes nothing", before, file.readBytes())
+
+        // Back closes the sheet first, then leaves the settings for the screen they were opened from.
+        pressBack()
+        waitFor { count(TIME_PICKER_SAVE_TAG) == 0 }
+        assertEquals(Screen.Settings, viewModel.screen.value)
+        pressBack()
+        waitFor { viewModel.screen.value == Screen.Entries(ListScreen.NOTAS) }
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Notas")
+    }
+
+    @Test
+    fun theWhatHappenedPanelSurvivesTheFlipWithItsContent() {
+        launchLines(journal)
+        // An editor outside the app rewrites the target line; the screen has not heard of it (no watcher event).
+        val rewritten = journal.map { if (it == "- [ ] \$CASA: limpiar") "- [ ] \$CASA: limpiar editada" else it }
+            .joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
+        file.writeBytes(rewritten)
+        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
+        waitFor { countText("Ver qué pasó") > 0 }
+        rule.onNodeWithText("Ver qué pasó").performClick()
+        waitFor { countText("Qué se intentó") > 0 }
+
+        flip(PaneLayout.TWO)
+        assertTrue("the panel is still open", viewModel.discardOpen.value)
+        rule.onNodeWithText("Qué se intentó").assertIsDisplayed()
+        rule.onNodeWithText("Como estaba").assertExists()
+        rule.onNodeWithText("Como está ahora").assertExists()
+        assertInsideContentPane("the panel", paneBounds("Ver qué pasó"))
+
+        flip(PaneLayout.ONE)
+        assertTrue(viewModel.discardOpen.value)
+        rule.onNodeWithText("Qué se intentó").assertIsDisplayed()
+        rule.onNodeWithText("Como está ahora").assertExists()
+        assertArrayEquals("nothing was written over the external edit", rewritten, file.readBytes())
+    }
+
+    @Test
+    fun theDayViewStaysAcrossTheFlipAndItsRowIsSelectedInThePanelWhenUnfolded() {
+        layout = PaneLayout.TWO
+        launchLines(journal)
+        val before = file.readBytes()
+        rule.runOnUiThread { viewModel.navigate(Screen.Day(day1)) }
+        waitFor { viewModel.screen.value == Screen.Day(day1) && viewModel.content.value != null }
+        val label = viewModel.dateLabel(day1)
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals(label)
+        rule.onNodeWithText("limpiar").assertIsDisplayed()
+
+        flip(PaneLayout.ONE)
+        assertEquals(Screen.Day(day1), viewModel.screen.value)
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals(label)
+        rule.onNodeWithText("limpiar").assertIsDisplayed()
+        rule.onNodeWithText("suelta").assertIsDisplayed()
+
+        flip(PaneLayout.TWO)
+        assertEquals(Screen.Day(day1), viewModel.screen.value)
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals(label)
+        navList().performScrollToNode(hasTestTag(NAV_DAY_TAG_PREFIX + day1))
+        rule.waitForIdle()
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + day1).assertIsSelected()
+        assertArrayEquals("a layout change writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun theFilterAndGroupModeOfEachScreenSurviveTheFlip() {
+        layout = PaneLayout.TWO
+        launchLines(journal)
+        val before = file.readBytes()
+        rule.runOnUiThread {
+            viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+            viewModel.applyView(TagFilter(included = setOf("CASA")), grouped = true)
+            viewModel.navigate(Screen.Home)
+            viewModel.applyView(TagFilter(included = setOf("TRABAJO")), grouped = false)
+            viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        }
+        waitFor { viewModel.content.value?.sections != null && countText("lavar") > 0 }
+        assertEquals("only the CASA entry of Terminadas", 0, countText("enviar"))
+
+        flip(PaneLayout.ONE)
+        assertEquals(Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
+        assertEquals("the chip row of the filter is shown", 1, count(ACTIVE_FILTER_ROW_TAG))
+        assertTrue("Terminadas is still grouped by tag", viewModel.content.value?.sections != null)
+        rule.onNodeWithText("lavar").assertIsDisplayed()
+        assertEquals(0, countText("enviar"))
+
+        rule.runOnUiThread { viewModel.navigate(Screen.Home) }
+        waitFor { countText("informe") > 0 }
+        assertEquals("Pendientes keeps its own filter", 1, count(ACTIVE_FILTER_ROW_TAG))
+        rule.onNodeWithText("informe").assertIsDisplayed()
+        assertEquals("the CASA entry is filtered out of Pendientes", 0, countText("limpiar"))
+        assertTrue("Pendientes is not grouped", viewModel.content.value?.sections == null)
+
+        flip(PaneLayout.TWO)
+        assertEquals(1, count(ACTIVE_FILTER_ROW_TAG))
+        rule.onNodeWithText("informe").assertIsDisplayed()
+        assertEquals(0, countText("limpiar"))
+        assertArrayEquals("a layout change writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun leftHandedModeKeepsItsMirroredLayoutAcrossTheFlip() {
+        launchLines(journal, leftHanded = true)
+        val before = file.readBytes()
+        assertTrue("one pane: the + is in the start half of the window", plusBounds().center.x < windowWidth() / 2f)
+
+        flip(PaneLayout.TWO)
+        val content = bounds(CONTENT_PANE_TAG)
+        val nav = bounds(NAV_PANE_TAG)
+        assertTrue("left-handed: the content is at the start and the panel at the end", content.left < nav.left)
+        assertEquals("the content keeps 2/3", windowWidth() * 2f / 3f, content.width, onePx())
+        assertInsideContentPane("the +", plusBounds())
+        assertTrue("two panes: the + is at the start of the content pane", plusBounds().center.x < content.center.x)
+
+        flip(PaneLayout.ONE)
+        assertTrue("one pane again: the + is in the start half of the window", plusBounds().center.x < windowWidth() / 2f)
+        assertArrayEquals("a layout change writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun leftHandedModeKeepsTheScrollPositionAcrossTheFlip() {
+        launchLines(listOf("# 2026", "", dayHeading(day1)) + (1..40).map { "- [ ] tarea $it" }, leftHanded = true)
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToIndex(30)
+        rule.waitForIdle()
+        assertScrolledToRow30()
+
+        flip(PaneLayout.TWO)
+        assertScrolledToRow30()
+
+        flip(PaneLayout.ONE)
+        assertScrolledToRow30()
+    }
+
+    private fun plusBounds(): Rect = rule.onNodeWithContentDescription("Agregar").fetchSemanticsNode().boundsInRoot
 }
