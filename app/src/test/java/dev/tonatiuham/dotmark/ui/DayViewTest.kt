@@ -100,7 +100,11 @@ class DayViewTest {
         val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
         rule.setContent { AppRoot(viewModel) }
-        waitFor { countTag(SHELL_TITLE_TAG) > 0 && countTag(NAV_DAY_TAG_PREFIX + d1) > 0 }
+        // The Tags section sits above Fechas, so the lower days are below the fold of the 704 dp window (a lazy panel
+        // does not compose them): the panel scrolls to the day the tests use.
+        waitFor { countTag(SHELL_TITLE_TAG) > 0 && countTag("navSection:Fechas") > 0 }
+        navList().performScrollToNode(hasTestTag(NAV_DAY_TAG_PREFIX + d1))
+        waitFor { countTag(NAV_DAY_TAG_PREFIX + d1) > 0 }
     }
 
     private fun count(text: String): Int = rule.onAllNodesWithText(text).fetchSemanticsNodes().size
@@ -133,7 +137,14 @@ class DayViewTest {
 
     private fun topOfText(text: String) = rule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
 
+    /** The lazy panel composes only what is on screen: scrolls to the row with [tag] before a test reads or taps it. */
+    private fun reveal(tag: String) {
+        navList().performScrollToNode(hasTestTag(tag))
+        rule.waitForIdle()
+    }
+
     private fun showDay(date: LocalDate) {
+        reveal(NAV_DAY_TAG_PREFIX + date)
         rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + date).performClick()
         waitFor { viewModel.screen.value == Screen.Day(date) && viewModel.content.value != null }
         rule.waitForIdle()
@@ -193,6 +204,7 @@ class DayViewTest {
         assertTrue("the child is indented under its parent", rule.onNodeWithText("hija de d").fetchSemanticsNode().boundsInRoot.left >
             rule.onNodeWithText("d").fetchSemanticsNode().boundsInRoot.left)
         assertEquals("only the shown day's entries", 0, count("hoy") + count("de noviembre") + count("futura"))
+        reveal(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name)
         val pendientesRow = rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name).fetchSemanticsNode()
         assertTrue("no list is selected in the panel while a day is shown", pendientesRow.config.getOrNull(SemanticsProperties.Selected) != true)
         assertArrayEquals("opening a day writes nothing", before, file.readBytes())
@@ -269,9 +281,11 @@ class DayViewTest {
         pressBack()
         waitFor { viewModel.screen.value == Screen.Home }
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Pendientes")
+        reveal(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name)
         rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name).assertIsSelected()
 
         showDay(d1)
+        reveal(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name)
         rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).performClick()
         waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Terminadas")

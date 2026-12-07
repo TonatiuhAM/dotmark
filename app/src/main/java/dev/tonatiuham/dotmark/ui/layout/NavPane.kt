@@ -1,10 +1,14 @@
 package dev.tonatiuham.dotmark.ui.layout
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -13,23 +17,31 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.MonthGroup
 import dev.tonatiuham.dotmark.domain.projection.monthLabel
+import dev.tonatiuham.dotmark.domain.tags.tagAccent
 import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.Screen
+import dev.tonatiuham.dotmark.ui.components.OutlinedTagChip
+import dev.tonatiuham.dotmark.ui.components.TagChip
 import dev.tonatiuham.dotmark.ui.displayName
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
@@ -37,8 +49,10 @@ import dev.tonatiuham.dotmark.ui.glass.GlassSurface
 import dev.tonatiuham.dotmark.ui.motion.ProvideRubberBandOverscroll
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
+import dev.tonatiuham.dotmark.ui.theme.color
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 
 /** Test tag prefix of the section headers of the left panel. */
 internal const val NAV_SECTION_TAG_PREFIX = "navSection:"
@@ -81,14 +95,23 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     val ritualDoneToday by viewModel.ritualDoneToday.collectAsStateWithLifecycle()
     val state by viewModel.repositoryState.collectAsStateWithLifecycle()
     val days by viewModel.daysIndex.collectAsStateWithLifecycle()
+    val tags by viewModel.panelTags.collectAsStateWithLifecycle()
+    val views by viewModel.views.collectAsStateWithLifecycle()
+    // The tags included in the filter of the screen shown in the content pane; the ritual and the settings have no filter (D-06).
+    val selectedTags = (screen as? Screen.Listing)?.let { views.getValue(it.viewKey).filter.included.mapTo(HashSet()) { tag -> tag.uppercase(Locale.ROOT) } }
+        ?: emptySet()
     NavPane(
         shown = screen,
         ritualDoneToday = ritualDoneToday,
         ritualEnabled = state !is RepositoryState.ReadOnly,
+        tags = tags,
+        selectedTags = selectedTags,
+        tagColor = { tag -> tagAccent(tag).color() },
         days = days,
         dateLabel = viewModel::dateLabel,
         onScreen = { viewModel.navigate(Screen.Entries(it)) },
         onRitual = viewModel::openRitual,
+        onTag = viewModel::onTagTap,
         onDay = { viewModel.navigate(Screen.Day(it)) },
         modifier = modifier,
     )
@@ -99,7 +122,8 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
  * one full-pane `GlassSurface(SHEET)` over it (as the settings screen does), and in it one scrolling column with rubber-band
  * overscroll and the system-bar insets. It has no title, no top or bottom bar and no rail. The section "Pantallas" lists the
  * five screens and the ritual; the row of the screen [shown] is selected (the ritual row while the ritual is shown, none
- * while another screen such as the settings is). The section "Fechas" lists the [days] by month, always expanded, and
+ * while another screen such as the settings is). The section "Tags" lists the [tags] of the file as chips, filled when they are
+ * in [selectedTags] (the filter of the screen shown). The section "Fechas" lists the [days] by month, always expanded, and
  * selects the day shown. Rows wrap their text, never cut it, so "Ritual de migración" and its mark
  * fit a 234 dp pane.
  */
@@ -108,10 +132,14 @@ fun NavPane(
     shown: Screen,
     ritualDoneToday: Boolean,
     ritualEnabled: Boolean,
+    tags: List<String>,
+    selectedTags: Set<String>,
+    tagColor: (String) -> Color,
     days: List<MonthGroup>,
     dateLabel: (LocalDate) -> String,
     onScreen: (ListScreen) -> Unit,
     onRitual: () -> Unit,
+    onTag: (String) -> Unit,
     onDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -135,7 +163,7 @@ fun NavPane(
                         ),
                     ) {
                         screensSection(shown, ritualDoneToday, ritualEnabled, onScreen, onRitual)
-                        // The Tags section of plan 05-05 goes here, between Pantallas and Fechas (spec 14 section 3.4).
+                        tagsSection(tags, selectedTags, tagColor, onTag)
                         datesSection(shown, days, dateLabel, onDay)
                     }
                 }
@@ -188,6 +216,55 @@ private fun LazyListScope.screensSection(
         )
     }
 }
+
+/**
+ * The "Tags" section (D-05..D-07): a divider, its header and the [tags] as chips in their own colors, wrapping in a `FlowRow`
+ * inset by `space.md`. Each chip sits in a box of at least 48 x 48 dp that is selectable: filled ([TagChip]) when its tag is in
+ * [selected], outlined otherwise, never in the accent color. With no tags only the header shows, with no count and no text.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+private fun LazyListScope.tagsSection(
+    tags: List<String>,
+    selected: Set<String>,
+    tagColor: (String) -> Color,
+    onTag: (String) -> Unit,
+) {
+    item(key = "section-tags-divider", contentType = "section-divider") {
+        HorizontalDivider(
+            color = LocalDotmarkColors.current.overlay,
+            modifier = Modifier.padding(vertical = Spacing.md),
+        )
+    }
+    item(key = "section-tags-header", contentType = "section-header") { NavSectionHeader(NAV_SECTION_TAGS) }
+    if (tags.isEmpty()) return
+    item(key = "section-tags-chips", contentType = "tag-chips") {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            for (tag in tags) {
+                val isSelected = tag.uppercase(Locale.ROOT) in selected
+                Box(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = TagBoxTarget, minHeight = TagBoxTarget)
+                        .testTag(NAV_TAG_TAG_PREFIX + tag)
+                        .selectable(selected = isSelected, role = Role.Checkbox, onClick = { onTag(tag) }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isSelected) {
+                        TagChip(name = tag, color = tagColor(tag))
+                    } else {
+                        OutlinedTagChip(name = tag, color = tagColor(tag))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The 48 dp touch target of a tag chip (spec 01 section 6); the chip itself is about 24 dp tall. */
+private val TagBoxTarget = 48.dp
 
 /**
  * The "Fechas" section (D-03): a divider, its header and, for each month newest first, a month header and one row per day

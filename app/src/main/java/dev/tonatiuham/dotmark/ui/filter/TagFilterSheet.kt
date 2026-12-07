@@ -1,6 +1,5 @@
 package dev.tonatiuham.dotmark.ui.filter
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -31,12 +29,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.components.OutlinedTagChip
 import dev.tonatiuham.dotmark.ui.components.TagChip
 import dev.tonatiuham.dotmark.ui.sheets.ConfirmButton
 import dev.tonatiuham.dotmark.ui.sheets.GlassSheet
 import dev.tonatiuham.dotmark.ui.sheets.PlusOrigin
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
-import dev.tonatiuham.dotmark.ui.theme.Radii
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import java.util.Locale
 
@@ -176,19 +174,6 @@ private fun TagChoices(
             }
         }
     }
-}
-
-/** An unselected chip: same shape and text as [TagChip], but only the outline carries the tag color. */
-@Composable
-private fun OutlinedTagChip(name: String, color: Color) {
-    Text(
-        text = name.normalized(),
-        style = MaterialTheme.typography.labelMedium,
-        color = LocalDotmarkColors.current.textPrimary,
-        modifier = Modifier
-            .border(1.dp, color, RoundedCornerShape(Radii.chip))
-            .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-    )
 }
 
 /** The Y (all) / O (any) choice of the included tags. The accent is reserved, so the selected segment uses `selection`. */
