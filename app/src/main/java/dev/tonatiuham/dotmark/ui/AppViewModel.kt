@@ -23,6 +23,7 @@ import dev.tonatiuham.dotmark.domain.projection.FormatProblemList
 import dev.tonatiuham.dotmark.domain.projection.FormatProblems
 import dev.tonatiuham.dotmark.domain.projection.ListOptions
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.projection.MonthGroup
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.domain.projection.Projections
@@ -162,6 +163,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * nothing writes them to the preferences, so every app start begins with no filter and the group mode off.
      */
     val views: StateFlow<Map<ViewKey, ScreenView>> = _views.asStateFlow()
+
+    /** The days of the Fechas section (skeleton: filled by the GREEN step). */
+    val daysIndex: StateFlow<List<MonthGroup>> = MutableStateFlow(emptyList())
 
     init {
         // A tag that is no longer on any entry leaves every stored filter as soon as the new model arrives (spec 09

@@ -1,6 +1,7 @@
 package dev.tonatiuham.dotmark.ui
 
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import java.time.LocalDate
 
 /**
  * The screen the app shows (spec 14 section 3.2). There is no navigation library (UI-SPEC): the current screen is one
@@ -18,6 +19,14 @@ sealed interface Screen {
     /** One of the five full-screen entry lists. */
     data class Entries(val list: ListScreen) : Listing {
         override val viewKey: ViewKey get() = ViewKey.OfList(list)
+    }
+
+    /**
+     * One day of the file (D-01): every valid entry of [date] in file order, each styled by its own state. Not a filter on one
+     * of the lists. Its tag filter is the single slot shared by every day ([ViewKey.OfDay], Q3).
+     */
+    data class Day(val date: LocalDate) : Listing {
+        override val viewKey: ViewKey get() = ViewKey.OfDay
     }
 
     /** The full-screen migration ritual (spec 10): no rail, no "+". Opened from the screens menu (spec 14 section 3.2). */
