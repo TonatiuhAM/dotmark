@@ -114,6 +114,15 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { container.entryUseCases.switchFile(path) }
     }
 
+    /** RED skeleton: the path of the active file (plan 05-07). */
+    val activePath: StateFlow<String?> = MutableStateFlow(null)
+
+    /** RED skeleton: "Quitar" of a recent in the panel (plan 05-07). */
+    fun removeRecent(path: String) = Unit
+
+    /** RED skeleton: a tap on a recent file of the left panel (plan 05-07). */
+    fun onPanelRecent(path: String) = Unit
+
     private val _screen = MutableStateFlow<Screen>(Screen.Home)
 
     /** The screen being shown; the app always opens on [Screen.Home] (VIEW-01). */

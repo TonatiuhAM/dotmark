@@ -61,6 +61,9 @@ suspend fun applyPickedFile(
     }
 }
 
+/** RED skeleton of plan 05-07: the path of the file a repository state is about, or null when it has none. */
+internal fun activePathOf(state: RepositoryState): String? = null
+
 /**
  * The state and actions of the settings screen (spec 15, SET-01, SET-02). Every setter goes straight to the local
  * preferences, so a change applies at once to everything that collects them and never reaches the markdown file. The

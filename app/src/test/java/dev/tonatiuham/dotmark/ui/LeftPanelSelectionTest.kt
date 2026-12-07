@@ -14,6 +14,8 @@ import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.projection.daysWithEntries
+import dev.tonatiuham.dotmark.ui.settings.SettingsViewModel
+import dev.tonatiuham.dotmark.ui.settings.activePathOf
 import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +56,8 @@ class LeftPanelSelectionTest {
     private lateinit var repository: FileRepository
     private lateinit var watcher: FakeFileWatcher
     private lateinit var viewModel: AppViewModel
+    private lateinit var container: AppContainer
+    private lateinit var second: File
 
     /** Holds the ViewModel so the test can clear it: its scope must not outlive the Main dispatcher set for the test. */
     private val store = ViewModelStore()
@@ -86,17 +90,21 @@ class LeftPanelSelectionTest {
         dayHeading(d3), "- [ ] tres",
     )
 
-    private fun open(bytes: ByteArray = bytesOf(journal)) {
+    private fun open(bytes: ByteArray = bytesOf(journal), withSecondFile: Boolean = false) {
         file = folder.newFile("bujo.md")
         file.writeBytes(bytes)
+        second = folder.newFile("otro.md")
+        second.writeBytes(bytesOf(listOf("# 2026", "", dayHeading(d3), "- [ ] otro")))
         val preferences = InMemoryPreferencesStore()
         watcher = FakeFileWatcher()
         repository = testRepository(prefs = preferences, watcher = watcher, debounceMillis = 50)
         runBlocking {
+            // The second file is opened first, so it is in the recents when the first one becomes the active file.
+            if (withSecondFile) repository.setActiveFile(second.absolutePath)
             repository.setActiveFile(file.absolutePath)
             repository.startObserving()
         }
-        val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
+        container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = ViewModelProvider(store, AppViewModel.factory(container))[AppViewModel::class.java]
         waitFor { viewModel.repositoryState.value is RepositoryState.Loaded || viewModel.repositoryState.value is RepositoryState.ReadOnly }
     }
@@ -448,5 +456,142 @@ class LeftPanelSelectionTest {
 
         waitFor { viewModel.repositoryState.value is RepositoryState.ReadOnly }
         waitFor { viewModel.panelTags.value.isEmpty() }
+    }
+
+    // ---- Archivos recientes of the panel (D-16, Q7, ADR-196, ADR-207 a and d) ----------------------------------
+
+    private fun loadedPath() = (repository.state.value as? RepositoryState.Loaded)?.path
+
+    /** Completes the open task "dos" so the undo stack holds an entry of the active file. */
+    private fun completeATask() {
+        val index = model().document.lines.indexOfFirst { it.text == "- [ ] dos" }
+        runBlocking { container.taskUseCases.toggleDone(model(), index) }
+        assertEquals(1, container.undoStack.size)
+    }
+
+    private fun settingsViewModel() =
+        SettingsViewModel(container.preferences, container.repository, container.entryUseCases, container.permission)
+
+    @Test
+    fun activePathOfIsThePathOfEveryStateThatHasOneAndNullForTheOthers() {
+        assertEquals("/a.md", activePathOf(RepositoryState.NotFound("/a.md")))
+        assertEquals("/a.md", activePathOf(RepositoryState.ReadOnly("/a.md")))
+        assertEquals("/a.md", activePathOf(RepositoryState.ReadFailed("/a.md")))
+        assertEquals(null, activePathOf(RepositoryState.Loading))
+        assertEquals(null, activePathOf(RepositoryState.NoFile))
+        assertEquals(null, activePathOf(RepositoryState.NoPermission))
+    }
+
+    @Test
+    fun theActivePathOfTheAppAndTheSettingsViewModelsAgreeThroughLoadedReadOnlyAndNotFound() {
+        open()
+        val settingsModel = settingsViewModel()
+        waitFor { viewModel.activePath.value == file.absolutePath }
+        waitFor { settingsModel.activePath.value == file.absolutePath }
+
+        externalRewrite(byteArrayOf(0xC3.toByte(), 0x28, 0x0A))
+        waitFor { viewModel.repositoryState.value is RepositoryState.ReadOnly }
+        assertEquals(file.absolutePath, viewModel.activePath.value)
+        assertEquals(settingsModel.activePath.value, viewModel.activePath.value)
+
+        assertTrue(file.delete())
+        watcher.emit(null)
+        waitFor { viewModel.repositoryState.value is RepositoryState.NotFound }
+        assertEquals("the path of a missing file is kept", file.absolutePath, viewModel.activePath.value)
+        assertEquals(settingsModel.activePath.value, viewModel.activePath.value)
+    }
+
+    @Test
+    fun aPanelTapOnTheActiveFileChangesNothing() {
+        open(withSecondFile = true)
+        completeATask()
+        val before = file.readBytes()
+
+        viewModel.onPanelRecent(file.absolutePath)
+        Thread.sleep(150)
+
+        assertEquals(file.absolutePath, loadedPath())
+        assertEquals("the undo stack stays", 1, container.undoStack.size)
+        assertEquals(Screen.Home, viewModel.screen.value)
+        assertArrayEquals(before, file.readBytes())
+    }
+
+    @Test
+    fun aPanelTapOnAnotherFileSwitchesAtOnceAndClearsTheUndoStack() {
+        open(withSecondFile = true)
+        completeATask()
+
+        viewModel.onPanelRecent(second.absolutePath)
+
+        waitFor { loadedPath() == second.absolutePath }
+        assertEquals("a file switch clears the undo stack (ADR-141)", 0, container.undoStack.size)
+        waitFor { viewModel.activePath.value == second.absolutePath }
+        assertEquals(Screen.Home, viewModel.screen.value)
+    }
+
+    @Test
+    fun aPanelTapOnAnotherFilePrunesTheFiltersToTheTagsOfTheNewFile() {
+        open(withSecondFile = true)
+        filterPendientesByCasa()
+
+        viewModel.onPanelRecent(second.absolutePath)
+
+        waitFor { loadedPath() == second.absolutePath }
+        waitFor { !pendientesView().filter.isActive }
+    }
+
+    @Test
+    fun aPanelTapOnAnotherFileFromADayViewShowsPendientesAfterTheSwitch() {
+        open(withSecondFile = true)
+        viewModel.navigate(Screen.Day(d2))
+        assertEquals(Screen.Day(d2), viewModel.screen.value)
+
+        viewModel.onPanelRecent(second.absolutePath)
+
+        waitFor { loadedPath() == second.absolutePath }
+        assertEquals(Screen.Home, viewModel.screen.value)
+    }
+
+    @Test
+    fun aPanelTapOnAnotherFileFromTheRitualLeavesItAndShowsPendientesAfterTheSwitch() {
+        open(withSecondFile = true)
+        val before = file.readBytes()
+        viewModel.openRitual()
+        assertEquals(Screen.Ritual, viewModel.screen.value)
+
+        viewModel.onPanelRecent(second.absolutePath)
+
+        waitFor { loadedPath() == second.absolutePath }
+        assertEquals(Screen.Home, viewModel.screen.value)
+        assertArrayEquals("leaving the ritual this way writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun aPanelTapOnAnotherFileFromTheSettingsKeepsTheSettingsShown() {
+        open(withSecondFile = true)
+        viewModel.navigate(Screen.Settings)
+
+        viewModel.onPanelRecent(second.absolutePath)
+
+        waitFor { loadedPath() == second.absolutePath }
+        assertEquals(Screen.Settings, viewModel.screen.value)
+    }
+
+    @Test
+    fun removingARecentForgetsItAndLeavesEveryFileOnDiskUntouched() {
+        open(withSecondFile = true)
+        val activeBytes = file.readBytes()
+        val secondPath = second.absolutePath
+        assertTrue(second.delete())
+        runBlocking { repository.refresh() }
+        assertTrue(viewModel.recentFiles.value.any { it.path == secondPath && !it.available })
+
+        viewModel.removeRecent(secondPath)
+
+        waitFor { viewModel.recentFiles.value.none { it.path == secondPath } }
+        assertEquals(listOf(file.absolutePath), viewModel.recentFiles.value.map { it.path })
+        assertArrayEquals("the active file is byte-identical", activeBytes, file.readBytes())
+        assertFalse("the removed file is not created again", File(secondPath).exists())
+        assertEquals(file.absolutePath, loadedPath())
     }
 }
