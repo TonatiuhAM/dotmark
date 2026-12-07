@@ -158,27 +158,32 @@ fun ScreensMenu(
     }
 }
 
+/**
+ * One 48 dp row of a list of destinations: the screens menu and the screens of the left panel share it, so the selected
+ * look is one. The selected row has the `selection` background and the [SelectionMarker]; a long [name] wraps onto more
+ * lines instead of being cut (UI-SPEC Q8). [tag] is the test tag of the row, so the two lists do not collide.
+ */
 @Composable
-private fun MenuEntry(name: String, selected: Boolean, onClick: () -> Unit, trailing: String? = null) {
+internal fun MenuEntry(
+    name: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    trailing: String? = null,
+    tag: String = SCREENS_MENU_ENTRY_TAG,
+) {
     val colors = LocalDotmarkColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = EntryMinHeight)
-            .testTag(SCREENS_MENU_ENTRY_TAG)
+            .testTag(tag)
             .clip(RoundedCornerShape(Radii.row))
             .background(if (selected) colors.selection else Color.Transparent)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The accent marker of the current screen (UI-SPEC accent list, item 2); the space is kept on the others.
-        Box(
-            Modifier
-                .size(width = 4.dp, height = 24.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(if (selected) colors.accent else Color.Transparent),
-        )
+        SelectionMarker(selected)
         Text(
             text = name,
             style = MaterialTheme.typography.bodyLarge,
@@ -194,6 +199,20 @@ private fun MenuEntry(name: String, selected: Boolean, onClick: () -> Unit, trai
             )
         }
     }
+}
+
+/**
+ * The 4 x 24 dp accent marker of the selected row (UI-SPEC accent list, item 2, extended to the rows of the left panel by
+ * Q9); the space is kept on the rows that are not selected.
+ */
+@Composable
+internal fun SelectionMarker(selected: Boolean) {
+    Box(
+        Modifier
+            .size(width = 4.dp, height = 24.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(if (selected) LocalDotmarkColors.current.accent else Color.Transparent),
+    )
 }
 
 /** The scrim over the list while the menu is open. The specs name the scrim but give no opacity; 0.32 is the M3 default. */

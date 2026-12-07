@@ -48,9 +48,13 @@ import dev.tonatiuham.dotmark.ui.components.UndoSnackbar
 import dev.tonatiuham.dotmark.ui.components.rememberNoticeTimeoutMillis
 import dev.tonatiuham.dotmark.ui.filter.ActiveFilterRow
 import dev.tonatiuham.dotmark.ui.filter.TagFilterSheet
+import dev.tonatiuham.dotmark.ui.layout.AdaptiveRoot
 import dev.tonatiuham.dotmark.ui.layout.AddButtonSize
+import dev.tonatiuham.dotmark.ui.layout.NavPaneHost
+import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.ScreensMenu
 import dev.tonatiuham.dotmark.ui.layout.Shell
+import dev.tonatiuham.dotmark.ui.layout.rememberPaneLayout
 import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.entryRows
 import dev.tonatiuham.dotmark.ui.lists.filterEmptyStateItem
@@ -106,7 +110,7 @@ private val LoadingBarHeight = 2.dp
  * changes the first-use screen without a restart; the repository re-reads the file on every start.
  */
 @Composable
-fun AppRoot(viewModel: AppViewModel) {
+fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout()) {
     RepositoryLifecycleEffect(viewModel.repository, viewModel::ensureRepositoryStarted)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshPermission() }
     CompositionLocalProvider(
@@ -124,38 +128,76 @@ fun AppRoot(viewModel: AppViewModel) {
         // Back closes an open sheet first, then the "Ver qué pasó" panel, then the menu, then returns to Pendientes; at
         // Pendientes it is not intercepted (leaves the app).
         BackHandler(enabled = sheetOpen || discardOpen || menuOpen || screen != Screen.Home) { viewModel.onBack() }
-        // The settings show in every repository state, so a file that went missing can still be replaced from there, and
-        // they stay composed while a file switch moves the state through Loading (their scroll position and sheet stay).
-        if (screen == Screen.Settings) {
-            SettingsHost(viewModel)
-        } else when (state) {
-            is RepositoryState.Loaded -> {
-                val shownContent = content
-                val shown = screen
-                if (shown == Screen.Ritual) {
-                    RitualHost(viewModel)
-                } else if (shownContent != null && shown is Screen.Entries) {
-                    EntriesScreen(
-                        viewModel, shown, shownContent.list, recentDone, menuOpen,
-                        sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
-                    )
-                }
+        // The left panel exists only with two panes and a file to navigate: loaded, reloading with the previous content on
+        // screen, or read-only. Without a file (first use, no permission, not found, read error, first load) the state
+        // card or the progress bar fills the whole window (spec 14 section 3.4, ADR-201).
+        val hasFile = state is RepositoryState.Loaded || state is RepositoryState.ReadOnly ||
+            (state == RepositoryState.Loading && lastContent != null)
+        AdaptiveRoot(
+            showNav = paneLayout == PaneLayout.TWO && hasFile,
+            nav = { NavPaneHost(viewModel) },
+            content = {
+                ContentHost(
+                    viewModel = viewModel,
+                    state = state,
+                    screen = screen,
+                    menuOpen = menuOpen,
+                    content = content,
+                    recentDone = recentDone,
+                    lastContent = lastContent,
+                )
+            },
+        )
+    }
+}
+
+/**
+ * What the content pane shows (everything the one-pane root showed before the two-pane layout): the settings, which show in
+ * every repository state, or by state the ritual, the entry list, the progress bar, a state card or the read-only shell.
+ * It is composed from one single place, inside the fixed slot of [AdaptiveRoot], so its saved state survives a change
+ * between one and two panes. Every sheet, notice, banner and menu it draws is anchored to the pane (D-14).
+ */
+@Composable
+private fun ContentHost(
+    viewModel: AppViewModel,
+    state: RepositoryState,
+    screen: Screen,
+    menuOpen: Boolean,
+    content: ScreenContent?,
+    recentDone: ProjectedList?,
+    lastContent: ProjectedList?,
+) {
+    // The settings show in every repository state, so a file that went missing can still be replaced from there, and
+    // they stay composed while a file switch moves the state through Loading (their scroll position and sheet stay).
+    if (screen == Screen.Settings) {
+        SettingsHost(viewModel)
+    } else when (state) {
+        is RepositoryState.Loaded -> {
+            val shownContent = content
+            val shown = screen
+            if (shown == Screen.Ritual) {
+                RitualHost(viewModel)
+            } else if (shownContent != null && shown is Screen.Entries) {
+                EntriesScreen(
+                    viewModel, shown, shownContent.list, recentDone, menuOpen,
+                    sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
+                )
             }
-            RepositoryState.Loading -> {
-                val previous = lastContent
-                val shown = screen
-                if (shown == Screen.Ritual) {
-                    RitualHost(viewModel)
-                } else if (previous != null && shown is Screen.Entries) {
-                    EntriesScreen(viewModel, shown, previous, recentDone = null, menuOpen = menuOpen, loading = true)
-                } else {
-                    LoadingBar(Modifier.statusBarsPadding())
-                }
-            }
-            RepositoryState.NoFile, RepositoryState.NoPermission, is RepositoryState.NotFound, is RepositoryState.ReadFailed ->
-                StateScreen(viewModel, state)
-            is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, screen, menuOpen)
         }
+        RepositoryState.Loading -> {
+            val previous = lastContent
+            val shown = screen
+            if (shown == Screen.Ritual) {
+                RitualHost(viewModel)
+            } else if (previous != null && shown is Screen.Entries) {
+                EntriesScreen(viewModel, shown, previous, recentDone = null, menuOpen = menuOpen, loading = true)
+            } else {
+                LoadingBar(Modifier.statusBarsPadding())
+            }
+        }
+        RepositoryState.NoFile, RepositoryState.NoPermission, is RepositoryState.NotFound, is RepositoryState.ReadFailed ->
+            StateScreen(viewModel, state)
+        is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, screen, menuOpen)
     }
 }
 
