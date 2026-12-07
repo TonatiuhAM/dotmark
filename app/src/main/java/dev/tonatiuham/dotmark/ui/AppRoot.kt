@@ -177,7 +177,7 @@ private fun ContentHost(
             val shown = screen
             if (shown == Screen.Ritual) {
                 RitualHost(viewModel)
-            } else if (shownContent != null && shown is Screen.Entries) {
+            } else if (shownContent != null && shown is Screen.Listing) {
                 EntriesScreen(
                     viewModel, shown, shownContent.list, recentDone, menuOpen,
                     sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
@@ -189,7 +189,7 @@ private fun ContentHost(
             val shown = screen
             if (shown == Screen.Ritual) {
                 RitualHost(viewModel)
-            } else if (previous != null && shown is Screen.Entries) {
+            } else if (previous != null && shown is Screen.Listing) {
                 EntriesScreen(viewModel, shown, previous, recentDone = null, menuOpen = menuOpen, loading = true)
             } else {
                 LoadingBar(Modifier.statusBarsPadding())
@@ -237,12 +237,14 @@ private fun StateScreen(app: AppViewModel, state: RepositoryState) {
 @Composable
 private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean) {
     val list = (screen as? Screen.Entries)?.list ?: (app.previousScreen as? Screen.Entries)?.list ?: Screen.Home.list
-    val listState = key(list) { rememberLazyListState() }
+    val day = screen as? Screen.Day
+    val listState = key(day ?: list) { rememberLazyListState() }
     val ritualDoneToday by app.ritualDoneToday.collectAsStateWithLifecycle()
     val sheetOpen by app.sheetOpen.collectAsStateWithLifecycle()
     Shell(
         backgroundHidden = sheetOpen || menuOpen,
-        title = list.displayName(),
+        // The title is the shown screen's, a day label while a day view is shown (spec 14 section 6).
+        title = day?.let { app.dateLabel(it.date) } ?: list.displayName(),
         listState = listState,
         filterActive = false,
         onScreens = app::openMenu,
@@ -264,7 +266,7 @@ private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean)
             Notices(app, noticePosition, NoticeLayer.MESSAGE)
             ScreensMenu(
                 visible = menuOpen,
-                current = list,
+                current = if (day != null) null else list,
                 onSelect = { app.navigate(Screen.Entries(it)) },
                 onRitual = app::closeMenu,
                 ritualDoneToday = ritualDoneToday,
@@ -301,7 +303,7 @@ private fun LoadingBar(modifier: Modifier = Modifier) {
 @Composable
 internal fun EntriesScreen(
     viewModel: AppViewModel,
-    screen: Screen.Entries,
+    screen: Screen.Listing,
     list: ProjectedList,
     recentDone: ProjectedList?,
     menuOpen: Boolean,
@@ -324,7 +326,10 @@ internal fun EntriesScreen(
     val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
     Shell(
         backgroundHidden = sheetOpen || menuOpen || discardOpen,
-        title = screen.list.displayName(),
+        title = when (screen) {
+            is Screen.Entries -> screen.list.displayName()
+            is Screen.Day -> viewModel.dateLabel(screen.date)
+        },
         listState = listState,
         filterActive = view.filter.isActive,
         onScreens = viewModel::openMenu,
@@ -357,7 +362,8 @@ internal fun EntriesScreen(
             if (filteredEmpty) {
                 filterEmptyStateItem(onClear = viewModel::clearFilter)
             } else if (list.rows.isEmpty()) {
-                emptyStateItem(screen.list)
+                // A day is listed in Fechas only while it has a valid entry, so it has no unfiltered empty state (UI-SPEC).
+                if (screen is Screen.Entries) emptyStateItem(screen.list)
             } else if (sections != null) {
                 groupedRows(
                     sections = sections,
@@ -405,7 +411,7 @@ internal fun EntriesScreen(
             Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
             ScreensMenu(
                 visible = menuOpen,
-                current = screen.list,
+                current = (screen as? Screen.Entries)?.list,
                 onSelect = { viewModel.navigate(Screen.Entries(it)) },
                 onRitual = viewModel::openRitual,
                 ritualDoneToday = ritualDoneToday,

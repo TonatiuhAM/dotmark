@@ -5,6 +5,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -30,6 +34,7 @@ import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_MONTH_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
@@ -122,6 +127,8 @@ class DayViewTest {
 
     private fun fileLines(): List<String> = file.readText().removeSuffix("\n").split("\n")
 
+    private fun navList() = rule.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag(NAV_PANE_TAG)))
+
     private fun top(tag: String) = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top
 
     private fun topOfText(text: String) = rule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
@@ -154,18 +161,22 @@ class DayViewTest {
         launch()
 
         rule.onNodeWithTag(NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 12)).assertTextEquals("Diciembre 2026")
-        rule.onNodeWithTag(NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 11)).assertTextEquals("Noviembre 2026")
-        val order = listOf(
+        val december = listOf(
             NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 12),
             NAV_DAY_TAG_PREFIX + future,
             NAV_DAY_TAG_PREFIX + today,
             NAV_DAY_TAG_PREFIX + d1,
-            NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 11),
-            NAV_DAY_TAG_PREFIX + november,
         )
-        assertEquals("months and days are listed newest first", order.sortedBy { top(it) }, order)
+        assertEquals("a month header is above its days, newest day first, the future day above today", december.sortedBy { top(it) }, december)
         assertEquals("the section header is there once", 1, countTag("navSection:Fechas"))
         rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + d1).assertTextEquals("01.Dic.Mar")
+        assertTrue("Fechas follows Pantallas", top("navSection:Fechas") > top(NAV_SCREEN_TAG_PREFIX + "RITUAL"))
+
+        // The section scrolls with the panel: November is below the fold of the 704 dp window.
+        navList().performScrollToNode(hasTestTag(NAV_DAY_TAG_PREFIX + november))
+        rule.waitForIdle()
+        rule.onNodeWithTag(NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 11)).assertTextEquals("Noviembre 2026")
+        assertTrue("the older month comes after", top(NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 11)) < top(NAV_DAY_TAG_PREFIX + november))
     }
 
     @Test

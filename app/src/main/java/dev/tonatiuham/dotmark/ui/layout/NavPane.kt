@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.projection.MonthGroup
+import dev.tonatiuham.dotmark.domain.projection.monthLabel
 import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.displayName
@@ -34,6 +37,8 @@ import dev.tonatiuham.dotmark.ui.glass.GlassSurface
 import dev.tonatiuham.dotmark.ui.motion.ProvideRubberBandOverscroll
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
+import java.time.LocalDate
+import java.time.YearMonth
 
 /** Test tag prefix of the section headers of the left panel. */
 internal const val NAV_SECTION_TAG_PREFIX = "navSection:"
@@ -72,12 +77,16 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     val screen by viewModel.screen.collectAsStateWithLifecycle()
     val ritualDoneToday by viewModel.ritualDoneToday.collectAsStateWithLifecycle()
     val state by viewModel.repositoryState.collectAsStateWithLifecycle()
+    val days by viewModel.daysIndex.collectAsStateWithLifecycle()
     NavPane(
         shown = screen,
         ritualDoneToday = ritualDoneToday,
         ritualEnabled = state !is RepositoryState.ReadOnly,
+        days = days,
+        dateLabel = viewModel::dateLabel,
         onScreen = { viewModel.navigate(Screen.Entries(it)) },
         onRitual = viewModel::openRitual,
+        onDay = { viewModel.navigate(Screen.Day(it)) },
         modifier = modifier,
     )
 }
@@ -87,7 +96,8 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
  * one full-pane `GlassSurface(SHEET)` over it (as the settings screen does), and in it one scrolling column with rubber-band
  * overscroll and the system-bar insets. It has no title, no top or bottom bar and no rail. The section "Pantallas" lists the
  * five screens and the ritual; the row of the screen [shown] is selected (the ritual row while the ritual is shown, none
- * while another screen such as the settings is). Rows wrap their text, never cut it, so "Ritual de migración" and its mark
+ * while another screen such as the settings is). The section "Fechas" lists the [days] by month, always expanded, and
+ * selects the day shown. Rows wrap their text, never cut it, so "Ritual de migración" and its mark
  * fit a 234 dp pane.
  */
 @Composable
@@ -95,8 +105,11 @@ fun NavPane(
     shown: Screen,
     ritualDoneToday: Boolean,
     ritualEnabled: Boolean,
+    days: List<MonthGroup>,
+    dateLabel: (LocalDate) -> String,
     onScreen: (ListScreen) -> Unit,
     onRitual: () -> Unit,
+    onDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalDotmarkColors.current
@@ -119,6 +132,8 @@ fun NavPane(
                         ),
                     ) {
                         screensSection(shown, ritualDoneToday, ritualEnabled, onScreen, onRitual)
+                        // The Tags section of plan 05-05 goes here, between Pantallas and Fechas (spec 14 section 3.4).
+                        datesSection(shown, days, dateLabel, onDay)
                     }
                 }
             }
@@ -169,4 +184,51 @@ private fun LazyListScope.screensSection(
             tag = NAV_SCREEN_TAG_PREFIX + "RITUAL",
         )
     }
+}
+
+/**
+ * The "Fechas" section (D-03): a divider, its header and, for each month newest first, a month header and one row per day
+ * newest first. Months are always expanded, with no collapse control, no sticky header and no count. A day row shows the
+ * ADR-147 label of [dateLabel] and is selected while its day view is the screen [shown]. With no days (a read-only file, no
+ * entries) only the header shows.
+ */
+private fun LazyListScope.datesSection(
+    shown: Screen,
+    days: List<MonthGroup>,
+    dateLabel: (LocalDate) -> String,
+    onDay: (LocalDate) -> Unit,
+) {
+    item(key = "section-dates-divider", contentType = "section-divider") {
+        HorizontalDivider(
+            color = LocalDotmarkColors.current.overlay,
+            modifier = Modifier.padding(vertical = Spacing.md),
+        )
+    }
+    item(key = "section-dates-header", contentType = "section-header") { NavSectionHeader(NAV_SECTION_DATES) }
+    for (group in days) {
+        item(key = "month-${group.month}", contentType = "month-header") { MonthHeader(group.month) }
+        items(group.days, key = { "day-$it" }, contentType = { "day-row" }) { day ->
+            MenuEntry(
+                name = dateLabel(day),
+                selected = shown == Screen.Day(day),
+                onClick = { onDay(day) },
+                tag = NAV_DAY_TAG_PREFIX + day,
+            )
+        }
+    }
+}
+
+/** A month header of "Fechas": `bodySmall`, `textSecondary`, with heading semantics (UI-SPEC "Typography", "Spacing Scale"). */
+@Composable
+private fun MonthHeader(month: YearMonth) {
+    Text(
+        text = monthLabel(month),
+        style = MaterialTheme.typography.bodySmall,
+        color = LocalDotmarkColors.current.textSecondary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Spacing.md, end = Spacing.md, top = Spacing.md, bottom = Spacing.xs)
+            .testTag(NAV_MONTH_TAG_PREFIX + month)
+            .semantics { heading() },
+    )
 }

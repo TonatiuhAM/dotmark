@@ -83,14 +83,15 @@ private val MenuEntries = listOf(
  * The screens menu (spec 14 section 3.2, ADR-050): an in-window glass side panel (`glass.blur.sheet`, 80% of the
  * window width, at most 320 dp) over a scrim, never a separate window. It enters and leaves with scale, opacity and
  * offset from the rail at the bottom end with `spring.bouncy`. Entries are 48 dp rows in a scrolling column, so a
- * large font scrolls instead of clipping; [current] carries the selection background and an accent marker. Tapping
+ * large font scrolls instead of clipping; [current] carries the selection background and an accent marker (null while a
+ * day view is shown, so no list is selected). Tapping
  * the scrim calls [onDismiss]; tapping an entry calls [onSelect]. The sixth entry, "Ritual de migración", calls
  * [onRitual] and carries "✓ hecho hoy" at its end while [ritualDoneToday] is true (spec 10, RIT-02).
  */
 @Composable
 fun ScreensMenu(
     visible: Boolean,
-    current: ListScreen,
+    current: ListScreen?,
     onSelect: (ListScreen) -> Unit,
     onRitual: () -> Unit,
     ritualDoneToday: Boolean,
