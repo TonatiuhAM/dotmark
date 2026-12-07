@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Inner Screen
 status: executing
-stopped_at: Completed 05-05-PLAN.md
-last_updated: "2026-12-07T19:39:04.203Z"
+stopped_at: Completed 05-06-PLAN.md
+last_updated: "2026-12-07T19:48:46.887Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 05 execution started
-state_head: ed5c1fedc2eca01d7012d1ece2db92de8a27cb37
+state_head: c9c9ec5822ca47e2c7cca4af9e6cd8b0e7c65dc5
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 60
-  completed_plans: 55
+  completed_plans: 56
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05 (Inner Screen) — EXECUTING
-Plan: 6 of 10
+Plan: 7 of 10
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 05 execution started
 
@@ -114,6 +114,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05 P03 | 10 min | 2 tasks | 5 files |
 | Phase 05 P04 | 11 min | 3 tasks | 9 files |
 | Phase 05 P05 | 14 min | 2 tasks | 7 files |
+| Phase 05 P06 | 31 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -209,6 +210,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-04: the vanished-day rule clears the Pendientes filter before it changes the screen, and a day view has no unfiltered empty state (only the filter-empty one)
 - [Phase 05]: 05-04: Screen.Listing and ViewKey (OfList, OfDay) key the per-screen filter; every day view shares one ViewKey.OfDay slot (Q3, ADR-198)
 - [Phase 05]: Tapping the only included tag clears the whole filter; the panel remembers a single (ViewKey, tag) pair set by its last tap and only that tag returns to Pendientes when it vanishes
+- [Phase 05]: 05-06: AdaptiveRoot mirrors the panes by alignment in a Box with a fixed composition order, not by flipping Row children, so toggling Modo zurdo in the settings keeps the content's saved state
+- [Phase 05]: 05-06: ThumbSide is derived once in AppRoot from settings.leftHanded and passed as an explicit parameter (no CompositionLocal, no RTL); the undo notice keeps its bottom-start anchor and its clearing padding moves to the start side (Q2, ADR-197)
 
 ### Pending Todos
 
@@ -235,6 +238,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T19:39:03.892Z
-Stopped at: Completed 05-05-PLAN.md
+Last session: 2026-12-07T19:48:46.571Z
+Stopped at: Completed 05-06-PLAN.md
 Resume file: None

@@ -226,7 +226,7 @@ Plans:
   1. Unfolded, the app shows two panels with a fixed 1/3 – 2/3 proportion: the left panel lists Screens (the ritual showing "✓ hecho hoy" when due), Tags (tap applies that tag's filter), Dates (tap shows only that day's entries) and Recent files (tap switches the active file); the right panel shows the selection, settings open there, and the same rail sits on the right.
   2. Folding or unfolding keeps the current screen, scroll position, selection, active filter and any open sheet; closing returns to one panel with what was in the right panel; a swipe in progress is cancelled without writing; if the left-panel selection disappears from the file the app returns to Pendientes without filter.
   3. Left-handed mode moves "+", the rail, the screens-menu side and the ritual's thumb-zone buttons to the left on both screens, so the main actions are within reach of the right or the left thumb.
-**Plans**: 5/10 plans executed (05-09 is not autonomous: it needs the Z Fold over adb and a person for the fold, thumb and frame-budget checks; waves 2–7 are sequential because AppViewModel, AppRoot and NavPane are shared)
+**Plans**: 6/10 plans executed (05-09 is not autonomous: it needs the Z Fold over adb and a person for the fold, thumb and frame-budget checks; waves 2–7 are sequential because AppViewModel, AppRoot and NavPane are shared)
 **UI hint**: yes
 
 Plans:
@@ -242,7 +242,7 @@ Plans:
 - [x] 05-05-PLAN.md — Tags section: onTagTap (D-05..D-07), remembered panel tag (Q4), filled and outlined chips (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 05-06-PLAN.md — Left-handed mode: ThumbSide; mirrored "+", rail, menu, ritual buttons, inner panes and sheet origins; Q2 notice padding (wave 4)
+- [x] 05-06-PLAN.md — Left-handed mode: ThumbSide; mirrored "+", rail, menu, ritual buttons, inner panes and sheet origins; Q2 notice padding (wave 4)
 - [ ] 05-07-PLAN.md — Recents section shared with Settings, panel around the ritual and settings (D-13), inert under overlays (Q10), ReadOnly and 234 dp layout (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
@@ -305,7 +305,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 | 2. Parser and Writer | 9/9 | Complete    | 2026-12-04 |
 | 3. Insertion and Atomic File I/O | 12/12 | Complete    | 2026-12-04 |
 | 4. Outer-Screen App | 22/22 | Complete    | 2026-12-05 |
-| 5. Inner Screen | 5/10 | In Progress | - |
+| 5. Inner Screen | 6/10 | In Progress | - |
 | 6. Widget | 0/TBD | Not started | - |
 | 7. Quick Entry, Notifications and DeX | 0/TBD | Not started | - |
 | 8. Frosted Glass and Visual Polish | 0/TBD | Not started | - |
