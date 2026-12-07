@@ -1,37 +1,63 @@
 package dev.tonatiuham.dotmark.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
+import dev.tonatiuham.dotmark.data.FileRepository
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
 import dev.tonatiuham.dotmark.data.PermissionChecker
+import dev.tonatiuham.dotmark.data.RecentFile
+import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
+import dev.tonatiuham.dotmark.ui.layout.NAV_RECENT_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.NAV_REMOVE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_SECTION_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_TAG_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.NavPane
+import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
-import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.ui.ritual.RITUAL_SCREEN_TAG
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
+import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,11 +70,18 @@ import java.time.LocalDate
 
 private const val INNER_SCREEN = "w933dp-h704dp"
 
+/** The inner screen in portrait: 704 x 933 dp, so the left panel is 234.7 dp wide (ADR-195, ADR-202). */
+private const val INNER_PORTRAIT = "w704dp-h933dp"
+
+/** A window tall enough for the whole panel to be composed at once, in two panes. */
+private const val TALL_INNER = "w933dp-h1600dp"
+
 /**
- * LAY-04, the Tags section of the left panel (D-05..D-07) on the inner screen: the tags of the file as chips in alphabetical
- * order between Pantallas and Fechas, a tap that filters the screen shown (and a second tap that clears it), the selected
- * state exposed on the chip, a tap from the settings that opens Pendientes, and the empty sections that show their header
- * and nothing else. Real temp files; synthetic text only.
+ * LAY-04, the left panel on the inner screen: the Tags section (D-05..D-07) as chips between Pantallas and Fechas, a tap that
+ * filters the screen shown (and a second tap that clears it), a tap from the settings that opens Pendientes, the empty sections
+ * that show their header and nothing else, "Archivos recientes" (D-16, Q7), the panel around the ritual and the settings (D-13),
+ * its inert state under a sheet, the menu or "Ver qué pasó" (Q10), its read-only form (Q6) and its legibility at 234 dp (Q8).
+ * Real temp files; synthetic text only.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = INNER_SCREEN)
@@ -60,6 +93,8 @@ class NavPaneTest {
     private val d1 = LocalDate.of(2026, 12, 1)
 
     private lateinit var file: File
+    private lateinit var second: File
+    private lateinit var repository: FileRepository
     private lateinit var viewModel: AppViewModel
 
     private fun bytesOf(lines: List<String>): ByteArray = lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
@@ -70,12 +105,30 @@ class NavPaneTest {
         dayHeading(d1), "- [ ] \$TRABAJO: informe", "- [ ] \$CASA: limpiar", "- [ ] \$AMIGOS: cena", "- [ ] suelta",
     )
 
-    private fun launch(lines: List<String> = journal) {
+    /**
+     * Composes the app over a file with [lines] (or [bytes]). With [withSecondFile] another file is the previous recent, in
+     * [secondDirectory]; with [ritualDone] the stored ritual date is today, so the ritual row shows its mark.
+     */
+    private fun launch(
+        lines: List<String> = journal,
+        bytes: ByteArray = bytesOf(lines),
+        withSecondFile: Boolean = false,
+        secondDirectory: File = folder.root,
+        ritualDone: Boolean = false,
+    ) {
         file = folder.newFile("bujo.md")
-        file.writeBytes(bytesOf(lines))
+        file.writeBytes(bytes)
+        second = File(secondDirectory, "otro.md")
         val preferences = InMemoryPreferencesStore()
-        val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
-        runBlocking { repository.setActiveFile(file.absolutePath) }
+        repository = testRepository(prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
+        runBlocking {
+            if (withSecondFile) {
+                second.writeBytes(bytesOf(listOf("# 2026", "", dayHeading(d1), "- [ ] del otro archivo")))
+                repository.setActiveFile(second.absolutePath)
+            }
+            repository.setActiveFile(file.absolutePath)
+            if (ritualDone) preferences.setLastRitualDate(today)
+        }
         val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
         rule.setContent { AppRoot(viewModel) }
@@ -107,7 +160,25 @@ class NavPaneTest {
 
     private fun top(tag: String) = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top
 
+    private fun bounds(tag: String) = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+
+    private fun dp(px: Float) = px / rule.density.density
+
     private fun pendientesView() = viewModel.views.value.getValue(ViewKey.OfList(ListScreen.PENDIENTES))
+
+    private fun navList() = rule.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag(NAV_PANE_TAG)))
+
+    /** The panel is lazy: scrolls to the row with [tag] before a test reads or taps it. */
+    private fun reveal(tag: String) {
+        navList().performScrollToNode(hasTestTag(tag))
+        rule.waitForIdle()
+    }
+
+    private fun recent(path: String) = rule.onNodeWithTag(NAV_RECENT_TAG_PREFIX + path)
+
+    private fun loadedPath() = (repository.state.value as? RepositoryState.Loaded)?.path
+
+    private val hiddenFromAccessibility = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
 
     @Test
     fun theTagsOfTheFileAreChipsInAlphabeticalOrderBetweenPantallasAndFechas() {
@@ -192,5 +263,397 @@ class NavPaneTest {
         for (tag in listOf("AMIGOS", "CASA", "TRABAJO")) {
             chip(tag).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         }
+    }
+
+    // ---- Archivos recientes (D-16, Q7, ADR-196) ---------------------------------------------------------------------
+
+    @Test
+    @Config(qualifiers = TALL_INNER)
+    fun archivosRecientesIsTheLastSectionWithTheActiveFileOnTopSelectedAndNoElegirOtro() {
+        launch(withSecondFile = true)
+        waitFor { countTag(NAV_RECENT_TAG_PREFIX + file.absolutePath) > 0 }
+
+        val headers = listOf("Pantallas", "Tags", "Fechas", "Archivos recientes").map { top(NAV_SECTION_TAG_PREFIX + it) }
+        assertEquals("the four headers in order", headers.sorted(), headers)
+        assertTrue("the active file is on top", top(NAV_RECENT_TAG_PREFIX + file.absolutePath) < top(NAV_RECENT_TAG_PREFIX + second.absolutePath))
+        assertTrue("the rows follow the last header", headers.last() < top(NAV_RECENT_TAG_PREFIX + file.absolutePath))
+        recent(file.absolutePath).assertIsSelected()
+        recent(second.absolutePath).assertIsNotSelected()
+        recent(second.absolutePath).assertHeightIsAtLeast(48.dp)
+        assertEquals("'Elegir otro' stays in the settings", 0, count("Elegir otro"))
+        assertEquals("no message text", 0, count("No se encontró"))
+    }
+
+    @Test
+    @Config(qualifiers = TALL_INNER)
+    fun onlyFiveRecentRowsShowWhenThereAreMore() {
+        val recents = (1..7).map { RecentFile("/storage/emulated/0/archivo$it.md", available = true) }
+        rule.setContent {
+            DotmarkTheme {
+                NavPane(
+                    shown = Screen.Home,
+                    ritualDoneToday = false,
+                    ritualEnabled = true,
+                    tags = emptyList(),
+                    selectedTags = emptySet(),
+                    tagColor = { Color.Gray },
+                    days = emptyList(),
+                    dateLabel = { it.toString() },
+                    onScreen = {},
+                    onRitual = {},
+                    onTag = {},
+                    onDay = {},
+                    recents = recents,
+                    activePath = recents.first().path,
+                    onRecent = {},
+                    onRemoveRecent = {},
+                )
+            }
+        }
+        waitFor { countTag(NAV_RECENT_TAG_PREFIX + recents.first().path) > 0 }
+
+        assertEquals("the cap is five", 5, rule.onAllNodes(hasTestTagPrefix(NAV_RECENT_TAG_PREFIX)).fetchSemanticsNodes().size)
+        assertEquals(0, countTag(NAV_RECENT_TAG_PREFIX + recents[5].path))
+        assertEquals(1, countTag(NAV_RECENT_TAG_PREFIX + recents[4].path))
+    }
+
+    @Test
+    fun tappingAnotherAvailableRecentShowsItsContentAndMarksItSelected() {
+        launch(withSecondFile = true)
+        reveal(NAV_RECENT_TAG_PREFIX + second.absolutePath)
+        val before = file.readBytes()
+
+        recent(second.absolutePath).performClick()
+
+        waitFor { loadedPath() == second.absolutePath && count("del otro archivo") > 0 }
+        assertEquals("the first file's entries are gone", 0, count("informe"))
+        reveal(NAV_RECENT_TAG_PREFIX + second.absolutePath)
+        recent(second.absolutePath).assertIsSelected()
+        recent(file.absolutePath).assertIsNotSelected()
+        assertArrayEquals("switching the file never writes the old one", before, file.readBytes())
+    }
+
+    @Test
+    fun tappingTheActiveFileDoesNothing() {
+        launch(withSecondFile = true)
+        reveal(NAV_RECENT_TAG_PREFIX + file.absolutePath)
+
+        recent(file.absolutePath).performClick()
+        rule.waitForIdle()
+
+        assertEquals(file.absolutePath, loadedPath())
+        assertEquals(1, count("informe"))
+        recent(file.absolutePath).assertIsSelected()
+    }
+
+    @Test
+    fun anUnavailableRecentIsDimmedDoesNothingOnATapAndItsQuitarRemovesTheRowWritingNoFile() {
+        launch(withSecondFile = true)
+        val path = second.absolutePath
+        val before = file.readBytes()
+        assertTrue(second.delete())
+        runBlocking { repository.refresh() }
+        reveal(NAV_RECENT_TAG_PREFIX + path)
+        waitFor { countTag(NAV_REMOVE_TAG_PREFIX + path) > 0 }
+
+        recent(path).assertHasNoClickAction()
+        recent(path).performClick()
+        rule.waitForIdle()
+        assertEquals("the active file stays", file.absolutePath, loadedPath())
+        assertEquals("no message text", 0, count("No se encontró"))
+
+        rule.onNodeWithTag(NAV_REMOVE_TAG_PREFIX + path).performClick()
+
+        waitFor { countTag(NAV_RECENT_TAG_PREFIX + path) == 0 }
+        assertFalse("Quitar never creates or deletes a file", second.exists())
+        assertArrayEquals(before, file.readBytes())
+    }
+
+    // ---- The panel around the ritual and the settings (D-13) --------------------------------------------------------
+
+    @Test
+    fun theRitualOpensInTheContentPaneWithThePanelVisibleAndAPanelTapLeavesItWritingNothing() {
+        launch()
+        val before = file.readBytes()
+
+        rule.runOnUiThread { viewModel.openRitual() }
+        waitFor { countTag(RITUAL_SCREEN_TAG) > 0 }
+
+        val content = bounds(CONTENT_PANE_TAG)
+        val ritual = bounds(RITUAL_SCREEN_TAG)
+        assertTrue("the ritual fills the content pane", ritual.left >= content.left - 1f && ritual.right <= content.right + 1f)
+        assertEquals("the panel stays visible", 1, countTag(NAV_PANE_TAG))
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + "RITUAL").assertIsSelected()
+
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).performClick()
+
+        waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
+        waitFor { countTag(RITUAL_SCREEN_TAG) == 0 }
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Terminadas")
+        assertArrayEquals("leaving the ritual from the panel writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun tappingADayDuringTheRitualShowsThatDayAndWritesNothing() {
+        launch()
+        val before = file.readBytes()
+        rule.runOnUiThread { viewModel.openRitual() }
+        waitFor { countTag(RITUAL_SCREEN_TAG) > 0 }
+        reveal(NAV_DAY_TAG_PREFIX + d1)
+
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + d1).performClick()
+
+        waitFor { viewModel.screen.value == Screen.Day(d1) && countTag(RITUAL_SCREEN_TAG) == 0 }
+        assertArrayEquals(before, file.readBytes())
+    }
+
+    @Test
+    fun theSettingsFillTheContentPaneWithThePanelVisibleAndBackReturnsToWhereTheyWereOpened() {
+        launch()
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS)) }
+        waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
+
+        rule.onNodeWithContentDescription("Configuración").performClick()
+        waitFor { countTag(SETTINGS_SCREEN_TAG) > 0 }
+
+        val content = bounds(CONTENT_PANE_TAG)
+        val settings = bounds(SETTINGS_SCREEN_TAG)
+        assertTrue("the settings fill the content pane", settings.left >= content.left - 1f && settings.right <= content.right + 1f)
+        assertEquals("the panel stays visible and usable", 1, countTag(NAV_PANE_TAG))
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name).assertHasClickAction()
+
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+
+        waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
+        waitFor { countTag(SETTINGS_SCREEN_TAG) == 0 }
+    }
+
+    // ---- The panel under an overlay of the content pane (Q10, ADR-204) ----------------------------------------------
+
+    private fun assertPanelIsInert() {
+        val before = file.readBytes()
+        val terminadas = rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name)
+        terminadas.assert(hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_TAG_TAG_PREFIX + "CASA").assert(hiddenFromAccessibility)
+
+        terminadas.performClick()
+        rule.onNodeWithTag(NAV_TAG_TAG_PREFIX + "CASA").performClick()
+        rule.waitForIdle()
+
+        assertEquals("a panel tap under an overlay changes nothing", Screen.Home, viewModel.screen.value)
+        assertFalse("and sets no filter", pendientesView().filter.isActive)
+        assertArrayEquals(before, file.readBytes())
+    }
+
+    @Test
+    fun anOpenSheetMakesThePanelInertAndHiddenFromAccessibilityAndClosingItBringsItBack() {
+        launch()
+        waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).assert(!hiddenFromAccessibility)
+
+        rule.onNodeWithContentDescription("Agregar").performClick()
+        waitFor { countTag(COMPOSER_TEXT_TAG) > 0 }
+
+        assertPanelIsInert()
+        assertTrue("the composer is still open", countTag(COMPOSER_TEXT_TAG) > 0)
+
+        rule.runOnUiThread { viewModel.closeSheet() }
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).assert(!hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).performClick()
+        waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
+    }
+
+    @Test
+    fun theOpenScreensMenuMakesThePanelInert() {
+        launch()
+        waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
+
+        rule.onNodeWithContentDescription("Pantallas").performClick()
+        waitFor { countTag(SCREENS_MENU_ENTRY_TAG) == 6 }
+
+        assertPanelIsInert()
+        assertEquals("the menu is still open", 6, countTag(SCREENS_MENU_ENTRY_TAG))
+    }
+
+    @Test
+    fun theWhatHappenedPanelMakesThePanelInert() {
+        launch()
+        waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
+        // An editor outside the app rewrites every entry, so the next action on one of them is discarded.
+        file.writeBytes(
+            bytesOf(
+                listOf(
+                    "# 2026", "", dayHeading(d1),
+                    "- [ ] \$TRABAJO: informe editada", "- [ ] \$CASA: limpiar editada", "- [ ] \$AMIGOS: cena editada", "- [ ] suelta editada",
+                ),
+            ),
+        )
+        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
+        waitFor { count("Ver qué pasó") > 0 }
+        rule.onNodeWithText("Ver qué pasó").performClick()
+        waitFor { count("Qué se intentó") > 0 }
+
+        assertPanelIsInert()
+        assertTrue("the panel is still open", count("Qué se intentó") > 0)
+    }
+
+    // ---- ReadOnly (Q6, ADR-201) ------------------------------------------------------------------------------------
+
+    @Test
+    fun aReadOnlyFilePanelShowsPantallasAndRecentsAndOnlyTheHeadersOfTagsAndFechas() {
+        // "café" in ISO-8859-1: the byte 0xE9 is not valid UTF-8 (ADR-148).
+        val bytes = ("# 2026\n\n" + dayHeading(d1) + "\n- [ ] \$CASA: caf").toByteArray(Charsets.UTF_8) +
+            byteArrayOf(0xE9.toByte(), '\n'.code.toByte())
+        launch(bytes = bytes, withSecondFile = true)
+        assertTrue(repository.state.value is RepositoryState.ReadOnly)
+
+        for (name in listOf("Pantallas", "Tags", "Fechas")) assertEquals(1, countTag(NAV_SECTION_TAG_PREFIX + name))
+        assertEquals(
+            "the five lists and the ritual have their rows",
+            6,
+            rule.onAllNodes(hasTestTagPrefix(NAV_SCREEN_TAG_PREFIX)).fetchSemanticsNodes().size,
+        )
+        assertEquals("no tag chip", 0, chipCount())
+        assertEquals("no day row", 0, countTag(NAV_DAY_TAG_PREFIX + d1))
+        reveal(NAV_RECENT_TAG_PREFIX + second.absolutePath)
+        assertEquals(1, countTag(NAV_SECTION_TAG_PREFIX + "Archivos recientes"))
+        recent(file.absolutePath).assertIsSelected()
+        recent(second.absolutePath).assertHasClickAction()
+
+        reveal(NAV_SCREEN_TAG_PREFIX + "RITUAL")
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + "RITUAL").performClick()
+        rule.waitForIdle()
+        assertEquals("the ritual row is inert", Screen.Home, viewModel.screen.value)
+        assertArrayEquals("nothing was written", bytes, file.readBytes())
+    }
+
+    @Test
+    fun anUnavailableRecentInAReadOnlyPanelIsDimmedWithQuitarAndNoMessage() {
+        val bytes = ("# 2026\n\n" + dayHeading(d1) + "\n- [ ] caf").toByteArray(Charsets.UTF_8) +
+            byteArrayOf(0xE9.toByte(), '\n'.code.toByte())
+        launch(bytes = bytes, withSecondFile = true)
+        val path = second.absolutePath
+        assertTrue(second.delete())
+        runBlocking { repository.refresh() }
+        reveal(NAV_RECENT_TAG_PREFIX + path)
+        waitFor { countTag(NAV_REMOVE_TAG_PREFIX + path) > 0 }
+
+        recent(path).assertHasNoClickAction()
+        rule.onNodeWithContentDescription("Quitar $path").assertHasClickAction()
+        assertEquals("no message text", 0, count("No se encontró"))
+        assertEquals("no 'Elegir otro'", 0, count("Elegir otro"))
+    }
+
+    // ---- 234 dp, the inner screen in portrait (Q8, ADR-202) ---------------------------------------------------------
+
+    @Test
+    @Config(qualifiers = INNER_PORTRAIT)
+    fun inPortraitThePanelIsAboutTwoHundredAndThirtyFourDpWide() {
+        launch()
+
+        assertEquals(704f / 3f, dp(bounds(NAV_PANE_TAG).width), 1f)
+    }
+
+    /**
+     * The text layout input of the text node [node]: its line limit and overflow are the wrapping policy of the row. Robolectric
+     * measures glyphs about one pixel wide, so a test cannot see a line break happen at 234 dp; it asserts that the text is
+     * allowed to wrap (or, for a path, to shorten in the middle) and where it sits. The real wrap is checked on the device.
+     */
+    private fun layoutInputOf(node: androidx.compose.ui.semantics.SemanticsNode): androidx.compose.ui.text.TextLayoutInput {
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        return results.first().layoutInput
+    }
+
+    @Test
+    @Config(qualifiers = INNER_PORTRAIT)
+    fun atTwoHundredAndThirtyFourDpTheRitualRowMayWrapAndKeepsItsMarkAtTheEnd() {
+        launch(ritualDone = true)
+
+        val row = bounds(NAV_SCREEN_TAG_PREFIX + "RITUAL")
+        val markNode = rule.onNodeWithText("✓ hecho hoy", useUnmergedTree = true).fetchSemanticsNode()
+        val nameNode = rule.onNodeWithText("Ritual de migración", useUnmergedTree = true).fetchSemanticsNode()
+        val mark = markNode.boundsInRoot
+        val name = nameNode.boundsInRoot
+        assertTrue("the ritual row is taller than 48 dp", dp(row.height) > 48f)
+        assertTrue("the mark is inside the row, at its end", mark.right <= row.right && mark.left > row.center.x)
+        assertTrue("the name is not under the mark", name.right <= mark.left + 1f)
+        for (node in listOf(nameNode, markNode)) {
+            val input = layoutInputOf(node)
+            assertEquals("the text may take as many lines as it needs", Int.MAX_VALUE, input.maxLines)
+            assertTrue("the text wraps instead of being cut", input.softWrap && input.overflow != androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = INNER_PORTRAIT)
+    fun aRecentRowWithALongPathIsOneLineWithAMiddleEllipsisAnd48DpTall() {
+        val directory = folder.newFolder("directorio_muy_largo_numero_uno", "otro_directorio_igual_de_largo_dos")
+        launch(withSecondFile = true, secondDirectory = directory)
+        reveal(NAV_RECENT_TAG_PREFIX + second.absolutePath)
+
+        val rowTag = NAV_RECENT_TAG_PREFIX + second.absolutePath
+        val row = bounds(rowTag)
+        val textNode = rule.onNode(hasAnyAncestor(hasTestTag(rowTag)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            .fetchSemanticsNode()
+        val input = layoutInputOf(textNode)
+        assertEquals("the row is 48 dp tall", 48f, dp(row.height), 1f)
+        assertEquals("the path is on one line", 1, input.maxLines)
+        assertEquals("and shortens in the middle", androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis, input.overflow)
+        assertTrue("the path stays inside the pane", textNode.boundsInRoot.right <= bounds(NAV_PANE_TAG).right)
+    }
+
+    @Test
+    @Config(qualifiers = INNER_PORTRAIT)
+    fun aFortyCharacterTagChipIsNeverWiderThanThePane() {
+        val tag = "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMN"
+        assertEquals(40, tag.length)
+        launch(listOf("# 2026", "", dayHeading(d1), "- [ ] \$$tag: texto"))
+        waitFor { countTag(NAV_TAG_TAG_PREFIX + tag) > 0 }
+
+        val nav = bounds(NAV_PANE_TAG)
+        val box = bounds(NAV_TAG_TAG_PREFIX + tag)
+        assertTrue("the chip is inside the pane", box.left >= nav.left && box.right <= nav.right)
+        assertTrue("the chip is not wider than the pane", box.width <= nav.width)
+    }
+
+    @Test
+    @Config(qualifiers = INNER_PORTRAIT)
+    fun theOldestDayIsReachableByScrollingThePanel() {
+        val days = (0 until 40).map { d1.minusDays(it.toLong()) }
+        val lines = listOf("# 2026", "") + days.flatMap { listOf(dayHeading(it), "- [ ] tarea ${it.dayOfMonth}-${it.monthValue}", "") }
+        launch(lines)
+        val oldest = days.last()
+        assertEquals("the oldest day is below the fold, not composed yet", 0, countTag(NAV_DAY_TAG_PREFIX + oldest))
+
+        reveal(NAV_DAY_TAG_PREFIX + oldest)
+
+        assertEquals(1, countTag(NAV_DAY_TAG_PREFIX + oldest))
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + oldest).performClick()
+        waitFor { viewModel.screen.value == Screen.Day(oldest) }
+    }
+
+    @Test
+    @Config(qualifiers = INNER_PORTRAIT)
+    fun aDayRowHasTheHeightOfAScreenRowWithOneDay() {
+        launch(listOf("# 2026", "", dayHeading(d1), "- [ ] unica"))
+
+        assertEquals(
+            bounds(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name).height,
+            bounds(NAV_DAY_TAG_PREFIX + d1).height,
+            0.5f,
+        )
+    }
+
+    @Test
+    @Config(qualifiers = INNER_PORTRAIT)
+    fun aDayRowHasTheHeightOfAScreenRowWithManyDays() {
+        val days = (0 until 12).map { d1.minusDays(it.toLong()) }
+        launch(listOf("# 2026", "") + days.flatMap { listOf(dayHeading(it), "- [ ] tarea ${it.dayOfMonth}", "") })
+        waitFor { countTag(NAV_DAY_TAG_PREFIX + d1) > 0 }
+        val screenRow = bounds(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name).height
+
+        assertEquals(screenRow, bounds(NAV_DAY_TAG_PREFIX + d1).height, 0.5f)
     }
 }

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.tonatiuham.dotmark.data.RecentFile
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.MonthGroup
@@ -68,6 +69,12 @@ internal const val NAV_DAY_TAG_PREFIX = "navDay:"
 
 /** Test tag prefix of the month headers of the "Fechas" section (followed by the year and month, `2026-12`). */
 internal const val NAV_MONTH_TAG_PREFIX = "navMonth:"
+
+/** Test tag prefix of the recent-file rows of the "Archivos recientes" section (followed by the path). */
+internal const val NAV_RECENT_TAG_PREFIX = "navRecent:"
+
+/** Test tag prefix of the "Quitar" buttons of the unavailable recent files (followed by the path). */
+internal const val NAV_REMOVE_TAG_PREFIX = "navRemove:"
 
 /** The four section headers of the left panel, in order (spec 14 section 3.4; sentence case of the spec's lowercase labels). */
 internal const val NAV_SECTION_SCREENS = "Pantallas"
@@ -113,6 +120,10 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
         onRitual = viewModel::openRitual,
         onTag = viewModel::onTagTap,
         onDay = { viewModel.navigate(Screen.Day(it)) },
+        recents = emptyList(),
+        activePath = null,
+        onRecent = {},
+        onRemoveRecent = {},
         modifier = modifier,
     )
 }
@@ -141,7 +152,12 @@ fun NavPane(
     onRitual: () -> Unit,
     onTag: (String) -> Unit,
     onDay: (LocalDate) -> Unit,
+    recents: List<RecentFile>,
+    activePath: String?,
+    onRecent: (String) -> Unit,
+    onRemoveRecent: (String) -> Unit,
     modifier: Modifier = Modifier,
+    inert: Boolean = false,
 ) {
     val colors = LocalDotmarkColors.current
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
