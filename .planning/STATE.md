@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Inner Screen
 status: executing
-stopped_at: Completed 05-06-PLAN.md
-last_updated: "2026-12-07T19:48:46.887Z"
+stopped_at: Completed 05-07-PLAN.md
+last_updated: "2026-12-07T20:04:29.898Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 05 execution started
-state_head: c9c9ec5822ca47e2c7cca4af9e6cd8b0e7c65dc5
+state_head: e8b87c43a5dbdfb5bd3afbdb9dd79f6b91f6500d
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 60
-  completed_plans: 56
+  completed_plans: 57
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05 (Inner Screen) — EXECUTING
-Plan: 7 of 10
+Plan: 8 of 10
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 05 execution started
 
@@ -115,6 +115,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05 P04 | 11 min | 3 tasks | 9 files |
 | Phase 05 P05 | 14 min | 2 tasks | 7 files |
 | Phase 05 P06 | 31 min | 2 tasks | 8 files |
+| Phase 05 P07 | 30 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -212,6 +213,8 @@ Recent decisions affecting current work:
 - [Phase 05]: Tapping the only included tag clears the whole filter; the panel remembers a single (ViewKey, tag) pair set by its last tap and only that tag returns to Pendientes when it vanishes
 - [Phase 05]: 05-06: AdaptiveRoot mirrors the panes by alignment in a Box with a fixed composition order, not by flipping Row children, so toggling Modo zurdo in the settings keeps the content's saved state
 - [Phase 05]: 05-06: ThumbSide is derived once in AppRoot from settings.leftHanded and passed as an explicit parameter (no CompositionLocal, no RTL); the undo notice keeps its bottom-start anchor and its clearing padding moves to the start side (Q2, ADR-197)
+- [Phase 05]: RecentFileRow gains reserveMarker (default false): the panel keeps the selection marker's space on unselected rows and exposes selected true/false; the settings look is unchanged — Paths in the panel line up; plan 05-07
+- [Phase 05]: The inert panel hides itself from accessibility on its own root and blocks input with a pointer-consuming Box above its LazyColumn (sheetOpen || menuOpen || discardOpen) — Q10, ADR-204; Robolectric measures glyphs about 1 px wide, so line breaks at 234 dp are left to the device check (05-09)
 
 ### Pending Todos
 
@@ -238,6 +241,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T19:48:46.571Z
-Stopped at: Completed 05-06-PLAN.md
+Last session: 2026-12-07T20:04:29.568Z
+Stopped at: Completed 05-07-PLAN.md
 Resume file: None
