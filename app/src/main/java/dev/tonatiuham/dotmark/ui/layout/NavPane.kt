@@ -41,6 +41,12 @@ internal const val NAV_SECTION_TAG_PREFIX = "navSection:"
 /** Test tag prefix of the screen rows of the left panel ("Pantallas" section); the ritual row ends in "RITUAL". */
 internal const val NAV_SCREEN_TAG_PREFIX = "navScreen:"
 
+/** Test tag prefix of the day rows of the "Fechas" section (followed by the ISO date). */
+internal const val NAV_DAY_TAG_PREFIX = "navDay:"
+
+/** Test tag prefix of the month headers of the "Fechas" section (followed by the year and month, `2026-12`). */
+internal const val NAV_MONTH_TAG_PREFIX = "navMonth:"
+
 /** The four section headers of the left panel, in order (spec 14 section 3.4; sentence case of the spec's lowercase labels). */
 internal const val NAV_SECTION_SCREENS = "Pantallas"
 internal const val NAV_SECTION_TAGS = "Tags"

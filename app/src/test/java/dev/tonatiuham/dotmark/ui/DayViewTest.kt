@@ -1,0 +1,305 @@
+package dev.tonatiuham.dotmark.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import dev.tonatiuham.dotmark.data.ByteDiff
+import dev.tonatiuham.dotmark.data.FakeFileWatcher
+import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
+import dev.tonatiuham.dotmark.data.PermissionChecker
+import dev.tonatiuham.dotmark.data.RepositoryState
+import dev.tonatiuham.dotmark.data.testRepository
+import dev.tonatiuham.dotmark.di.AppContainer
+import dev.tonatiuham.dotmark.domain.Clock
+import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.NAV_MONTH_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
+import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
+import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.lists.FILTER_EMPTY_CLEAR_TAG
+import dev.tonatiuham.dotmark.ui.lists.FILTER_EMPTY_TEXT
+import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.LocalDate
+import java.time.YearMonth
+
+private const val INNER_SCREEN = "w933dp-h704dp"
+
+/**
+ * LAY-04, the day view and the Fechas section (D-01..D-04) on the inner screen: Fechas groups the days by month, a tap on
+ * a day shows its entries in file order under its label with the row selected, the view is as interactive as a list
+ * (circle, swipe, undo, "+" under today), a write from a stale model is discarded and rolled back, and back or another
+ * panel row leaves the day. Real temp files; synthetic text only.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = INNER_SCREEN)
+class DayViewTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val folder = TemporaryFolder()
+
+    private val today = LocalDate.of(2026, 12, 2)
+    private val november = LocalDate.of(2026, 11, 28)
+    private val d1 = LocalDate.of(2026, 12, 1)
+    private val future = LocalDate.of(2026, 12, 4)
+
+    private lateinit var file: File
+    private lateinit var viewModel: AppViewModel
+    private lateinit var watcher: FakeFileWatcher
+
+    private fun bytesOf(lines: List<String>): ByteArray = lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
+
+    /** A November day, the day of the tests (every state, a tagged task with a child), today and a future migration day. */
+    private val journal = listOf(
+        "# 2026", "",
+        dayHeading(november), "- [ ] de noviembre", "",
+        dayHeading(d1), "- [ ] a", "- [x] b", "- [-] c", "- [ ] \$CASA: d", "\t- [ ] hija de d", "",
+        dayHeading(today), "- [ ] hoy", "",
+        dayHeading(future), "- [ ] futura",
+    )
+
+    private fun launch(lines: List<String> = journal) {
+        file = folder.newFile("bujo.md")
+        file.writeBytes(bytesOf(lines))
+        val preferences = InMemoryPreferencesStore()
+        watcher = FakeFileWatcher()
+        val repository = testRepository(prefs = preferences, watcher = watcher, debounceMillis = 50)
+        runBlocking { repository.setActiveFile(file.absolutePath) }
+        val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
+        viewModel = AppViewModel(container)
+        rule.setContent { AppRoot(viewModel) }
+        waitFor { countTag(SHELL_TITLE_TAG) > 0 && countTag(NAV_DAY_TAG_PREFIX + d1) > 0 }
+    }
+
+    private fun count(text: String): Int = rule.onAllNodesWithText(text).fetchSemanticsNodes().size
+
+    private fun countTag(tag: String): Int = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    private fun described(description: String): Int =
+        rule.onAllNodesWithContentDescription(description).fetchSemanticsNodes().size
+
+    /** Polls [condition] in real time: file reads and writes run on another thread and the test clock does not wait. */
+    private fun waitFor(timeoutMillis: Long = 10_000, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + timeoutMillis
+        rule.waitForIdle()
+        while (!condition()) {
+            check(System.currentTimeMillis() < end) { "condition not met after $timeoutMillis ms" }
+            Thread.sleep(10)
+            rule.waitForIdle()
+        }
+    }
+
+    private fun waitForText(text: String) = waitFor { count(text) > 0 }
+
+    private fun waitForBytes(original: ByteArray) = waitFor { !file.readBytes().contentEquals(original) }
+
+    private fun fileLines(): List<String> = file.readText().removeSuffix("\n").split("\n")
+
+    private fun top(tag: String) = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top
+
+    private fun topOfText(text: String) = rule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+
+    private fun showDay(date: LocalDate) {
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + date).performClick()
+        waitFor { viewModel.screen.value == Screen.Day(date) && viewModel.content.value != null }
+        rule.waitForIdle()
+    }
+
+    /** Swipes the row whose text is [text] by [fraction] of the list width; negative is a left swipe. */
+    private fun swipeRow(text: String, fraction: Float) {
+        val y = rule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.center.y
+        val list = rule.onNodeWithTag(SHELL_LIST_TAG)
+        val width = list.fetchSemanticsNode().size.width.toFloat()
+        list.performTouchInput {
+            val startX = if (fraction > 0f) width * 0.2f else width * 0.9f
+            swipe(start = Offset(startX, y), end = Offset(startX + width * fraction, y), durationMillis = 300)
+        }
+        rule.waitForIdle()
+    }
+
+    private fun pressBack() {
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun fechasListsTheMonthsAndTheirDaysNewestFirstWithTheFutureDayAboveToday() {
+        launch()
+
+        rule.onNodeWithTag(NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 12)).assertTextEquals("Diciembre 2026")
+        rule.onNodeWithTag(NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 11)).assertTextEquals("Noviembre 2026")
+        val order = listOf(
+            NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 12),
+            NAV_DAY_TAG_PREFIX + future,
+            NAV_DAY_TAG_PREFIX + today,
+            NAV_DAY_TAG_PREFIX + d1,
+            NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 11),
+            NAV_DAY_TAG_PREFIX + november,
+        )
+        assertEquals("months and days are listed newest first", order.sortedBy { top(it) }, order)
+        assertEquals("the section header is there once", 1, countTag("navSection:Fechas"))
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + d1).assertTextEquals("01.Dic.Mar")
+    }
+
+    @Test
+    fun tappingADayShowsItsLabelAndItsEntriesInFileOrderAndSelectsTheRow() {
+        launch()
+        val before = file.readBytes()
+
+        showDay(d1)
+
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("01.Dic.Mar")
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + d1).assertIsSelected()
+        val shown = listOf("a", "b", "c", "d", "hija de d")
+        assertEquals("rows follow the file order", shown.sortedBy { topOfText(it) }, shown)
+        assertTrue("the child is indented under its parent", rule.onNodeWithText("hija de d").fetchSemanticsNode().boundsInRoot.left >
+            rule.onNodeWithText("d").fetchSemanticsNode().boundsInRoot.left)
+        assertEquals("only the shown day's entries", 0, count("hoy") + count("de noviembre") + count("futura"))
+        val pendientesRow = rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name).fetchSemanticsNode()
+        assertTrue("no list is selected in the panel while a day is shown", pendientesRow.config.getOrNull(SemanticsProperties.Selected) != true)
+        assertArrayEquals("opening a day writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun theCircleTapWritesOnlyThatLineAndRightSwipeMigratesAndUndoRestoresTheBytes() {
+        launch()
+        showDay(d1)
+        val original = file.readBytes()
+
+        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
+        waitForBytes(original)
+
+        val diff = ByteDiff.diff(original, file.readBytes())
+        assertEquals(1, diff.removed.size)
+        assertEquals("- [ ] a", ByteDiff.lines(original)[diff.removed.single()].trimEnd('\n'))
+        assertEquals("- [x] a", ByteDiff.lines(file.readBytes())[diff.added.single()].trimEnd('\n'))
+        waitForText("Tarea completada")
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { file.readBytes().contentEquals(original) }
+
+        swipeRow("d", 0.6f)
+        waitForBytes(original)
+        assertTrue("the original is now [>]", "- [>] \$CASA: d" in fileLines())
+        assertTrue("its copy sits under tomorrow's heading", dayHeading(today.plusDays(1)) in fileLines())
+        waitForText("Tarea migrada")
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { file.readBytes().contentEquals(original) }
+    }
+
+    @Test
+    fun plusStillCreatesTheEntryUnderTodayNotUnderTheShownDay() {
+        launch()
+        showDay(d1)
+        val original = file.readBytes()
+
+        rule.onNodeWithContentDescription("Agregar").performClick()
+        waitFor { countTag(COMPOSER_TEXT_TAG) > 0 }
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("nueva")
+        rule.onNodeWithText("Agregar tarea").performClick()
+        waitForBytes(original)
+
+        val lines = fileLines()
+        val added = lines.indexOf("- [ ] nueva")
+        assertTrue("the entry exists", added >= 0)
+        assertTrue("after today's heading", added > lines.indexOf(dayHeading(today)))
+        assertTrue("before the future heading, so inside today's block", added < lines.indexOf(dayHeading(future)))
+        assertEquals("the shown day does not list it", 0, count("nueva"))
+    }
+
+    @Test
+    fun aWriteBuiltFromAStaleModelIsDiscardedAndTheRowRollsBack() {
+        launch()
+        showDay(d1)
+        val pending = described("Marcar como hecha")
+        // An editor outside the app rewrites the target line; the screen has not heard of it (no watcher event).
+        val rewritten = bytesOf(journal.map { if (it == "- [ ] a") "- [ ] a editada" else it })
+        file.writeBytes(rewritten)
+
+        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
+
+        waitForText("No se aplicó el cambio: el archivo cambió mientras tanto.")
+        waitFor { described("Marcar como hecha") == pending }
+        assertEquals(0, count("Deshacer"))
+        assertArrayEquals("nothing was written over the external edit", rewritten, file.readBytes())
+    }
+
+    @Test
+    fun backFromTheDayShowsPendientesAndAnotherPanelRowLeavesIt() {
+        launch()
+        showDay(d1)
+
+        pressBack()
+        waitFor { viewModel.screen.value == Screen.Home }
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Pendientes")
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name).assertIsSelected()
+
+        showDay(d1)
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).performClick()
+        waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Terminadas")
+    }
+
+    @Test
+    fun theScreensMenuOpenedFromTheDayHasNoSelectedList() {
+        launch()
+        showDay(d1)
+
+        rule.onNodeWithContentDescription("Pantallas").performClick()
+        waitFor { countTag(SCREENS_MENU_ENTRY_TAG) == 6 }
+        val selected = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG).fetchSemanticsNodes()
+            .count { it.config.getOrNull(SemanticsProperties.Selected) == true }
+        assertEquals("no list is selected while a day is shown", 0, selected)
+    }
+
+    @Test
+    fun aFilterThatMatchesNothingOnTheDayShowsTheFilterEmptyStateAndQuitarFiltroBringsTheRowsBack() {
+        launch()
+        showDay(d1)
+        // The shared day filter, set on one day, leaves another day with nothing to show.
+        rule.runOnUiThread { viewModel.applyView(TagFilter(included = setOf("CASA")), grouped = false) }
+        showDay(today)
+        waitForText(FILTER_EMPTY_TEXT)
+        rule.onNodeWithTag(FILTER_EMPTY_CLEAR_TAG).performClick()
+        waitForText("hoy")
+    }
+
+    @Test
+    fun inReadOnlyTheTitleOfTheDayViewIsTheDayLabel() {
+        launch()
+        showDay(d1)
+
+        file.writeBytes(byteArrayOf(0xC3.toByte(), 0x28, 0x0A))
+        watcher.emit(null)
+
+        waitFor { viewModel.repositoryState.value is RepositoryState.ReadOnly }
+        waitFor { countTag(SHELL_TITLE_TAG) > 0 }
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("01.Dic.Mar")
+    }
+}
