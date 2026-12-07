@@ -46,6 +46,9 @@ internal const val NAV_SECTION_TAG_PREFIX = "navSection:"
 /** Test tag prefix of the screen rows of the left panel ("Pantallas" section); the ritual row ends in "RITUAL". */
 internal const val NAV_SCREEN_TAG_PREFIX = "navScreen:"
 
+/** Test tag prefix of the tag boxes of the "Tags" section (followed by the uppercase tag name). */
+internal const val NAV_TAG_TAG_PREFIX = "navTag:"
+
 /** Test tag prefix of the day rows of the "Fechas" section (followed by the ISO date). */
 internal const val NAV_DAY_TAG_PREFIX = "navDay:"
 
