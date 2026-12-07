@@ -212,21 +212,16 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * app shows Pendientes without a filter (the group mode stays) and nothing is written (D-04, ADR-207 reading c).
      */
     private fun leaveVanishedDay(listed: Set<LocalDate>) {
-        var vanished = false
         val shown = _screen.value
-        if (shown is Screen.Day && shown.date !in listed) {
-            _screen.value = Screen.Home
-            vanished = true
-        }
         val previous = previousScreen
-        if (previous is Screen.Day && previous.date !in listed) {
-            previousScreen = Screen.Home
-            vanished = true
-        }
-        if (vanished) {
-            val home = ViewKey.OfList(ListScreen.PENDIENTES)
-            _views.update { it + (home to it.getValue(home).copy(filter = TagFilter())) }
-        }
+        val shownVanished = shown is Screen.Day && shown.date !in listed
+        val previousVanished = previous is Screen.Day && previous.date !in listed
+        if (!shownVanished && !previousVanished) return
+        // The filter goes first, so Pendientes never shows with the filter it had before (no frame of the old filter).
+        val home = ViewKey.OfList(ListScreen.PENDIENTES)
+        _views.update { it + (home to it.getValue(home).copy(filter = TagFilter())) }
+        if (previousVanished) previousScreen = Screen.Home
+        if (shownVanished) _screen.value = Screen.Home
     }
 
     private val projection = combine(container.repository.state, _screen, settings) { state, screen, settings ->

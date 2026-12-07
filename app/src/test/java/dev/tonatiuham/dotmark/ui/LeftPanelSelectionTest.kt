@@ -1,5 +1,7 @@
 package dev.tonatiuham.dotmark.ui
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.FileRepository
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
@@ -52,6 +54,9 @@ class LeftPanelSelectionTest {
     private lateinit var watcher: FakeFileWatcher
     private lateinit var viewModel: AppViewModel
 
+    /** Holds the ViewModel so the test can clear it: its scope must not outlive the Main dispatcher set for the test. */
+    private val store = ViewModelStore()
+
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -59,6 +64,7 @@ class LeftPanelSelectionTest {
 
     @After
     fun tearDown() {
+        store.clear()
         Dispatchers.resetMain()
     }
 
@@ -89,7 +95,8 @@ class LeftPanelSelectionTest {
             repository.setActiveFile(file.absolutePath)
             repository.startObserving()
         }
-        viewModel = AppViewModel(AppContainer(repository, preferences, PermissionChecker { true }, Clock { today }))
+        val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
+        viewModel = ViewModelProvider(store, AppViewModel.factory(container))[AppViewModel::class.java]
         waitFor { viewModel.repositoryState.value is RepositoryState.Loaded || viewModel.repositoryState.value is RepositoryState.ReadOnly }
     }
 
@@ -109,6 +116,10 @@ class LeftPanelSelectionTest {
         watcher.emit(null)
     }
 
+    /** Waits until the content is the projection of [date]: the content before the navigation is another screen's. */
+    private fun waitForDayContent(date: LocalDate) =
+        waitFor { viewModel.content.value?.list?.rows?.let { rows -> rows.isNotEmpty() && rows.all { it.date == date } } == true }
+
     private fun listedDays() = viewModel.daysIndex.value.flatMap { it.days }
 
     private fun pendientesView() = viewModel.views.value.getValue(ViewKey.OfList(ListScreen.PENDIENTES))
@@ -124,7 +135,7 @@ class LeftPanelSelectionTest {
 
         viewModel.navigate(Screen.Day(d2))
 
-        waitFor { viewModel.content.value?.list?.rows?.isNotEmpty() == true }
+        waitForDayContent(d2)
         val expected = Projections.day(model(), d2).rows
         assertEquals(listOf("dos", "hijo de dos"), expected.map { it.text })
         assertEquals(expected, viewModel.content.value!!.list.rows)
@@ -161,7 +172,7 @@ class LeftPanelSelectionTest {
         open()
         filterPendientesByCasa(grouped = true)
         viewModel.navigate(Screen.Day(d2))
-        waitFor { viewModel.content.value?.list?.rows?.isNotEmpty() == true }
+        waitForDayContent(d2)
         val written = bytesOf(withoutD2)
 
         externalRewrite(written)
@@ -177,7 +188,7 @@ class LeftPanelSelectionTest {
         open()
         filterPendientesByCasa()
         viewModel.navigate(Screen.Day(d1))
-        waitFor { viewModel.content.value?.list?.rows?.isNotEmpty() == true }
+        waitForDayContent(d1)
 
         externalRewrite(bytesOf(withoutD2))
 
