@@ -226,13 +226,13 @@ Plans:
   1. Unfolded, the app shows two panels with a fixed 1/3 – 2/3 proportion: the left panel lists Screens (the ritual showing "✓ hecho hoy" when due), Tags (tap applies that tag's filter), Dates (tap shows only that day's entries) and Recent files (tap switches the active file); the right panel shows the selection, settings open there, and the same rail sits on the right.
   2. Folding or unfolding keeps the current screen, scroll position, selection, active filter and any open sheet; closing returns to one panel with what was in the right panel; a swipe in progress is cancelled without writing; if the left-panel selection disappears from the file the app returns to Pendientes without filter.
   3. Left-handed mode moves "+", the rail, the screens-menu side and the ritual's thumb-zone buttons to the left on both screens, so the main actions are within reach of the right or the left thumb.
-**Plans**: 10 plans (05-09 is not autonomous: it needs the Z Fold over adb and a person for the fold, thumb and frame-budget checks; waves 2–7 are sequential because AppViewModel, AppRoot and NavPane are shared)
+**Plans**: 1/10 plans executed (05-09 is not autonomous: it needs the Z Fold over adb and a person for the fold, thumb and frame-budget checks; waves 2–7 are sequential because AppViewModel, AppRoot and NavPane are shared)
 **UI hint**: yes
 
 Plans:
 **Wave 1**
 - [ ] 05-01-PLAN.md — Tracer: androidx.window pane classifier (600 x 600 dp, Q1 = B), AdaptiveRoot with the fixed content slot, glass NavPane with Pantallas; panel tap shows the screen; continuity proof (wave 1)
-- [ ] 05-02-PLAN.md — Spec-first gate: ADR-181..207 for D-01..D-16, the UI-SPEC answers and planning readings; wording in specs 14, 10, 09 and 01 (wave 1)
+- [x] 05-02-PLAN.md — Spec-first gate: ADR-181..207 for D-01..D-16, the UI-SPEC answers and planning readings; wording in specs 14, 10, 09 and 01 (wave 1)
 - [ ] 05-03-PLAN.md — Domain: Projections.day, daysWithEntries by month and the month label (TDD) (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
@@ -305,7 +305,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 | 2. Parser and Writer | 9/9 | Complete    | 2026-12-04 |
 | 3. Insertion and Atomic File I/O | 12/12 | Complete    | 2026-12-04 |
 | 4. Outer-Screen App | 22/22 | Complete    | 2026-12-05 |
-| 5. Inner Screen | 0/TBD | Not started | - |
+| 5. Inner Screen | 1/10 | In Progress | - |
 | 6. Widget | 0/TBD | Not started | - |
 | 7. Quick Entry, Notifications and DeX | 0/TBD | Not started | - |
 | 8. Frosted Glass and Visual Polish | 0/TBD | Not started | - |

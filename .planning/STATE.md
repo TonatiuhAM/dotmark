@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Inner Screen
 status: executing
-stopped_at: Phase 5 UI-SPEC approved
-last_updated: "2026-12-07T19:00:59.891Z"
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-12-07T19:05:14.715Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 05 execution started
-state_head: 872789b87323fa094f067551f36b69b163f3e9b8
+state_head: 7bebb989828fa9291f5472b6b7719a6b24693a28
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 60
-  completed_plans: 50
+  completed_plans: 51
   percent: 50
 ---
 
@@ -28,8 +28,8 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05 (Inner Screen) — EXECUTING
-Plan: 1 of 10
-Status: Executing Phase 05
+Plan: 2 of 10
+Status: Ready to execute
 Last activity: 2026-12-07 — Phase 05 execution started
 
 Progress: [█████░░░░░] 50%
@@ -109,6 +109,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P18 | 20 min | 3 tasks | 11 files |
 | Phase 04 P19 | 35min | 2 tasks | 4 files |
 | Phase 04 P21 | 10 min | 3 tasks | 17 files |
+| Phase 05 P02 | 15 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -196,6 +197,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-21: only the Deshacer notice moved below the scrim and sheets (point 49, ADR-173); messages stay above them
 - [Phase 04]: 04-21: time picker dial uses surface, textPrimary and selection, no accent (point 78, ADR-176); ADR-179 records the Phase 4 code names
 - [Phase 04]: 04-21: spec 14 hide-on-scroll tick and requirements ACT-01, CRE-01, RIT-01 wait for the human UAT (feel); VIEW-01, NOTE-01, TAG-01 marked complete
+- [Phase 05]: ADR-195: two panes when window width and height are both >= 600 dp via WindowManager, amending D-15 and ADR-003 (Q1 = B)
+- [Phase 05]: ADR-207 planning readings of D-04, D-13, D-16 and Q7 await user confirmation at plan review
 
 ### Pending Todos
 
@@ -222,6 +225,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T00:44:04.767Z
-Stopped at: Phase 5 UI-SPEC approved
-Resume file: /home/tona/repos/dotmark/.claude/worktrees/phase-03-context/.planning/phases/05-inner-screen/05-UI-SPEC.md
+Last session: 2026-12-07T19:05:14.440Z
+Stopped at: Completed 05-02-PLAN.md
+Resume file: None
