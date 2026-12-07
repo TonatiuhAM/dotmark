@@ -27,6 +27,7 @@ import dev.tonatiuham.dotmark.domain.projection.MonthGroup
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.domain.projection.Projections
+import dev.tonatiuham.dotmark.domain.projection.daysWithEntries
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.projection.originalDateLabel
 import dev.tonatiuham.dotmark.domain.settings.AppSettings
@@ -52,6 +53,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -164,8 +166,21 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     val views: StateFlow<Map<ViewKey, ScreenView>> = _views.asStateFlow()
 
-    /** The days of the Fechas section (skeleton: filled by the GREEN step). */
-    val daysIndex: StateFlow<List<MonthGroup>> = MutableStateFlow(emptyList())
+    /**
+     * The days of the Fechas section (D-03): the days with a valid entry of the loaded file, grouped by month, newest first.
+     * While the file reloads the panel keeps the previous index (Q6); every state without a file to read (including a
+     * read-only one, which has no model) gives an empty one. Computed off the main thread, never in composition (T-05-10).
+     */
+    val daysIndex: StateFlow<List<MonthGroup>> = container.repository.state
+        .transform { state ->
+            when (state) {
+                is RepositoryState.Loaded -> emit(daysWithEntries(state.model))
+                RepositoryState.Loading -> Unit
+                else -> emit(emptyList())
+            }
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {
         // A tag that is no longer on any entry leaves every stored filter as soon as the new model arrives (spec 09
@@ -181,11 +196,46 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                     }
                 }
         }
+        // A shown day that is no longer in the file leaves the screen (D-04, spec 14 section 6). Only navigation and the
+        // Pendientes filter change here: the rule never calls a use case or the repository's write path (T-05-09).
+        viewModelScope.launch {
+            container.repository.state
+                .map { state -> if (state is RepositoryState.Loaded) daysWithEntries(state.model).flatMapTo(HashSet()) { it.days } else null }
+                .flowOn(Dispatchers.Default)
+                .filterNotNull()
+                .collect { listed -> leaveVanishedDay(listed) }
+        }
+    }
+
+    /**
+     * When the day view, or the day remembered as the return screen of the ritual or the settings, is not in [listed], the
+     * app shows Pendientes without a filter (the group mode stays) and nothing is written (D-04, ADR-207 reading c).
+     */
+    private fun leaveVanishedDay(listed: Set<LocalDate>) {
+        var vanished = false
+        val shown = _screen.value
+        if (shown is Screen.Day && shown.date !in listed) {
+            _screen.value = Screen.Home
+            vanished = true
+        }
+        val previous = previousScreen
+        if (previous is Screen.Day && previous.date !in listed) {
+            previousScreen = Screen.Home
+            vanished = true
+        }
+        if (vanished) {
+            val home = ViewKey.OfList(ListScreen.PENDIENTES)
+            _views.update { it + (home to it.getValue(home).copy(filter = TagFilter())) }
+        }
     }
 
     private val projection = combine(container.repository.state, _screen, settings) { state, screen, settings ->
-        if (state is RepositoryState.Loaded && screen is Screen.Entries) {
-            screen.viewKey to Projections.forScreen(screen.list, state.model, ListOptions(showNotes = settings.showNotes))
+        if (state is RepositoryState.Loaded && screen is Screen.Listing) {
+            val rows = when (screen) {
+                is Screen.Entries -> Projections.forScreen(screen.list, state.model, ListOptions(showNotes = settings.showNotes))
+                is Screen.Day -> Projections.day(state.model, screen.date)
+            }
+            screen.viewKey to rows
         } else {
             null
         }
