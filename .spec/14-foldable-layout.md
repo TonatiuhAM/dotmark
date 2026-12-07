@@ -49,19 +49,33 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
   - **Izquierda** (navegación, ADR-064):
     1. **Pantallas** (las mismas del menú de §3.2).
     2. **Tags** (tocar uno aplica el filtro de ese tag; [09](09-tags.md)).
+       - Tocar un tag reemplaza el filtro de la pantalla mostrada en el panel derecho por «incluye ese tag»; tocar el único tag incluido quita el filtro (ADR-185, ADR-186). Desde el ritual o la configuración abre Pendientes filtrado (ADR-187). Un solo filtro compartido por todos los días de la vista de un día (ADR-198); si el tag puesto desde el panel desaparece, se vuelve a Pendientes sin filtro (ADR-199).
     3. **Fechas** (días con entradas; tocar uno muestra solo las entradas de ese día).
+       - Todos los días con entradas válidas, agrupados por mes, siempre expandidos, el más reciente primero, con los días futuros de migración (ADR-183).
+       - Tocar un día abre la vista de un día en el panel derecho: sus entradas válidas en el orden del archivo, totalmente interactivas; el «+» sigue creando bajo hoy (ADR-181, ADR-182). No lista entradas mal formadas (ADR-200). Se sale con atrás o tocando otro elemento del panel (ADR-184).
     4. **Archivos recientes** (tocar uno cambia el archivo activo; [04](04-file-sync.md) §3.2).
+       - Como en la configuración: el activo marcado, el no disponible atenuado con «Quitar» y sin mensaje; tocar uno disponible cambia el archivo sin confirmación (ADR-196).
   - **Derecha:** el contenido de lo seleccionado.
+    - La configuración y el ritual se abren aquí, con el panel izquierdo visible y utilizable; tocar el panel durante el ritual equivale a «Salir» (ADR-193).
+    - Las hojas se abren sobre este panel, a su ancho (ADR-194).
 - **Proporción fija** de los paneles: izquierdo **1/3** y derecho **2/3** del ancho; no se redimensionan (ADR-091).
+- **Regla de dos paneles:** dos paneles cuando el ancho y el alto de la ventana son ambos de al menos 600 dp, leídos con WindowManager; si no, el layout de un panel (ADR-195, que enmienda ADR-003).
+- El panel izquierdo solo se muestra con el archivo cargado, recargando o en solo lectura (ADR-201), y está inerte mientras haya una hoja, el menú o «Ver qué pasó» abiertos (ADR-204).
 - La entrada "Ritual de migración" muestra "✓ hecho hoy" cuando corresponde ([10](10-migration-ritual.md)).
-- El **mismo riel** a la derecha (o a la izquierda en modo zurdo), con el mismo comportamiento.
+- El **mismo riel** a la derecha (o a la izquierda en modo zurdo), con el mismo comportamiento, abajo en el panel derecho (ADR-192).
 
 ### 3.5 Continuidad al abrir o cerrar
 - Se **mantienen** la pantalla actual, la posición de scroll, la selección, el filtro activo y las hojas abiertas, para que el cambio sea lo más seamless posible.
 - Al cerrar: se vuelve al layout de un panel con el contenido que estaba en el panel derecho.
+  - Una hoja abierta conserva su contenido y pasa a ancho completo (ADR-194); una vista de un día abierta se sigue mostrando en la pantalla exterior (ADR-184).
+  - El cambio de disposición no promete animación (ADR-206).
 
 ### 3.6 Modo zurdo
 - Opción en [15](15-settings.md): el "+", el riel y el lado desde donde se abre el menú de pantallas pasan a la **izquierda**, en ambas pantallas.
+  - Pantalla interior: los paneles se espejan, el contenido (2/3) a la izquierda y la navegación (1/3) a la derecha, con el riel y el "+" abajo a la izquierda del contenido (ADR-188).
+  - Pantalla exterior: el "+", el riel y el menú de pantallas, que se abre desde el borde izquierdo anclado abajo al inicio (ADR-189).
+  - Ritual: los botones Migrar, Cancelar y Hecha abajo al inicio en ese orden y «Salir» arriba al final ([10](10-migration-ritual.md) §4, ADR-190).
+  - No cambia de lado nada más: hojas, aviso de deshacer y banners conservan su posición, y las direcciones de swipe no se espejan (ADR-191). El margen de despeje del aviso de deshacer pasa al lado inicial (ADR-197).
 
 ## 4. UI e interacción
 - `AddButton`, `ActionRail`, `ScreensMenu` y `GlassSurface` ([01-design.md](01-design.md) §7); resumen visual en §10.
@@ -78,7 +92,8 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 | Abrir o cerrar con una hoja abierta | La hoja se conserva con su contenido. |
 | Abrir o cerrar a mitad de un swipe | El gesto se cancela sin escribir (ADR-163). |
 | Multiventana o pantalla dividida | El layout depende del tamaño de la ventana, no del dispositivo. |
-| La selección del panel izquierdo deja de existir (tag o día eliminados por fuera) | Se vuelve a Pendientes sin filtro. |
+| Ventana de al menos 600 x 600 dp | Dos paneles. Una ventana menor en ancho o en alto usa un solo panel (ADR-195). |
+| La selección del panel izquierdo deja de existir (tag o día eliminados por fuera) | Se vuelve a Pendientes sin filtro (ADR-184 para el día, ADR-199 para el tag). |
 | La lista es tan corta que no hay scroll | El riel siempre está visible. El margen inferior cuenta como contenido (§3.3). |
 | Archivo de solo lectura ([01](01-design.md) §9) | El riel se conserva (Pantallas, Filtrar, Configuración) para poder abrir la configuración y cambiar de archivo; el «+» queda desactivado; la hoja del filtro abre sobre una lista vacía y sin tags; el menú de pantallas funciona para las cinco listas y su entrada del ritual solo cierra el menú, porque el ritual necesita un archivo cargado; el título es el de la pantalla mostrada; no se muestran los banners de `.sync-conflict` ni de formato (ADR-177). |
 
@@ -96,4 +111,4 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-07
