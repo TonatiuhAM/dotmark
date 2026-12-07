@@ -72,6 +72,28 @@ object Projections {
         return ProjectedList(model, rows)
     }
 
+    /**
+     * The day view (D-01, spec 05): every valid Task and Note under the heading of [date], in file order as in the
+     * `.md` (one day, so no newest-first), each followed by its children at depth + 1. A MalformedEntry is left out
+     * (Q5, spec 03); no context rows. Notes are always shown: the "Mostrar notas en las listas" setting applies to
+     * the five lists only (ADR-207 reading b), so there is no [ListOptions] parameter. Rows come from the same
+     * [RowFactory] as the lists, so their keys match and the optimistic overrides apply.
+     */
+    fun day(model: JournalModel, date: LocalDate): ProjectedList {
+        val factory = RowFactory(model)
+        val rows = ArrayList<EntryRow>()
+        fun emit(i: Int, depth: Int) {
+            rows += factory.row(i, depth, isContext = false)
+            for (c in model.childrenOf(i)) {
+                if (model.kindAt(c) is LineKind.Entry) emit(c, depth + 1)
+            }
+        }
+        for (i in 0 until model.size) {
+            if (model.kindAt(i) is LineKind.Entry && model.isFirstLevel(i) && model.dateOf(i) == date) emit(i, 0)
+        }
+        return ProjectedList(model, rows)
+    }
+
     /** Dispatches to the projection of [screen]; [options] only matters for the four task lists. */
     fun forScreen(screen: ListScreen, model: JournalModel, options: ListOptions = ListOptions()): ProjectedList =
         when (screen) {
