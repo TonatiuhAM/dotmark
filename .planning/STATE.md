@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Inner Screen
 status: executing
-stopped_at: Completed 05-02-PLAN.md
-last_updated: "2026-12-07T19:05:14.715Z"
+stopped_at: Completed 05-01-PLAN.md
+last_updated: "2026-12-07T19:13:21.453Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 05 execution started
-state_head: 7bebb989828fa9291f5472b6b7719a6b24693a28
+state_head: 451c32984356cedf55f819e281e12389f409583f
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 60
-  completed_plans: 51
+  completed_plans: 52
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05 (Inner Screen) — EXECUTING
-Plan: 2 of 10
+Plan: 3 of 10
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 05 execution started
 
@@ -110,6 +110,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P19 | 35min | 2 tasks | 4 files |
 | Phase 04 P21 | 10 min | 3 tasks | 17 files |
 | Phase 05 P02 | 15 min | 3 tasks | 5 files |
+| Phase 05 P01 | 30 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -199,6 +200,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-21: spec 14 hide-on-scroll tick and requirements ACT-01, CRE-01, RIT-01 wait for the human UAT (feel); VIEW-01, NOTE-01, TAG-01 marked complete
 - [Phase 05]: ADR-195: two panes when window width and height are both >= 600 dp via WindowManager, amending D-15 and ADR-003 (Q1 = B)
 - [Phase 05]: ADR-207 planning readings of D-04, D-13, D-16 and Q7 await user confirmation at plan review
+- [Phase 05]: 05-01: the left panel shows only with two panes and a file (Loaded, ReadOnly, or Loading with previous content); the ritual row is inert in ReadOnly
 
 ### Pending Todos
 
@@ -225,6 +227,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T19:05:14.440Z
-Stopped at: Completed 05-02-PLAN.md
+Last session: 2026-12-07T19:13:21.154Z
+Stopped at: Completed 05-01-PLAN.md
 Resume file: None
