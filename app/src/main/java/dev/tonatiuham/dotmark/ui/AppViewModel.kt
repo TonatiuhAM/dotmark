@@ -57,6 +57,7 @@ import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.util.Locale
 
 /**
  * Screen state holder; reaches the repository and the use cases only through [AppContainer] (ARCH-02). The current
@@ -182,6 +183,29 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /**
+     * The tags of the Tags section (D-06): the available tags of a Loaded file, alphabetical (ADR-151, ADR-158). While the file
+     * reloads the panel keeps the previous list (Q6); every state without a file to read (a read-only one included) gives an
+     * empty one. Computed off the main thread, never in composition (T-05-10).
+     */
+    val panelTags: StateFlow<List<String>> = container.repository.state
+        .transform { state ->
+            when (state) {
+                is RepositoryState.Loaded -> emit(availableTags(state.model))
+                RepositoryState.Loading -> Unit
+                else -> emit(emptyList())
+            }
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /**
+     * The tag the last panel tap set as the filter of [ViewKey] (Q4, ADR-199), or null when the filter was set, changed or
+     * cleared any other way. Only that tag returns the app to Pendientes when it vanishes; a filter set from the sheet only
+     * gets the spec 09 prune. Touched on the main thread only (the collectors run in `viewModelScope`).
+     */
+    private var panelTag: Pair<ViewKey, String>? = null
+
     init {
         // A tag that is no longer on any entry leaves every stored filter as soon as the new model arrives (spec 09
         // section 6, TAG-01). The lists prune on their own as well, so they never show a filter on a vanished tag.
@@ -191,6 +215,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 .flowOn(Dispatchers.Default)
                 .filterNotNull()
                 .collect { available ->
+                    leaveVanishedPanelTag(available)
                     _views.update { views ->
                         views.mapValues { (_, view) -> view.copy(filter = view.filter.prunedTo(available)) }
                     }
@@ -205,6 +230,22 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 .filterNotNull()
                 .collect { listed -> leaveVanishedDay(listed) }
         }
+    }
+
+    /**
+     * When the tag of the last panel tap is not in [available] any more, the app shows Pendientes without a filter if the screen
+     * that tag filtered is still the one shown (the group mode stays); either way it is forgotten (Q4, ADR-199). Only
+     * navigation and filters change: nothing is written (T-05-09).
+     */
+    private fun leaveVanishedPanelTag(available: Set<String>) {
+        val (key, tag) = panelTag ?: return
+        if (tag in available.mapTo(HashSet()) { it.uppercase(Locale.ROOT) }) return
+        panelTag = null
+        if (currentViewKey() != key) return
+        // The filter goes first, so Pendientes never shows with the filter it had before (no frame of the old filter).
+        val home = ViewKey.OfList(ListScreen.PENDIENTES)
+        _views.update { it + (home to it.getValue(home).copy(filter = TagFilter())) }
+        _screen.value = Screen.Home
     }
 
     /**
@@ -378,6 +419,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         val available = currentModel()?.let { availableTags(it).toSet() }
         val kept = if (available != null) filter.prunedTo(available) else filter
         _views.update { it + (key to ScreenView(kept, grouped)) }
+        forgetPanelTag(key)
         _filterSheet.value = null
     }
 
@@ -385,13 +427,34 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun clearFilter() {
         val key = currentViewKey() ?: return
         _views.update { it + (key to it.getValue(key).copy(filter = TagFilter())) }
+        forgetPanelTag(key)
     }
 
-    /** Skeleton of plan 05-05 (RED): the tag tap rules come next. */
-    fun onTagTap(tag: String) = Unit
+    private fun forgetPanelTag(key: ViewKey) {
+        if (panelTag?.first == key) panelTag = null
+    }
 
-    /** Skeleton of plan 05-05 (RED). */
-    val panelTags: StateFlow<List<String>> = MutableStateFlow(emptyList())
+    /**
+     * A tap on [tag] in the Tags section of the left panel (D-05, D-06, D-07). On an entry screen or the day view it replaces
+     * that screen's whole filter with "includes this tag" only (any combination and exclusions are dropped, the group mode is
+     * untouched); tapping the only included tag clears the filter. On the ritual or the settings, which have no filter, it
+     * opens Pendientes filtered by the tag: leaving the ritual disposes its host, which exits it without writing (D-13). Only
+     * navigation and in-memory filter state change here; nothing is written (T-05-11).
+     */
+    fun onTagTap(tag: String) {
+        val name = tag.uppercase(Locale.ROOT)
+        val shown = _screen.value
+        val key = if (shown is Screen.Listing) shown.viewKey else ViewKey.OfList(ListScreen.PENDIENTES)
+        if (shown is Screen.Listing && _views.value.getValue(key).filter.included.mapTo(HashSet()) { it.uppercase(Locale.ROOT) } == setOf(name)) {
+            _views.update { it + (key to it.getValue(key).copy(filter = TagFilter())) }
+            forgetPanelTag(key)
+            return
+        }
+        _views.update { it + (key to it.getValue(key).copy(filter = TagFilter(included = setOf(name)))) }
+        panelTag = key to name
+        // The filter is set before the screen changes, so Pendientes never shows with the filter it had before.
+        if (shown !is Screen.Listing) navigate(Screen.Home)
+    }
 
     fun openFormatList() {
         _formatListOpen.value = true
