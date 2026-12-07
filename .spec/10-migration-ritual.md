@@ -41,6 +41,7 @@ Reproducir el ritual de migración del bullet journal: revisar una por una todas
 - Estado vacío: "no hay pendientes anteriores".
 - **Detalles de la pantalla (ADR-175):**
   - Los botones van, de izquierda a derecha, Hecha, Cancelar, Migrar (Migrar y Cancelar contiguos en el extremo final).
+  - En modo zurdo los botones van abajo al inicio, de izquierda a derecha, Migrar, Cancelar, Hecha (Migrar queda más cerca del pulgar izquierdo), y «Salir» pasa arriba al final, en ambas pantallas (ADR-190).
   - El círculo reproduce solo `haptic.ritualDecision` (el háptico de marcar se silencia en la tarjeta) y los botones también; un swipe reproduce además los hápticos del swipe de la fila (umbral y, en migrar, `haptic.migrate`).
   - Las hijas de la tarjeta muestran solo la marca de estado y el texto, tachado y atenuado si son hechas o canceladas, sin chips de tags ni fechas; las notas y las hijas mal formadas se muestran como texto plano.
   - El banner de descarte va bajo «Salir», arriba, y el aviso abajo al inicio, sobre los botones.
@@ -73,4 +74,4 @@ Reproducir el ritual de migración del bullet journal: revisar una por una todas
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-07

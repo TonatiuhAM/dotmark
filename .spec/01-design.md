@@ -147,6 +147,7 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `AddButton` | Botón "+" de vidrio con acento, **separado** del riel. | [07](07-create-entries.md), [14](14-foldable-layout.md) |
 | `ActionRail` | Riel vertical de vidrio: pantallas, filtrar y configuración. Se oculta al hacer scroll. | [14](14-foldable-layout.md) |
 | `ScreensMenu` | Panel lateral de vidrio con las pantallas y el ritual. | [14](14-foldable-layout.md) |
+| `NavPane` | Panel izquierdo de la pantalla interior: pantallas, tags, fechas y archivos recientes sobre vidrio `glass.blur.sheet`; la fila seleccionada lleva el marcador de acento (ADR-203). | [14](14-foldable-layout.md) |
 | `SwipeBackground` | Fondo que se revela al deslizar: derecha = migrar (`stateMigrated`), izquierda = cancelar (`stateCancelled`). | [06](06-task-actions.md) |
 | `EditSheet` | Hoja de edición: texto, tags, añadir hija, convertir en tarea (notas), corregir y botón **Borrar**. | [06](06-task-actions.md), [08](08-notes.md) |
 | `EntryComposer` | Hoja de creación: **interruptor tarea/nota**, texto y `TagField` debajo (desplegable más escritura libre). | [07](07-create-entries.md), [11](11-quick-entry.md) |
@@ -284,4 +285,4 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md).
 
 ## 13. Estado
 - **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107)
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-07

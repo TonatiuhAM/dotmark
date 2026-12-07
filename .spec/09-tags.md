@@ -37,6 +37,11 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 
 - **Fila del filtro y «Quitar filtro» (ADR-174):** los segmentos se rotulan «Y (todos)» y «O (alguno)». La fila de chips muestra los tags incluidos en el orden del conjunto del filtro (el de la lista de tags disponibles cuando se aplica desde la hoja), con «Y» u «O» a secas entre ellos, después los NO y al final «Quitar filtro». Tocar un chip lo quita. «Quitar filtro» limpia solo el filtro y deja el modo agrupar como está.
 - **Archivo sin tags (ADR-174):** la hoja muestra sus rótulos, las áreas Incluir y Excluir vacías, sin texto, y el interruptor.
+- **Tocar un tag en el panel izquierdo de la pantalla interior ([14](14-foldable-layout.md) §3.4):**
+  - Reemplaza el filtro de la pantalla mostrada en el panel derecho por «incluye ese tag» (se descartan las exclusiones y la combinación Y/O; el modo agrupar no cambia); tocar el único tag incluido quita el filtro (ADR-185, ADR-186).
+  - Desde el ritual o la configuración abre Pendientes filtrado por ese tag (ADR-187).
+  - La vista de un día tiene un solo filtro compartido por todos los días (ADR-198).
+  - Un tag puesto desde el panel que desaparece del archivo devuelve a Pendientes sin filtro; cualquier otro filtro sigue la poda de §6 (ADR-199).
 
 ### 3.4 Agrupar por tag
 - Modo que se **activa a mano** (no es la vista por defecto).
@@ -79,4 +84,4 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 
 ## 9. Estado
 - **Estado:** Implementado
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-07
