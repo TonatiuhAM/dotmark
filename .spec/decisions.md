@@ -754,3 +754,138 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Decisión:** (97) WR-06: los identificadores de documento con un prefijo distinto de `primary` (por ejemplo `home:`) se siguen convirtiendo como hasta ahora, sin cambio; no se añade soporte de perfiles secundarios de usuario (`primary` sigue siendo `/storage/emulated/0`); la comprobación de existencia de `switchFile` se queda: una ruta convertida que no existe se rechaza con el mensaje de «no local» (D-13) y no cambia el archivo activo, los recientes ni la pila de deshacer; (98) WR-08: el título hablado (`paneTitle`) de cada superficie es su nombre visible que ya existe en la UI-SPEC: hoja de creación, el rótulo de su botón de confirmar, que sigue el interruptor («Agregar tarea» o «Agregar nota»); hoja de edición, «Guardar cambios» (con una entrada mal formada, «Corregir»); hoja de correcciones de una entrada mal formada, «Corregir»; confirmación de corregir encabezado, «Corregir encabezado»; lista de formato, «Problemas de formato»; hoja del filtro, «Aplicar filtro»; selector de hora, «Guardar hora»; menú de pantallas, «Pantallas» (el nombre de su botón del riel); panel «Ver qué pasó», «Ver qué pasó»; los velos de hojas, menú y panel son botones con la etiqueta «Cerrar»; (99) WR-09: los botones del selector de terminadas recientes se leen «Reducir terminadas recientes» y «Aumentar terminadas recientes»; los muestrarios del acento conservan sus nombres en inglés de Catppuccin (01 §4.1), sin traducir; el botón de hora de cada notificación se lee «{rótulo del tipo} {hora}» (por ejemplo «Revisión de la noche 19:00»); esto sustituye al punto 72 de ADR-176 (ya no es cierto que estos controles no tengan nombre hablado); (100) WR-10: el estado de una tarea se lee junto al texto de su fila con los nombres de 03 §3.2: Pendiente, Hecha, Migrada, Cancelada y Desconocido; el indicador conserva la etiqueta de su acción y las notas no tienen estado hablado.
 - **Descartadas:** convertir `home:` en `Documents` del almacenamiento principal o rechazar los prefijos desconocidos; soporte de perfiles secundarios; títulos hablados inventados; otra etiqueta para los velos; traducir los nombres del acento; leer el número del selector de terminadas recientes como una frase.
 - **Motivo:** respuesta del usuario del 2026-12-05 a las propuestas de la revisión de código de la fase 4 para WR-06, WR-08, WR-09 y WR-10 (`04-REVIEW-FIX.md`, «Needs user decision»); acepta las cuatro tal como se propusieron. No cambia qué líneas toca una escritura.
+
+### ADR-181 — Vista de un día
+- **Decisión:** tocar un día de «Fechas» en el panel izquierdo abre una vista de un día en el panel derecho. Muestra todas las entradas válidas de ese día en el orden del archivo, como en el `.md` (pendientes, hechas, migradas, canceladas, desconocidas y notas), cada fila con el estilo de su propio estado y los hijos bajo su padre. Su título es la etiqueta del día en el formato de ADR-147 (`01.Dic.Mar`, más ` · AAAA` cuando el año no es el actual). Es un valor nuevo de `Screen` (por ejemplo `Screen.Day(date)`), no un filtro de una de las cinco listas.
+- **Descartadas:** la pantalla actual limitada a ese día; Pendientes limitadas a ese día.
+- **Motivo:** decisión D-01 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06.
+
+### ADR-182 — La vista de un día es interactiva y «+» crea bajo hoy
+- **Decisión:** la vista de un día es totalmente interactiva: las mismas `TaskRow` y `NoteRow`, el toque del círculo, los swipes, la hoja de edición, borrar y deshacer que las listas ([06](06-task-actions.md), [08](08-notes.md)). El filtro de tags del riel también aplica a ella, por pantalla como cualquier lista ([09](09-tags.md)). El «+» sigue creando bajo **hoy**, no bajo el día elegido (`00-overview.md` excluye otras fechas).
+- **Descartadas:** acciones sí y filtro no; solo lectura.
+- **Motivo:** decisión D-02 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06.
+
+### ADR-183 — Sección «Fechas» agrupada por mes, siempre expandida
+- **Decisión:** «Fechas» lista cada día con al menos una entrada válida, agrupado por mes, con encabezados de mes (por ejemplo «Diciembre 2026») y los días de ese mes debajo, el mes más reciente y el día más reciente primero. Los días futuros que son destino de migraciones se incluyen. Los meses están siempre expandidos: no se pueden plegar y no hay estado que guardar. La sección se desplaza con el panel. Los días salen de `DayHeading` válidos con entradas válidas (la misma regla que las listas: sin días sin fecha ni con solo entradas mal formadas).
+- **Descartadas:** una lista plana de todos los días; solo los últimos N días con «ver más».
+- **Motivo:** decisión D-03 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06. El formato del encabezado de mes (nombre largo del mes en español y año) está en 05-UI-SPEC.md, «Copywriting Contract».
+
+### ADR-184 — Salir de la vista de un día y día eliminado por fuera
+- **Decisión:** se sale de la vista de un día con atrás o tocando cualquier otro elemento del panel izquierdo (una pantalla, un tag, otro día, un archivo reciente); no hay un control de cerrar. Con el teléfono plegado y una vista de un día abierta, la pantalla exterior sigue mostrando esa vista («cerrar vuelve al contenido del panel derecho», 14 §3.5); atrás o el menú de pantallas la dejan. Si el día desaparece del archivo (eliminado por fuera), se va a Pendientes sin filtro (14 §6).
+- **Descartadas:** un botón de cerrar en el título.
+- **Motivo:** decisión D-04 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06. Sus lecturas de planificación están en ADR-207.
+
+### ADR-185 — Tocar un tag del panel reemplaza el filtro
+- **Decisión:** tocar un tag del panel izquierdo reemplaza el filtro de la pantalla mostrada en el panel derecho por «incluye ese tag» solamente. Cualquier combinación Y/O/NO previa y las exclusiones se descartan; los filtros complejos siguen siendo cosa de la hoja «Filtrar» del riel. Se reutiliza el estado por pantalla (`ScreenView`: filtro y agrupación); el modo agrupar por tag no cambia con un toque de tag.
+- **Descartadas:** sumar el tag al filtro; alternarlo; aplicarlo siempre a Pendientes.
+- **Motivo:** decisión D-05 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06.
+
+### ADR-186 — Lista de tags del panel: chips, orden y resaltado
+- **Decisión:** la lista de tags usa `TagChip` con los colores estables por tag del modo agrupar (09), ordenada alfabéticamente y tomada de los tags disponibles (`AvailableTags`, ADR-158). Los tags incluidos en el filtro activo de la pantalla del panel derecho se resaltan. Tocar un tag que es el único incluido quita el filtro; tocar cualquier otro reemplaza el filtro como en ADR-185.
+- **Descartadas:** una lista simple sin estado.
+- **Motivo:** decisión D-06 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06. Cómo se ve el resaltado (chip relleno el incluido, con contorno el resto, sin acento) está en 05-UI-SPEC.md, «Color».
+
+### ADR-187 — Un tag tocado desde el ritual o la configuración abre Pendientes filtrado
+- **Decisión:** cuando el panel derecho muestra el ritual o la configuración, que no tienen filtro, tocar un tag abre Pendientes filtrado por ese tag. Salir del ritual a mitad está permitido ([10](10-migration-ritual.md)) y no escribe nada.
+- **Descartadas:** volver a la última lista.
+- **Motivo:** decisión D-07 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06.
+
+### ADR-188 — Modo zurdo en la pantalla interior: paneles en espejo
+- **Decisión:** con el modo zurdo activo, la pantalla interior espeja los paneles: el contenido (2/3) va a la izquierda y la navegación (1/3) a la derecha. El riel y el «+» van abajo a la izquierda, sobre el panel de contenido, como espejo de la disposición diestra.
+- **Descartadas:** el riel sobre el contenido con los paneles fijos; el riel sobre el panel de navegación.
+- **Motivo:** decisión D-08 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06. **Reversibilidad:** costosa; cambia el orden de paneles que 14 §3.4 describe («Izquierda» y «Derecha») y revertirla exige reanclar el riel y reescribir el spec.
+
+### ADR-189 — Modo zurdo en la pantalla exterior
+- **Decisión:** en la pantalla exterior con el modo zurdo activo, el «+» y el riel van abajo a la izquierda y el menú de pantallas se abre desde el borde izquierdo, anclado abajo al inicio (espejo de ADR-167).
+- **Descartadas:** ninguna registrada en 05-CONTEXT.md.
+- **Motivo:** decisión D-09 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06.
+
+### ADR-190 — Ritual en modo zurdo: espejo completo
+- **Decisión:** con el modo zurdo activo, Migrar, Cancelar y Hecha pasan abajo al inicio en orden inverso, de modo que Migrar queda más cerca del pulgar izquierdo (de izquierda a derecha: Migrar, Cancelar, Hecha), y «Salir» pasa arriba al final, lejos del pulgar como en la disposición diestra. Rige en ambas pantallas. Precisa ADR-175 punto 61 (orden de los botones en modo diestro) para el modo zurdo.
+- **Descartadas:** espejar solo los botones de acción.
+- **Motivo:** decisión D-10 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06.
+
+### ADR-191 — Nada más cambia de lado y los swipes no se espejan
+- **Decisión:** las hojas (creación, edición, filtro, «Ver qué pasó»), el aviso de deshacer y los banners conservan su posición en modo zurdo. Las direcciones de swipe no se espejan: derecha sigue siendo migrar e izquierda cancelar ([06](06-task-actions.md)). Solo se mueve de lado lo que 14 §3.6 y ADR-188 a ADR-190 enumeran.
+- **Descartadas:** espejar las direcciones de swipe.
+- **Motivo:** decisión D-11 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06. El detalle del margen del aviso de deshacer está en ADR-197.
+
+### ADR-192 — El mismo riel en la pantalla interior
+- **Decisión:** el riel de la pantalla interior es el de la exterior: Pantallas, Filtrar y Configuración con el mismo comportamiento, incluido que «Pantallas» abre el menú de pantallas aunque el panel izquierdo también las liste, y que se oculta al hacer scroll de la lista del panel derecho (ADR-065, ADR-091, ADR-166, ADR-170, ADR-171). En modo diestro, el riel y el «+» van abajo a la derecha del panel derecho.
+- **Descartadas:** que «Pantallas» enfoque el panel izquierdo.
+- **Motivo:** decisión D-12 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06.
+
+### ADR-193 — Configuración y ritual en el panel derecho
+- **Decisión:** la configuración y el ritual se abren en el panel derecho y el panel izquierdo sigue visible y utilizable. Tocar cualquier cosa del panel izquierdo durante el ritual equivale a «Salir»: no se escribe nada. El ritual sigue ocultando el riel y el «+», como en la pantalla exterior. La configuración conserva el comportamiento de la fase 4: atrás vuelve a donde se abrió.
+- **Descartadas:** el ritual a pantalla completa.
+- **Motivo:** decisión D-13 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06. Sus lecturas de planificación están en ADR-207.
+
+### ADR-194 — Hojas sobre el panel derecho
+- **Decisión:** las hojas se abren sobre el panel derecho y se anclan a su ancho (2/3); el panel de navegación sigue visible. Con el teléfono plegado y una hoja abierta, la hoja conserva su contenido (estado `rememberSaveable` y objetivos en el ViewModel) y pasa a ancho completo.
+- **Descartadas:** hojas a todo el ancho de la ventana; centradas con ancho máximo.
+- **Motivo:** decisión D-14 de 05-CONTEXT.md, aprobada por el usuario el 2026-12-06.
+
+### ADR-195 — Regla de dos paneles: ancho y alto de la ventana de al menos 600 dp (enmienda D-15 y ADR-003)
+- **Decisión:** la pantalla interior usa dos paneles cuando el ancho y el alto de la ventana son ambos de al menos 600 dp, leídos con Jetpack WindowManager (`androidx.window` 1.5.0, `WindowMetricsCalculator`). En cualquier otro caso se usa el layout de un panel de la pantalla exterior. Enmienda D-15 (dos paneles solo con ancho Expanded, ≥ 840 dp) y precisa ADR-003: el layout sigue a la ventana, no al dispositivo (14 §6).
+- **Descartadas:** mantener D-15 tal como estaba escrito (la pantalla interior en vertical, 704,0 dp de ancho, quedaría en un panel y LAY-04 «pantalla interior: dos paneles» no valdría en vertical); solo ancho ≥ 600 dp (la pantalla exterior en horizontal, 751,2 x 475,4 dp, pasaría a dos paneles, lo que contradice LAY-01).
+- **Motivo:** D-15 ordenaba detenerse y preguntar si la pantalla interior no era Expanded en vertical y en horizontal. Tamaños de `.spec/research/glass-motion.md:243-244`, calculados y no medidos en dispositivo: interior en horizontal 932,6 x 704,0 dp (dos paneles), interior en vertical 704,0 x 932,6 dp (dos paneles con la regla nueva; Medium en ancho), exterior en vertical 475,4 x 751,2 dp (un panel), exterior en horizontal 751,2 x 475,4 dp (un panel, alto menor de 600) y mitad de pantalla dividida de unos 466 dp de ancho (un panel). Respuesta del usuario del 2026-12-06 a la pregunta Q1 de 05-UI-SPEC.md: opción B. En vertical en la pantalla interior los paneles miden 234,7 y 469,3 dp, por eso el panel izquierdo debe leerse hasta 234 dp (ADR-202).
+
+### ADR-196 — Archivos recientes en el panel, como en la configuración
+- **Decisión:** «Archivos recientes» del panel izquierdo sigue la lista de la configuración ([04](04-file-sync.md) §3.2, [15](15-settings.md); ADR-176 puntos 73 y 74): el archivo activo va marcado, un archivo no disponible se muestra atenuado con el botón «Quitar» y sin texto de mensaje, y tocar el activo no hace nada. Tocar otro disponible cambia el archivo activo al instante, sin confirmación; vacía la pila de deshacer (ADR-141) y el cambio de archivo solo poda los filtros a los tags del archivo nuevo, como hace hoy. «Elegir otro» queda solo en la configuración.
+- **Descartadas:** mostrar solo los archivos disponibles.
+- **Motivo:** decisión D-16 de 05-CONTEXT.md con la respuesta Q7 de 05-UI-SPEC.md, ambas aprobadas por el usuario el 2026-12-06 (D-16 decía «con su mensaje» y «restablece selecciones y filtros»; ADR-176 punto 73 no tiene texto de mensaje y el código solo poda filtros).
+
+### ADR-197 — Aviso de deshacer en modo zurdo
+- **Decisión:** el aviso de deshacer conserva su anclaje abajo al inicio del panel de contenido (ADR-191) y, en modo zurdo, su margen de despeje pasa al lado inicial (`AddButtonSize + space.lg * 2`), de modo que queda a la derecha de la pila del «+» y el riel en lugar de solaparla.
+- **Descartadas:** ninguna registrada en 05-UI-SPEC.md.
+- **Motivo:** respuesta del usuario del 2026-12-06 a la pregunta Q2 de 05-UI-SPEC.md (recomendación aceptada).
+
+### ADR-198 — Un solo filtro compartido por todos los días
+- **Decisión:** la vista de un día usa un único filtro compartido por todos los días, no uno por fecha. Un tag elegido en el panel sigue al usuario de un día al otro y no hay un mapa sin límite.
+- **Descartadas:** un filtro por fecha.
+- **Motivo:** respuesta del usuario del 2026-12-06 a la pregunta Q3 de 05-UI-SPEC.md (recomendación aceptada).
+
+### ADR-199 — Tag puesto desde el panel que desaparece
+- **Decisión:** la app recuerda el tag puesto con un toque del panel; si ese tag desaparece del archivo (edición externa), se vuelve a Pendientes sin filtro (14 §6). Cualquier otro filtro sigue la regla de [09](09-tags.md) §6: el tag que desaparece se quita del filtro.
+- **Descartadas:** ninguna registrada en 05-UI-SPEC.md.
+- **Motivo:** respuesta del usuario del 2026-12-06 a la pregunta Q4 de 05-UI-SPEC.md (recomendación aceptada). Un día desaparecido no es ambiguo (ADR-184).
+
+### ADR-200 — Contenido de la vista de un día: sin entradas mal formadas
+- **Decisión:** la vista de un día excluye las entradas mal formadas (siguen alcanzables desde el banner de formato) y conserva la línea de fecha original de cada fila, porque las filas son las mismas de las listas (ADR-182).
+- **Descartadas:** ninguna registrada en 05-UI-SPEC.md.
+- **Motivo:** respuesta del usuario del 2026-12-06 a la pregunta Q5 de 05-UI-SPEC.md (recomendación aceptada).
+
+### ADR-201 — El panel izquierdo según el estado del archivo
+- **Decisión:** el panel izquierdo solo se muestra con el repositorio cargado, cargando con contenido previo o en solo lectura. En el primer uso, sin permiso, archivo no encontrado y error de lectura no hay panel: la tarjeta de estado de la fase 4 ocupa todo el ancho (ADR-177). En solo lectura el panel muestra «Pantallas» con la fila del ritual inerte (ADR-177 punto 88) y «Archivos recientes», y «Tags» y «Fechas» solo con su encabezado.
+- **Descartadas:** ninguna registrada en 05-UI-SPEC.md.
+- **Motivo:** respuesta del usuario del 2026-12-06 a la pregunta Q6 de 05-UI-SPEC.md (recomendación aceptada).
+
+### ADR-202 — Panel de 234 dp: el nombre se parte y la marca queda al final
+- **Decisión:** con un panel de 234 dp, «Ritual de migración» se parte en dos líneas y «✓ hecho hoy» queda al final de la fila; nada se recorta ni se oculta. Las rutas de los recientes siguen en una línea con elipsis en el medio (ADR-176 punto 74).
+- **Descartadas:** ninguna registrada en 05-UI-SPEC.md.
+- **Motivo:** respuesta del usuario del 2026-12-06 a la pregunta Q8 de 05-UI-SPEC.md (valor por defecto confirmado), consecuencia de ADR-195.
+
+### ADR-203 — Acento en la fila seleccionada del panel
+- **Decisión:** el punto 2 de la lista cerrada del acento (el estado activo o seleccionado de `ScreensMenu`) se extiende a la fila seleccionada del panel izquierdo: la pantalla actual en «Pantallas», el día mostrado en «Fechas» y el archivo activo en «Archivos recientes» llevan el mismo marcador de acento de 4 x 24 dp y el fondo `selection` que `ScreensMenu`. Los chips de tag nunca usan el acento.
+- **Descartadas:** marcador de acento solo en las filas de pantallas y fondo `selection` en los días y el archivo activo.
+- **Motivo:** respuesta del usuario del 2026-12-06 a la pregunta Q9 de 05-UI-SPEC.md (recomendación aceptada).
+
+### ADR-204 — Panel inerte bajo una hoja, el menú o «Ver qué pasó»
+- **Decisión:** mientras haya abiertos una hoja, el menú de pantallas o el panel «Ver qué pasó» sobre el panel de contenido, el panel izquierdo sigue visible pero inerte y oculto a la accesibilidad, como la lista tras ellos en la fase 4.
+- **Descartadas:** ninguna registrada en 05-UI-SPEC.md.
+- **Motivo:** respuesta del usuario del 2026-12-06 a la pregunta Q10 de 05-UI-SPEC.md (recomendación aceptada).
+
+### ADR-205 — Sección del panel sin elementos
+- **Decisión:** una sección del panel sin elementos (un archivo sin tags, sin días) muestra solo su encabezado, sin texto de relleno (ADR-165, ADR-177). Los recientes nunca están vacíos porque el archivo activo figura en ellos.
+- **Descartadas:** ninguna registrada en 05-UI-SPEC.md.
+- **Motivo:** respuesta del usuario del 2026-12-06 a la pregunta Q11 de 05-UI-SPEC.md (valor por defecto confirmado).
+
+### ADR-206 — Sin animación prometida en el cambio de disposición
+- **Decisión:** el cambio entre uno y dos paneles no promete animación: plegar o desplegar recrea la actividad y el usuario ve la disposición nueva con el mismo contenido (14 §3.5). Es provisional hasta la fase de pulido visual (ADR-178).
+- **Descartadas:** ninguna registrada en 05-UI-SPEC.md.
+- **Motivo:** respuesta del usuario del 2026-12-06 a la pregunta Q12 de 05-UI-SPEC.md (valor por defecto provisional confirmado).
+
+### ADR-207 — Lecturas de planificación de la fase 5
+- **Decisión:** (a) tocar un archivo reciente desde la vista de un día deja la vista y muestra Pendientes con los filtros podados (D-04 junto a Q7, ADR-184 y ADR-196); (b) la vista de un día muestra las notas sin depender de «Mostrar notas en las listas», que aplica a las cinco listas (D-01 nombra las notas, ADR-181); (c) un día desaparecido guardado como pantalla de regreso de la configuración o del ritual se cambia por Pendientes sin filtro (14 §6); (d) tocar un archivo reciente durante el ritual equivale a «Salir» y luego cambia el archivo (D-13, ADR-193); (e) la regla del día o tag desaparecido aplica en las dos disposiciones, porque el estado vive en el ViewModel (D-04, ADR-184).
+- **Descartadas:** ninguna; son lecturas de lo ya decidido, no opciones nuevas.
+- **Motivo:** lecturas hechas al planificar la fase 5 sobre D-04, D-13, D-16 y Q7 (05-CONTEXT.md y 05-UI-SPEC.md, 2026-12-06). **Pendientes de confirmación del usuario** en la revisión del plan: hasta entonces no son decisiones aprobadas.
