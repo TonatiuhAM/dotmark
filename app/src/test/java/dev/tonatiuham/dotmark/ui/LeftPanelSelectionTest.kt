@@ -389,7 +389,8 @@ class LeftPanelSelectionTest {
         waitFor { viewModel.screen.value == Screen.Home }
         assertFalse("the Pendientes filter is cleared", pendientesView().filter.isActive)
         assertTrue("the group mode is kept", pendientesView().grouped)
-        assertFalse(viewOf(terminadas()).filter.isActive)
+        // The spec 09 prune of the Terminadas filter runs in its own collector, so it may land just after the screen change.
+        waitFor { !viewOf(terminadas()).filter.isActive }
         assertArrayEquals("the rule writes nothing", written, file.readBytes())
     }
 

@@ -128,9 +128,6 @@ internal fun NotificationKind.displayName(): String = when (this) {
     NotificationKind.NIGHT -> "Revisión de la noche"
 }
 
-/** At most this many recent files are listed (D-13, spec 04 section 3.2). */
-private const val MAX_LISTED_RECENTS = 5
-
 /** Every control of the screen is at least 48 dp (spec 01 section 6). */
 private val Target = 48.dp
 
@@ -304,7 +301,7 @@ private fun Caption(text: String, modifier: Modifier = Modifier) {
 
 /** A neutral 48 dp button for the settings: an outline in `overlay`, never the accent (UI-SPEC accent list is closed). */
 @Composable
-private fun SettingsButton(
+internal fun SettingsButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -351,48 +348,20 @@ private fun FileSection(activePath: String?, recentFiles: List<RecentFile>, call
             )
         }
         recentFiles.take(MAX_LISTED_RECENTS).forEach { recent ->
-            RecentRow(recent, onOpen = { callbacks.onRecent(recent.path) }, onRemove = { callbacks.onRemoveRecent(recent.path) })
+            RecentFileRow(
+                recent = recent,
+                onOpen = { callbacks.onRecent(recent.path) },
+                onRemove = { callbacks.onRemoveRecent(recent.path) },
+                rowTag = SETTINGS_RECENT_TAG_PREFIX + recent.path,
+                removeTag = SETTINGS_REMOVE_TAG_PREFIX + recent.path,
+                selected = false,
+            )
         }
         SettingsButton(
             label = ACTION_PICK_OTHER,
             onClick = callbacks.onChooseFile,
             modifier = Modifier.padding(top = Spacing.sm, bottom = Spacing.md),
         )
-    }
-}
-
-/**
- * One recent file: a 48 dp row that opens it. An unavailable one is dimmed, does not react to a tap and offers "Quitar",
- * which only forgets it (spec 15 section 6; the file on disk is not touched).
- */
-@Composable
-private fun RecentRow(recent: RecentFile, onOpen: () -> Unit, onRemove: () -> Unit) {
-    val colors = LocalDotmarkColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = Target)
-            .testTag(SETTINGS_RECENT_TAG_PREFIX + recent.path)
-            .then(if (recent.available) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        Text(
-            text = recent.path,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (recent.available) colors.textPrimary else colors.textDim,
-            maxLines = 1,
-            overflow = TextOverflow.MiddleEllipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (!recent.available) {
-            SettingsButton(
-                label = ACTION_REMOVE_RECENT,
-                onClick = onRemove,
-                description = "$ACTION_REMOVE_RECENT ${recent.path}",
-                modifier = Modifier.testTag(SETTINGS_REMOVE_TAG_PREFIX + recent.path),
-            )
-        }
     }
 }
 

@@ -61,8 +61,17 @@ suspend fun applyPickedFile(
     }
 }
 
-/** RED skeleton of plan 05-07: the path of the file a repository state is about, or null when it has none. */
-internal fun activePathOf(state: RepositoryState): String? = null
+/**
+ * The path of the file a repository state is about, or null when it has none (first use, no permission, still loading).
+ * The settings and the left panel read the active file through it, so both mark the same one (plan 05-07).
+ */
+internal fun activePathOf(state: RepositoryState): String? = when (state) {
+    is RepositoryState.Loaded -> state.path
+    is RepositoryState.NotFound -> state.path
+    is RepositoryState.ReadOnly -> state.path
+    is RepositoryState.ReadFailed -> state.path
+    RepositoryState.Loading, RepositoryState.NoFile, RepositoryState.NoPermission -> null
+}
 
 /**
  * The state and actions of the settings screen (spec 15, SET-01, SET-02). Every setter goes straight to the local
@@ -85,15 +94,7 @@ class SettingsViewModel(
      * until the repository has known one.
      */
     val activePath: StateFlow<String?> = repository.state
-        .map { state ->
-            when (state) {
-                is RepositoryState.Loaded -> state.path
-                is RepositoryState.NotFound -> state.path
-                is RepositoryState.ReadOnly -> state.path
-                is RepositoryState.ReadFailed -> state.path
-                RepositoryState.Loading, RepositoryState.NoFile, RepositoryState.NoPermission -> null
-            }
-        }
+        .map(::activePathOf)
         .filterNotNull()
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

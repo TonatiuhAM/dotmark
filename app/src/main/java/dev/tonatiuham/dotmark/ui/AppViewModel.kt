@@ -40,6 +40,7 @@ import dev.tonatiuham.dotmark.domain.tags.ownTagsOf
 import dev.tonatiuham.dotmark.ui.components.SwipeAction
 import dev.tonatiuham.dotmark.ui.ritual.RitualViewModel
 import dev.tonatiuham.dotmark.ui.settings.SettingsViewModel
+import dev.tonatiuham.dotmark.ui.settings.activePathOf
 import dev.tonatiuham.dotmark.ui.settings.applyPickedFile
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
 import kotlinx.coroutines.CoroutineStart
@@ -114,14 +115,33 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { container.entryUseCases.switchFile(path) }
     }
 
-    /** RED skeleton: the path of the active file (plan 05-07). */
-    val activePath: StateFlow<String?> = MutableStateFlow(null)
+    /**
+     * The path of the active file, kept while the file reloads after a switch (null until the repository has known one):
+     * the left panel marks that recent as selected. The same derivation as the settings' (`activePathOf`).
+     */
+    val activePath: StateFlow<String?> = container.repository.state
+        .map(::activePathOf)
+        .filterNotNull()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** RED skeleton: "Quitar" of a recent in the panel (plan 05-07). */
-    fun removeRecent(path: String) = Unit
+    /** "Quitar" of an unavailable recent: it leaves the list; the file on disk is not touched (spec 04 section 3.2). */
+    fun removeRecent(path: String) {
+        viewModelScope.launch { container.repository.removeRecent(path) }
+    }
 
-    /** RED skeleton: a tap on a recent file of the left panel (plan 05-07). */
-    fun onPanelRecent(path: String) = Unit
+    /**
+     * A tap on a recent file of the left panel (D-16, ADR-196): the active file does nothing; another one switches at once,
+     * without confirmation, through the same `switchFile` as the settings (the undo stack is emptied, ADR-141; the filters
+     * are pruned to the tags of the new file by the existing collector, Q7). From the day view the app first leaves for
+     * Pendientes (D-04, ADR-207 a); during the ritual that is "Salir": leaving it disposes its host, which writes nothing
+     * (D-13, ADR-207 d). From the settings the screen stays.
+     */
+    fun onPanelRecent(path: String) {
+        if (path == activePath.value) return
+        val shown = _screen.value
+        if (shown is Screen.Day || shown == Screen.Ritual) navigate(Screen.Home)
+        onRecent(path)
+    }
 
     private val _screen = MutableStateFlow<Screen>(Screen.Home)
 
