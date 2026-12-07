@@ -54,7 +54,9 @@ import dev.tonatiuham.dotmark.ui.layout.NavPaneHost
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.ScreensMenu
 import dev.tonatiuham.dotmark.ui.layout.Shell
+import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.rememberPaneLayout
+import dev.tonatiuham.dotmark.ui.layout.thumbSideOf
 import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.entryRows
 import dev.tonatiuham.dotmark.ui.lists.filterEmptyStateItem
@@ -125,6 +127,10 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         val lastContent by viewModel.lastContent.collectAsStateWithLifecycle()
         val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
         val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
+        // "Modo zurdo" is read here once and handed down as an explicit parameter, so toggling it in the settings mirrors the
+        // thumb controls at once, on both screens, without recreating anything (spec 14 section 3.6, D-08..D-11).
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        val thumbSide = thumbSideOf(settings.leftHanded)
         // Back closes an open sheet first, then the "Ver qué pasó" panel, then the menu, then returns to Pendientes; at
         // Pendientes it is not intercepted (leaves the app).
         BackHandler(enabled = sheetOpen || discardOpen || menuOpen || screen != Screen.Home) { viewModel.onBack() }
@@ -145,6 +151,7 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
                     content = content,
                     recentDone = recentDone,
                     lastContent = lastContent,
+                    thumbSide = thumbSide,
                 )
             },
         )
@@ -166,6 +173,7 @@ private fun ContentHost(
     content: ScreenContent?,
     recentDone: ProjectedList?,
     lastContent: ProjectedList?,
+    thumbSide: ThumbSide,
 ) {
     // The settings show in every repository state, so a file that went missing can still be replaced from there, and
     // they stay composed while a file switch moves the state through Loading (their scroll position and sheet stay).
@@ -181,6 +189,7 @@ private fun ContentHost(
                 EntriesScreen(
                     viewModel, shown, shownContent.list, recentDone, menuOpen,
                     sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
+                    thumbSide = thumbSide,
                 )
             }
         }
@@ -190,14 +199,14 @@ private fun ContentHost(
             if (shown == Screen.Ritual) {
                 RitualHost(viewModel)
             } else if (previous != null && shown is Screen.Listing) {
-                EntriesScreen(viewModel, shown, previous, recentDone = null, menuOpen = menuOpen, loading = true)
+                EntriesScreen(viewModel, shown, previous, recentDone = null, menuOpen = menuOpen, loading = true, thumbSide = thumbSide)
             } else {
                 LoadingBar(Modifier.statusBarsPadding())
             }
         }
         RepositoryState.NoFile, RepositoryState.NoPermission, is RepositoryState.NotFound, is RepositoryState.ReadFailed ->
             StateScreen(viewModel, state)
-        is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, screen, menuOpen)
+        is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, screen, menuOpen, thumbSide)
     }
 }
 
@@ -235,13 +244,14 @@ private fun StateScreen(app: AppViewModel, state: RepositoryState) {
  * anyway. The ritual needs a loaded file, so its entry of the menu only closes the menu here.
  */
 @Composable
-private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean) {
+private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean, thumbSide: ThumbSide) {
     val list = (screen as? Screen.Entries)?.list ?: (app.previousScreen as? Screen.Entries)?.list ?: Screen.Home.list
     val day = screen as? Screen.Day
     val listState = key(day ?: list) { rememberLazyListState() }
     val ritualDoneToday by app.ritualDoneToday.collectAsStateWithLifecycle()
     val sheetOpen by app.sheetOpen.collectAsStateWithLifecycle()
     Shell(
+        thumbSide = thumbSide,
         backgroundHidden = sheetOpen || menuOpen,
         // The title is the shown screen's, a day label while a day view is shown (spec 14 section 6).
         title = day?.let { app.dateLabel(it.date) } ?: list.displayName(),
@@ -255,11 +265,7 @@ private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean)
         banners = { ReadOnlyBanner() },
         list = emptyList,
         overlays = {
-            val noticePosition = Modifier
-                .align(Alignment.BottomStart)
-                .imePadding()
-                .navigationBarsPadding()
-                .padding(start = Spacing.lg, bottom = Spacing.lg, end = AddButtonSize + Spacing.lg * 2)
+            val noticePosition = undoNoticePosition(thumbSide)
             // UI-SPEC "Shell" layer order: the undo notice is drawn before the scrim and the sheets, so it stays below them.
             Notices(app, noticePosition, NoticeLayer.UNDO)
             Sheets(app)
@@ -271,6 +277,7 @@ private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean)
                 onRitual = app::closeMenu,
                 ritualDoneToday = ritualDoneToday,
                 onDismiss = app::closeMenu,
+                thumbSide = thumbSide,
             )
         },
     )
@@ -310,6 +317,7 @@ internal fun EntriesScreen(
     loading: Boolean = false,
     sections: List<TagSection>? = null,
     filteredEmpty: Boolean = false,
+    thumbSide: ThumbSide = ThumbSide.End,
 ) {
     // One scroll state per screen: a new screen starts at the top, a configuration change keeps the position.
     val listState = key(screen) { rememberLazyListState() }
@@ -325,6 +333,7 @@ internal fun EntriesScreen(
     val view = views.getValue(screen.viewKey)
     val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
     Shell(
+        thumbSide = thumbSide,
         backgroundHidden = sheetOpen || menuOpen || discardOpen,
         title = when (screen) {
             is Screen.Entries -> screen.list.displayName()
@@ -397,15 +406,11 @@ internal fun EntriesScreen(
         },
         overlays = {
             if (loading) LoadingBar(Modifier.align(Alignment.TopCenter).statusBarsPadding())
-            // The notice sits at the bottom start; its end padding keeps it clear of the "+" and the rail stack, and it
-            // clears the keyboard. The undo notice follows the UI-SPEC "Shell" layer order: drawn before the scrim and the
+            // The notice stays anchored at the bottom start; its padding on the side of the thumb keeps it clear of the "+" and
+            // the rail stack (Q2), and it clears the keyboard. The undo notice follows the UI-SPEC "Shell" layer order: drawn before the scrim and the
             // sheets, it stays below them while a sheet is open (user decision, point 49). A message is drawn after the
             // sheets, so a failed write is told while the sheet stays open.
-            val noticePosition = Modifier
-                .align(Alignment.BottomStart)
-                .imePadding()
-                .navigationBarsPadding()
-                .padding(start = Spacing.lg, bottom = Spacing.lg, end = AddButtonSize + Spacing.lg * 2)
+            val noticePosition = undoNoticePosition(thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.UNDO)
             Sheets(viewModel)
             Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
@@ -416,11 +421,32 @@ internal fun EntriesScreen(
                 onRitual = viewModel::openRitual,
                 ritualDoneToday = ritualDoneToday,
                 onDismiss = viewModel::closeMenu,
+                thumbSide = thumbSide,
             )
             val discarded = discard
             if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = viewModel::closeDiscard)
         },
     )
+}
+
+/**
+ * Where the notices of an entry screen sit: anchored at the bottom start, clearing the keyboard and the navigation bar. The
+ * padding on the side of the thumb clears the "+" and rail stack (`AddButtonSize + space.lg * 2`), so with [ThumbSide.End]
+ * the notice stops short of the stack at its end, and with [ThumbSide.Start] ("Modo zurdo") it begins right of it (Q2,
+ * ADR-197): the anchor, the wording and "Deshacer" do not change (D-11).
+ */
+@Composable
+private fun BoxScope.undoNoticePosition(thumbSide: ThumbSide): Modifier {
+    val clearStack = AddButtonSize + Spacing.lg * 2
+    return Modifier
+        .align(Alignment.BottomStart)
+        .imePadding()
+        .navigationBarsPadding()
+        .padding(
+            start = if (thumbSide == ThumbSide.Start) clearStack else Spacing.lg,
+            bottom = Spacing.lg,
+            end = if (thumbSide == ThumbSide.Start) Spacing.lg else clearStack,
+        )
 }
 
 /** Which notices a [Notices] call draws: the screens that have sheets draw the two kinds at different layers. */

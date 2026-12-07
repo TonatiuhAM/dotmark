@@ -81,8 +81,9 @@ private val MenuEntries = listOf(
 
 /**
  * The screens menu (spec 14 section 3.2, ADR-050): an in-window glass side panel (`glass.blur.sheet`, 80% of the
- * window width, at most 320 dp) over a scrim, never a separate window. It enters and leaves with scale, opacity and
- * offset from the rail at the bottom end with `spring.bouncy`. Entries are 48 dp rows in a scrolling column, so a
+ * container width, at most 320 dp) over a scrim, never a separate window. It enters and leaves with scale, opacity and
+ * offset from the rail at the bottom corner of the [thumbSide] with `spring.bouncy`: the bottom end, or the bottom start
+ * with "Modo zurdo" (D-09). The container is the window on the outer screen and the content pane on the inner one. Entries are 48 dp rows in a scrolling column, so a
  * large font scrolls instead of clipping; [current] carries the selection background and an accent marker (null while a
  * day view is shown, so no list is selected). Tapping
  * the scrim calls [onDismiss]; tapping an entry calls [onSelect]. The sixth entry, "Ritual de migración", calls
@@ -97,6 +98,7 @@ fun ScreensMenu(
     ritualDoneToday: Boolean,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    thumbSide: ThumbSide = ThumbSide.End,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val panelWidth = minOf(maxWidth * PANEL_WIDTH_FRACTION, PanelMaxWidth)
@@ -118,16 +120,20 @@ fun ScreensMenu(
                     ),
             )
         }
-        val towardRail = TransformOrigin(1f, 1f)
+        // The panel opens from the thumb side (D-09, the mirror of ADR-167): it scales from the bottom corner of the rail and
+        // slides in from that side, a quarter of its width.
+        val start = thumbSide == ThumbSide.Start
+        val towardRail = if (start) TransformOrigin(0f, 1f) else TransformOrigin(1f, 1f)
+        val slideFrom: (Int) -> Int = { fullWidth -> if (start) -fullWidth / 4 else fullWidth / 4 }
         AnimatedVisibility(
             visible = visible,
-            modifier = Modifier.align(Alignment.BottomEnd),
+            modifier = Modifier.align(if (start) Alignment.BottomStart else Alignment.BottomEnd),
             enter = fadeIn(motionSpring(Springs.bouncy)) +
                 scaleIn(motionSpring(Springs.bouncy), initialScale = 0.8f, transformOrigin = towardRail) +
-                slideInHorizontally(motionSpring<IntOffset>(Springs.bouncy)) { fullWidth -> fullWidth / 4 },
+                slideInHorizontally(motionSpring<IntOffset>(Springs.bouncy), slideFrom),
             exit = fadeOut(motionSpring(Springs.bouncy)) +
                 scaleOut(motionSpring(Springs.bouncy), targetScale = 0.8f, transformOrigin = towardRail) +
-                slideOutHorizontally(motionSpring<IntOffset>(Springs.bouncy)) { fullWidth -> fullWidth / 4 },
+                slideOutHorizontally(motionSpring<IntOffset>(Springs.bouncy), slideFrom),
         ) {
             GlassSurface(
                 level = GlassLevel.SHEET,

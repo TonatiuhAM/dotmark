@@ -71,13 +71,15 @@ internal const val SHELL_LIST_TAG = "entryList"
 /**
  * The closed-fold shell of every entry screen (spec 14 section 3.1, UI-SPEC "Shell"): the full-screen list with the
  * screen [title] as its first item and no bottom bar or top app bar, and, drawn after it as siblings outside the
- * rubber-band node, the [banners] slot at the top (the list's top padding clears it), the rail above the "+" at the bottom end, and [overlays] (scrim,
+ * rubber-band node, the [banners] slot at the top (the list's top padding clears it), the rail above the "+" at the bottom corner of the [thumbSide], and [overlays] (scrim,
  * menus, sheets, notices) on top. The rail and "+" hide when the list scrolls down and return when it scrolls up or
  * stops (LAY-03). The list's bottom padding is the height of the rail, the gap and the "+", `space.lg` and the
  * navigation-bar inset ([listBottomPadding]), so the last row is never covered by the "+" or the rail. While
  * [backgroundHidden] is true (a sheet, the menu or the discard panel is open) the list, banners, rail and "+" are hidden
  * from accessibility services. With
- * [writesEnabled] false (a read-only file, ADR-148) the "+" is disabled; every other control stays as it is.
+ * [writesEnabled] false (a read-only file, ADR-148) the "+" is disabled; every other control stays as it is. [thumbSide]
+ * puts the rail and the "+" at the bottom end ([ThumbSide.End]) or the bottom start ([ThumbSide.Start], "Modo zurdo"), in
+ * the same order and with the same gap, the stack aligned to that side; nothing else in the shell changes side (D-11).
  */
 @Composable
 fun Shell(
@@ -94,6 +96,7 @@ fun Shell(
     modifier: Modifier = Modifier,
     writesEnabled: Boolean = true,
     backgroundHidden: Boolean = false,
+    thumbSide: ThumbSide = ThumbSide.End,
 ) {
     val colors = LocalDotmarkColors.current
     // While a sheet, the screens menu or the "Ver qué pasó" panel is open, the list, the banners, the rail and the "+" are
@@ -153,13 +156,13 @@ fun Shell(
                 // The padding is inside the visibility so the slide of its full height takes the stack off screen.
                 AnimatedVisibility(
                     visible = hide.shown,
-                    modifier = Modifier.align(Alignment.BottomEnd),
+                    modifier = Modifier.align(if (thumbSide == ThumbSide.Start) Alignment.BottomStart else Alignment.BottomEnd),
                     enter = railEnter(),
                     exit = railExit(),
                 ) {
                     Column(
                         modifier = Modifier.navigationBarsPadding().padding(Spacing.lg).then(behind),
-                        horizontalAlignment = Alignment.End,
+                        horizontalAlignment = if (thumbSide == ThumbSide.Start) Alignment.Start else Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(RailStackGap),
                     ) {
                         ActionRail(
