@@ -57,6 +57,7 @@ import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_TIME_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.settings.TIME_PICKER_SAVE_TAG
@@ -500,6 +501,118 @@ class ContinuityTest {
 
         flip(PaneLayout.ONE)
         assertScrolledToRow30()
+    }
+
+    @Test
+    fun aSwipeInProgressWhenTheLayoutChangesIsCancelledWithoutWritingAndTheRowReturnsToRest() {
+        layout = PaneLayout.TWO
+        launchLines(journal)
+        val before = file.readBytes()
+        val list = rule.onNodeWithTag(SHELL_LIST_TAG)
+        val listBounds = list.fetchSemanticsNode().boundsInRoot
+        val width = listBounds.width
+        val y = rule.onNodeWithText("suelta").fetchSemanticsNode().boundsInRoot.center.y - listBounds.top
+        val atRest = rule.onNodeWithText("suelta").fetchSemanticsNode().boundsInRoot.left - listBounds.left
+
+        // A right swipe held past the commit threshold: released here it would migrate the task (T-05-19).
+        list.performTouchInput { down(Offset(0.2f * width, y)) }
+        list.performTouchInput { moveBy(Offset(0.6f * width, 0f)) }
+        rule.waitForIdle()
+        val held = rule.onNodeWithText("suelta").fetchSemanticsNode().boundsInRoot.left - listBounds.left
+        assertTrue("the row followed the finger past the threshold: $held from $atRest", held > atRest + 0.4f * width)
+
+        // The window changes without recreation (a fold): the layout and the configuration width change together.
+        rule.runOnUiThread {
+            layout = PaneLayout.ONE
+            configWidthDp = 411
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag(SHELL_LIST_TAG).performTouchInput { up() }
+        rule.waitForIdle()
+        Thread.sleep(300)
+        rule.waitForIdle()
+
+        assertArrayEquals("the interrupted swipe wrote nothing", before, file.readBytes())
+        assertEquals("nothing to undo: no write was started", 0, container.undoStack.size)
+        val newList = rule.onNodeWithTag(SHELL_LIST_TAG).fetchSemanticsNode().boundsInRoot
+        val rested = rule.onNodeWithText("suelta").fetchSemanticsNode().boundsInRoot.left - newList.left
+        assertEquals("the row returned to rest", atRest, rested, onePx())
+    }
+
+    @Test
+    fun theRitualShowsTheSameFirstCardAfterTheFlipAndNothingIsWritten() {
+        val ritualJournal = listOf(
+            "# 2026", "",
+            dayHeading(LocalDate.of(2026, 11, 28)), "- [ ] vieja", "",
+            dayHeading(LocalDate.of(2026, 11, 30)), "- [ ] media", "",
+            dayHeading(day1), "- [ ] reciente", "",
+            dayHeading(today), "- [ ] hoy",
+        )
+        launchLines(ritualJournal)
+        val before = file.readBytes()
+        rule.runOnUiThread { viewModel.openRitual() }
+        waitFor { count(RITUAL_CARD_TAG) > 0 }
+        rule.onNodeWithText("reciente").assertIsDisplayed()
+
+        flip(PaneLayout.TWO)
+        waitFor { count(RITUAL_CARD_TAG) > 0 }
+        assertEquals(Screen.Ritual, viewModel.screen.value)
+        rule.onNodeWithText("reciente").assertIsDisplayed()
+        assertEquals("only the first card is shown", 0, countText("media"))
+        assertInsideContentPane("the ritual card", bounds(RITUAL_CARD_TAG))
+
+        flip(PaneLayout.ONE)
+        waitFor { count(RITUAL_CARD_TAG) > 0 }
+        assertEquals(Screen.Ritual, viewModel.screen.value)
+        rule.onNodeWithText("reciente").assertIsDisplayed()
+        assertEquals(0, countText("media"))
+        assertArrayEquals("no decision was written and none was lost", before, file.readBytes())
+    }
+
+    @Test
+    fun theUndoNoticeSurvivesTheFlipAndDeshacerRestoresTheBytes() {
+        launchLines(journal)
+        val original = file.readBytes()
+        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
+        waitFor { countText("Tarea completada") > 0 }
+        val written = file.readBytes()
+        assertTrue("the circle tap wrote", !written.contentEquals(original))
+
+        flip(PaneLayout.TWO)
+        assertEquals("the notice is still shown", 1, countText("Tarea completada"))
+        rule.onNodeWithText("Deshacer").assertIsDisplayed()
+        assertInsideContentPane("the undo notice", rule.onNodeWithText("Deshacer").fetchSemanticsNode().boundsInRoot)
+        assertEquals(1, container.undoStack.size)
+
+        flip(PaneLayout.ONE)
+        assertEquals(1, countText("Tarea completada"))
+        rule.onNodeWithText("Deshacer").assertIsDisplayed()
+        assertArrayEquals("the fold wrote nothing", written, file.readBytes())
+
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { file.readBytes().contentEquals(original) }
+        assertEquals(0, container.undoStack.size)
+    }
+
+    @Test
+    fun theUndoStackSurvivesTheFlipSoTwoDeshacerRestoreTheOriginalBytes() {
+        launchLines(journal)
+        val original = file.readBytes()
+        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
+        waitFor { container.undoStack.size == 1 && rule.onAllNodesWithContentDescription("Marcar como hecha").fetchSemanticsNodes().size == 2 }
+        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
+        waitFor { container.undoStack.size == 2 }
+        val written = file.readBytes()
+
+        flip(PaneLayout.TWO)
+        flip(PaneLayout.ONE)
+        assertEquals("both entries are still on the stack", 2, container.undoStack.size)
+        assertArrayEquals("the folds wrote nothing", written, file.readBytes())
+
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { container.undoStack.size == 1 && countText("Deshacer") > 0 }
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { container.undoStack.size == 0 && file.readBytes().contentEquals(original) }
     }
 
     private fun plusBounds(): Rect = rule.onNodeWithContentDescription("Agregar").fetchSemanticsNode().boundsInRoot
