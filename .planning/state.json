@@ -1,0 +1,53 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "Glass and Motion Research",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "Parser and Writer",
+      "status": "complete"
+    },
+    {
+      "number": "3",
+      "name": "Insertion and Atomic File I/O",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "Outer-Screen App",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Inner Screen",
+      "status": "pending"
+    },
+    {
+      "number": "6",
+      "name": "Widget",
+      "status": "pending"
+    },
+    {
+      "number": "7",
+      "name": "Quick Entry, Notifications and DeX",
+      "status": "pending"
+    },
+    {
+      "number": "8",
+      "name": "Frosted Glass and Visual Polish",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step (plan phase 3)",
+    "reason": "Phase 3 of 8 — needs a plan"
+  },
+  "updated_at": "2026-12-04T05:59:36.116Z"
+}
