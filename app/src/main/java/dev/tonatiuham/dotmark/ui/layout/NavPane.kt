@@ -27,9 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +51,8 @@ import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
 import dev.tonatiuham.dotmark.ui.motion.ProvideRubberBandOverscroll
+import dev.tonatiuham.dotmark.ui.settings.MAX_LISTED_RECENTS
+import dev.tonatiuham.dotmark.ui.settings.RecentFileRow
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import dev.tonatiuham.dotmark.ui.theme.color
@@ -104,6 +109,12 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     val days by viewModel.daysIndex.collectAsStateWithLifecycle()
     val tags by viewModel.panelTags.collectAsStateWithLifecycle()
     val views by viewModel.views.collectAsStateWithLifecycle()
+    val recents by viewModel.recentFiles.collectAsStateWithLifecycle()
+    val activePath by viewModel.activePath.collectAsStateWithLifecycle()
+    // While a sheet, the screens menu or "Ver qué pasó" is open over the content pane the panel stays drawn but inert (Q10).
+    val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
+    val menuOpen by viewModel.menuOpen.collectAsStateWithLifecycle()
+    val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
     // The tags included in the filter of the screen shown in the content pane; the ritual and the settings have no filter (D-06).
     val selectedTags = (screen as? Screen.Listing)?.let { views.getValue(it.viewKey).filter.included.mapTo(HashSet()) { tag -> tag.uppercase(Locale.ROOT) } }
         ?: emptySet()
@@ -120,10 +131,11 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
         onRitual = viewModel::openRitual,
         onTag = viewModel::onTagTap,
         onDay = { viewModel.navigate(Screen.Day(it)) },
-        recents = emptyList(),
-        activePath = null,
-        onRecent = {},
-        onRemoveRecent = {},
+        recents = recents,
+        activePath = activePath,
+        onRecent = viewModel::onPanelRecent,
+        onRemoveRecent = viewModel::removeRecent,
+        inert = sheetOpen || menuOpen || discardOpen,
         modifier = modifier,
     )
 }
@@ -135,8 +147,11 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
  * five screens and the ritual; the row of the screen [shown] is selected (the ritual row while the ritual is shown, none
  * while another screen such as the settings is). The section "Tags" lists the [tags] of the file as chips, filled when they are
  * in [selectedTags] (the filter of the screen shown). The section "Fechas" lists the [days] by month, always expanded, and
- * selects the day shown. Rows wrap their text, never cut it, so "Ritual de migración" and its mark
- * fit a 234 dp pane.
+ * selects the day shown. The section "Archivos recientes" lists at most five of the [recents] like the settings do (the
+ * [activePath] is selected, an unavailable file is dimmed with "Quitar"); it has no way to pick another file (D-16). Rows wrap
+ * their text, never cut it, so "Ritual de migración" and its mark fit a 234 dp pane. With [inert] (a sheet, the menu or "Ver qué
+ * pasó" is open over the content pane) the panel stays drawn but ignores every tap and scroll and is hidden from accessibility
+ * (Q10, ADR-204).
  */
 @Composable
 fun NavPane(
@@ -163,7 +178,11 @@ fun NavPane(
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     GlassScreen(
-        modifier = modifier.fillMaxSize().background(colors.backgroundSecondary),
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.backgroundSecondary)
+            // Behind a sheet, the menu or the discard panel a screen reader must not focus or activate the panel (Q10).
+            .then(if (inert) Modifier.semantics { hideFromAccessibility() } else Modifier),
         // Nothing scrolls behind the glass of the panel: the flat background is the glass source, as in the settings.
         list = { source -> Box(source) },
         overlays = {
@@ -181,7 +200,22 @@ fun NavPane(
                         screensSection(shown, ritualDoneToday, ritualEnabled, onScreen, onRitual)
                         tagsSection(tags, selectedTags, tagColor, onTag)
                         datesSection(shown, days, dateLabel, onDay)
+                        recentsSection(recents, activePath, onRecent, onRemoveRecent)
                     }
+                }
+                // Above the list, so a tap or a scroll never reaches a row: the panel is inert while an overlay is open (Q10).
+                if (inert) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                    }
+                                }
+                            },
+                    )
                 }
             }
         },
@@ -311,6 +345,39 @@ private fun LazyListScope.datesSection(
                 tag = NAV_DAY_TAG_PREFIX + day,
             )
         }
+    }
+}
+
+/**
+ * The "Archivos recientes" section (D-16, Q7, ADR-196): a divider, its header and at most [MAX_LISTED_RECENTS] of the [recents]
+ * as the shared [RecentFileRow] of the settings. The row of the [activePath] is selected and does nothing when tapped; another
+ * available one switches the active file at once; an unavailable one is dimmed, not tappable, and offers "Quitar" (which only
+ * forgets it). There is no "Elegir otro" here: picking another file stays in the settings. The recents are never empty because
+ * the active file is listed (ADR-205).
+ */
+private fun LazyListScope.recentsSection(
+    recents: List<RecentFile>,
+    activePath: String?,
+    onRecent: (String) -> Unit,
+    onRemoveRecent: (String) -> Unit,
+) {
+    item(key = "section-recents-divider", contentType = "section-divider") {
+        HorizontalDivider(
+            color = LocalDotmarkColors.current.overlay,
+            modifier = Modifier.padding(vertical = Spacing.md),
+        )
+    }
+    item(key = "section-recents-header", contentType = "section-header") { NavSectionHeader(NAV_SECTION_RECENTS) }
+    items(recents.take(MAX_LISTED_RECENTS), key = { "recent-${it.path}" }, contentType = { "recent-row" }) { recent ->
+        RecentFileRow(
+            recent = recent,
+            onOpen = { onRecent(recent.path) },
+            onRemove = { onRemoveRecent(recent.path) },
+            rowTag = NAV_RECENT_TAG_PREFIX + recent.path,
+            removeTag = NAV_REMOVE_TAG_PREFIX + recent.path,
+            selected = recent.path == activePath,
+            reserveMarker = true,
+        )
     }
 }
 

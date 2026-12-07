@@ -62,14 +62,13 @@ internal fun RecentFileRow(
             .testTag(rowTag)
             .then(
                 if (selected) {
-                    Modifier
-                        .clip(RoundedCornerShape(Radii.row))
-                        .background(colors.selection)
-                        .semantics { this.selected = true }
+                    Modifier.clip(RoundedCornerShape(Radii.row)).background(colors.selection)
                 } else {
                     Modifier
                 },
             )
+            // In the panel every row says whether it is the selected one; the settings list carries no selection state.
+            .then(if (withMarker) Modifier.semantics { this.selected = selected } else Modifier)
             // The active file is already shown: its tap does nothing. An unavailable file does not react either.
             .then(if (recent.available && !selected) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier)
             .then(if (withMarker) Modifier.padding(horizontal = Spacing.md) else Modifier),
