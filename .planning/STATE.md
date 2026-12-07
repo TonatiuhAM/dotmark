@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Inner Screen
 status: executing
-stopped_at: Completed 05-01-PLAN.md
-last_updated: "2026-12-07T19:13:21.453Z"
+stopped_at: Completed 05-03-PLAN.md
+last_updated: "2026-12-07T19:16:17.049Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 05 execution started
-state_head: 451c32984356cedf55f819e281e12389f409583f
+state_head: f0afd7b3381bfece36fa0b9b3ea893ad787be89a
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 60
-  completed_plans: 52
+  completed_plans: 53
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05 (Inner Screen) — EXECUTING
-Plan: 3 of 10
+Plan: 4 of 10
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 05 execution started
 
@@ -111,6 +111,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P21 | 10 min | 3 tasks | 17 files |
 | Phase 05 P02 | 15 min | 3 tasks | 5 files |
 | Phase 05 P01 | 30 min | 2 tasks | 10 files |
+| Phase 05 P03 | 10 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -201,6 +202,8 @@ Recent decisions affecting current work:
 - [Phase 05]: ADR-195: two panes when window width and height are both >= 600 dp via WindowManager, amending D-15 and ADR-003 (Q1 = B)
 - [Phase 05]: ADR-207 planning readings of D-04, D-13, D-16 and Q7 await user confirmation at plan review
 - [Phase 05]: 05-01: the left panel shows only with two panes and a file (Loaded, ReadOnly, or Loading with previous content); the ritual row is inert in ReadOnly
+- [Phase 05]: 05-03: Projections.day has no ListOptions parameter; notes always shown in the day view (D-01, ADR-207 reading b)
+- [Phase 05]: 05-03: daysWithEntries counts a day only through a dated valid Task or Note (availableTags rule)
 
 ### Pending Todos
 
@@ -227,6 +230,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T19:13:21.154Z
-Stopped at: Completed 05-01-PLAN.md
+Last session: 2026-12-07T19:16:16.741Z
+Stopped at: Completed 05-03-PLAN.md
 Resume file: None
