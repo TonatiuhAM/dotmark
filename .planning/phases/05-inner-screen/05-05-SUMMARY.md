@@ -165,5 +165,5 @@ None. T-05-11: `onTagTap` only navigates and sets in-memory filters; `LeftPanelS
 
 - Created file exists: `NavPaneTest.kt` (FOUND)
 - Commits `2ca2a6c`, `f8bfed9`, `14490fb`, `e5d1122` are ancestors of HEAD (FOUND)
-- Acceptance greps: `fun onTagTap` 1, `panelTags` in AppViewModel 2, LeftPanelSelectionTest `@Test` 21 (>= 12), `fun OutlinedTagChip` in TagChip.kt 1, `private fun OutlinedTagChip` in TagFilterSheet.kt 0, `onTagTap` in NavPane 1, NavPaneTest `@Test` 6 (>= 5)
+- Acceptance greps: `fun onTagTap` 1, `panelTags` in AppViewModel 1, LeftPanelSelectionTest `@Test` 21 (>= 12), `fun OutlinedTagChip` in TagChip.kt 1, `private fun OutlinedTagChip` in TagFilterSheet.kt 0, `onTagTap` in NavPane 1, NavPaneTest `@Test` 6 (>= 5)
 - `./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug`: build successful, 1013 tests, 0 failures, 0 skipped
