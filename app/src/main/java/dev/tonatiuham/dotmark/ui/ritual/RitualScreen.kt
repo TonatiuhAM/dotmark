@@ -36,6 +36,7 @@ import dev.tonatiuham.dotmark.domain.ritual.RitualCard
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
+import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.motion.HapticMoment
 import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
@@ -72,7 +73,9 @@ private val ControlHeight = 48.dp
 /**
  * The full-screen migration ritual (spec 10 section 4, UI-SPEC "MigrationCard / Ritual"): no rail and no "+", one
  * [MigrationCard] centered, "Salir" at the top and, at the bottom end where the thumb rests, Migrar and Cancelar with
- * Hecha beside them. There is no skip control anywhere (RIT-01, ADR-059). The card changes with `spring.smooth` (a fade
+ * Hecha beside them. With [thumbSide] [ThumbSide.Start] ("Modo zurdo", D-10) the buttons sit at the bottom start in the
+ * reversed order (Migrar, Cancelar, Hecha) and "Salir" at the top end; the card, the empty state and every decision are
+ * the same. There is no skip control anywhere (RIT-01, ADR-059). The card changes with `spring.smooth` (a fade
  * under reduce motion) and each decision plays `haptic.ritualDecision` before [onDecide]. While [busy] every decision
  * control is disabled. An empty ritual shows "No hay pendientes anteriores" with its own "Salir". [overlays] draws over
  * everything (notices, banners, panels of the root).
@@ -86,6 +89,7 @@ fun RitualScreen(
     onDecide: (RitualCard, Decision) -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
+    thumbSide: ThumbSide = ThumbSide.End,
     overlays: @Composable BoxScope.() -> Unit = {},
 ) {
     val colors = LocalDotmarkColors.current
@@ -98,7 +102,7 @@ fun RitualScreen(
             Box(Modifier.fillMaxSize()) {
                 when (phase) {
                     is RitualPhase.Active -> {
-                        ExitButton(onExit, Modifier.align(Alignment.TopStart))
+                        ExitButton(onExit, thumbSide, Modifier.align(exitAlignment(thumbSide)))
                         ActiveCard(phase.card, dateLabel, tagColor, busy) { card, decision ->
                             haptics.perform(HapticMoment.RITUAL_DECISION)
                             onDecide(card, decision)
@@ -109,12 +113,14 @@ fun RitualScreen(
                                 haptics.perform(HapticMoment.RITUAL_DECISION)
                                 onDecide(phase.card, decision)
                             },
-                            modifier = Modifier.align(Alignment.BottomEnd),
+                            thumbSide = thumbSide,
+                            modifier = Modifier.align(if (thumbSide == ThumbSide.Start) Alignment.BottomStart else Alignment.BottomEnd),
                         )
                     }
                     RitualPhase.Empty -> EmptyCard(onExit, Modifier.align(Alignment.Center))
                     // Entering or loading, or the instant the queue is done and the root is returning to Pendientes.
-                    RitualPhase.Inactive, RitualPhase.Completed -> ExitButton(onExit, Modifier.align(Alignment.TopStart))
+                    RitualPhase.Inactive, RitualPhase.Completed ->
+                        ExitButton(onExit, thumbSide, Modifier.align(exitAlignment(thumbSide)))
                 }
                 overlays()
             }
@@ -169,13 +175,20 @@ private fun BoxScope.ActiveCard(
     }
 }
 
-/** "Salir" at the top start; it returns to Pendientes at any time and writes nothing (RIT-02). */
+/** "Salir" sits at the top corner away from the thumb: the top start for a right-handed user, the top end for a left-handed one. */
+private fun exitAlignment(thumbSide: ThumbSide): Alignment = if (thumbSide == ThumbSide.Start) Alignment.TopEnd else Alignment.TopStart
+
+/** "Salir" at the top corner away from the thumb; it returns to Pendientes at any time and writes nothing (RIT-02). */
 @Composable
-private fun ExitButton(onExit: () -> Unit, modifier: Modifier = Modifier) {
+private fun ExitButton(onExit: () -> Unit, thumbSide: ThumbSide, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .statusBarsPadding()
-            .padding(start = Spacing.sm, top = Spacing.xs)
+            .padding(
+                start = if (thumbSide == ThumbSide.Start) 0.dp else Spacing.sm,
+                end = if (thumbSide == ThumbSide.Start) Spacing.sm else 0.dp,
+                top = Spacing.xs,
+            )
             .heightIn(min = ControlHeight)
             .clickable(role = Role.Button, onClick = onExit)
             .padding(horizontal = Spacing.md),
@@ -189,16 +202,25 @@ private fun ExitButton(onExit: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Migrar and Cancelar next to each other at the bottom end, the thumb zone, with Hecha beside them (UI-SPEC). */
+/**
+ * Migrar and Cancelar next to each other in the thumb zone, with Hecha beside them (UI-SPEC). At the bottom end they read
+ * Hecha, Cancelar, Migrar; at the bottom start ("Modo zurdo", D-10, ADR-190) the order is reversed, Migrar, Cancelar,
+ * Hecha, so Migrar is still the button nearest the thumb. Each button keeps its own label and its own [Decision].
+ */
 @Composable
-private fun DecisionButtons(enabled: Boolean, onDecide: (Decision) -> Unit, modifier: Modifier = Modifier) {
+private fun DecisionButtons(enabled: Boolean, onDecide: (Decision) -> Unit, thumbSide: ThumbSide, modifier: Modifier = Modifier) {
+    val buttons = listOf(
+        RITUAL_ACTION_DONE to Decision.DONE,
+        RITUAL_ACTION_CANCEL to Decision.CANCEL,
+        RITUAL_ACTION_MIGRATE to Decision.MIGRATE,
+    )
     Row(
         modifier = modifier.navigationBarsPadding().padding(Spacing.lg),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        DecisionButton(RITUAL_ACTION_DONE, enabled) { onDecide(Decision.DONE) }
-        DecisionButton(RITUAL_ACTION_CANCEL, enabled) { onDecide(Decision.CANCEL) }
-        DecisionButton(RITUAL_ACTION_MIGRATE, enabled) { onDecide(Decision.MIGRATE) }
+        (if (thumbSide == ThumbSide.Start) buttons.asReversed() else buttons).forEach { (label, decision) ->
+            DecisionButton(label, enabled) { onDecide(decision) }
+        }
     }
 }
 

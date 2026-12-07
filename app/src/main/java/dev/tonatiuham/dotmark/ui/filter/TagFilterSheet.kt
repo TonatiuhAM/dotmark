@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -66,7 +67,8 @@ private fun String.normalized(): String = uppercase(Locale.ROOT)
  *
  * [available] are the tags of the file, in the order they are shown (ADR-151); the selection starts from [current] and
  * [grouped]. A tag of [current] that is no longer in [available] is neither shown nor applied (spec 09 section 6).
- * The selection survives a configuration change.
+ * The selection survives a configuration change. The sheet grows from [origin], the corner of the control that opened it
+ * (the bottom end by default, the bottom start with "Modo zurdo", D-11); its position and size never change.
  */
 @Composable
 fun TagFilterSheet(
@@ -78,6 +80,7 @@ fun TagFilterSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
+    origin: TransformOrigin = PlusOrigin,
 ) {
     var included by rememberSaveable { mutableStateOf(current.included.map { it.normalized() }) }
     var excluded by rememberSaveable { mutableStateOf(current.excluded.map { it.normalized() }) }
@@ -114,7 +117,7 @@ fun TagFilterSheet(
         )
     }
 
-    GlassSheet(title = APPLY_FILTER_LABEL, visible = visible, origin = PlusOrigin, onDismiss = onDismiss, modifier = modifier) {
+    GlassSheet(title = APPLY_FILTER_LABEL, visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
         AreaLabel(LABEL_INCLUDE)
         TagChoices(available, included, tagColor, FILTER_INCLUDE_TAG_PREFIX, ::toggleInclude)
         CombinerChoice(combiner, onChange = { combiner = it })

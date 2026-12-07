@@ -56,6 +56,7 @@ import dev.tonatiuham.dotmark.ui.layout.ScreensMenu
 import dev.tonatiuham.dotmark.ui.layout.Shell
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.rememberPaneLayout
+import dev.tonatiuham.dotmark.ui.layout.plusOrigin
 import dev.tonatiuham.dotmark.ui.layout.thumbSideOf
 import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.entryRows
@@ -142,6 +143,7 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         AdaptiveRoot(
             showNav = paneLayout == PaneLayout.TWO && hasFile,
             nav = { NavPaneHost(viewModel) },
+            thumbSide = thumbSide,
             content = {
                 ContentHost(
                     viewModel = viewModel,
@@ -184,7 +186,7 @@ private fun ContentHost(
             val shownContent = content
             val shown = screen
             if (shown == Screen.Ritual) {
-                RitualHost(viewModel)
+                RitualHost(viewModel, thumbSide)
             } else if (shownContent != null && shown is Screen.Listing) {
                 EntriesScreen(
                     viewModel, shown, shownContent.list, recentDone, menuOpen,
@@ -197,7 +199,7 @@ private fun ContentHost(
             val previous = lastContent
             val shown = screen
             if (shown == Screen.Ritual) {
-                RitualHost(viewModel)
+                RitualHost(viewModel, thumbSide)
             } else if (previous != null && shown is Screen.Listing) {
                 EntriesScreen(viewModel, shown, previous, recentDone = null, menuOpen = menuOpen, loading = true, thumbSide = thumbSide)
             } else {
@@ -268,7 +270,7 @@ private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean,
             val noticePosition = undoNoticePosition(thumbSide)
             // UI-SPEC "Shell" layer order: the undo notice is drawn before the scrim and the sheets, so it stays below them.
             Notices(app, noticePosition, NoticeLayer.UNDO)
-            Sheets(app)
+            Sheets(app, thumbSide)
             Notices(app, noticePosition, NoticeLayer.MESSAGE)
             ScreensMenu(
                 visible = menuOpen,
@@ -412,7 +414,7 @@ internal fun EntriesScreen(
             // sheets, so a failed write is told while the sheet stays open.
             val noticePosition = undoNoticePosition(thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.UNDO)
-            Sheets(viewModel)
+            Sheets(viewModel, thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
             ScreensMenu(
                 visible = menuOpen,
@@ -496,7 +498,7 @@ private val RitualControlHeight = 48.dp
  * notice of the last decision: an open question for the user). The notice and the discard banner draw above the ritual.
  */
 @Composable
-private fun RitualHost(app: AppViewModel) {
+private fun RitualHost(app: AppViewModel, thumbSide: ThumbSide) {
     val ritual: RitualViewModel = viewModel(factory = app.ritualViewModelFactory())
     val phase by ritual.phase.collectAsStateWithLifecycle()
     val busy by ritual.busy.collectAsStateWithLifecycle()
@@ -531,6 +533,7 @@ private fun RitualHost(app: AppViewModel) {
             ritual.exit()
             app.navigate(Screen.Home)
         },
+        thumbSide = thumbSide,
         overlays = {
             if (discard != null) {
                 // Below "Salir", at the top; the card is centered and does not reach it.
@@ -635,10 +638,12 @@ private fun <T : Any> Held(value: T?, content: @Composable (held: T, visible: Bo
 /**
  * The in-window sheets of the entry screens (specs 03, 06, 07, 08, 09): the filter sheet, the format-problem list, the
  * edit sheet, the composer and the two format confirmations. Each is a sibling overlay with its own scrim, drawn in this
- * order, so the confirmations sit over the list and the edit sheet gives way to the child composer.
+ * order, so the confirmations sit over the list and the edit sheet gives way to the child composer. The composer and the
+ * filter sheet grow from the bottom corner of the [thumbSide], where the "+" and the rail are; their position and size do
+ * not change in left-handed mode (D-11).
  */
 @Composable
-private fun Sheets(viewModel: AppViewModel) {
+private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
     val filterSheet by viewModel.filterSheet.collectAsStateWithLifecycle()
     val views by viewModel.views.collectAsStateWithLifecycle()
     val formatListOpen by viewModel.formatListOpen.collectAsStateWithLifecycle()
@@ -663,6 +668,7 @@ private fun Sheets(viewModel: AppViewModel) {
                 onApply = viewModel::applyView,
                 onDismiss = viewModel::closeFilter,
                 visible = visible,
+                origin = thumbSide.plusOrigin(),
             )
         }
     }
@@ -705,6 +711,7 @@ private fun Sheets(viewModel: AppViewModel) {
                 onConfirm = viewModel::onCompose,
                 onDismiss = viewModel::closeSheet,
                 visible = visible,
+                origin = thumbSide.plusOrigin(),
             )
         }
     }
