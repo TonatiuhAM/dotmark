@@ -72,8 +72,10 @@ internal fun RecentFileRow(
                     Modifier
                 },
             )
-            // In the panel every row says whether it is the selected one; the settings list carries no selection state.
-            .then(if (withMarker) Modifier.semantics { this.selected = selected } else Modifier)
+            // In the panel every row says whether it is the selected one; the settings list carries no selection state. The row
+            // merges its label, so a screen reader stops on one node that reads the path and the state together, also on the
+            // active and the unavailable rows, which have no click of their own (review WR-02). "Quitar" stays its own button.
+            .then(if (withMarker) Modifier.semantics(mergeDescendants = true) { this.selected = selected } else Modifier)
             // The active file is already shown: its tap does nothing. An unavailable file does not react either.
             .then(if (recent.available && !selected) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier)
             .then(if (withMarker) Modifier.padding(horizontal = Spacing.md) else Modifier),
