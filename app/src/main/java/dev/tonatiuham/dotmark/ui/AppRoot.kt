@@ -87,6 +87,7 @@ import dev.tonatiuham.dotmark.ui.states.ReadOnlyBanner
 import dev.tonatiuham.dotmark.ui.states.rememberGrantAccess
 import dev.tonatiuham.dotmark.ui.sheets.EditSheet
 import dev.tonatiuham.dotmark.ui.sheets.EntryComposer
+import dev.tonatiuham.dotmark.ui.sheets.FixAllConfirm
 import dev.tonatiuham.dotmark.ui.sheets.FormatProblemsList
 import dev.tonatiuham.dotmark.ui.sheets.HeadingFixConfirm
 import dev.tonatiuham.dotmark.ui.sheets.MalformedFixSheet
@@ -652,6 +653,8 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
     val composer by viewModel.composer.collectAsStateWithLifecycle()
     val fixChoice by viewModel.fixChoice.collectAsStateWithLifecycle()
     val headingPreview by viewModel.headingPreview.collectAsStateWithLifecycle()
+    val fixAllConfirm by viewModel.fixAllConfirm.collectAsStateWithLifecycle()
+    val fixAllPreview by viewModel.fixAllPreview.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
 
@@ -678,6 +681,8 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
             onFix = viewModel::onFixProblem,
             onDismiss = viewModel::closeFormatList,
             visible = visible,
+            // Only when at least one problem has a correction (C-03, ADR-210).
+            onFixAll = if (fixAllPreview?.items?.isNotEmpty() == true) viewModel::onFixAll else null,
         )
     }
     Held(editTarget) { target, visible ->
@@ -731,6 +736,16 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
             busy = busy,
             onConfirm = viewModel::onConfirmHeadingFix,
             onCancel = viewModel::onCancelHeadingFix,
+            visible = visible,
+        )
+    }
+    // Same place and origin as the heading confirmation, so it covers the content pane at its width (ADR-194).
+    Held(fixAllConfirm) { batch, visible ->
+        FixAllConfirm(
+            batch = batch,
+            busy = busy,
+            onConfirm = viewModel::onConfirmFixAll,
+            onLeave = viewModel::onCancelFixAll,
             visible = visible,
         )
     }

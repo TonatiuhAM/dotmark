@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.core.writer.FixBatch
+import dev.tonatiuham.dotmark.core.writer.FixKind
 import dev.tonatiuham.dotmark.domain.HeadingFixPreview
 import dev.tonatiuham.dotmark.domain.projection.FormatProblem
 import dev.tonatiuham.dotmark.domain.projection.FormatProblemList
@@ -40,6 +42,8 @@ internal const val FIX_CHILD = "Hacer subtarea de la anterior"
 internal const val ACTION_FIX = "Corregir"
 internal const val ACTION_FIX_HEADING = "Corregir encabezado"
 internal const val ACTION_LEAVE_AS_IS = "Dejar como está"
+internal const val ACTION_FIX_ALL = "Corregir todo"
+internal const val TITLE_FIX_ALL = "Corregir todo"
 internal const val TITLE_FORMAT_PROBLEMS = "Problemas de formato"
 internal const val TEXT_CANNOT_FIX_HEADING = "No se puede corregir: el mes no se lee o la fecha no existe."
 
@@ -48,6 +52,19 @@ internal fun headingFixSentence(current: String, preview: String): String = "Se 
 
 /** The 48 dp touch target (spec 01 section 6). */
 private val Target = 48.dp
+
+/** The tallest the list of changes of "Corregir todo" grows before it scrolls; the buttons stay below it. */
+private val FixAllListMaxHeight = 360.dp
+
+/** The name of the correction an entry row receives (the line itself only changes its leading spaces). */
+internal fun FixKind.fixName(): String = when (this) {
+    FixKind.HOIST -> FIX_HOIST
+    FixKind.CHILD -> FIX_CHILD
+    FixKind.HEADING -> error("a heading row shows its before and after, not a correction name")
+}
+
+/** A heading row of the "Corregir todo" confirmation: «antes» → «después» (Q7, ADR-210). */
+internal fun headingFixRow(before: String, after: String): String = "«$before» → «$after»"
 
 /** A full-width 48 dp text action of a sheet; [color] is `textPrimary` unless a role (the delete button) says otherwise. */
 @Composable
@@ -153,9 +170,67 @@ fun HeadingFixConfirm(
 }
 
 /**
+ * The confirmation of "Corregir todo" (C-03, ADR-210): one row per change of [batch] in file order, a heading as
+ * «antes» → «después» and an entry as its line with the fix it gets (its correction only changes leading spaces, which
+ * cannot be seen), then "Corregir todo" (the single accent button) and "Dejar como está". Nothing is written before the
+ * first one; [onConfirm] writes exactly [batch], the one listed here. The list scrolls past [FixAllListMaxHeight].
+ */
+@Composable
+fun FixAllConfirm(
+    batch: FixBatch,
+    busy: Boolean,
+    onConfirm: () -> Unit,
+    onLeave: () -> Unit,
+    modifier: Modifier = Modifier,
+    visible: Boolean = true,
+    origin: TransformOrigin = SheetOrigin,
+) {
+    val colors = LocalDotmarkColors.current
+    GlassSheet(title = TITLE_FIX_ALL, visible = visible, origin = origin, onDismiss = onLeave, modifier = modifier) {
+        Text(
+            text = TITLE_FIX_ALL,
+            style = MaterialTheme.typography.titleLarge,
+            color = colors.textPrimary,
+            modifier = Modifier.padding(bottom = Spacing.md).semantics { heading() },
+        )
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = FixAllListMaxHeight).testTag(FIX_ALL_SHEET_TAG)) {
+            items(batch.items, key = { it.index }) { item ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Target)
+                        .padding(vertical = Spacing.sm)
+                        // One row reads as one thing for a screen reader: the line and what it gets.
+                        .semantics(mergeDescendants = true) {},
+                ) {
+                    if (item.kind == FixKind.HEADING) {
+                        Text(
+                            text = headingFixRow(item.before, item.after),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.textPrimary,
+                        )
+                    } else {
+                        Text(text = item.before.trim(), style = MaterialTheme.typography.bodyLarge, color = colors.textPrimary)
+                        Text(text = item.kind.fixName(), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
+                    }
+                }
+            }
+        }
+        ConfirmButton(
+            label = ACTION_FIX_ALL,
+            enabled = !busy,
+            onClick = onConfirm,
+            modifier = Modifier.padding(top = Spacing.lg),
+            buttonModifier = Modifier.testTag(FIX_ALL_CONFIRM_TAG),
+        )
+        SheetAction(ACTION_LEAVE_AS_IS, onLeave)
+    }
+}
+
+/**
  * "Problemas de formato" (spec 03 section 3.9): a full-height in-window glass sheet with one row per problem (the line
  * as it is in the file, wrapping) and its "Corregir" button. The list is lazy, so a file with over a hundred problems
- * scrolls.
+ * scrolls. [onFixAll] adds the "Corregir todo" action under the title; null hides it.
  */
 @Composable
 fun FormatProblemsList(
@@ -165,6 +240,7 @@ fun FormatProblemsList(
     modifier: Modifier = Modifier,
     visible: Boolean = true,
     origin: TransformOrigin = SheetOrigin,
+    onFixAll: (() -> Unit)? = null,
 ) {
     val colors = LocalDotmarkColors.current
     GlassSheet(title = TITLE_FORMAT_PROBLEMS, visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier, fullHeight = true) {
@@ -174,6 +250,10 @@ fun FormatProblemsList(
             color = colors.textPrimary,
             modifier = Modifier.padding(bottom = Spacing.md).semantics { heading() },
         )
+        // "Corregir todo" is offered only when some problem has a correction (C-03, ADR-210): the caller passes null otherwise.
+        if (onFixAll != null) {
+            SheetAction(ACTION_FIX_ALL, onFixAll, modifier = Modifier.testTag(FORMAT_FIX_ALL_TAG))
+        }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(FORMAT_LIST_TAG)) {
             items(problems.items, key = { it.index }) { problem ->
                 Row(

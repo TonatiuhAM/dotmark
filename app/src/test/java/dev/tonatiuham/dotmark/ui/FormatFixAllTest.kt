@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -22,6 +23,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onLast
 import dev.tonatiuham.dotmark.data.ByteDiff
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
@@ -216,9 +219,13 @@ class FormatFixAllTest {
         assertArrayEquals("nothing was written", rewritten, file.readBytes())
         waitFor { count(FIX_ALL_SHEET_TAG) == 0 }
         assertEquals(0, countText("Deshacer"))
+        // The list stays open over the banner (ADR-210): closing it with back reaches "Ver qué pasó".
+        assertTrue(rule.runOnUiThread { viewModel.onBack() })
+        waitFor { count(FORMAT_LIST_TAG) == 0 }
         rule.onNodeWithText("Ver qué pasó").performClick()
         waitFor { countText("Qué se intentó") > 0 }
-        rule.onNode(hasText("Corregir todo") and hasAnyAncestor(hasPaneTitle("Ver qué pasó"))).assertExists()
+        // The panel merges its texts into its own node, which carries the pane title.
+        rule.onNode(hasPaneTitle("Ver qué pasó") and hasText("Corregir todo")).assertExists()
     }
 
     @Test
@@ -244,7 +251,8 @@ class FormatFixAllTest {
         val node = scrim.fetchSemanticsNode()
         assertEquals(Role.Button, node.config.getOrNull(SemanticsProperties.Role))
         assertEquals("Cerrar", node.config.getOrNull(SemanticsActions.OnClick)?.label)
-        scrim.performClick()
+        // A tap in the corner of the window, above the sheet.
+        scrim.performTouchInput { click(Offset(10f, 10f)) }
 
         waitFor { count(FIX_ALL_SHEET_TAG) == 0 }
         assertArrayEquals(original, file.readBytes())
