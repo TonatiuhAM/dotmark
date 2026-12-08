@@ -33,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -64,7 +65,10 @@ import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_SCREEN_TAG
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_TIME_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
+import dev.tonatiuham.dotmark.ui.settings.TIME_PICKER_SAVE_TAG
+import dev.tonatiuham.dotmark.ui.settings.TIME_PICKER_SHEET_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import kotlinx.coroutines.runBlocking
@@ -606,6 +610,37 @@ class NavPaneTest {
 
         rule.runOnUiThread { viewModel.closeSheet() }
         waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).assert(!hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).performClick()
+        waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
+    }
+
+    @Test
+    fun theTimeSheetOfTheSettingsMakesThePanelInertAndClosingItBringsItBack() {
+        launch()
+        waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
+        rule.runOnUiThread { viewModel.openSettings() }
+        waitFor { countTag(SETTINGS_SCREEN_TAG) > 0 }
+
+        // Review WR-03: the settings draw their own time sheet over the content pane; the panel must be inert under it too
+        // (ADR-204, Q10), so a panel tap neither leaves the settings with the sheet open nor sets a filter.
+        rule.onNodeWithTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + "NIGHT").performScrollTo().performClick()
+        waitFor { countTag(TIME_PICKER_SHEET_TAG) > 0 }
+
+        val before = file.readBytes()
+        val terminadas = rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name)
+        terminadas.assert(hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_TAG_TAG_PREFIX + "CASA").assert(hiddenFromAccessibility)
+        terminadas.performClick()
+        rule.onNodeWithTag(NAV_TAG_TAG_PREFIX + "CASA").performClick()
+        rule.waitForIdle()
+        assertEquals("a panel tap under the time sheet changes nothing", Screen.Settings, viewModel.screen.value)
+        assertFalse("and sets no filter", pendientesView().filter.isActive)
+        assertTrue("the time sheet is still open", countTag(TIME_PICKER_SHEET_TAG) > 0)
+        assertArrayEquals(before, file.readBytes())
+
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor { countTag(TIME_PICKER_SAVE_TAG) == 0 }
         rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).assert(!hiddenFromAccessibility)
         rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).performClick()
         waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
