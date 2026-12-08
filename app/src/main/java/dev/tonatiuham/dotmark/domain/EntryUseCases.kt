@@ -4,7 +4,6 @@ import dev.tonatiuham.dotmark.core.action.Action
 import dev.tonatiuham.dotmark.core.action.Actions
 import dev.tonatiuham.dotmark.core.action.MigrationActions
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
-import dev.tonatiuham.dotmark.core.edit.Edit
 import dev.tonatiuham.dotmark.core.edit.EditOutcome
 import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.writer.FixBatch
@@ -93,11 +92,21 @@ class EntryUseCases(
     suspend fun fixHeading(model: JournalModel, index: Int): UseCaseResult =
         run(Actions.fixDayHeading(model, index))
 
-    /** RED stub; the real preview comes with the GREEN commit. */
-    fun fixAllPreview(model: JournalModel): FixBatch = FixBatch(emptyList(), Edit.NONE)
+    /**
+     * Every fixable format correction of [model] as one batch, for the "Corregir todo" confirmation (C-03, ADR-210).
+     * Pure: nothing is written and nothing is pushed.
+     */
+    fun fixAllPreview(model: JournalModel): FixBatch = FixEdits.fixAll(model)
 
-    /** RED stub; the real write comes with the GREEN commit. */
-    suspend fun fixAll(model: JournalModel, batch: FixBatch): UseCaseResult = UseCaseResult.RolledBack("stub")
+    /**
+     * "Corregir todo" (C-03, ADR-210): writes the confirmed [batch] once, verified and all or nothing (ADR-126); the
+     * UI calls it only after the user confirmed [fixAllPreview]. Like the single fixes it pushes no undo entry
+     * (ADR-138). A batch with no items has nothing to write and is refused before the repository is touched.
+     */
+    suspend fun fixAll(model: JournalModel, batch: FixBatch): UseCaseResult {
+        if (batch.items.isEmpty()) return UseCaseResult.RolledBack(NOTHING_TO_FIX)
+        return run(Actions.fixAll(model, batch))
+    }
 
     /** "Pasar a nivel superior": removes the invalid indentation of a malformed entry. */
     suspend fun hoistMalformed(model: JournalModel, index: Int): UseCaseResult =
@@ -145,5 +154,6 @@ class EntryUseCases(
         const val FILE_NOT_FOUND = "FILE_NOT_FOUND"
         private const val EMPTY_TEXT = "EMPTY_TEXT"
         private const val NOT_FIRST_LEVEL = "NOT_FIRST_LEVEL"
+        private const val NOTHING_TO_FIX = "NOTHING_TO_FIX"
     }
 }

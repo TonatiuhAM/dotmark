@@ -11,6 +11,7 @@ import dev.tonatiuham.dotmark.core.action.DiscardInfo
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.TaskState
+import dev.tonatiuham.dotmark.core.writer.FixBatch
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.HeadingFixPreview
@@ -361,6 +362,15 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /**
+     * What "Corregir todo" would fix in the loaded file (C-03, ADR-210), or null while it is not loaded. The list
+     * shows its action only when this has items (reading d, Q7).
+     */
+    val fixAllPreview: StateFlow<FixBatch?> = container.repository.state
+        .map { state -> if (state is RepositoryState.Loaded) container.entryUseCases.fixAllPreview(state.model) else null }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     private val _formatListOpen = MutableStateFlow(false)
 
     /** Whether the format-problem list is open; plan 04-14 renders it. */
@@ -392,6 +402,16 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         .map { it?.preview }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    private val _fixAll = MutableStateFlow<FixAll?>(null)
+
+    /**
+     * The "Corregir todo" batch waiting for its confirmation (C-03, ADR-210): nothing is written until it is
+     * confirmed, and what it lists is exactly what the confirmation writes.
+     */
+    val fixAllConfirm: StateFlow<FixBatch?> = _fixAll
+        .map { it?.batch }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     private val _busy = MutableStateFlow(false)
 
     /** True while a write started from a sheet runs: every confirm of the sheets is disabled meanwhile (T-04-26). */
@@ -418,7 +438,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             composer != null || edit != null || fix != null || heading != null || list
         },
         _filterSheet,
-    ) { others, filter -> others || filter != null }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        _fixAll,
+    ) { others, filter, fixAll -> others || filter != null || fixAll != null }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** The date label under an entry (ADR-147): the heading text, with the year only when it is not this year's. */
     fun dateLabel(date: LocalDate): String = originalDateLabel(date, container.clock.today())
@@ -528,6 +550,22 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _headingFix.value = null
     }
 
+    /**
+     * "Corregir todo" of the format list (C-03, ADR-210): opens the confirmation with every change, built from the
+     * model the list shows. With nothing to fix it opens nothing.
+     */
+    fun onFixAll() {
+        val model = formatProblems.value?.model ?: return
+        val batch = entryUseCases.fixAllPreview(model)
+        if (batch.items.isEmpty()) return
+        _fixAll.value = FixAll(model, batch)
+    }
+
+    /** "Dejar como está" of the "Corregir todo" confirmation: the batch is dropped and nothing is written. */
+    fun onCancelFixAll() {
+        _fixAll.value = null
+    }
+
     /** Whether "Hacer subtarea de la anterior" is offered for the entry of [target] (ADR-117). */
     fun canMakeChild(target: EditTarget): Boolean = entryUseCases.canMakeChildOfPrevious(target.model, target.row.index)
 
@@ -607,6 +645,12 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         sheetWrite(noteTarget = false) { entryUseCases.fixHeading(fix.model, fix.index) }
     }
 
+    /** "Corregir todo": the only place the batch is written, the confirmed one and not a recomputed one (T-05-34). */
+    fun onConfirmFixAll() {
+        val fix = _fixAll.value ?: return
+        sheetWrite(noteTarget = false) { entryUseCases.fixAll(fix.model, fix.batch) }
+    }
+
     /**
      * Runs the write of a sheet. One runs at a time ([busy] is claimed atomically, so a second tap before the first
      * result writes nothing, T-04-26). The result goes through the same exhaustive mapping as the gestures; then a
@@ -631,6 +675,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _editTarget.value = null
         _fixChoice.value = null
         _headingFix.value = null
+        _fixAll.value = null
     }
 
     fun openMenu() {
@@ -661,7 +706,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun settingsViewModelFactory() = SettingsViewModel.factory(container)
 
     /**
-     * Back (UI-SPEC "Back behavior"): the filter sheet closes first, then the heading confirmation, then the fix choice,
+     * Back (UI-SPEC "Back behavior"): the filter sheet closes first, then the heading confirmation, then the "Corregir todo" confirmation, then the fix choice,
      * then the composer or edit sheet, then the format list, then an open "Ver qué pasó" panel, then an open menu, then
      * any screen other than Pendientes returns to it. Returns true when the back was consumed here, false when the app
      * should leave.
@@ -673,6 +718,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
         _headingFix.value != null -> {
             _headingFix.value = null
+            true
+        }
+        _fixAll.value != null -> {
+            _fixAll.value = null
             true
         }
         _fixChoice.value != null -> {
@@ -893,6 +942,9 @@ data class FixChoice(val model: JournalModel, val index: Int)
 
 /** A heading fix waiting for its confirmation: what [preview] says is exactly what the confirmation writes. */
 class HeadingFix(val model: JournalModel, val index: Int, val preview: HeadingFixPreview)
+
+/** A "Corregir todo" batch waiting for its confirmation: [batch] was planned on [model] and is what gets written. */
+class FixAll(val model: JournalModel, val batch: FixBatch)
 
 /**
  * The tag filter and the group mode of one entry screen (spec 09 sections 3.3 and 3.4). The default is no filter and the
