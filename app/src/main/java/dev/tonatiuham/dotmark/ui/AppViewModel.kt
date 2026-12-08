@@ -46,6 +46,7 @@ import dev.tonatiuham.dotmark.ui.settings.applyPickedFile
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -111,9 +112,32 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** The one file switch started from a recent (the panel or a state card) that may still be running, and its file. */
+    private var switchJob: Job? = null
+    private var pendingPath: String? = null
+
+    /**
+     * Starts the switch to [path] as the only one (review IN-02): a switch started before is cancelled, so the file tapped
+     * last is the one that ends active, and [pendingPath] tells a tap on the file that is still loading. A cancelled switch
+     * never stops half done: `switchFile` only suspends before it clears the undo stack and once the repository already owns
+     * the change of file.
+     */
+    private fun switchTo(path: String, beforeSwitch: () -> Unit = {}) {
+        switchJob?.cancel()
+        pendingPath = path
+        switchJob = viewModelScope.launch {
+            try {
+                container.entryUseCases.switchFile(path, beforeSwitch)
+            } finally {
+                if (pendingPath == path) pendingPath = null
+            }
+        }
+    }
+
     /** A tap on an available recent of "No se encontró el archivo": the same switch as a picked file (ADR-157). */
     fun onRecent(path: String) {
-        viewModelScope.launch { container.entryUseCases.switchFile(path) }
+        if (path == pendingPath) return
+        switchTo(path)
     }
 
     /**
@@ -141,12 +165,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * dimmed with "Quitar" and no message text (spec 04 section 3.2, spec 15 section 6, ADR-196; review WR-05).
      */
     fun onPanelRecent(path: String) {
-        if (path == activePath.value) return
-        viewModelScope.launch {
-            container.entryUseCases.switchFile(path) {
-                val shown = _screen.value
-                if (shown is Screen.Day || shown == Screen.Ritual) navigate(Screen.Home)
-            }
+        // While a switch loads its file the active path is still the previous one: the file being loaded counts as active.
+        if (path == (pendingPath ?: activePath.value)) return
+        switchTo(path) {
+            val shown = _screen.value
+            if (shown is Screen.Day || shown == Screen.Ritual) navigate(Screen.Home)
         }
     }
 
