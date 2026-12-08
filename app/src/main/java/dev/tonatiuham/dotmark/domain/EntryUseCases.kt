@@ -130,11 +130,17 @@ class EntryUseCases(
      * either (generation guard of [UndoStack]). Choosing the file that is already loaded does nothing: neither the
      * stack nor the repository is touched. A path that does not exist is never made active: it would replace the working
      * file in the preferences and the recents with one that cannot be opened. The result is then
-     * `RolledBack(FILE_NOT_FOUND)` and nothing changes.
+     * `RolledBack(FILE_NOT_FOUND)` and nothing changes but the recents, which are read again so a recent that no longer
+     * exists shows as unavailable (spec 04 section 3.2, review WR-05). [beforeSwitch] runs once the switch is accepted (the
+     * file exists) and before anything of it happens; it runs on the caller's context and must not suspend.
      */
-    suspend fun switchFile(path: String): UseCaseResult {
+    suspend fun switchFile(path: String, beforeSwitch: () -> Unit = {}): UseCaseResult {
         if ((repository.state.value as? RepositoryState.Loaded)?.path == path) return UseCaseResult.Done()
-        if (!repository.fileExists(path)) return UseCaseResult.RolledBack(FILE_NOT_FOUND)
+        if (!repository.fileExists(path)) {
+            repository.refreshRecents()
+            return UseCaseResult.RolledBack(FILE_NOT_FOUND)
+        }
+        beforeSwitch()
         undo.clear()
         repository.setActiveFile(path)
         return UseCaseResult.Done()

@@ -156,6 +156,14 @@ class FileRepository(
         }
     }
 
+    /**
+     * Reads which recents exist again and publishes them (spec 04 section 3.2: a recent that no longer exists is marked
+     * unavailable). Reads no journal and changes no other state.
+     */
+    suspend fun refreshRecents() {
+        serialized { publishRecents() }
+    }
+
     /** Removes [path] from the recents only (spec 04 section 3.2); the active file is not changed. */
     suspend fun removeRecent(path: String) {
         serialized {

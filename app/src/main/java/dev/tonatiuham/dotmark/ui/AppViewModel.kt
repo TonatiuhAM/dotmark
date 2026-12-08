@@ -135,13 +135,19 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * without confirmation, through the same `switchFile` as the settings (the undo stack is emptied, ADR-141; the filters
      * are pruned to the tags of the new file by the existing collector, Q7). From the day view the app first leaves for
      * Pendientes (D-04, ADR-207 a); during the ritual that is "Salir": leaving it disposes its host, which writes nothing
-     * (D-13, ADR-207 d). From the settings the screen stays.
+     * (D-13, ADR-207 d). From the settings the screen stays. The screen changes only once the switch is accepted (the file
+     * exists) and before the new file is read, so the day view's vanish rule never clears the filters the switch only prunes
+     * (ADR-196). A recent that no longer exists changes no screen: the recents are read again and it shows as unavailable,
+     * dimmed with "Quitar" and no message text (spec 04 section 3.2, spec 15 section 6, ADR-196; review WR-05).
      */
     fun onPanelRecent(path: String) {
         if (path == activePath.value) return
-        val shown = _screen.value
-        if (shown is Screen.Day || shown == Screen.Ritual) navigate(Screen.Home)
-        onRecent(path)
+        viewModelScope.launch {
+            container.entryUseCases.switchFile(path) {
+                val shown = _screen.value
+                if (shown is Screen.Day || shown == Screen.Ritual) navigate(Screen.Home)
+            }
+        }
     }
 
     private val _screen = MutableStateFlow<Screen>(Screen.Home)
