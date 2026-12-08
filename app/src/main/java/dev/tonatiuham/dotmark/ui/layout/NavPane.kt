@@ -115,7 +115,7 @@ fun NavPaneHost(
     val screen by viewModel.screen.collectAsStateWithLifecycle()
     val ritualDoneToday by viewModel.ritualDoneToday.collectAsStateWithLifecycle()
     val state by viewModel.repositoryState.collectAsStateWithLifecycle()
-    val days by viewModel.daysIndex.collectAsStateWithLifecycle()
+    val dates by viewModel.daysIndex.collectAsStateWithLifecycle()
     val tags by viewModel.panelTags.collectAsStateWithLifecycle()
     val views by viewModel.views.collectAsStateWithLifecycle()
     val recents by viewModel.recentFiles.collectAsStateWithLifecycle()
@@ -137,7 +137,7 @@ fun NavPaneHost(
         tags = tags,
         selectedTags = selectedTags,
         tagColor = { tag -> tagAccent(tag).color() },
-        days = days,
+        days = dates.months,
         dateLabel = viewModel::dateLabel,
         onScreen = { viewModel.navigate(Screen.Entries(it)) },
         onRitual = viewModel::openRitual,
@@ -155,6 +155,7 @@ fun NavPaneHost(
         onScreens = viewModel::openMenu,
         onFilter = viewModel::openFilter,
         onSettings = viewModel::openSettings,
+        datesPath = dates.path,
     )
 }
 
@@ -165,7 +166,8 @@ fun NavPaneHost(
  * five screens and the ritual; the row of the screen [shown] is selected (the ritual row while the ritual is shown, none
  * while another screen such as the settings is). The section "Tags" lists the [tags] of the file as chips, filled when they are
  * in [selectedTags] (the filter of the screen shown). The section "Fechas" is one month calendar of the [days] (C-01,
- * ADR-208) that selects the day shown. The section "Archivos recientes" lists at most five of the [recents] like the settings do (the
+ * ADR-208) that selects the day shown; [datesPath] is the file [days] was computed from, which reopens the calendar on a file
+ * switch once that file's days are there (review WR-01). The section "Archivos recientes" lists at most five of the [recents] like the settings do (the
  * [activePath] is selected, an unavailable file is dimmed with "Quitar"); it has no way to pick another file (D-16). Rows wrap
  * their text, never cut it, so "Ritual de migración" and its mark fit a 234 dp pane. With [inert] (a sheet, the menu or "Ver qué
  * pasó" is open over the content pane) the panel stays drawn but ignores every tap and scroll and is hidden from accessibility
@@ -232,7 +234,7 @@ fun NavPane(
                     ) {
                         screensSection(shown, ritualDoneToday, ritualEnabled, onScreen, onRitual)
                         tagsSection(tags, selectedTags, tagColor, onTag)
-                        datesSection(shown, days, activePath, dateLabel, onDay)
+                        datesSection(shown, days, datesPath, dateLabel, onDay)
                         recentsSection(recents, activePath, onRecent, onRemoveRecent)
                     }
                 }
@@ -372,13 +374,14 @@ private val TagBoxTarget = 48.dp
 /**
  * The "Fechas" section (C-01, ADR-208, which replaces the list by month of ADR-183): a divider, its header and, when [days]
  * is not empty, one [DatesCalendar] item. The calendar highlights the days that have entries, moves only between months
- * that have them, selects the day [shown] and opens a day with [onDay]; [activePath] makes it open again on a file switch.
- * With no days (a read-only file, no entries) only the header shows (ADR-205).
+ * that have them, selects the day [shown] and opens a day with [onDay]; [daysPath], the file [days] was computed from, makes
+ * it open again on a file switch once the new file's days are there (review WR-01). With no days (a read-only file, no
+ * entries) only the header shows (ADR-205).
  */
 private fun LazyListScope.datesSection(
     shown: Screen,
     days: List<MonthGroup>,
-    activePath: String?,
+    daysPath: String?,
     dateLabel: (LocalDate) -> String,
     onDay: (LocalDate) -> Unit,
 ) {
@@ -391,7 +394,7 @@ private fun LazyListScope.datesSection(
     item(key = "section-dates-header", contentType = "section-header") { NavSectionHeader(NAV_SECTION_DATES) }
     if (days.isEmpty()) return
     item(key = "dates-calendar", contentType = "dates-calendar") {
-        DatesCalendar(days = days, shown = shown, activePath = activePath, dateLabel = dateLabel, onDay = onDay)
+        DatesCalendar(days = days, shown = shown, daysPath = daysPath, dateLabel = dateLabel, onDay = onDay)
     }
 }
 

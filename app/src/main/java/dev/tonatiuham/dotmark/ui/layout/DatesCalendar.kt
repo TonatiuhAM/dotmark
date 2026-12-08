@@ -70,20 +70,22 @@ private const val CIRCLE_RADIUS_FRACTION = 0.34f
  * 48 dp minimum, only here, and the whole cell is the touch area.
  *
  * The month is opened by [initialMonth] (the month of the day shown, else the newest with entries), kept while the panel
- * stays on screen and re-opened by the same rule when the panel appears after a fold or when [activePath] changes (a file
- * switch) or when the month shown loses its last entry (R4). It is saved as its ISO text.
+ * stays on screen and re-opened by the same rule when the panel appears after a fold, when [daysPath] changes (a file switch)
+ * or when the month shown loses its last entry (R4). It is saved as its ISO text. [daysPath] is the file [days] was computed
+ * from, not the active path: the active path changes before the new file's days arrive, and the rule must run on the new
+ * file's days (review WR-01).
  */
 @Composable
 internal fun DatesCalendar(
     days: List<MonthGroup>,
     shown: Screen,
-    activePath: String?,
+    daysPath: String?,
     dateLabel: (LocalDate) -> String,
     onDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shownDay = (shown as? Screen.Day)?.date
-    var monthText by rememberSaveable(activePath) { mutableStateOf(initialMonth(shownDay, days)?.toString()) }
+    var monthText by rememberSaveable(daysPath) { mutableStateOf(initialMonth(shownDay, days)?.toString()) }
     val kept = monthText?.let { YearMonth.parse(it) }?.takeIf { month -> days.any { it.month == month } }
     val month = kept ?: initialMonth(shownDay, days) ?: return
     // R4: the month shown has no entries any more (or there was none when the panel opened), so it is the opening month again.

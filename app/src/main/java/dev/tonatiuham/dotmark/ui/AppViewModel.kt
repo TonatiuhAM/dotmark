@@ -230,17 +230,19 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * The days of the Fechas section (D-03): the days with a valid entry of the loaded file, grouped by month, newest first.
      * While the file reloads the panel keeps the previous index (Q6); every state without a file to read (including a
      * read-only one, which has no model) gives an empty one. Computed off the main thread, never in composition (T-05-10).
+     * Each value carries the file it was computed from, so the calendar opens by its rule on the index of the new file and
+     * not on the old one it still holds when the active path changes (review WR-01).
      */
-    val daysIndex: StateFlow<List<MonthGroup>> = container.repository.state
+    val daysIndex: StateFlow<DatesIndex> = container.repository.state
         .transform { state ->
             when (state) {
-                is RepositoryState.Loaded -> emit(daysWithEntries(state.model))
+                is RepositoryState.Loaded -> emit(DatesIndex(state.path, daysWithEntries(state.model)))
                 RepositoryState.Loading -> Unit
-                else -> emit(emptyList())
+                else -> emit(DatesIndex(activePathOf(state), emptyList()))
             }
         }
         .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, DatesIndex(null, emptyList()))
 
     /**
      * The tags of the Tags section (D-06): the available tags of a Loaded file, alphabetical (ADR-151, ADR-158). While the file
@@ -1031,6 +1033,9 @@ data class ScreenView(val filter: TagFilter = TagFilter(), val grouped: Boolean 
  * meets the filter. A class, not a data class: equality is identity, so comparing contents never walks the rows.
  */
 class ScreenContent(val list: ProjectedList, val sections: List<TagSection>?, val filteredEmpty: Boolean)
+
+/** The days of the "Fechas" calendar ([months], newest first) and the [path] of the file they were computed from. */
+data class DatesIndex(val path: String?, val months: List<MonthGroup>)
 
 /** The open filter sheet: [id] is unique per opening and [key] is the view (a list or the day slot) it filters. */
 data class FilterSheetState(val id: Long, val key: ViewKey)

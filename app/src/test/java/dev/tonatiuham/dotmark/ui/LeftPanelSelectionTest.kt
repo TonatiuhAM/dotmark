@@ -137,7 +137,7 @@ class LeftPanelSelectionTest {
     private fun waitForDayContent(date: LocalDate) =
         waitFor { viewModel.content.value?.list?.rows?.let { rows -> rows.isNotEmpty() && rows.all { it.date == date } } == true }
 
-    private fun listedDays() = viewModel.daysIndex.value.flatMap { it.days }
+    private fun listedDays() = viewModel.daysIndex.value.months.flatMap { it.days }
 
     private fun pendientesView() = viewModel.views.value.getValue(ViewKey.OfList(ListScreen.PENDIENTES))
 
@@ -163,25 +163,38 @@ class LeftPanelSelectionTest {
     fun theDaysIndexIsTheDaysWithEntriesOfTheLoadedFileAndFollowsAnExternalEdit() {
         open()
 
-        waitFor { viewModel.daysIndex.value.isNotEmpty() }
-        assertEquals(daysWithEntries(model()), viewModel.daysIndex.value)
+        waitFor { viewModel.daysIndex.value.months.isNotEmpty() }
+        assertEquals(DatesIndex(file.absolutePath, daysWithEntries(model())), viewModel.daysIndex.value)
         assertEquals(listOf(d3, d2, d1), listedDays())
 
         externalRewrite(bytesOf(withoutD2))
 
         waitFor { listedDays() == listOf(d3, d1) }
-        assertEquals(daysWithEntries(model()), viewModel.daysIndex.value)
+        assertEquals(DatesIndex(file.absolutePath, daysWithEntries(model())), viewModel.daysIndex.value)
+    }
+
+    @Test
+    fun afterAFileSwitchTheDaysIndexCarriesTheNewFileWithItsDays() {
+        open(withSecondFile = true)
+        waitFor { viewModel.daysIndex.value.path == file.absolutePath }
+
+        viewModel.onPanelRecent(second.absolutePath)
+
+        // Review WR-01: the index and the file it belongs to are one value, so the calendar never pairs one file's days with
+        // another file's path.
+        waitFor { viewModel.daysIndex.value.path == second.absolutePath }
+        assertEquals(DatesIndex(second.absolutePath, daysWithEntries(model())), viewModel.daysIndex.value)
     }
 
     @Test
     fun theDaysIndexIsEmptyWhenTheFileBecomesReadOnly() {
         open()
-        waitFor { viewModel.daysIndex.value.isNotEmpty() }
+        waitFor { viewModel.daysIndex.value.months.isNotEmpty() }
 
         externalRewrite(byteArrayOf(0xC3.toByte(), 0x28, 0x0A))
 
         waitFor { viewModel.repositoryState.value is RepositoryState.ReadOnly }
-        waitFor { viewModel.daysIndex.value.isEmpty() }
+        waitFor { viewModel.daysIndex.value.months.isEmpty() }
     }
 
     @Test
