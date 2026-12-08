@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.core.action.ActionKind
 import dev.tonatiuham.dotmark.core.action.DiscardInfo
+import dev.tonatiuham.dotmark.core.action.DiscardReason
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
@@ -44,6 +45,14 @@ internal const val LABEL_ATTEMPTED = "Qué se intentó"
 internal const val LABEL_BEFORE = "Como estaba"
 internal const val LABEL_NOW = "Como está ahora"
 internal const val TEXT_GONE = "Ya no existe"
+
+/**
+ * Said under "Como está ahora" when a "Corregir todo" was discarded because what surrounds its lines changed
+ * ([DiscardReason.CONTEXT_CHANGED]): its lines are listed the same twice, so the panel says why (review WR-04). Proposed
+ * copy, pending the user's confirmation (ADR-219).
+ */
+internal const val TEXT_CONTEXT_CHANGED =
+    "Las líneas siguen igual, pero lo que las rodea cambió, así que la corrección ya no sería la misma."
 
 /** The close button of the panel (user answer, ADR-153). */
 internal const val ACTION_CLOSE = "Cerrar"
@@ -77,7 +86,8 @@ internal fun ActionKind.attemptedLabel(): String = when (this) {
 /**
  * "Ver qué pasó" (spec 04 section 3.5, ADR-142): an in-window glass panel over a scrim, never a separate window. It
  * shows the repository's data as it is: what was attempted, the line as it was and the line now at that position, or
- * "Ya no existe" when nothing is there. There is no search for a moved line. The "Cerrar" button, the scrim and back
+ * "Ya no existe" when nothing is there. There is no search for a moved line. A batch discarded because what surrounds its
+ * lines changed lists the same lines twice and says so under them (ADR-219). The "Cerrar" button, the scrim and back
  * (handled by the view model) close it through [onClose]. Draw it as a sibling after the list, inside the overlay box.
  */
 @Composable
@@ -113,6 +123,14 @@ fun BoxScope.DiscardPanel(info: DiscardInfo, onClose: () -> Unit, modifier: Modi
             Section(LABEL_ATTEMPTED, listOfNotNull(info.attempted.kind.attemptedLabel(), info.attempted.targetLine))
             Section(LABEL_BEFORE, info.lineBefore)
             Section(LABEL_NOW, info.lineNow ?: listOf(TEXT_GONE))
+            if (info.reason == DiscardReason.CONTEXT_CHANGED) {
+                Text(
+                    text = TEXT_CONTEXT_CHANGED,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(bottom = Spacing.md),
+                )
+            }
             Box(
                 modifier = Modifier
                     .align(Alignment.End)
