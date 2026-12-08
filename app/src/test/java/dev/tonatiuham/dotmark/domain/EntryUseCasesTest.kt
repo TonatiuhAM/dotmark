@@ -1,7 +1,9 @@
 package dev.tonatiuham.dotmark.domain
 
 import dev.tonatiuham.dotmark.core.action.ActionKind
+import dev.tonatiuham.dotmark.core.edit.Edit
 import dev.tonatiuham.dotmark.core.model.JournalModel
+import dev.tonatiuham.dotmark.core.writer.FixBatch
 import dev.tonatiuham.dotmark.data.ByteDiff
 import dev.tonatiuham.dotmark.data.FaultyFileOps
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
@@ -325,6 +327,20 @@ class EntryUseCasesTest {
             h.fixture.textLines(),
         )
         assertEquals(3, changedLines(before, h.fixture.bytes()))
+        assertEquals(0, h.fixture.undo.size)
+    }
+
+    @Test
+    fun fixAllWithAnEmptyBatchHasNothingToWriteAndIsNotAFailure() = runBlocking {
+        // Review IN-05: the use case is public, so it keeps its own guard (Actions.fixAll requires a batch with items and
+        // would throw), but an empty batch is "nothing to fix", not "No se pudo guardar el cambio".
+        val h = fixAllHarness()
+        val before = h.fixture.bytes()
+
+        val result = h.entries.fixAll(h.model, FixBatch(emptyList(), Edit.NONE))
+
+        assertEquals(UseCaseResult.Done(), result)
+        assertArrayEquals(before, h.fixture.bytes())
         assertEquals(0, h.fixture.undo.size)
     }
 
