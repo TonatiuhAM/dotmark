@@ -432,6 +432,29 @@ class NavPaneTest {
     }
 
     @Test
+    fun theActiveRecentIsOneScreenReaderNodeThatSaysItsPathAndThatItIsSelected() {
+        launch(withSecondFile = true)
+        reveal(NAV_RECENT_TAG_PREFIX + second.absolutePath)
+
+        // Review WR-02: TalkBack stops on merged nodes. The active row carries no click (a tap does nothing), so its
+        // "selected" state must sit on the same merged node as its full path, or a screen reader reads the path alone.
+        recent(file.absolutePath).assertIsSelected().assertContentDescriptionEquals(file.absolutePath)
+        recent(second.absolutePath).assertIsNotSelected().assertContentDescriptionEquals(second.absolutePath)
+    }
+
+    @Test
+    fun anUnavailableRecentIsOneScreenReaderNodeWithItsPathAndItsQuitarStaysItsOwnButton() {
+        launch(withSecondFile = true)
+        assertTrue(second.delete())
+        runBlocking { repository.refresh() }
+        reveal(NAV_RECENT_TAG_PREFIX + second.absolutePath)
+        waitFor { countTag(NAV_REMOVE_TAG_PREFIX + second.absolutePath) > 0 }
+
+        recent(second.absolutePath).assertIsNotSelected().assertContentDescriptionEquals(second.absolutePath)
+        rule.onNodeWithTag(NAV_REMOVE_TAG_PREFIX + second.absolutePath).assertHasClickAction()
+    }
+
+    @Test
     @Config(qualifiers = INNER_PORTRAIT)
     fun theActiveFileRowShowsOnlyItsName() {
         launch(withSecondFile = true)
