@@ -120,9 +120,9 @@ Source: `.spec/08-notes.md` (classified SPEC in the ingest; its behavior is carr
 
 ### Inner Screen
 
-- [ ] **LAY-04**: Inner screen (open): two panels with a fixed 1/3 (left) and 2/3 (right) proportion, not resizable. Left panel: (1) Screens (same as the menu, with "✓ hecho hoy" on the ritual when due), (2) Tags (tapping one applies that tag's filter), (3) Dates (one dimmed month calendar; days with entries are ringed by a glowing circle, the arrows move only between months with entries, tapping a ringed day shows only that day's entries; ADR-208), (4) Recent files (shown by file name, with the parent folder when names repeat; tapping one switches the active file; ADR-209). Right panel: the content of the selection; Settings open in the right panel. The rail (Pantallas, Filtrar, Configuración) sits in the left panel at the screen-edge bottom corner and "+" stays in the right panel, with the same behavior (ADR-211). If the left-panel selection stops existing (tag or day removed externally) the app returns to Pendientes without filter. — `.spec/14-foldable-layout.md` §3.4, §6, §7; `.spec/15-settings.md` §3; `.spec/09-tags.md` §2; ADR-064, ADR-091
-- [ ] **LAY-05**: On opening or closing the Z Fold the current screen, scroll position, selection, active filter and open sheets are kept; closing returns to the one-panel layout with the content that was in the right panel; opening or closing mid-swipe cancels the gesture without writing; multi-window and split screen follow window size, not device; UI state survives configuration changes. — `.spec/14-foldable-layout.md` §3.5, §6, §7; `.spec/02-architecture.md` §8; ADR-025
-- [ ] **LAY-06**: Left-handed mode (a setting): on the outer screen "+", the rail and the side from which the screens menu opens move to the left; on the inner screen the panels mirror (navigation panel on the right) and the rail goes with the navigation panel to the right while "+" sits at the bottom left of the content pane (ADR-188, ADR-211); the ritual's migrate and cancel buttons move to the left thumb zone. — `.spec/14-foldable-layout.md` §3.6, §7; `.spec/15-settings.md`; `.spec/10-migration-ritual.md` §3 "Flujo: ritual"; ADR-024
+- [x] **LAY-04**: Inner screen (open): two panels with a fixed 1/3 (left) and 2/3 (right) proportion, not resizable. Left panel: (1) Screens (same as the menu, with "✓ hecho hoy" on the ritual when due), (2) Tags (tapping one applies that tag's filter), (3) Dates (one dimmed month calendar; days with entries are ringed by a glowing circle, the arrows move only between months with entries, tapping a ringed day shows only that day's entries; ADR-208), (4) Recent files (shown by file name, with the parent folder when names repeat; tapping one switches the active file; ADR-209). Right panel: the content of the selection; Settings open in the right panel. The rail (Pantallas, Filtrar, Configuración) sits in the left panel at the screen-edge bottom corner and "+" stays in the right panel, with the same behavior (ADR-211). If the left-panel selection stops existing (tag or day removed externally) the app returns to Pendientes without filter. — `.spec/14-foldable-layout.md` §3.4, §6, §7; `.spec/15-settings.md` §3; `.spec/09-tags.md` §2; ADR-064, ADR-091
+- [x] **LAY-05**: On opening or closing the Z Fold the current screen, scroll position, selection, active filter and open sheets are kept; closing returns to the one-panel layout with the content that was in the right panel; opening or closing mid-swipe cancels the gesture without writing; multi-window and split screen follow window size, not device; UI state survives configuration changes. — `.spec/14-foldable-layout.md` §3.5, §6, §7; `.spec/02-architecture.md` §8; ADR-025
+- [x] **LAY-06**: Left-handed mode (a setting): on the outer screen "+", the rail and the side from which the screens menu opens move to the left; on the inner screen the panels mirror (navigation panel on the right) and the rail goes with the navigation panel to the right while "+" sits at the bottom left of the content pane (ADR-188, ADR-211); the ritual's migrate and cancel buttons move to the left thumb zone. — `.spec/14-foldable-layout.md` §3.6, §7; `.spec/15-settings.md`; `.spec/10-migration-ritual.md` §3 "Flujo: ritual"; ADR-024
 - [ ] **SC-06**: On opening or closing the Z Fold, screen, scroll and selection are kept. — `.spec/00-overview.md` §5; `.spec/14-foldable-layout.md` §3.5
 - [ ] **SC-07**: The main outer-screen actions ("+", rail with screens, filter and settings, ritual migrate/cancel) are within thumb reach for both the right and the left thumb. — `.spec/00-overview.md` §5; `.spec/14-foldable-layout.md` §3.1, §3.6
 
@@ -242,9 +242,9 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | STATE-01 | Phase 4 | Complete |
 | SC-03 | Phase 4 | Complete |
 | SC-04 | Phase 4 | Complete |
-| LAY-04 | Phase 5 | Pending |
-| LAY-05 | Phase 5 | Pending |
-| LAY-06 | Phase 5 | Pending |
+| LAY-04 | Phase 5 | Complete |
+| LAY-05 | Phase 5 | Complete |
+| LAY-06 | Phase 5 | Complete |
 | SC-06 | Phase 5 | Pending |
 | SC-07 | Phase 5 | Pending |
 | WID-01 | Phase 6 | Pending |
