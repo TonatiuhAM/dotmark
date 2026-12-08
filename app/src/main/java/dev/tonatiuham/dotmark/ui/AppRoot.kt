@@ -686,7 +686,6 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, railInPanel: B
     val fixChoice by viewModel.fixChoice.collectAsStateWithLifecycle()
     val headingPreview by viewModel.headingPreview.collectAsStateWithLifecycle()
     val fixAllConfirm by viewModel.fixAllConfirm.collectAsStateWithLifecycle()
-    val fixAllPreview by viewModel.fixAllPreview.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
 
@@ -714,7 +713,7 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, railInPanel: B
             onDismiss = viewModel::closeFormatList,
             visible = visible,
             // Only when at least one problem has a correction (C-03, ADR-210).
-            onFixAll = if (fixAllPreview?.items?.isNotEmpty() == true) viewModel::onFixAll else null,
+            onFixAll = if (problems.fixAll.items.isNotEmpty()) { { viewModel.onFixAll(problems) } } else null,
         )
     }
     Held(editTarget) { target, visible ->

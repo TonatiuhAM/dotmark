@@ -402,15 +402,6 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /**
-     * What "Corregir todo" would fix in the loaded file (C-03, ADR-210), or null while it is not loaded. The list
-     * shows its action only when this has items (reading d, Q7).
-     */
-    val fixAllPreview: StateFlow<FixBatch?> = container.repository.state
-        .map { state -> if (state is RepositoryState.Loaded) container.entryUseCases.fixAllPreview(state.model) else null }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
     private val _formatListOpen = MutableStateFlow(false)
 
     /** Whether the format-problem list is open; plan 04-14 renders it. */
@@ -620,14 +611,13 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /**
-     * "Corregir todo" of the format list (C-03, ADR-210): opens the confirmation with every change, built from the
-     * model the list shows. With nothing to fix it opens nothing.
+     * "Corregir todo" of the format list (C-03, ADR-210): opens the confirmation with every change of [problems], the list
+     * shown, whose batch also decided whether the action shows (reading d, Q7). Button and confirmation read one batch of
+     * one model, never two flows that may hold two versions of the file (review IN-06). With nothing to fix it opens nothing.
      */
-    fun onFixAll() {
-        val model = formatProblems.value?.model ?: return
-        val batch = entryUseCases.fixAllPreview(model)
-        if (batch.items.isEmpty()) return
-        _fixAll.value = FixAll(model, batch)
+    fun onFixAll(problems: FormatProblemList) {
+        if (problems.fixAll.items.isEmpty()) return
+        _fixAll.value = FixAll(problems.model, problems.fixAll)
     }
 
     /** "Dejar como está" of the "Corregir todo" confirmation: the batch is dropped and nothing is written. */
