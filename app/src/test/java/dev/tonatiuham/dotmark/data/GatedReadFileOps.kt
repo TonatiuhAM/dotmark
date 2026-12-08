@@ -18,6 +18,11 @@ class GatedReadFileOps(private val real: FileOps = NioFileOps()) : FileOps {
 
     @Volatile private var gate: Gate? = null
 
+    private val readCounts = java.util.concurrent.ConcurrentHashMap<Path, Int>()
+
+    /** How many times [path] was read. */
+    fun reads(path: Path): Int = readCounts[path] ?: 0
+
     /** The next read of [path] waits for [release]. */
     fun hold(path: Path) {
         gate = Gate(path)
@@ -35,6 +40,7 @@ class GatedReadFileOps(private val real: FileOps = NioFileOps()) : FileOps {
     }
 
     override fun read(path: Path): ByteArray {
+        readCounts.merge(path, 1, Int::plus)
         val held = gate
         if (held != null && held.path == path) {
             held.entered.countDown()

@@ -639,6 +639,40 @@ class LeftPanelSelectionTest {
     }
 
     @Test
+    fun tappingTheFileThatIsLoadingAgainDoesNotLoadItTwice() {
+        open(withSecondFile = true)
+        val secondPath = Paths.get(second.absolutePath)
+        val readsBefore = ops.reads(secondPath)
+        tapTheSecondFileAndHoldItsRead()
+
+        // Review IN-02: the second tap comes while the first one is still loading the file, so the active path is still the
+        // old one; it must not start a second switch (another undo clear and another read of the same file).
+        viewModel.onPanelRecent(second.absolutePath)
+        Thread.sleep(100)
+        ops.release()
+
+        waitFor { loadedPath() == second.absolutePath }
+        Thread.sleep(300)
+        assertEquals("the file is read once", 1, ops.reads(secondPath) - readsBefore)
+        assertEquals(second.absolutePath, loadedPath())
+    }
+
+    @Test
+    fun twoQuickPanelTapsOnDifferentFilesEndOnTheFileTappedLast() {
+        open(withSecondFile = true)
+        val third = folder.newFile("tercero.md").apply { writeBytes(bytesOf(listOf("# 2026", "", dayHeading(d3), "- [ ] tercero"))) }
+        tapTheSecondFileAndHoldItsRead()
+
+        viewModel.onPanelRecent(third.absolutePath)
+        Thread.sleep(100)
+        ops.release()
+
+        waitFor { loadedPath() == third.absolutePath }
+        Thread.sleep(300)
+        assertEquals("the last tap wins", third.absolutePath, loadedPath())
+    }
+
+    @Test
     fun aPanelTapOnAnotherFileFromTheSettingsKeepsTheSettingsShown() {
         open(withSecondFile = true)
         viewModel.navigate(Screen.Settings)
