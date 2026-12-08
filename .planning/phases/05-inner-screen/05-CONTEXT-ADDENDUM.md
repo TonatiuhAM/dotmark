@@ -26,3 +26,20 @@ Timing (user answer, 2026-12-07): "Corrígelos en este momento" — the changes 
 - (d) C-03 entry point: a "Corregir todo" action in the format-problems list opened from the `Banner` ("Hay N problemas de formato"); shown only when at least one problem is fixable. The confirmation lists each line before → after.
 - (e) C-04 in left-handed mode the panel is on the right (ADR-188), and the rail goes with the panel (it is "the left section" = the navigation panel); "+" stays at the thumb-side bottom corner of the content pane (ADR-189 mirror). On a fold/unfold the rail moves between content and panel without losing state (continuity contract, 05-08).
 - (f) C-04 "Pantallas" in the panel still opens the screens menu (ADR-192 behaviour kept) unless the planner finds it redundant with the panel's Pantallas section — if so, raise it as an open question, do not decide.
+
+## User answers to the planner's open questions (2026-12-08)
+
+All nine recommendations accepted by the user (asked through the orchestrator before 05-11; 05-11 Task 1 checkpoint is satisfied by these answers):
+- **Q1 = B** — "Corregir todo" judges "Hacer subtarea de la anterior" top to bottom, as if fixed one by one.
+- **Q2 = A** — left-handed inner screen: the rail goes with the panel to the right; "+" at the bottom-left of the content (amends spec 14 §3.6, ADR-188, LAY-06, ROADMAP SC 3 for the inner screen).
+- **Q3 = A** — rail at the panel's outer bottom corner (screen edge); "Pantallas" kept, its 320 dp menu opens from that corner.
+- **Q4 = A** — the panel rail hides when the panel list scrolls.
+- **Q5 = A** — square calendar cells, recorded as a calendar-only exception to the 48 dp target.
+- **Q6** — weeks start Monday; weekday row "Lun Mar Mie Jue Vie Sab Dom"; arrows "Mes anterior"/"Mes siguiente" dimmed and inert at the ends; blank cells outside the month; highlighted day read with its date label.
+- **Q7** — "Corregir todo" flow as recommended: action shown only when something is fixable; confirmation titled "Corregir todo" with headings «antes» → «después» and entries as line + fix name; buttons "Corregir todo" (accent) / "Dejar como está"; the list stays open with the unfixable problems; a changed file writes nothing and "Ver qué pasó" names "Corregir todo".
+- **Q8** — label "carpeta/nombre.md" (more folders if needed) only on collisions; Settings «Archivo activo» and the «No se encontró el archivo» card keep the full path.
+- **Q9** — glow circles join the closed accent list; the shown day uses the `selection` background in the calendar instead of the ADR-203 marker.
+
+Planner readings R1–R8 and addendum readings (a)–(f) not covered above stay recorded as pending confirmation (ADR-212).
+
+Ordering: 05-09 moved to wave 11 depending on 05-17 (Task 2 measures the final panel; Task 1 device suite re-run first); 05-10 moved to wave 12.
