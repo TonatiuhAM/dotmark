@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Inner Screen
 status: executing
-stopped_at: Completed 05-13-PLAN.md
-last_updated: "2026-12-08T06:25:57.976Z"
+stopped_at: Completed 05-14-PLAN.md
+last_updated: "2026-12-08T06:32:01.069Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 05 execution started
-state_head: 944e08198af6a6dfc50dbdca9a7b8bc9bbde4411
+state_head: b800f597f7bb9c0886bf8b2b95ad3498fb2a6467
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 67
-  completed_plans: 61
+  completed_plans: 62
   percent: 50
 ---
 
@@ -120,6 +120,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05 P11 | 15min | 2 tasks | 3 files |
 | Phase 05 P12 | 15 min | 2 tasks | 8 files |
 | Phase 05 P13 | 28 min | 2 tasks | 7 files |
+| Phase 05 P14 | 7 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -221,6 +222,7 @@ Recent decisions affecting current work:
 - [Phase 05]: The inert panel hides itself from accessibility on its own root and blocks input with a pointer-consuming Box above its LazyColumn (sheetOpen || menuOpen || discardOpen) — Q10, ADR-204; Robolectric measures glyphs about 1 px wide, so line breaks at 234 dp are left to the device check (05-09)
 - [Phase 05]: 05-08: continuity needed no production change; ContinuityTest (16 tests) covers every row of the UI-SPEC continuity table on the JVM, the hinge itself stays with plan 05-09 — Fixed key(content) slot, ViewModel-held state and the window-keyed SwipeRow already keep every row; the swipe case holds past the 40 percent threshold so it guards ADR-163
 - [Phase 05]: ADR-208..212 record C-01..C-04 with user answers Q1=B Q2=A Q3=A Q4=A Q5=A Q6-Q9 as recommended (2026-12-08)
+- [Phase 05]: 05-14: Corregir todo judges Hacer subtarea de la anterior top to bottom with an entry-in-scope flag (Q1 = B), and the write-time re-plan is fixAll restricted to the found indices; a difference from the confirmed batch discards it with DiscardReason.CONTEXT_CHANGED
 
 ### Pending Todos
 
@@ -247,6 +249,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T06:25:57.651Z
-Stopped at: Completed 05-13-PLAN.md
+Last session: 2026-12-08T06:31:56.460Z
+Stopped at: Completed 05-14-PLAN.md
 Resume file: None
