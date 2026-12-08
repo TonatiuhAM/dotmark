@@ -67,8 +67,57 @@ object FixEdits {
         return HeadingFixOutcome.Ready(preview, edit)
     }
 
-    // RED stub, replaced by the real batch in the GREEN commit of this task.
-    fun fixAll(model: JournalModel, targets: Set<Int>? = null): FixBatch = FixBatch(emptyList(), Edit.NONE)
+    /**
+     * "Corregir todo" (C-03, ADR-210): every fixable problem of [model] as one [FixBatch], or only those at the
+     * indices in [targets] when it is not null (the re-plan of the write step, ADR-126). The edit holds one
+     * `ReplaceLine` per item, in ascending order; indices never shift and each line keeps its own end of line, so
+     * no other line, end of line, BOM or final newline can change (ADR-010, ADR-011, ADR-070).
+     *
+     * One pass from the top, judging each entry after the corrections of the lines above it, as if the user fixed
+     * them one by one (Q1 = B): an "entry in scope" flag is closed by a valid year or day heading or by a
+     * malformed day heading that becomes an item, and opened by a valid Task or Note or by a malformed entry that
+     * becomes an item; nothing else changes it, exactly as [hasPreviousEntry] reads the file after those fixes.
+     * A MalformedEntry becomes a child of the previous entry ([FixKind.CHILD], ADR-117) when one is in scope and
+     * is hoisted ([FixKind.HOIST]) otherwise. The child indentation is the dominant unit of [model], which no
+     * fix of the batch changes. Problems without a correction (ADR-115) are not items and stay malformed.
+     */
+    fun fixAll(model: JournalModel, targets: Set<Int>? = null): FixBatch {
+        val items = ArrayList<FixItem>()
+        val ops = ArrayList<LineOp>()
+        var entryInScope = false
+        for (i in 0 until model.size) {
+            val wanted = targets == null || i in targets
+            when (model.kindAt(i)) {
+                is LineKind.YearHeading, is LineKind.DayHeading -> entryInScope = false
+                is LineKind.Entry -> entryInScope = true
+                is LineKind.MalformedDayHeading -> if (wanted) {
+                    val fix = fixDayHeading(model, i)
+                    if (fix is HeadingFixOutcome.Ready) {
+                        val op = fix.edit.ops.single() as LineOp.ReplaceLine
+                        items.add(FixItem(i, FixKind.HEADING, op.expected.text, fix.preview))
+                        ops.add(op)
+                        entryInScope = false
+                    }
+                }
+                is LineKind.MalformedEntry -> if (wanted) {
+                    val child = entryInScope
+                    val outcome = if (child) {
+                        rewriteMalformedEntry(model, i, expectedLevel = 1, requirePrevious = false) { it.dominantIndentUnit.prefix }
+                    } else {
+                        hoistMalformedEntry(model, i)
+                    }
+                    val op = (outcome as? EditOutcome.Ready)?.edit?.ops?.single() as? LineOp.ReplaceLine
+                    if (op != null) {
+                        items.add(FixItem(i, if (child) FixKind.CHILD else FixKind.HOIST, op.expected.text, op.replacement.text))
+                        ops.add(op)
+                        entryInScope = true
+                    }
+                }
+                else -> Unit
+            }
+        }
+        return FixBatch(items, if (ops.isEmpty()) Edit.NONE else Edit(ops))
+    }
 
     /** "Pasar a nivel superior": removes the whole invalid indentation, so the entry is first level (03 section 3.9). */
     fun hoistMalformedEntry(model: JournalModel, index: Int): EditOutcome =
