@@ -4,8 +4,10 @@ import dev.tonatiuham.dotmark.core.action.Action
 import dev.tonatiuham.dotmark.core.action.Actions
 import dev.tonatiuham.dotmark.core.action.MigrationActions
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
+import dev.tonatiuham.dotmark.core.edit.Edit
 import dev.tonatiuham.dotmark.core.edit.EditOutcome
 import dev.tonatiuham.dotmark.core.model.JournalModel
+import dev.tonatiuham.dotmark.core.writer.FixBatch
 import dev.tonatiuham.dotmark.core.writer.FixEdits
 import dev.tonatiuham.dotmark.core.writer.HeadingFixOutcome
 import dev.tonatiuham.dotmark.data.FileRepository
@@ -90,6 +92,12 @@ class EntryUseCases(
     /** Writes the corrected heading; the UI calls it only after the user confirmed [fixHeadingPreview]. */
     suspend fun fixHeading(model: JournalModel, index: Int): UseCaseResult =
         run(Actions.fixDayHeading(model, index))
+
+    /** RED stub; the real preview comes with the GREEN commit. */
+    fun fixAllPreview(model: JournalModel): FixBatch = FixBatch(emptyList(), Edit.NONE)
+
+    /** RED stub; the real write comes with the GREEN commit. */
+    suspend fun fixAll(model: JournalModel, batch: FixBatch): UseCaseResult = UseCaseResult.RolledBack("stub")
 
     /** "Pasar a nivel superior": removes the invalid indentation of a malformed entry. */
     suspend fun hoistMalformed(model: JournalModel, index: Int): UseCaseResult =

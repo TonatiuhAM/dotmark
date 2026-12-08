@@ -1,5 +1,6 @@
 package dev.tonatiuham.dotmark.domain
 
+import dev.tonatiuham.dotmark.core.action.ActionKind
 import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.data.ByteDiff
 import dev.tonatiuham.dotmark.data.FaultyFileOps
@@ -289,6 +290,80 @@ class EntryUseCasesTest {
 
         assertTrue("was $result", result is UseCaseResult.Warn)
         assertArrayEquals(before, h.fixture.bytes())
+    }
+
+    // ---- "Corregir todo" (C-03, ADR-210) --------------------------------------------------------------------
+
+    private val fixAllLines = listOf(
+        "# 2026", "", "## 04.Dic.Vie",
+        "- [ ] uno", "    - [ ] hija", "- [ ] dos", "  - [ ] torcida",
+        "## 1.dic.mar", " - [ ] huerfana",
+        "## 1.Oc.Mar",
+    )
+
+    private fun fixAllHarness(lines: List<String> = fixAllLines): Harness {
+        val fixture = UseCaseFixture(folder, lines, today)
+        return Harness(fixture, EntryUseCases(fixture.repository, fixture.undo, Clock { today }))
+    }
+
+    @Test
+    fun fixAllWritesExactlyTheThreeCorrectedLinesAndPushesNoUndo() = runBlocking {
+        val h = fixAllHarness()
+        val before = h.fixture.bytes()
+        val batch = h.entries.fixAllPreview(h.model)
+
+        val result = h.entries.fixAll(h.model, batch)
+
+        assertEquals(UseCaseResult.Done(), result)
+        assertEquals(
+            listOf(
+                "# 2026", "", "## 04.Dic.Vie",
+                "- [ ] uno", "    - [ ] hija", "- [ ] dos", "    - [ ] torcida",
+                "## 01.Dic.Mar", "- [ ] huerfana",
+                "## 1.Oc.Mar",
+            ),
+            h.fixture.textLines(),
+        )
+        assertEquals(3, changedLines(before, h.fixture.bytes()))
+        assertEquals(0, h.fixture.undo.size)
+    }
+
+    @Test
+    fun fixAllPreviewListsTheFixableLinesAndWritesNothing() = runBlocking {
+        val h = fixAllHarness()
+        val before = h.fixture.bytes()
+
+        val batch = h.entries.fixAllPreview(h.model)
+
+        assertEquals(3, batch.items.size)
+        assertArrayEquals(before, h.fixture.bytes())
+        assertEquals(0, h.fixture.undo.size)
+    }
+
+    @Test
+    fun fixAllAfterAnOutsideChangeOnABatchLineWarnsWithTheFixAllActionAndLeavesTheOutsideBytes() = runBlocking {
+        val h = fixAllHarness()
+        val rendered = h.model
+        val batch = h.entries.fixAllPreview(rendered)
+        h.fixture.externalRewrite(fixAllLines.map { if (it == " - [ ] huerfana") " - [ ] huerfana cambiada" else it })
+        val before = h.fixture.bytes()
+
+        val result = h.entries.fixAll(rendered, batch)
+
+        assertTrue("was $result", result is UseCaseResult.Warn)
+        assertEquals(
+            ActionKind.FIX_ALL,
+            (result as UseCaseResult.Warn).info.attempted.kind,
+        )
+        assertArrayEquals(before, h.fixture.bytes())
+        assertEquals(0, h.fixture.undo.size)
+    }
+
+    @Test
+    fun aFileWithOnlyAnUnfixableHeadingHasNoFixAllItems() = runBlocking {
+        val h = fixAllHarness(listOf("# 2026", "", "## 1.Oc.Mar", "- [ ] a"))
+
+        assertTrue(h.entries.fixAllPreview(h.model).items.isEmpty())
     }
 
     // ---- switchFile (SET-02) --------------------------------------------------------------------------------
