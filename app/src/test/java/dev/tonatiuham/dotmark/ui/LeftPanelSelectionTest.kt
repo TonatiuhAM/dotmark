@@ -3,6 +3,7 @@ package dev.tonatiuham.dotmark.ui
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
+import dev.tonatiuham.dotmark.data.GatedReadFileOps
 import dev.tonatiuham.dotmark.data.FileRepository
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
 import dev.tonatiuham.dotmark.data.PermissionChecker
@@ -36,6 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.nio.file.Paths
 import java.time.LocalDate
 
 /**
@@ -60,6 +62,9 @@ class LeftPanelSelectionTest {
     private lateinit var container: AppContainer
     private lateinit var second: File
 
+    /** Reads go straight to disk until a test holds the read of one file (a slow disk). */
+    private lateinit var ops: GatedReadFileOps
+
     /** Holds the ViewModel so the test can clear it: its scope must not outlive the Main dispatcher set for the test. */
     private val store = ViewModelStore()
 
@@ -70,6 +75,7 @@ class LeftPanelSelectionTest {
 
     @After
     fun tearDown() {
+        if (::ops.isInitialized) ops.release()
         store.clear()
         Dispatchers.resetMain()
     }
@@ -98,7 +104,8 @@ class LeftPanelSelectionTest {
         second.writeBytes(bytesOf(listOf("# 2026", "", dayHeading(d3), "- [ ] otro")))
         val preferences = InMemoryPreferencesStore()
         watcher = FakeFileWatcher()
-        repository = testRepository(prefs = preferences, watcher = watcher, debounceMillis = 50)
+        ops = GatedReadFileOps()
+        repository = testRepository(ops = ops, prefs = preferences, watcher = watcher, debounceMillis = 50)
         runBlocking {
             // The second file is opened first, so it is in the recents when the first one becomes the active file.
             if (withSecondFile) repository.setActiveFile(second.absolutePath)
@@ -542,27 +549,46 @@ class LeftPanelSelectionTest {
         waitFor { !pendientesView().filter.isActive }
     }
 
+    /**
+     * Taps the second file in the panel with its read held, and checks that the switch was accepted and is loading it: the
+     * read of the second file started while the first one is still the loaded file (review IN-04). A switch that never
+     * happens fails here, whatever the screen shows.
+     */
+    private fun tapTheSecondFileAndHoldItsRead() {
+        ops.hold(Paths.get(second.absolutePath))
+        viewModel.onPanelRecent(second.absolutePath)
+        assertTrue("the switch reads the second file", ops.awaitHeld())
+        assertEquals("the first file is still loaded", file.absolutePath, loadedPath())
+    }
+
     @Test
-    fun aPanelTapOnAnotherFileFromADayViewShowsPendientesAfterTheSwitch() {
+    fun aPanelTapOnAnotherFileFromADayViewShowsPendientesOnceTheSwitchIsAccepted() {
         open(withSecondFile = true)
         viewModel.navigate(Screen.Day(d2))
         assertEquals(Screen.Day(d2), viewModel.screen.value)
 
-        viewModel.onPanelRecent(second.absolutePath)
+        tapTheSecondFileAndHoldItsRead()
 
+        // The day view was left once the switch was accepted and before the new file is read (ADR-207 a): a refused switch
+        // keeps it (aPanelTapOnARecentThatNoLongerExistsLeavesTheDayViewShownAndMarksTheRecentUnavailable).
+        assertEquals(Screen.Home, viewModel.screen.value)
+        ops.release()
         waitFor { loadedPath() == second.absolutePath }
         assertEquals(Screen.Home, viewModel.screen.value)
     }
 
     @Test
-    fun aPanelTapOnAnotherFileFromTheRitualLeavesItAndShowsPendientesAfterTheSwitch() {
+    fun aPanelTapOnAnotherFileFromTheRitualLeavesItAndShowsPendientesOnceTheSwitchIsAccepted() {
         open(withSecondFile = true)
         val before = file.readBytes()
         viewModel.openRitual()
         assertEquals(Screen.Ritual, viewModel.screen.value)
 
-        viewModel.onPanelRecent(second.absolutePath)
+        tapTheSecondFileAndHoldItsRead()
 
+        // "Salir", then the switch (ADR-207 d): the ritual is left before the new file is read.
+        assertEquals(Screen.Home, viewModel.screen.value)
+        ops.release()
         waitFor { loadedPath() == second.absolutePath }
         assertEquals(Screen.Home, viewModel.screen.value)
         assertArrayEquals("leaving the ritual this way writes nothing", before, file.readBytes())
