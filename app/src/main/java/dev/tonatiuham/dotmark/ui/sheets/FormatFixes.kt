@@ -30,6 +30,9 @@ import dev.tonatiuham.dotmark.ui.theme.Spacing
 
 /** Test tags of the format-problem list and its rows. */
 internal const val FORMAT_LIST_TAG = "formatProblemsList"
+internal const val FORMAT_FIX_ALL_TAG = "formatFixAll"
+internal const val FIX_ALL_SHEET_TAG = "fixAllSheet"
+internal const val FIX_ALL_CONFIRM_TAG = "fixAllConfirm"
 
 /** Copy of the format fixes (UI-SPEC "Copywriting Contract"; spec 03 section 3.9). */
 internal const val FIX_HOIST = "Pasar a nivel superior"
