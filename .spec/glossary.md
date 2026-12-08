@@ -13,7 +13,7 @@ Los nombres de la fase 4 que difieren de las propuestas están en la columna «N
 | **Tarea** | Línea `- [c] texto` con checkbox. | `Task` |
 | **Hijo / subtarea / subnota** | Entrada (tarea o nota) indentada bajo la entrada anterior con menor indentación. Desde la app se crea un solo nivel. | `Entry.parent`, `Entry.children`, `depth` |
 | **Unidad de indentación** | Un tab o 4 espacios por nivel. | `IndentUnit` |
-| **Formato incorrecto** | Entrada con indentación no válida o heading de fecha inválido; se muestra con aviso y acción corregir. | `MalformedEntry`, `MalformedDayHeading`, `fixMalformed()` |
+| **Formato incorrecto** | Entrada con indentación no válida o heading de fecha inválido; se muestra con aviso y acción corregir; «Corregir todo» corrige todos los que tienen corrección (ADR-210). | `MalformedEntry`, `MalformedDayHeading`, `fixMalformed()` |
 | **Nota** | Línea `- texto` sin checkbox. No es interactiva como tarea. | `Note` |
 | **Estado** | Carácter dentro de `[ ]`. | `TaskState` (enum) |
 | Pendiente | `[ ]`: por hacer. | `TaskState.PENDING` |
@@ -38,10 +38,10 @@ Los nombres de la fase 4 que difieren de las propuestas están en la columna «N
 | **Escritura atómica** | Escribir en un archivo temporal y renombrarlo sobre el original. | `AtomicWriter` |
 | **Cambio externo** | Modificación del archivo hecha fuera de la app (nvim vía Syncthing). | `ExternalChange`, `FileWatcher` |
 | **Pendientes (home)** | Pantalla principal con las tareas no terminadas. | `Screen.Home` (`Screen.Entries(ListScreen.PENDIENTES)`, dibujada por `EntriesScreen`) |
-| **Riel de acciones** | Columna flotante (pantallas, filtrar, configuración) abajo a la derecha, o a la izquierda en modo zurdo; se oculta al hacer scroll. | `ActionRail` |
+| **Riel de acciones** | Columna flotante (pantallas, filtrar, configuración) abajo a la derecha, o a la izquierda en modo zurdo, en la pantalla exterior; en la interior va en el panel de navegación (ADR-211); se oculta al hacer scroll. | `ActionRail` |
 | **Menú de pantallas** | Panel lateral de vidrio para navegar entre pantallas y el ritual. | `ScreensMenu` |
 | **Deshacer** | Revertir la última acción con el aviso "Deshacer". | `undo()`, `UndoSnackbar` |
-| **Archivos recientes** | Lista de archivos usados para alternar rápido. | `recentFiles` |
+| **Archivos recientes** | Lista de archivos usados para alternar rápido; cada uno se muestra por su nombre de archivo, con su carpeta si otro reciente se llama igual (ADR-209). | `recentFiles` |
 | **Archivo temporal** | `.<nombre>.dotmark-tmp`, usado para la escritura atómica. | `AtomicWriter` |
 | **GlassBackend** | Abstracción del blur (Haze o nativo). | `GlassBackend` |
 | **Botón agregar** | Botón "+" separado del riel. | `AddButton` |

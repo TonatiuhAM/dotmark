@@ -110,7 +110,7 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 
 ## 6. Espaciado y forma
 - Esquinas redondeadas en superficies, chips, filas, botones y hojas.
-- Objetivos táctiles de al menos 48dp.
+- Objetivos táctiles de al menos 48dp. Excepción: las celdas del calendario de «Fechas», cuadradas y tan anchas como permite el panel de navegación (unos 31 dp en vertical y unos 41 dp en horizontal); la celda entera de un día resaltado es su área táctil (ADR-208).
 - Escala de espaciado y radios: tabla «Tokens de espaciado y radios» de abajo, salida de la investigación de §8.1. Es la misma escala en las dos pantallas; la interior gana espacio con los dos paneles.
 
 **Tokens de espaciado y radios**
@@ -145,9 +145,11 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `TagFilterSheet` | Hoja para construir el filtro booleano de tags. | [09](09-tags.md) |
 | `SectionHeader` | Encabezado de grupo en el modo agrupar por tag. | [09](09-tags.md) |
 | `AddButton` | Botón "+" de vidrio con acento, **separado** del riel. | [07](07-create-entries.md), [14](14-foldable-layout.md) |
-| `ActionRail` | Riel vertical de vidrio: pantallas, filtrar y configuración. Se oculta al hacer scroll. | [14](14-foldable-layout.md) |
+| `ActionRail` | Riel vertical de vidrio: pantallas, filtrar y configuración. Se oculta al hacer scroll. En la pantalla interior va en el panel de navegación (ADR-211). | [14](14-foldable-layout.md) |
 | `ScreensMenu` | Panel lateral de vidrio con las pantallas y el ritual. | [14](14-foldable-layout.md) |
-| `NavPane` | Panel izquierdo de la pantalla interior: pantallas, tags, fechas y archivos recientes sobre vidrio `glass.blur.sheet`; la fila seleccionada lleva el marcador de acento (ADR-203). | [14](14-foldable-layout.md) |
+| `NavPane` | Panel izquierdo de la pantalla interior: pantallas, tags, fechas (un calendario de mes, ADR-208) y archivos recientes (por nombre, ADR-209) sobre vidrio `glass.blur.sheet`, y el riel (ADR-211); la fila seleccionada lleva el marcador de acento (ADR-203). | [14](14-foldable-layout.md) |
+| `DatesCalendar` (nombre propuesto) | Calendario de mes de «Fechas»: días atenuados, brillo de acento alrededor del número de los días con entradas, fondo `selection` en el día mostrado y flechas solo entre meses con entradas (ADR-208). | [14](14-foldable-layout.md), este spec |
+| `FixAllConfirm` (nombre propuesto) | Confirmación de «Corregir todo»: la lista de cambios, «Corregir todo» y «Dejar como está» (ADR-210). | [03](03-markdown-format.md), [04](04-file-sync.md) |
 | `SwipeBackground` | Fondo que se revela al deslizar: derecha = migrar (`stateMigrated`), izquierda = cancelar (`stateCancelled`). | [06](06-task-actions.md) |
 | `EditSheet` | Hoja de edición: texto, tags, añadir hija, convertir en tarea (notas), corregir y botón **Borrar**. | [06](06-task-actions.md), [08](08-notes.md) |
 | `EntryComposer` | Hoja de creación: **interruptor tarea/nota**, texto y `TagField` debajo (desplegable más escritura libre). | [07](07-create-entries.md), [11](11-quick-entry.md) |
@@ -160,8 +162,9 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 Una fila con la fecha o el texto vacíos no dibuja esa línea ni pone texto de relleno (ADR-165).
 
 ### 7.1 Accesibilidad: títulos hablados y estados (ADR-180)
-- Cada hoja, el menú de pantallas y el panel «Ver qué pasó» llevan un título hablado, que es su nombre visible: hoja de creación, «Agregar tarea» o «Agregar nota» (como su botón de confirmar); hoja de edición, «Guardar cambios» («Corregir» si la entrada está mal formada); hoja de correcciones, «Corregir»; confirmación de encabezado, «Corregir encabezado»; lista de formato, «Problemas de formato»; hoja del filtro, «Aplicar filtro»; selector de hora, «Guardar hora»; menú de pantallas, «Pantallas»; panel, «Ver qué pasó».
+- Cada hoja, el menú de pantallas y el panel «Ver qué pasó» llevan un título hablado, que es su nombre visible: hoja de creación, «Agregar tarea» o «Agregar nota» (como su botón de confirmar); hoja de edición, «Guardar cambios» («Corregir» si la entrada está mal formada); hoja de correcciones, «Corregir»; confirmación de encabezado, «Corregir encabezado»; confirmación de «Corregir todo», «Corregir todo» (ADR-210); lista de formato, «Problemas de formato»; hoja del filtro, «Aplicar filtro»; selector de hora, «Guardar hora»; menú de pantallas, «Pantallas»; panel, «Ver qué pasó».
 - Los velos de esas superficies son botones con la etiqueta «Cerrar».
+- Las flechas del calendario de «Fechas» se leen «Mes anterior» y «Mes siguiente» (ADR-208).
 - Una fila de tarea lee su estado junto al texto con los nombres de [03](03-markdown-format.md) §3.2: Pendiente, Hecha, Migrada, Cancelada y Desconocido.
 
 ## 8. Animaciones, transiciones y hápticos
@@ -263,7 +266,7 @@ Springs por momento:
 ## 10. Comportamiento en el plegable (resumen visual)
 Detalle en [14-foldable-layout.md](14-foldable-layout.md).
 - **Exterior:** lista a pantalla completa, sin barra inferior; "+" separado y riel (pantallas, filtrar, configuración) abajo a la derecha, que se ocultan al hacer scroll. Modo zurdo a la izquierda.
-- **Interior:** dos paneles (navegación a la izquierda y contenido a la derecha) y el mismo riel.
+- **Interior:** dos paneles (navegación a la izquierda y contenido a la derecha); el riel va en el panel de navegación y el «+» en el de contenido (ADR-211).
 - **Transición** sin saltos entre ambas.
 - **DeX:** hover, foco en `focus` (Lavender) y menú contextual ([16](16-dex-keyboard.md)).
 
@@ -275,7 +278,7 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md).
 - [ ] La fecha original va en Subtext0 y más pequeña; las terminadas recientes en Overlay1 y tachadas.
 - [ ] Las migradas muestran la flecha; las desconocidas, el icono genérico.
 - [ ] Sin barra inferior; "+" y riel flotantes en la zona del pulgar, que se ocultan al hacer scroll con spring bouncy.
-- [ ] Objetivos táctiles de al menos 48dp.
+- [ ] Objetivos táctiles de al menos 48dp, salvo las celdas del calendario de «Fechas» (ADR-208).
 - [ ] Animaciones y hápticos de la tabla de §8; se respeta la preferencia de reducir movimiento.
 - [x] Existe `.spec/research/glass-motion.md` y sus tokens están aprobados.
 - [ ] Existen todos los estados de §9.
