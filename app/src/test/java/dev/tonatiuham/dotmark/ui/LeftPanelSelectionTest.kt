@@ -2,9 +2,10 @@ package dev.tonatiuham.dotmark.ui
 
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
-import dev.tonatiuham.dotmark.data.GatedReadFileOps
 import dev.tonatiuham.dotmark.data.FileRepository
+import dev.tonatiuham.dotmark.data.GatedReadFileOps
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
 import dev.tonatiuham.dotmark.data.PermissionChecker
 import dev.tonatiuham.dotmark.data.RepositoryState
@@ -15,16 +16,18 @@ import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.projection.daysWithEntries
-import dev.tonatiuham.dotmark.ui.settings.SettingsViewModel
-import dev.tonatiuham.dotmark.ui.settings.activePathOf
 import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.settings.SettingsViewModel
+import dev.tonatiuham.dotmark.ui.settings.activePathOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -76,7 +79,11 @@ class LeftPanelSelectionTest {
     @After
     fun tearDown() {
         if (::ops.isInitialized) ops.release()
+        val scope = if (::viewModel.isInitialized) viewModel.viewModelScope.coroutineContext.job else null
         store.clear()
+        // Its producers on Dispatchers.Default end after the cancel and resume on Main: wait for them while Main is set,
+        // or their resume fails after resetMain and is reported in a later test of the same JVM.
+        if (scope != null) runBlocking { withTimeout(5_000) { scope.join() } }
         Dispatchers.resetMain()
     }
 
