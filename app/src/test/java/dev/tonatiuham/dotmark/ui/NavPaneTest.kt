@@ -29,6 +29,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -39,8 +40,11 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
+import dev.tonatiuham.dotmark.data.FaultyFileOps
+import dev.tonatiuham.dotmark.data.FileOps
 import dev.tonatiuham.dotmark.data.FileRepository
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
+import dev.tonatiuham.dotmark.data.NioFileOps
 import dev.tonatiuham.dotmark.data.PermissionChecker
 import dev.tonatiuham.dotmark.data.RecentFile
 import dev.tonatiuham.dotmark.data.RepositoryState
@@ -64,6 +68,7 @@ import dev.tonatiuham.dotmark.ui.layout.NavPane
 import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.ritual.RITUAL_ACTION_MIGRATE
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_TIME_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
@@ -84,6 +89,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 private const val INNER_SCREEN = "w933dp-h704dp"
 
@@ -135,12 +142,13 @@ class NavPaneTest {
         ritualDone: Boolean = false,
         // A panel longer than the window does not compose the calendar's header until it is scrolled to.
         waitForCalendar: Boolean = true,
+        ops: FileOps = NioFileOps(),
     ) {
         file = folder.newFile("bujo.md")
         file.writeBytes(bytes)
         second = File(secondDirectory, secondName)
         val preferences = InMemoryPreferencesStore()
-        repository = testRepository(prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
+        repository = testRepository(ops = ops, prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
         runBlocking {
             if (withSecondFile) {
                 second.writeBytes(bytesOf(listOf("# 2026", "", dayHeading(d1), "- [ ] del otro archivo")))
@@ -542,6 +550,36 @@ class NavPaneTest {
         waitFor { countTag(RITUAL_SCREEN_TAG) == 0 }
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Terminadas")
         assertArrayEquals("leaving the ritual from the panel writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun aRitualDecisionStillWritingWhenThePanelLeavesTheRitualStillShowsItsResult() {
+        // Review IN-01: leaving the ritual from the panel disposes its screen; the decision's write goes on in the repository
+        // and its result ("Tarea migrada" with "Deshacer") must still reach the app instead of being dropped.
+        val ops = FaultyFileOps()
+        val writing = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        ops.beforeReplace = { _, _ ->
+            writing.countDown()
+            release.await(10, TimeUnit.SECONDS)
+        }
+        try {
+            launch(ops = ops)
+            rule.runOnUiThread { viewModel.openRitual() }
+            waitFor { countTag(RITUAL_SCREEN_TAG) > 0 && count(RITUAL_ACTION_MIGRATE) > 0 }
+
+            rule.onAllNodesWithText(RITUAL_ACTION_MIGRATE).onFirst().performClick()
+            assertTrue("the migration is writing", writing.await(5, TimeUnit.SECONDS))
+            rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).performClick()
+            waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) && countTag(RITUAL_SCREEN_TAG) == 0 }
+
+            release.countDown()
+
+            waitFor { count("Tarea migrada") > 0 }
+            assertTrue("the undo offer comes with it", count("Deshacer") > 0)
+        } finally {
+            release.countDown()
+        }
     }
 
     @Test
