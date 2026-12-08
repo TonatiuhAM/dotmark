@@ -197,6 +197,7 @@ fun NavPane(
     onFilter: () -> Unit = {},
     onSettings: () -> Unit = {},
     railSide: ThumbSide = ThumbSide.Start,
+    datesPath: String? = activePath,
 ) {
     val colors = LocalDotmarkColors.current
     // C-04, ADR-211, R1: the rail goes with the content pane's screens that carry it on the outer screen (lists, a day, the

@@ -1,6 +1,9 @@
 package dev.tonatiuham.dotmark.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -991,6 +994,54 @@ class NavPaneTest {
         composeCalendarPane(Screen.Day(november), groups)
 
         rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + november).assertIsSelected()
+    }
+
+    @Test
+    fun afterAFileSwitchTheCalendarOpensOnTheNewestMonthOfTheNewFileEvenWhenItsIndexArrivesLater() {
+        // Review WR-01: the active path of the recents changes one dispatch before the index of the new file arrives (the
+        // index is computed off the main thread). The calendar must open by the rule on the new file's index, not on the old
+        // file's index it still had when the path changed. The old file's newest month is November; the new file has
+        // November and December, so the rule gives December (ADR-208, R4).
+        val oldFile = listOf(MonthGroup(java.time.YearMonth.of(2026, 11), listOf(november)))
+        val newFile = listOf(
+            MonthGroup(java.time.YearMonth.of(2026, 12), listOf(d1)),
+            MonthGroup(java.time.YearMonth.of(2026, 11), listOf(november)),
+        )
+        // (the index, the file that index belongs to, the active path of the recents)
+        var state by mutableStateOf(Triple(oldFile, "/a.md", "/a.md"))
+        rule.setContent {
+            DotmarkTheme {
+                NavPane(
+                    shown = Screen.Home,
+                    ritualDoneToday = false,
+                    ritualEnabled = true,
+                    tags = emptyList(),
+                    selectedTags = emptySet(),
+                    tagColor = { Color.Gray },
+                    days = state.first,
+                    dateLabel = { it.toString() },
+                    onScreen = {},
+                    onRitual = {},
+                    onTag = {},
+                    onDay = {},
+                    recents = listOf(RecentFile("/a.md", available = true), RecentFile("/b.md", available = true)),
+                    activePath = state.third,
+                    onRecent = {},
+                    onRemoveRecent = {},
+                    datesPath = state.second,
+                )
+            }
+        }
+        waitFor { countTag(month(2026, 11)) > 0 }
+
+        // The switch: the recents follow the new path at once, the index is still the old file's.
+        rule.runOnUiThread { state = Triple(oldFile, "/a.md", "/b.md") }
+        rule.waitForIdle()
+        // The index of the new file arrives.
+        rule.runOnUiThread { state = Triple(newFile, "/b.md", "/b.md") }
+
+        waitFor { countTag(month(2026, 12)) > 0 }
+        assertEquals("November is not kept from the old file", 0, countTag(month(2026, 11)))
     }
 
     @Test
