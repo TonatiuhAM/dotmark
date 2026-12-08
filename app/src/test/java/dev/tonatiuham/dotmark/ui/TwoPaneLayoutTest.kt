@@ -26,6 +26,9 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.layout.ThumbSide
+import dev.tonatiuham.dotmark.ui.layout.filterOrigin
+import dev.tonatiuham.dotmark.ui.layout.opposite
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -142,6 +145,38 @@ class TwoPaneLayoutTest {
         rule.onNodeWithContentDescription("Pantallas").performClick()
         rule.waitForIdle()
         assertEquals("the screens menu opens with its six entries", 6, count(SCREENS_MENU_ENTRY_TAG))
+    }
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun rightHandedInnerScreenMenuIs320dpAndOpensFromTheRailsCornerOverThePanel() {
+        launch(journal()) { titleShown() }
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val nav = bounds(NAV_PANE_TAG)
+        val content = bounds(CONTENT_PANE_TAG)
+        rule.onNodeWithContentDescription("Pantallas").performClick()
+        rule.waitForIdle()
+        val first = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG)[0].fetchSemanticsNode().boundsInRoot
+        val edgeToEntry = with(rule.density) { (16 + 24).dp.toPx() }
+        assertEquals("the menu starts at the window's start padding", root.left + edgeToEntry, first.left, onePx())
+        assertEquals("the panel is capped at 320 dp", with(rule.density) { (320 - 2 * 24).dp.toPx() }, first.width, onePx())
+        assertTrue("the menu is over the navigation pane", first.left >= nav.left && first.left < nav.right)
+        assertTrue("the menu reaches the edge of the content pane", first.right > content.left)
+    }
+
+    @Test
+    fun theFilterSheetGrowsFromTheContentPanesCornerNearestTheRail() {
+        assertEquals("right-handed: the rail is at the start, so the bottom start corner", 0f, ThumbSide.End.filterOrigin(railInPanel = true).pivotFractionX, 0f)
+        assertEquals("left-handed: the rail is at the end, so the bottom end corner", 1f, ThumbSide.Start.filterOrigin(railInPanel = true).pivotFractionX, 0f)
+        assertEquals("both corners are at the bottom", 1f, ThumbSide.Start.filterOrigin(railInPanel = true).pivotFractionY, 0f)
+        assertEquals("one pane: the rail is by the +", 1f, ThumbSide.End.filterOrigin(railInPanel = false).pivotFractionX, 0f)
+        assertEquals("one pane left-handed", 0f, ThumbSide.Start.filterOrigin(railInPanel = false).pivotFractionX, 0f)
+    }
+
+    @Test
+    fun theOppositeSideIsTheOtherOne() {
+        assertEquals(ThumbSide.Start, ThumbSide.End.opposite())
+        assertEquals(ThumbSide.End, ThumbSide.Start.opposite())
     }
 
     @Test

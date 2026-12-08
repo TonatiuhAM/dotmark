@@ -19,3 +19,8 @@ fun ThumbSide.plusOrigin(): TransformOrigin =
         ThumbSide.End -> TransformOrigin(1f, 1f)
         ThumbSide.Start -> TransformOrigin(0f, 1f)
     }
+
+// RED stubs (05-17 Task 2): replaced by the real implementation in the GREEN commit.
+fun ThumbSide.opposite(): ThumbSide = this
+
+fun ThumbSide.filterOrigin(railInPanel: Boolean): TransformOrigin = plusOrigin()

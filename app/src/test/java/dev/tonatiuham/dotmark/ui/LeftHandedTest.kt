@@ -326,33 +326,57 @@ class LeftHandedTest {
         assertTrue("the navigation pane is on the right", nav.left >= content.right - 1f)
     }
 
+    private val railControls = listOf("Pantallas", "Filtrar", "Configuración")
+
     @Test
     @Config(qualifiers = INNER_SCREEN)
-    fun leftHandedInnerScreenAnchorsThePlusAndTheRailAtTheBottomStartOfTheContentPane() {
+    fun leftHandedInnerScreenPutsTheRailAtTheBottomEndOfThePanelAndThePlusAtTheBottomStartOfTheContentPane() {
         launch(leftHanded = true)
+        val nav = tagged(NAV_PANE_TAG)
         val content = tagged(CONTENT_PANE_TAG)
-        controls.forEach {
+        railControls.forEach {
             val b = described(it)
-            assertTrue("$it is inside the content pane", b.left >= content.left - 1f && b.right <= content.right + 1f)
-            assertTrue("$it is in the start half of the content pane", b.right <= content.center.x)
-            assertTrue("$it is at the bottom of the content pane", b.top >= content.center.y)
+            assertTrue("$it is inside the navigation pane", b.left >= nav.left - 1f && b.right <= nav.right + 1f)
+            assertTrue("$it is in the end half of the navigation pane", b.left >= nav.center.x)
+            assertTrue("$it is at the bottom of the navigation pane", b.top >= nav.center.y)
             assertTrue("$it is at least 48 dp", b.width >= dp(48) - 0.5f && b.height >= dp(48) - 0.5f)
         }
-        assertEquals("the + is Spacing.lg from the content pane's start edge", content.left + dp(16), described("Agregar").left, 1f)
-        assertEquals("which is the window's left edge", window().left + dp(16), described("Agregar").left, 1f)
+        assertEquals("the rail is Spacing.lg from the window's right edge", window().right - dp(16), described("Configuración").right + dp(8), 1f)
+        val plus = described("Agregar")
+        assertTrue("the + is inside the content pane", plus.left >= content.left - 1f && plus.right <= content.right + 1f)
+        assertTrue("the + is in the start half of the content pane", plus.right <= content.center.x)
+        assertTrue("the + is at the bottom of the content pane", plus.top >= content.center.y)
+        assertTrue("the + is at least 48 dp", plus.width >= dp(48) - 0.5f && plus.height >= dp(48) - 0.5f)
+        assertEquals("the + is Spacing.lg from the window's left edge", window().left + dp(16), plus.left, 1f)
     }
 
     @Test
     @Config(qualifiers = INNER_SCREEN)
-    fun leftHandedInnerScreenMenuIs320dpAndAnchoredAtTheContentPanesBottomStart() {
+    fun leftHandedInnerScreenMenuIs320dpAndAnchoredAtTheWindowsBottomEndOverThePanel() {
         launch(leftHanded = true)
+        val window = window()
         val content = tagged(CONTENT_PANE_TAG)
         openMenu()
         val first = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG)[0].fetchSemanticsNode().boundsInRoot
-        assertEquals("the panel starts at the content pane's start padding", content.left + menuEdgeToEntry(), first.left, 1f)
-        assertEquals("which is the window's left edge", window().left + menuEdgeToEntry(), first.left, 1f)
+        assertEquals("the panel ends at the window's end padding, the rail's corner", window.right - menuEdgeToEntry(), first.right, 1f)
         assertEquals("the panel is capped at 320 dp", dp(320) - 2 * (menuEdgeToEntry() - dp(16)), first.width, 1f)
-        assertTrue("the panel stays inside the content pane", first.right <= content.right)
+        assertTrue("the panel reaches over the edge of the content pane", first.left < content.right)
+    }
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun turningModoZurdoOnWithThePhoneOpenMovesThePanelTheRailTheMenuAndThePlusAtOnce() {
+        launch(leftHanded = false)
+        assertTrue("the rail starts in the left panel", described("Filtrar").right <= tagged(NAV_PANE_TAG).right + 1f)
+        runBlocking { preferences.setLeftHanded(true) }
+        waitFor { viewModel.settings.value.leftHanded }
+        waitFor { tagged(NAV_PANE_TAG).left >= tagged(CONTENT_PANE_TAG).right - 1f }
+        val nav = tagged(NAV_PANE_TAG)
+        assertTrue("the rail moved with the panel", described("Filtrar").left >= nav.left - 1f && described("Filtrar").right <= nav.right + 1f)
+        assertTrue("the + moved to the start of the content pane", described("Agregar").right <= tagged(CONTENT_PANE_TAG).center.x)
+        openMenu()
+        val first = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG)[0].fetchSemanticsNode().boundsInRoot
+        assertEquals("the menu now opens at the end", window().right - menuEdgeToEntry(), first.right, 1f)
     }
 
     @Test
