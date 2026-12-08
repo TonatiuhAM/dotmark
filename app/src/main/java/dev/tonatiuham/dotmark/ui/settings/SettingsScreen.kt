@@ -39,6 +39,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -155,6 +156,11 @@ class SettingsCallbacks(
     /** The answer of the system to the POST_NOTIFICATIONS request, whatever it is: the host reads the state again. */
     val onNotificationPermissionResult: () -> Unit = {},
     val onClearMessage: () -> Unit = {},
+    /**
+     * Whether the time sheet is open over the screen, told each time it changes and false when the screen leaves: the left
+     * panel is inert under it as under every other sheet over the content pane (ADR-204, review WR-03).
+     */
+    val onTimeSheetOpen: (Boolean) -> Unit = {},
 )
 
 /**
@@ -190,6 +196,11 @@ fun SettingsScreen(
     if (kindOnSheet != null) lastEditing = kindOnSheet
     // Back closes the open time sheet first, then the root leaves the settings (UI-SPEC "Back behavior").
     BackHandler(enabled = kindOnSheet != null) { editing = null }
+    val timeSheetOpen = kindOnSheet != null
+    DisposableEffect(timeSheetOpen) {
+        callbacks.onTimeSheetOpen(timeSheetOpen)
+        onDispose { callbacks.onTimeSheetOpen(false) }
+    }
 
     GlassScreen(
         modifier = modifier.fillMaxSize().background(colors.background).testTag(SETTINGS_SCREEN_TAG),

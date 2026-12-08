@@ -124,6 +124,8 @@ fun NavPaneHost(
     val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
     val menuOpen by viewModel.menuOpen.collectAsStateWithLifecycle()
     val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
+    // A sheet the content pane draws on its own, such as the settings' time sheet (review WR-03).
+    val contentOverlayOpen by viewModel.contentOverlayOpen.collectAsStateWithLifecycle()
     // The tags included in the filter of the screen shown in the content pane; the ritual and the settings have no filter (D-06).
     val selectedTags = (screen as? Screen.Listing)?.let { views.getValue(it.viewKey).filter.included.mapTo(HashSet()) { tag -> tag.uppercase(Locale.ROOT) } }
         ?: emptySet()
@@ -147,7 +149,7 @@ fun NavPaneHost(
         activePath = activePath,
         onRecent = viewModel::onPanelRecent,
         onRemoveRecent = viewModel::removeRecent,
-        inert = sheetOpen || menuOpen || discardOpen,
+        inert = sheetOpen || menuOpen || discardOpen || contentOverlayOpen,
         modifier = modifier,
         showRail = showRail,
         railSide = railSide,

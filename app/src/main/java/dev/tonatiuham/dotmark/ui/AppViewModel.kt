@@ -903,6 +903,19 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** Whether the "Ver qué pasó" panel is open. */
     val discardOpen: StateFlow<Boolean> = _discardOpen.asStateFlow()
 
+    private val _contentOverlayOpen = MutableStateFlow(false)
+
+    /**
+     * Whether a sheet that the content pane draws on its own (not one of the sheets above, such as the settings' time sheet)
+     * is open over it: the left panel is inert meanwhile, as under every other sheet (ADR-204, Q10; review WR-03).
+     */
+    val contentOverlayOpen: StateFlow<Boolean> = _contentOverlayOpen.asStateFlow()
+
+    /** Told by a screen of the content pane when its own sheet opens or closes (and false when the screen leaves). */
+    fun reportContentOverlay(open: Boolean) {
+        _contentOverlayOpen.value = open
+    }
+
     /** "Ver qué pasó": opens the panel over the last discarded write. */
     fun openDiscard() {
         if (_discard.value != null) _discardOpen.value = true

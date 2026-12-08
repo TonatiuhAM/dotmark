@@ -629,6 +629,7 @@ private fun SettingsHost(app: AppViewModel) {
             onGrantNotifications = { context.startSystemSettings(appNotificationSettingsIntent(context.packageName)) },
             onNotificationPermissionResult = { blocked = notificationsBlocked(context) },
             onClearMessage = model::clearMessage,
+            onTimeSheetOpen = app::reportContentOverlay,
         )
     }
     SettingsScreen(
