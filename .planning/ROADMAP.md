@@ -226,7 +226,7 @@ Plans:
   1. Unfolded, the app shows two panels with a fixed 1/3 – 2/3 proportion: the left panel lists Screens (the ritual showing "✓ hecho hoy" when due), Tags (tap applies that tag's filter), Dates (tap shows only that day's entries) and Recent files (tap switches the active file); the right panel shows the selection, settings open there, and the same rail sits on the right.
   2. Folding or unfolding keeps the current screen, scroll position, selection, active filter and any open sheet; closing returns to one panel with what was in the right panel; a swipe in progress is cancelled without writing; if the left-panel selection disappears from the file the app returns to Pendientes without filter.
   3. Left-handed mode moves "+", the rail, the screens-menu side and the ritual's thumb-zone buttons to the left on both screens, so the main actions are within reach of the right or the left thumb.
-**Plans**: 8/10 plans executed (05-09 is not autonomous: it needs the Z Fold over adb and a person for the fold, thumb and frame-budget checks; waves 2–7 are sequential because AppViewModel, AppRoot and NavPane are shared)
+**Plans**: 8/17 plans executed (05-09 is not autonomous: it needs the Z Fold over adb and a person for the fold, thumb and frame-budget checks, and its Task 2 frame measurement waits for 05-17 so it measures the final left panel; 05-11 is not autonomous: it asks the user the open questions of the 2026-12-07 change requests in 05-CONTEXT-ADDENDUM.md; most waves are sequential because AppViewModel, AppRoot and NavPane are shared)
 **UI hint**: yes
 
 Plans:
@@ -249,10 +249,25 @@ Plans:
 - [x] 05-08-PLAN.md — Continuity: the full fold/unfold table (sheets, widths, day view, filters, menu, swipe, ritual, undo) as tests (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 05-09-PLAN.md — Z Fold device run: InnerScreenInstrumentedTest, frame budget of the two-pane glass (A5), fold/unfold and thumb-reach human checks (wave 6)
+- [ ] 05-09-PLAN.md — Z Fold device run: InnerScreenInstrumentedTest, frame budget of the two-pane glass (A5), fold/unfold and thumb-reach human checks (wave 6; Task 1 passed, Task 2 runs after 05-17 and before 05-10)
+- [ ] 05-11-PLAN.md — Change-request spec gate 1: user answers to Q1–Q9, ADR-208..212 for C-01..C-04 and readings, LAY-04/LAY-06 and SC wording (wave 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 05-10-PLAN.md — Close Phase 5 in the specs: ticked criteria, code-name ADR, glossary, validation map (wave 7)
+- [ ] 05-12-PLAN.md — Change-request spec gate 2: wording in specs 14, 01, 03, 04, 15, testing, glossary and the 05-UI-SPEC amendments (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 05-13-PLAN.md — C-02: recents by file name in the settings and the panel, folder when names repeat (recentLabels, TDD) (wave 8)
+- [ ] 05-14-PLAN.md — C-03 core: FixEdits.fixAll batch and the all-or-nothing BatchAction FIX_ALL (TDD, byte-integrity proofs) (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 05-15-PLAN.md — C-01: Fechas as one month calendar (MonthCalendar TDD, DatesCalendar, panel tests moved) (wave 9)
+- [ ] 05-16-PLAN.md — C-03 UI: "Corregir todo" in the format list, one confirmation, one verified write without Deshacer (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 05-17-PLAN.md — C-04: the rail in the navigation panel on the inner screen, "+" in the content pane, left-handed mirror, hide on panel scroll, continuity (wave 10)
+
+**Wave 11** *(blocked on Wave 10 and the 05-09 Task 2 re-run)*
+- [ ] 05-10-PLAN.md — Close Phase 5 in the specs: ticked criteria (change requests included), code-name ADR, glossary, validation map (wave 11)
 
 ### Phase 6: Widget
 **Goal**: The user can see and tick off their next pending tasks from the home screen and jump into quick entry without opening the app.
