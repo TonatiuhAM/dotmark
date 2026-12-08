@@ -265,6 +265,12 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     private var panelTag: Pair<ViewKey, String>? = null
 
+    /**
+     * The days with entries of the last loaded file, as the vanish rule last saw them (null before the first load); a
+     * calendar tap is checked against them (review IN-03). Touched on the main thread only.
+     */
+    private var listedDays: Set<LocalDate>? = null
+
     init {
         // A tag that is no longer on any entry leaves every stored filter as soon as the new model arrives (spec 09
         // section 6, TAG-01). The lists prune on their own as well, so they never show a filter on a vanished tag.
@@ -287,7 +293,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 .map { state -> if (state is RepositoryState.Loaded) daysWithEntries(state.model).flatMapTo(HashSet()) { it.days } else null }
                 .flowOn(Dispatchers.Default)
                 .filterNotNull()
-                .collect { listed -> leaveVanishedDay(listed) }
+                .collect { listed ->
+                    listedDays = listed
+                    leaveVanishedDay(listed)
+                }
         }
     }
 
@@ -491,8 +500,16 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** "Ver todas" of the recent-done block opens Terminadas (VIEW-03). */
     fun showAll() = navigate(Screen.Entries(ListScreen.TERMINADAS))
 
-    /** A tap on a highlighted day of the "Fechas" calendar opens its day view (ADR-181, ADR-208). */
-    fun onDay(date: LocalDate) = navigate(Screen.Day(date))
+    /**
+     * A tap on a highlighted day of the "Fechas" calendar opens its day view (ADR-181, ADR-208). A day that is no longer in
+     * the file (the calendar has not recomposed with the new index yet) is a day without entries, which cannot be tapped
+     * (ADR-208): the tap does nothing (review IN-03). It is checked against the same days as the vanish rule; when those have
+     * not caught up yet, their next update applies that rule to the day opened here.
+     */
+    fun onDay(date: LocalDate) {
+        if (listedDays?.contains(date) == false) return
+        navigate(Screen.Day(date))
+    }
 
     private fun currentViewKey(): ViewKey? = (_screen.value as? Screen.Listing)?.viewKey
 
