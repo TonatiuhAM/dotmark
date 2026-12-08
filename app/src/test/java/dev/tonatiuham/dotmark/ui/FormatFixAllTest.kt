@@ -45,6 +45,7 @@ import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -194,6 +195,17 @@ class FormatFixAllTest {
         assertArrayEquals(original, file.readBytes())
         assertEquals(1, count(FORMAT_LIST_TAG))
         assertEquals("the action is still offered", 1, count(FORMAT_FIX_ALL_TAG))
+    }
+
+    @Test
+    fun theConfirmationListsTheBatchOfTheModelTheButtonWasShownFrom() {
+        launch()
+        openFixAll()
+
+        // Review IN-06: the button and the confirmation read one batch of one model, never two flows that may each hold
+        // another version of the file right after an outside change.
+        val problems = viewModel.formatProblems.value!!
+        assertSame(problems.fixAll, viewModel.fixAllConfirm.value)
     }
 
     @Test
