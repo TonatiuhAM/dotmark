@@ -16,7 +16,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +33,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.tonatiuham.dotmark.data.RepositoryState
-import dev.tonatiuham.dotmark.domain.UseCaseResult
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.tags.TagSection
@@ -75,8 +73,6 @@ import dev.tonatiuham.dotmark.ui.permissions.allFilesAccessIntent
 import dev.tonatiuham.dotmark.ui.permissions.appNotificationSettingsIntent
 import dev.tonatiuham.dotmark.ui.permissions.notificationsBlocked
 import dev.tonatiuham.dotmark.ui.permissions.startSystemSettings
-import dev.tonatiuham.dotmark.ui.ritual.RITUAL_COMPLETED_TEXT
-import dev.tonatiuham.dotmark.ui.ritual.RitualEvent
 import dev.tonatiuham.dotmark.ui.ritual.RitualScreen
 import dev.tonatiuham.dotmark.ui.ritual.RitualViewModel
 import dev.tonatiuham.dotmark.ui.settings.SettingsCallbacks
@@ -98,7 +94,6 @@ import dev.tonatiuham.dotmark.ui.sheets.MalformedFixSheet
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import dev.tonatiuham.dotmark.ui.theme.color
-import kotlinx.coroutines.flow.merge
 
 /** Accessibility label of the loading indicator; it has no visible text (UI-SPEC "Copywriting Contract"). */
 internal const val DESCRIPTION_LOADING = "Cargando"
@@ -540,20 +535,11 @@ private fun RitualHost(app: AppViewModel, thumbSide: ThumbSide) {
     val tagColor = { name: String -> tagAccent(name).color() }
 
     DisposableEffect(ritual) {
+        // The app collects the ritual's results beyond this screen, so a decision still writing when the ritual is left
+        // keeps its notice (review IN-01).
+        app.collectRitual(ritual)
         ritual.start()
         onDispose { ritual.exit() }
-    }
-    LaunchedEffect(ritual) {
-        // One collector for both flows keeps the order the ViewModel emits them in: the last decision's result first.
-        merge(ritual.results, ritual.events).collect { item ->
-            when (item) {
-                is UseCaseResult -> app.handle(item)
-                RitualEvent.Completed -> {
-                    app.navigate(Screen.Home)
-                    app.showMessage(RITUAL_COMPLETED_TEXT)
-                }
-            }
-        }
     }
     RitualScreen(
         phase = phase,

@@ -39,6 +39,8 @@ import dev.tonatiuham.dotmark.domain.tags.availableTags
 import dev.tonatiuham.dotmark.domain.tags.groupByTag
 import dev.tonatiuham.dotmark.domain.tags.ownTagsOf
 import dev.tonatiuham.dotmark.ui.components.SwipeAction
+import dev.tonatiuham.dotmark.ui.ritual.RITUAL_COMPLETED_TEXT
+import dev.tonatiuham.dotmark.ui.ritual.RitualEvent
 import dev.tonatiuham.dotmark.ui.ritual.RitualViewModel
 import dev.tonatiuham.dotmark.ui.settings.SettingsViewModel
 import dev.tonatiuham.dotmark.ui.settings.activePathOf
@@ -55,6 +57,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
@@ -762,6 +765,35 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     /** The factory of the ritual's ViewModel over the same container as this one (ARCH-02). */
     fun ritualViewModelFactory() = RitualViewModel.factory(container)
+
+    /** The ritual whose results this ViewModel collects, and that collection. */
+    private var collectedRitual: RitualViewModel? = null
+    private var ritualCollection: Job? = null
+
+    /**
+     * Collects the results and events of [ritual] for as long as this ViewModel lives, not only while the ritual is shown
+     * (review IN-01): leaving the ritual (its "Salir" or any tap of the left panel) disposes its screen while a decision may
+     * still be writing, and that decision's result (the undo offer, the discard banner, the failure notice) must still be
+     * shown. One collector for both flows keeps the order the ritual emits them in: the last decision's result first. A
+     * ritual already collected is not collected twice.
+     */
+    fun collectRitual(ritual: RitualViewModel) {
+        if (collectedRitual === ritual) return
+        ritualCollection?.cancel()
+        collectedRitual = ritual
+        ritualCollection = viewModelScope.launch {
+            merge(ritual.results, ritual.events).collect { item ->
+                when (item) {
+                    is UseCaseResult -> handle(item)
+                    // Only a ritual still entered completes (RitualViewModel.advance), so the ritual is the screen shown.
+                    RitualEvent.Completed -> {
+                        navigate(Screen.Home)
+                        showMessage(RITUAL_COMPLETED_TEXT)
+                    }
+                }
+            }
+        }
+    }
 
     /** The factory of the settings' ViewModel over the same container as this one (ARCH-02). */
     fun settingsViewModelFactory() = SettingsViewModel.factory(container)
