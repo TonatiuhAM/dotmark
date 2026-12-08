@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
@@ -62,8 +63,8 @@ internal val RailStackGap = Spacing.sm
  * Bottom content padding of the list: the whole bottom-end stack (rail, gap and "+"), `space.lg` and the
  * navigation-bar inset, so neither the "+" nor the rail covers the last row (spec 14 section 4).
  */
-internal fun listBottomPadding(navigationBarBottom: Dp): Dp =
-    ActionRailHeight + RailStackGap + AddButtonSize + Spacing.lg + navigationBarBottom
+internal fun listBottomPadding(navigationBarBottom: Dp, withRail: Boolean = true): Dp =
+    (if (withRail) ActionRailHeight + RailStackGap else 0.dp) + AddButtonSize + Spacing.lg + navigationBarBottom
 
 /** Test tag of the scrolling list. */
 internal const val SHELL_LIST_TAG = "entryList"
@@ -79,7 +80,9 @@ internal const val SHELL_LIST_TAG = "entryList"
  * from accessibility services. With
  * [writesEnabled] false (a read-only file, ADR-148) the "+" is disabled; every other control stays as it is. [thumbSide]
  * puts the rail and the "+" at the bottom end ([ThumbSide.End]) or the bottom start ([ThumbSide.Start], "Modo zurdo"), in
- * the same order and with the same gap, the stack aligned to that side; nothing else in the shell changes side (D-11).
+ * the same order and with the same gap, the stack aligned to that side; nothing else in the shell changes side (D-11). With
+ * [showRail] false (the inner screen, where the rail is in the navigation panel, C-04, ADR-211, R2) the stack is only the "+" and
+ * the list's bottom padding clears only it.
  */
 @Composable
 fun Shell(
@@ -97,6 +100,7 @@ fun Shell(
     writesEnabled: Boolean = true,
     backgroundHidden: Boolean = false,
     thumbSide: ThumbSide = ThumbSide.End,
+    showRail: Boolean = true,
 ) {
     val colors = LocalDotmarkColors.current
     // While a sheet, the screens menu or the "Ver qué pasó" panel is open, the list, the banners, the rail and the "+" are
@@ -121,7 +125,7 @@ fun Shell(
                         start = Spacing.lg,
                         end = Spacing.lg,
                         top = listTop,
-                        bottom = listBottomPadding(navigationBarBottom),
+                        bottom = listBottomPadding(navigationBarBottom, withRail = showRail),
                     ),
                 ) {
                     item(key = "screen-title", contentType = "screen-title") {
@@ -165,12 +169,15 @@ fun Shell(
                         horizontalAlignment = if (thumbSide == ThumbSide.Start) Alignment.Start else Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(RailStackGap),
                     ) {
-                        ActionRail(
-                            filterActive = filterActive,
-                            onScreens = onScreens,
-                            onFilter = onFilter,
-                            onSettings = onSettings,
-                        )
+                        // On the inner screen the rail lives in the navigation panel (C-04, ADR-211) and only "+" stays here.
+                        if (showRail) {
+                            ActionRail(
+                                filterActive = filterActive,
+                                onScreens = onScreens,
+                                onFilter = onFilter,
+                                onSettings = onSettings,
+                            )
+                        }
                         AddButton(onClick = onAdd, enabled = writesEnabled)
                     }
                 }
@@ -182,7 +189,7 @@ fun Shell(
 
 /** Rail and "+" come back sliding in with `spring.bouncy`; with reduce motion, a `motion.fade.reduced` fade. */
 @Composable
-private fun railEnter() =
+internal fun railEnter() =
     if (LocalReduceMotion.current) {
         fadeIn(tween(MotionTokens.FADE_REDUCED_MS))
     } else {
@@ -191,7 +198,7 @@ private fun railEnter() =
 
 /** Rail and "+" leave sliding off the bottom end with `spring.bouncy`; with reduce motion, a fade. */
 @Composable
-private fun railExit() =
+internal fun railExit() =
     if (LocalReduceMotion.current) {
         fadeOut(tween(MotionTokens.FADE_REDUCED_MS))
     } else {

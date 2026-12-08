@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,11 +20,13 @@ import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -42,7 +45,7 @@ private const val INNER_SCREEN = "w933dp-h704dp"
 /**
  * LAY-04 under Robolectric: on a window of at least 600 x 600 dp (the inner screen, 932.6 x 704.0 dp, ADR-195) a loaded file
  * shows the navigation pane at 1/3 and the content pane at 2/3, a tap in the panel shows that screen without writing, the
- * rail and "+" sit at the bottom end of the content pane (D-12), and the states without a file keep the one-pane card
+ * rail sits at the bottom start of the panel and the "+" at the bottom end of the content pane (C-04, ADR-211), and the states without a file keep the one-pane card
  * (Q6). The default Robolectric window is narrow, so every Phase 4 test keeps its one-pane layout (assumption A2).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -108,20 +111,59 @@ class TwoPaneLayoutTest {
         assertArrayEquals("a panel tap writes nothing", before, file.readBytes())
     }
 
+    private val railDescriptions = listOf("Pantallas", "Filtrar", "Configuración")
+
+    private fun descriptionBounds(description: String) = rule.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot
+
+    private fun descriptionCount(description: String) = rule.onAllNodesWithContentDescription(description).fetchSemanticsNodes().size
+
     @Test
     @Config(qualifiers = INNER_SCREEN)
-    fun theRailAndThePlusSitAtTheBottomEndOfTheContentPaneAndPantallasOpensTheMenu() {
+    fun inTwoPanesTheRailIsAtTheBottomStartOfThePanelAndOnlyThePlusIsInTheContentPane() {
         launch(journal()) { titleShown() }
+        val nav = bounds(NAV_PANE_TAG)
         val content = bounds(CONTENT_PANE_TAG)
-        listOf("Pantallas", "Filtrar", "Configuración", "Agregar").forEach { description ->
-            val b = rule.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot
-            assertTrue("$description is inside the content pane", b.left >= content.left && b.right <= content.right + onePx())
-            assertTrue("$description is at the end of the content pane", b.left >= content.center.x)
-            assertTrue("$description is at the bottom of the content pane", b.top >= content.center.y)
+        railDescriptions.forEach { description ->
+            val b = descriptionBounds(description)
+            assertTrue("$description is inside the navigation pane", b.left >= nav.left && b.right <= nav.right + onePx())
+            assertTrue("$description is at the start of the navigation pane", b.left < nav.center.x)
+            assertTrue("$description is at the bottom of the navigation pane", b.top >= nav.center.y)
+            assertTrue("$description is not inside the content pane", b.right <= content.left + onePx())
         }
+        val plus = descriptionBounds("Agregar")
+        assertTrue("+ is inside the content pane", plus.left >= content.left && plus.right <= content.right + onePx())
+        assertTrue("+ is at the bottom end of the content pane", plus.left >= content.center.x && plus.top >= content.center.y)
+    }
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun pantallasInThePanelOpensTheScreensMenu() {
+        launch(journal()) { titleShown() }
         rule.onNodeWithContentDescription("Pantallas").performClick()
         rule.waitForIdle()
         assertEquals("the screens menu opens with its six entries", 6, count(SCREENS_MENU_ENTRY_TAG))
+    }
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun filtrarInThePanelOpensTheFilterSheet() {
+        launch(journal()) { titleShown() }
+        rule.onNodeWithContentDescription("Filtrar").performClick()
+        rule.waitUntil(5_000) { count(FILTER_APPLY_TAG) > 0 }
+        assertEquals("the filter sheet is open", 1, count(FILTER_APPLY_TAG))
+    }
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun configuracionInThePanelShowsTheSettingsInTheContentPaneAndHidesThePanelRail() {
+        launch(journal()) { titleShown() }
+        rule.onNodeWithContentDescription("Configuración").performClick()
+        rule.waitUntil(5_000) { count(SETTINGS_SCREEN_TAG) > 0 }
+        val content = bounds(CONTENT_PANE_TAG)
+        val settings = bounds(SETTINGS_SCREEN_TAG)
+        assertTrue("the settings are in the content pane", settings.left >= content.left - onePx() && settings.right <= content.right + onePx())
+        railDescriptions.forEach { assertEquals("$it is not drawn in the settings", 0, descriptionCount(it)) }
+        assertEquals("the panel is still shown", 1, count(NAV_PANE_TAG))
     }
 
     @Test

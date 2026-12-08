@@ -1,6 +1,8 @@
 package dev.tonatiuham.dotmark.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
@@ -141,23 +143,30 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         // card or the progress bar fills the whole window (spec 14 section 3.4, ADR-201).
         val hasFile = state is RepositoryState.Loaded || state is RepositoryState.ReadOnly ||
             (state == RepositoryState.Loading && lastContent != null)
-        AdaptiveRoot(
-            showNav = paneLayout == PaneLayout.TWO && hasFile,
-            nav = { NavPaneHost(viewModel) },
-            thumbSide = thumbSide,
-            content = {
-                ContentHost(
-                    viewModel = viewModel,
-                    state = state,
-                    screen = screen,
-                    menuOpen = menuOpen,
-                    content = content,
-                    recentDone = recentDone,
-                    lastContent = lastContent,
-                    thumbSide = thumbSide,
-                )
-            },
-        )
+        val showNav = paneLayout == PaneLayout.TWO && hasFile
+        // On the inner screen the rail (Pantallas, Filtrar, Configuración) is in the navigation panel, at the panel's outer bottom
+        // corner, which is the side opposite the "+" (C-04, ADR-211, Q2 A and Q3 A); the content pane keeps only the "+".
+        val railInPanel = showNav
+        Box(Modifier.fillMaxSize()) {
+            AdaptiveRoot(
+                showNav = showNav,
+                nav = { NavPaneHost(viewModel, showRail = railInPanel, railSide = ThumbSide.Start) },
+                thumbSide = thumbSide,
+                content = {
+                    ContentHost(
+                        viewModel = viewModel,
+                        state = state,
+                        screen = screen,
+                        menuOpen = menuOpen,
+                        content = content,
+                        recentDone = recentDone,
+                        lastContent = lastContent,
+                        thumbSide = thumbSide,
+                        railInPanel = railInPanel,
+                    )
+                },
+            )
+        }
     }
 }
 
@@ -177,6 +186,7 @@ private fun ContentHost(
     recentDone: ProjectedList?,
     lastContent: ProjectedList?,
     thumbSide: ThumbSide,
+    railInPanel: Boolean,
 ) {
     // The settings show in every repository state, so a file that went missing can still be replaced from there, and
     // they stay composed while a file switch moves the state through Loading (their scroll position and sheet stay).
@@ -192,7 +202,7 @@ private fun ContentHost(
                 EntriesScreen(
                     viewModel, shown, shownContent.list, recentDone, menuOpen,
                     sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
-                    thumbSide = thumbSide,
+                    thumbSide = thumbSide, railInPanel = railInPanel,
                 )
             }
         }
@@ -202,14 +212,14 @@ private fun ContentHost(
             if (shown == Screen.Ritual) {
                 RitualHost(viewModel, thumbSide)
             } else if (previous != null && shown is Screen.Listing) {
-                EntriesScreen(viewModel, shown, previous, recentDone = null, menuOpen = menuOpen, loading = true, thumbSide = thumbSide)
+                EntriesScreen(viewModel, shown, previous, recentDone = null, menuOpen = menuOpen, loading = true, thumbSide = thumbSide, railInPanel = railInPanel)
             } else {
                 LoadingBar(Modifier.statusBarsPadding())
             }
         }
         RepositoryState.NoFile, RepositoryState.NoPermission, is RepositoryState.NotFound, is RepositoryState.ReadFailed ->
             StateScreen(viewModel, state)
-        is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, screen, menuOpen, thumbSide)
+        is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, screen, menuOpen, thumbSide, railInPanel)
     }
 }
 
@@ -247,14 +257,14 @@ private fun StateScreen(app: AppViewModel, state: RepositoryState) {
  * anyway. The ritual needs a loaded file, so its entry of the menu only closes the menu here.
  */
 @Composable
-private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean, thumbSide: ThumbSide) {
+private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean, thumbSide: ThumbSide, railInPanel: Boolean) {
     val list = (screen as? Screen.Entries)?.list ?: (app.previousScreen as? Screen.Entries)?.list ?: Screen.Home.list
     val day = screen as? Screen.Day
     val listState = key(day ?: list) { rememberLazyListState() }
-    val ritualDoneToday by app.ritualDoneToday.collectAsStateWithLifecycle()
     val sheetOpen by app.sheetOpen.collectAsStateWithLifecycle()
     Shell(
         thumbSide = thumbSide,
+        showRail = !railInPanel,
         backgroundHidden = sheetOpen || menuOpen,
         // The title is the shown screen's, a day label while a day view is shown (spec 14 section 6).
         title = day?.let { app.dateLabel(it.date) } ?: list.displayName(),
@@ -273,15 +283,7 @@ private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean,
             Notices(app, noticePosition, NoticeLayer.UNDO)
             Sheets(app, thumbSide)
             Notices(app, noticePosition, NoticeLayer.MESSAGE)
-            ScreensMenu(
-                visible = menuOpen,
-                current = if (day != null) null else list,
-                onSelect = { app.navigate(Screen.Entries(it)) },
-                onRitual = app::closeMenu,
-                ritualDoneToday = ritualDoneToday,
-                onDismiss = app::closeMenu,
-                thumbSide = thumbSide,
-            )
+            ScreensMenuHost(app, screen, readOnly = true, menuOpen = menuOpen, thumbSide = thumbSide)
         },
     )
 }
@@ -321,6 +323,7 @@ internal fun EntriesScreen(
     sections: List<TagSection>? = null,
     filteredEmpty: Boolean = false,
     thumbSide: ThumbSide = ThumbSide.End,
+    railInPanel: Boolean = false,
 ) {
     // One scroll state per screen: a new screen starts at the top, a configuration change keeps the position.
     val listState = key(screen) { rememberLazyListState() }
@@ -329,7 +332,6 @@ internal fun EntriesScreen(
     val discard by viewModel.discard.collectAsStateWithLifecycle()
     val discardIsNote by viewModel.discardIsNote.collectAsStateWithLifecycle()
     val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
-    val ritualDoneToday by viewModel.ritualDoneToday.collectAsStateWithLifecycle()
     val tagColor = { name: String -> tagAccent(name).color() }
     // Each screen keeps its own filter and group mode (spec 09 section 3.3 point 6, ADR-092).
     val views by viewModel.views.collectAsStateWithLifecycle()
@@ -337,6 +339,7 @@ internal fun EntriesScreen(
     val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
     Shell(
         thumbSide = thumbSide,
+        showRail = !railInPanel,
         backgroundHidden = sheetOpen || menuOpen || discardOpen,
         title = when (screen) {
             is Screen.Entries -> screen.list.displayName()
@@ -417,18 +420,33 @@ internal fun EntriesScreen(
             Notices(viewModel, noticePosition, NoticeLayer.UNDO)
             Sheets(viewModel, thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
-            ScreensMenu(
-                visible = menuOpen,
-                current = (screen as? Screen.Entries)?.list,
-                onSelect = { viewModel.navigate(Screen.Entries(it)) },
-                onRitual = viewModel::openRitual,
-                ritualDoneToday = ritualDoneToday,
-                onDismiss = viewModel::closeMenu,
-                thumbSide = thumbSide,
-            )
+            ScreensMenuHost(viewModel, screen, readOnly = false, menuOpen = menuOpen, thumbSide = thumbSide)
             val discarded = discard
             if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = viewModel::closeDiscard)
         },
+    )
+}
+
+/**
+ * The screens menu with the arguments every host of it shares, so the content screens and the window-level call of the inner
+ * screen cannot drift: the selection is the list shown (none for a day), a list tap navigates, and the ritual entry opens the
+ * ritual, which a read-only file cannot run, so there it only closes the menu (ADR-177). [thumbSide] is the side of the corner it
+ * grows from: the thumb side on the outer screen, the rail's side (the panel's outer corner) on the inner one (ADR-211).
+ */
+@Composable
+private fun ScreensMenuHost(app: AppViewModel, screen: Screen, readOnly: Boolean, menuOpen: Boolean, thumbSide: ThumbSide) {
+    val ritualDoneToday by app.ritualDoneToday.collectAsStateWithLifecycle()
+    // A read-only shell keeps showing the last list while the ritual or the settings are shown, so its selection falls back to it.
+    val current = (screen as? Screen.Entries)?.list
+        ?: if (readOnly && screen !is Screen.Day) (app.previousScreen as? Screen.Entries)?.list ?: Screen.Home.list else null
+    ScreensMenu(
+        visible = menuOpen,
+        current = current,
+        onSelect = { app.navigate(Screen.Entries(it)) },
+        onRitual = if (readOnly) app::closeMenu else app::openRitual,
+        ritualDoneToday = ritualDoneToday,
+        onDismiss = app::closeMenu,
+        thumbSide = thumbSide,
     )
 }
 

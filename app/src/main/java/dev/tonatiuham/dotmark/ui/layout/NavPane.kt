@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
@@ -102,7 +103,12 @@ private val ScreenRows = listOf(
  * it never writes to the file (T-05-01). In a read-only file the ritual row does nothing (ADR-177).
  */
 @Composable
-fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
+fun NavPaneHost(
+    viewModel: AppViewModel,
+    modifier: Modifier = Modifier,
+    showRail: Boolean = false,
+    railSide: ThumbSide = ThumbSide.Start,
+) {
     val screen by viewModel.screen.collectAsStateWithLifecycle()
     val ritualDoneToday by viewModel.ritualDoneToday.collectAsStateWithLifecycle()
     val state by viewModel.repositoryState.collectAsStateWithLifecycle()
@@ -118,6 +124,9 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     // The tags included in the filter of the screen shown in the content pane; the ritual and the settings have no filter (D-06).
     val selectedTags = (screen as? Screen.Listing)?.let { views.getValue(it.viewKey).filter.included.mapTo(HashSet()) { tag -> tag.uppercase(Locale.ROOT) } }
         ?: emptySet()
+    // The rail in the panel shows the active-filter dot of the screen shown; a read-only file has no list to filter (ADR-148).
+    val filterActive = state !is RepositoryState.ReadOnly &&
+        ((screen as? Screen.Listing)?.let { views.getValue(it.viewKey).filter.isActive } ?: false)
     NavPane(
         shown = screen,
         ritualDoneToday = ritualDoneToday,
@@ -137,6 +146,12 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
         onRemoveRecent = viewModel::removeRecent,
         inert = sheetOpen || menuOpen || discardOpen,
         modifier = modifier,
+        showRail = showRail,
+        railSide = railSide,
+        filterActive = filterActive,
+        onScreens = viewModel::openMenu,
+        onFilter = viewModel::openFilter,
+        onSettings = viewModel::openSettings,
     )
 }
 
@@ -173,8 +188,17 @@ fun NavPane(
     onRemoveRecent: (String) -> Unit,
     modifier: Modifier = Modifier,
     inert: Boolean = false,
+    showRail: Boolean = false,
+    filterActive: Boolean = false,
+    onScreens: () -> Unit = {},
+    onFilter: () -> Unit = {},
+    onSettings: () -> Unit = {},
+    railSide: ThumbSide = ThumbSide.Start,
 ) {
     val colors = LocalDotmarkColors.current
+    // C-04, ADR-211, R1: the rail goes with the content pane's screens that carry it on the outer screen (lists, a day, the
+    // read-only shell), not with the settings or the ritual (ADR-193).
+    val railShown = showRail && shown != Screen.Settings && shown != Screen.Ritual
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     GlassScreen(
@@ -194,7 +218,8 @@ fun NavPane(
                             start = Spacing.sm,
                             end = Spacing.sm,
                             top = statusBarTop + Spacing.sm,
-                            bottom = navigationBarBottom + Spacing.lg,
+                            // The last rows scroll clear of the rail when it shows (R2 mirrored for the panel).
+                            bottom = navigationBarBottom + Spacing.lg + if (railShown) ActionRailHeight + Spacing.lg else 0.dp,
                         ),
                     ) {
                         screensSection(shown, ritualDoneToday, ritualEnabled, onScreen, onRitual)
@@ -202,6 +227,19 @@ fun NavPane(
                         datesSection(shown, days, activePath, dateLabel, onDay)
                         recentsSection(recents, activePath, onRecent, onRemoveRecent)
                     }
+                }
+                // The rail at the panel's outer bottom corner (Q3 A): below the inert overlay, so it is covered by it (ADR-204).
+                if (railShown) {
+                    ActionRail(
+                        filterActive = filterActive,
+                        onScreens = onScreens,
+                        onFilter = onFilter,
+                        onSettings = onSettings,
+                        modifier = Modifier
+                            .align(if (railSide == ThumbSide.Start) Alignment.BottomStart else Alignment.BottomEnd)
+                            .navigationBarsPadding()
+                            .padding(Spacing.lg),
+                    )
                 }
                 // Above the list, so a tap or a scroll never reaches a row: the panel is inert while an overlay is open (Q10).
                 if (inert) {
