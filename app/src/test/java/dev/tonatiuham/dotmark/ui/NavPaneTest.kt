@@ -114,11 +114,12 @@ class NavPaneTest {
         bytes: ByteArray = bytesOf(lines),
         withSecondFile: Boolean = false,
         secondDirectory: File = folder.root,
+        secondName: String = "otro.md",
         ritualDone: Boolean = false,
     ) {
         file = folder.newFile("bujo.md")
         file.writeBytes(bytes)
-        second = File(secondDirectory, "otro.md")
+        second = File(secondDirectory, secondName)
         val preferences = InMemoryPreferencesStore()
         repository = testRepository(prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
         runBlocking {
@@ -315,6 +316,113 @@ class NavPaneTest {
         assertEquals("the cap is five", 5, rule.onAllNodes(hasTestTagPrefix(NAV_RECENT_TAG_PREFIX)).fetchSemanticsNodes().size)
         assertEquals(0, countTag(NAV_RECENT_TAG_PREFIX + recents[5].path))
         assertEquals(1, countTag(NAV_RECENT_TAG_PREFIX + recents[4].path))
+    }
+
+    /** The text a recent row draws: the first text under its tag, in the unmerged tree (the "Quitar" text comes after it). */
+    private fun labelOf(path: String): String {
+        val tag = NAV_RECENT_TAG_PREFIX + path
+        return rule.onAllNodes(hasAnyAncestor(hasTestTag(tag)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            .fetchSemanticsNodes().first().config[SemanticsProperties.Text].joinToString { it.text }
+    }
+
+    private fun composePane(recents: List<RecentFile>, activePath: String?, onRecent: (String) -> Unit = {}) {
+        rule.setContent {
+            DotmarkTheme {
+                NavPane(
+                    shown = Screen.Home,
+                    ritualDoneToday = false,
+                    ritualEnabled = true,
+                    tags = emptyList(),
+                    selectedTags = emptySet(),
+                    tagColor = { Color.Gray },
+                    days = emptyList(),
+                    dateLabel = { it.toString() },
+                    onScreen = {},
+                    onRitual = {},
+                    onTag = {},
+                    onDay = {},
+                    recents = recents,
+                    activePath = activePath,
+                    onRecent = onRecent,
+                    onRemoveRecent = {},
+                )
+            }
+        }
+        waitFor { countTag(NAV_RECENT_TAG_PREFIX + recents.first().path) > 0 }
+    }
+
+    @Test
+    @Config(qualifiers = TALL_INNER)
+    fun everyRecentShowsOnlyItsFileNameWithTheExtensionAndTalkBackReadsTheFullPath() {
+        val recents = listOf(
+            RecentFile("/storage/emulated/0/notas/bullet-journal.md", available = true),
+            RecentFile("/storage/emulated/0/otros/k.md", available = true),
+        )
+        composePane(recents, activePath = recents.first().path)
+
+        assertEquals(listOf("bullet-journal.md", "k.md"), recents.map { labelOf(it.path) })
+        assertEquals("no recent draws its full path as text", 0, count(recents[0].path) + count(recents[1].path))
+        rule.onNodeWithContentDescription(recents[0].path).assertExists()
+        rule.onNodeWithContentDescription(recents[1].path).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = TALL_INNER)
+    fun listedRecentsWithTheSameNameShowTheirFolderAndTheTapOpensTheExactPath() {
+        val recents = listOf(
+            RecentFile("/s/notas/j.md", available = true),
+            RecentFile("/s/trabajo/j.md", available = true),
+            RecentFile("/s/k.md", available = true),
+        )
+        val opened = mutableListOf<String>()
+        composePane(recents, activePath = recents.first().path, onRecent = { opened += it })
+
+        assertEquals(listOf("notas/j.md", "trabajo/j.md", "k.md"), recents.map { labelOf(it.path) })
+
+        recent("/s/trabajo/j.md").performClick()
+        recent("/s/k.md").performClick()
+
+        assertEquals(listOf("/s/trabajo/j.md", "/s/k.md"), opened)
+    }
+
+    @Test
+    @Config(qualifiers = TALL_INNER)
+    fun anUnavailableRecentShowsItsNameAndItsQuitarKeepsTheFullPath() {
+        val recents = listOf(RecentFile("/s/gone.md", available = false), RecentFile("/s/k.md", available = true))
+        composePane(recents, activePath = "/s/k.md")
+
+        assertEquals("gone.md", labelOf("/s/gone.md"))
+        rule.onNodeWithContentDescription("Quitar /s/gone.md").assertHasClickAction()
+    }
+
+    @Test
+    @Config(qualifiers = TALL_INNER)
+    fun theLabelsAreComputedOverTheFiveListedRecentsOnly() {
+        val recents = (1..5).map { RecentFile("/s/dir$it/f$it.md", available = true) } + RecentFile("/other/f1.md", available = true)
+        composePane(recents, activePath = recents.first().path)
+
+        assertEquals("a sixth recent that is not listed does not rename the first", "f1.md", labelOf(recents.first().path))
+    }
+
+    @Test
+    @Config(qualifiers = INNER_PORTRAIT)
+    fun twoFilesWithTheSameNameAreToldApartByTheirFolderInThePanel() {
+        val directory = folder.newFolder("segunda")
+        launch(withSecondFile = true, secondDirectory = directory, secondName = "bujo.md")
+        reveal(NAV_RECENT_TAG_PREFIX + second.absolutePath)
+
+        assertEquals(file.parentFile!!.name + "/bujo.md", labelOf(file.absolutePath))
+        assertEquals("segunda/bujo.md", labelOf(second.absolutePath))
+    }
+
+    @Test
+    @Config(qualifiers = INNER_PORTRAIT)
+    fun theActiveFileRowShowsOnlyItsName() {
+        launch(withSecondFile = true)
+        reveal(NAV_RECENT_TAG_PREFIX + second.absolutePath)
+
+        assertEquals("bujo.md", labelOf(file.absolutePath))
+        assertEquals("otro.md", labelOf(second.absolutePath))
     }
 
     @Test
@@ -588,9 +696,10 @@ class NavPaneTest {
 
     @Test
     @Config(qualifiers = INNER_PORTRAIT)
-    fun aRecentRowWithALongPathIsOneLineWithAMiddleEllipsisAnd48DpTall() {
-        val directory = folder.newFolder("directorio_muy_largo_numero_uno", "otro_directorio_igual_de_largo_dos")
-        launch(withSecondFile = true, secondDirectory = directory)
+    fun aRecentRowWithALongFileNameIsOneLineWithAMiddleEllipsisAnd48DpTall() {
+        val longName = "n".repeat(117) + ".md"
+        assertEquals(120, longName.length)
+        launch(withSecondFile = true, secondName = longName)
         reveal(NAV_RECENT_TAG_PREFIX + second.absolutePath)
 
         val rowTag = NAV_RECENT_TAG_PREFIX + second.absolutePath
@@ -599,9 +708,10 @@ class NavPaneTest {
             .fetchSemanticsNode()
         val input = layoutInputOf(textNode)
         assertEquals("the row is 48 dp tall", 48f, dp(row.height), 1f)
-        assertEquals("the path is on one line", 1, input.maxLines)
+        assertEquals("the label is the file name", longName, labelOf(second.absolutePath))
+        assertEquals("the name is on one line", 1, input.maxLines)
         assertEquals("and shortens in the middle", androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis, input.overflow)
-        assertTrue("the path stays inside the pane", textNode.boundsInRoot.right <= bounds(NAV_PANE_TAG).right)
+        assertTrue("the name stays inside the pane", textNode.boundsInRoot.right <= bounds(NAV_PANE_TAG).right)
     }
 
     @Test

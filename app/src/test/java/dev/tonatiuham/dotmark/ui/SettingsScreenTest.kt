@@ -336,6 +336,72 @@ class SettingsScreenTest {
         rule.onNodeWithTag(SETTINGS_RECENT_TAG_PREFIX + path).assertHasClickAction()
     }
 
+    /** The text a recent row draws: the first text under its tag, in the unmerged tree (the "Quitar" text comes after it). */
+    private fun labelOf(tag: String): String =
+        rule.onAllNodes(
+            androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(tag)) and
+                androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().first().config[SemanticsProperties.Text].joinToString { it.text }
+
+    private fun composeSettingsWithRecents(recents: List<RecentFile>, activePath: String?, callbacks: SettingsCallbacks = SettingsCallbacks()) {
+        rule.setContent {
+            DotmarkTheme {
+                SettingsScreen(
+                    settings = AppSettings(),
+                    activePath = activePath,
+                    recentFiles = recents,
+                    message = null,
+                    storageGranted = true,
+                    notificationsBlocked = false,
+                    callbacks = callbacks,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun theRecentsShowTheFileNameAndOnlyRepeatedNamesShowTheirFolderAndTheActivePathKeepsTheFullPath() {
+        val recents = listOf(
+            RecentFile("/s/notas/j.md", available = true),
+            RecentFile("/s/trabajo/j.md", available = true),
+            RecentFile("/s/k.md", available = true),
+        )
+        composeSettingsWithRecents(recents, activePath = "/s/notas/j.md")
+
+        assertEquals(listOf("notas/j.md", "trabajo/j.md", "k.md"), recents.map { labelOf(SETTINGS_RECENT_TAG_PREFIX + it.path) })
+        assertEquals("the active path line keeps the full path (Q8)", "/s/notas/j.md", textOf(SETTINGS_PATH_TAG))
+    }
+
+    @Test
+    fun aRecentRowIsReadByTalkBackAsItsFullPathAndAnUnavailableOnesQuitarStaysQuitarWithTheFullPath() {
+        composeSettingsWithRecents(
+            listOf(RecentFile("/a/gone.md", available = false), RecentFile("/a/here.md", available = true)),
+            activePath = null,
+        )
+
+        assertEquals("gone.md", labelOf(SETTINGS_RECENT_TAG_PREFIX + "/a/gone.md"))
+        rule.onNodeWithContentDescription("/a/gone.md").assertExists()
+        rule.onNodeWithContentDescription("/a/here.md").assertExists()
+        rule.onNodeWithContentDescription("Quitar /a/gone.md").assertHasClickAction()
+        assertEquals("no recent draws its full path as text", 0, count("/a/gone.md") + count("/a/here.md"))
+    }
+
+    @Test
+    fun tappingTheRowLabelledWithAFileNameOpensItsExactStoredPath() {
+        val opened = mutableListOf<String>()
+        composeSettingsWithRecents(
+            listOf(RecentFile("/s/notas/j.md", available = true), RecentFile("/s/trabajo/j.md", available = true), RecentFile("/s/k.md", available = true)),
+            activePath = null,
+            callbacks = SettingsCallbacks(onRecent = { opened += it }),
+        )
+
+        click(SETTINGS_RECENT_TAG_PREFIX + "/s/k.md")
+        rule.onNodeWithText("trabajo/j.md").performScrollTo().performClick()
+
+        assertEquals(listOf("/s/k.md", "/s/trabajo/j.md"), opened)
+    }
+
     @Test
     fun theTimeAppliesOnlyWithGuardarHoraAndBackKeepsTheStoredOne() {
         val times = mutableListOf<Pair<NotificationKind, LocalTime>>()
