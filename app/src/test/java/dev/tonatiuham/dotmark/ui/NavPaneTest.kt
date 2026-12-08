@@ -766,7 +766,6 @@ class NavPaneTest {
         }
         assertEquals("the days of December with entries are the only tagged cells", 3, rule.onAllNodes(hasTestTagPrefix(NAV_DAY_TAG_PREFIX)).fetchSemanticsNodes().size)
         rule.onNodeWithText("3").assertHasNoClickAction()
-        assertEquals("no row of the old list", 0, count("01.Dic.Mar"))
         for (weekday in listOf("Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom")) assertEquals(weekday, 1, count(weekday))
     }
 
@@ -844,7 +843,6 @@ class NavPaneTest {
             MonthGroup(java.time.YearMonth.of(2026, 11), listOf(november)),
         )
         composeCalendarPane(Screen.Day(november), groups)
-        revealCalendar(2026, 11)
 
         rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + november).assertIsSelected()
     }
@@ -856,7 +854,6 @@ class NavPaneTest {
             MonthGroup(java.time.YearMonth.of(2026, 11), listOf(november)),
         )
         composeCalendarPane(Screen.Home, groups)
-        revealCalendar(2027, 1)
 
         rule.onNodeWithTag(month(2027, 1)).assertTextEquals("Enero 2027")
         rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + LocalDate.of(2027, 1, 1)).assertHasClickAction()

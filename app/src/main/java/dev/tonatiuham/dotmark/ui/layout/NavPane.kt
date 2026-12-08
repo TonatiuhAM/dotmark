@@ -41,7 +41,6 @@ import dev.tonatiuham.dotmark.data.RecentFile
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.MonthGroup
-import dev.tonatiuham.dotmark.domain.projection.monthLabel
 import dev.tonatiuham.dotmark.domain.recentLabels
 import dev.tonatiuham.dotmark.domain.tags.tagAccent
 import dev.tonatiuham.dotmark.ui.AppViewModel
@@ -59,7 +58,6 @@ import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import dev.tonatiuham.dotmark.ui.theme.color
 import java.time.LocalDate
-import java.time.YearMonth
 import java.util.Locale
 
 /** Test tag prefix of the section headers of the left panel. */
@@ -71,10 +69,10 @@ internal const val NAV_SCREEN_TAG_PREFIX = "navScreen:"
 /** Test tag prefix of the tag boxes of the "Tags" section (followed by the uppercase tag name). */
 internal const val NAV_TAG_TAG_PREFIX = "navTag:"
 
-/** Test tag prefix of the day rows of the "Fechas" section (followed by the ISO date). */
+/** Test tag prefix of the highlighted day cells of the "Fechas" calendar (followed by the ISO date). */
 internal const val NAV_DAY_TAG_PREFIX = "navDay:"
 
-/** Test tag prefix of the month headers of the "Fechas" section (followed by the year and month, `2026-12`). */
+/** Test tag prefix of the month label of the "Fechas" calendar (followed by the year and month, `2026-12`). */
 internal const val NAV_MONTH_TAG_PREFIX = "navMonth:"
 
 /** Test tag prefix of the recent-file rows of the "Archivos recientes" section (followed by the path). */
@@ -148,8 +146,8 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
  * overscroll and the system-bar insets. It has no title, no top or bottom bar and no rail. The section "Pantallas" lists the
  * five screens and the ritual; the row of the screen [shown] is selected (the ritual row while the ritual is shown, none
  * while another screen such as the settings is). The section "Tags" lists the [tags] of the file as chips, filled when they are
- * in [selectedTags] (the filter of the screen shown). The section "Fechas" lists the [days] by month, always expanded, and
- * selects the day shown. The section "Archivos recientes" lists at most five of the [recents] like the settings do (the
+ * in [selectedTags] (the filter of the screen shown). The section "Fechas" is one month calendar of the [days] (C-01,
+ * ADR-208) that selects the day shown. The section "Archivos recientes" lists at most five of the [recents] like the settings do (the
  * [activePath] is selected, an unavailable file is dimmed with "Quitar"); it has no way to pick another file (D-16). Rows wrap
  * their text, never cut it, so "Ritual de migración" and its mark fit a 234 dp pane. With [inert] (a sheet, the menu or "Ver qué
  * pasó" is open over the content pane) the panel stays drawn but ignores every tap and scroll and is hidden from accessibility
@@ -201,7 +199,7 @@ fun NavPane(
                     ) {
                         screensSection(shown, ritualDoneToday, ritualEnabled, onScreen, onRitual)
                         tagsSection(tags, selectedTags, tagColor, onTag)
-                        datesSection(shown, days, dateLabel, onDay)
+                        datesSection(shown, days, activePath, dateLabel, onDay)
                         recentsSection(recents, activePath, onRecent, onRemoveRecent)
                     }
                 }
@@ -319,14 +317,15 @@ private fun LazyListScope.tagsSection(
 private val TagBoxTarget = 48.dp
 
 /**
- * The "Fechas" section (D-03): a divider, its header and, for each month newest first, a month header and one row per day
- * newest first. Months are always expanded, with no collapse control, no sticky header and no count. A day row shows the
- * ADR-147 label of [dateLabel] and is selected while its day view is the screen [shown]. With no days (a read-only file, no
- * entries) only the header shows.
+ * The "Fechas" section (C-01, ADR-208, which replaces the list by month of ADR-183): a divider, its header and, when [days]
+ * is not empty, one [DatesCalendar] item. The calendar highlights the days that have entries, moves only between months
+ * that have them, selects the day [shown] and opens a day with [onDay]; [activePath] makes it open again on a file switch.
+ * With no days (a read-only file, no entries) only the header shows (ADR-205).
  */
 private fun LazyListScope.datesSection(
     shown: Screen,
     days: List<MonthGroup>,
+    activePath: String?,
     dateLabel: (LocalDate) -> String,
     onDay: (LocalDate) -> Unit,
 ) {
@@ -337,16 +336,9 @@ private fun LazyListScope.datesSection(
         )
     }
     item(key = "section-dates-header", contentType = "section-header") { NavSectionHeader(NAV_SECTION_DATES) }
-    for (group in days) {
-        item(key = "month-${group.month}", contentType = "month-header") { MonthHeader(group.month) }
-        items(group.days, key = { "day-$it" }, contentType = { "day-row" }) { day ->
-            MenuEntry(
-                name = dateLabel(day),
-                selected = shown == Screen.Day(day),
-                onClick = { onDay(day) },
-                tag = NAV_DAY_TAG_PREFIX + day,
-            )
-        }
+    if (days.isEmpty()) return
+    item(key = "dates-calendar", contentType = "dates-calendar") {
+        DatesCalendar(days = days, shown = shown, activePath = activePath, dateLabel = dateLabel, onDay = onDay)
     }
 }
 
@@ -386,19 +378,4 @@ private fun LazyListScope.recentsSection(
             reserveMarker = true,
         )
     }
-}
-
-/** A month header of "Fechas": `bodySmall`, `textSecondary`, with heading semantics (UI-SPEC "Typography", "Spacing Scale"). */
-@Composable
-private fun MonthHeader(month: YearMonth) {
-    Text(
-        text = monthLabel(month),
-        style = MaterialTheme.typography.bodySmall,
-        color = LocalDotmarkColors.current.textSecondary,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = Spacing.md, end = Spacing.md, top = Spacing.md, bottom = Spacing.xs)
-            .testTag(NAV_MONTH_TAG_PREFIX + month)
-            .semantics { heading() },
-    )
 }
