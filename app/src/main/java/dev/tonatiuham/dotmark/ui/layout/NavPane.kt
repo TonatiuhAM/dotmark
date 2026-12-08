@@ -142,7 +142,7 @@ fun NavPaneHost(
         onScreen = { viewModel.navigate(Screen.Entries(it)) },
         onRitual = viewModel::openRitual,
         onTag = viewModel::onTagTap,
-        onDay = { viewModel.navigate(Screen.Day(it)) },
+        onDay = viewModel::onDay,
         recents = recents,
         activePath = activePath,
         onRecent = viewModel::onPanelRecent,

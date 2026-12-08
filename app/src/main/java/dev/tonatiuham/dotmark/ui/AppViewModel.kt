@@ -491,6 +491,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** "Ver todas" of the recent-done block opens Terminadas (VIEW-03). */
     fun showAll() = navigate(Screen.Entries(ListScreen.TERMINADAS))
 
+    /** A tap on a highlighted day of the "Fechas" calendar opens its day view (ADR-181, ADR-208). */
+    fun onDay(date: LocalDate) = navigate(Screen.Day(date))
+
     private fun currentViewKey(): ViewKey? = (_screen.value as? Screen.Listing)?.viewKey
 
     /** "Filtrar" of the rail: opens the filter sheet over the current screen. */

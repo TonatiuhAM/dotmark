@@ -201,6 +201,36 @@ class LeftPanelSelectionTest {
     }
 
     @Test
+    fun aTapOnADayThatIsNoLongerInTheFileDoesNothing() {
+        open()
+        filterPendientesByCasa()
+        val written = bytesOf(withoutD2)
+        externalRewrite(written)
+        waitFor { listedDays() == listOf(d3, d1) }
+        Thread.sleep(200)
+
+        // Review IN-03: the calendar has not recomposed yet and still shows the 2nd highlighted; its tap must not open an empty
+        // day view that nothing would leave (the vanish rule already ran for this file). A day without entries cannot be
+        // tapped (ADR-208), so the tap does nothing.
+        viewModel.onDay(d2)
+        Thread.sleep(200)
+
+        assertEquals(Screen.Home, viewModel.screen.value)
+        assertTrue("the Pendientes filter stays", pendientesView().filter.isActive)
+        assertArrayEquals(written, file.readBytes())
+    }
+
+    @Test
+    fun aTapOnADayOfTheFileOpensItsDayView() {
+        open()
+
+        viewModel.onDay(d2)
+
+        assertEquals(Screen.Day(d2), viewModel.screen.value)
+        waitForDayContent(d2)
+    }
+
+    @Test
     fun aDayThatStaysInTheFileKeepsShowingWhenAnotherDayVanishes() {
         open()
         filterPendientesByCasa()
