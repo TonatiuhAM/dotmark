@@ -101,16 +101,16 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 ## 7. Criterios de aceptación
 - [x] Pantalla exterior: lista a pantalla completa, sin barra inferior, con el "+" separado y el riel (pantallas, filtrar, configuración) abajo a la derecha.
 - [x] El menú de pantallas se abre a un lado con vidrio y animación, e incluye las 5 pantallas y el ritual.
-- [ ] El riel y el "+" se ocultan al hacer scroll hacia abajo y reaparecen al subir o al detenerse, con animación elástica.
-- [ ] Los paneles tienen proporción fija 1/3 – 2/3.
-- [ ] Pantalla interior: panel izquierdo con pantallas, tags, un calendario de mes en «Fechas», archivos recientes y el riel; contenido y «+» a la derecha (ADR-208, ADR-211).
-- [ ] «Fechas» es un calendario de mes que resalta los días con entradas y pasa solo entre meses con entradas (ADR-208).
-- [ ] Al abrir o cerrar se conservan la pantalla, el scroll, la selección, el filtro y las hojas abiertas.
-- [ ] El modo zurdo pasa el "+", el riel y el menú a la izquierda en la pantalla exterior; en la interior el "+" queda abajo a la izquierda del contenido y el riel va con el panel de navegación, que pasa a la derecha (ADR-211).
+- [x] El riel y el "+" se ocultan al hacer scroll hacia abajo y reaparecen al subir o al detenerse, con animación elástica.
+- [x] Los paneles tienen proporción fija 1/3 – 2/3.
+- [x] Pantalla interior: panel izquierdo con pantallas, tags, un calendario de mes en «Fechas», archivos recientes y el riel; contenido y «+» a la derecha (ADR-208, ADR-211).
+- [x] «Fechas» es un calendario de mes que resalta los días con entradas y pasa solo entre meses con entradas (ADR-208).
+- [x] Al abrir o cerrar se conservan la pantalla, el scroll, la selección, el filtro y las hojas abiertas.
+- [x] El modo zurdo pasa el "+", el riel y el menú a la izquierda en la pantalla exterior; en la interior el "+" queda abajo a la izquierda del contenido y el riel va con el panel de navegación, que pasa a la derecha (ADR-211).
 
 ## 8. Preguntas abiertas
-- Ninguna por ahora.
+- **Lista de formato abierta sobre el aviso tras descartar «Corregir todo» (o una corrección de heading):** si el lote se descarta («Ver qué pasó»), la lista «Problemas de formato» sigue abierta a toda la altura del panel de contenido y cubre el aviso que lleva «Ver qué pasó» ([03](03-markdown-format.md) §3.9, ADR-210); el usuario llega cerrando antes la lista. ¿Debe cerrarse la lista al descartar, o conservarse como hoy? (Nota de 05-16, sin decidir.)
 
 ## 9. Estado
-- **Estado:** Aprobado
-- **Última actualización:** 2026-12-07
+- **Estado:** Implementado
+- **Última actualización:** 2026-12-08

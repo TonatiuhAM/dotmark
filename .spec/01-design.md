@@ -277,7 +277,7 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md).
 - [ ] Tipografía del sistema.
 - [ ] La fecha original va en Subtext0 y más pequeña; las terminadas recientes en Overlay1 y tachadas.
 - [ ] Las migradas muestran la flecha; las desconocidas, el icono genérico.
-- [ ] Sin barra inferior; "+" y riel flotantes en la zona del pulgar, que se ocultan al hacer scroll con spring bouncy.
+- [x] Sin barra inferior; "+" y riel flotantes en la zona del pulgar, que se ocultan al hacer scroll con spring bouncy.
 - [ ] Objetivos táctiles de al menos 48dp, salvo las celdas del calendario de «Fechas» (ADR-208).
 - [ ] Animaciones y hápticos de la tabla de §8; se respeta la preferencia de reducir movimiento.
 - [x] Existe `.spec/research/glass-motion.md` y sus tokens están aprobados.
@@ -288,4 +288,4 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md).
 
 ## 13. Estado
 - **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107)
-- **Última actualización:** 2026-12-07
+- **Última actualización:** 2026-12-08

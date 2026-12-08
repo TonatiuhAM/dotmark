@@ -311,7 +311,7 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 - [x] Borrar elimina la entrada y todos sus hijos.
 - [x] La relación original–copia se deduce según §3.9.1.
 - [x] Las líneas nuevas usan el separador dominante; un archivo no UTF-8 queda en solo lectura.
-- [ ] «Corregir todo» corrige de una vez todos los problemas que tienen corrección, tras una sola confirmación, y solo cambian esas líneas (ADR-210).
+- [x] «Corregir todo» corrige de una vez todos los problemas que tienen corrección, tras una sola confirmación, y solo cambian esas líneas (ADR-210).
 
 ## 8. Preguntas abiertas
 - **Des-migrar y descendientes migrados por su cuenta:** des-migrar devuelve a `[ ]` todas las `[>]` descendientes de la original, también una subtarea migrada sola antes (§3.8.1 punto 6) o que ya era `[>]` antes de migrar; en ese último caso la copia ya no coincide con el bloque esperado y se conserva con aviso (ADR-121). ¿Debe revertirse solo lo que migró esa misma acción? (OQ6)
@@ -321,4 +321,4 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 
 ## 9. Estado
 - **Estado:** Implementado
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-08

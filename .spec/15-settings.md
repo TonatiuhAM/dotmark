@@ -63,11 +63,11 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 - [x] Están todas las opciones de la tabla, con sus valores por defecto.
 - [x] Los cambios se aplican al momento y persisten entre sesiones.
 - [ ] Los cambios de notificaciones las reprograman.
-- [ ] Los recientes muestran el nombre del archivo y, si dos se llaman igual, también su carpeta (ADR-209).
+- [x] Los recientes muestran el nombre del archivo y, si dos se llaman igual, también su carpeta (ADR-209).
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-08
