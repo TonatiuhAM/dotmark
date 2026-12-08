@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Inner Screen
 status: executing
-stopped_at: Completed 05-17-PLAN.md
-last_updated: "2026-12-08T14:34:55.786Z"
+stopped_at: Completed 05-09-PLAN.md
+last_updated: "2026-12-08T15:43:10.382Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 05 execution started
-state_head: 934629de6092d42b719dbd05d641c1f660ffa2b2
+state_head: 6b6f343b579b95202b1636cda595d176cf6ad866
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 67
-  completed_plans: 65
+  completed_plans: 66
   percent: 50
 ---
 
@@ -124,6 +124,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05 P15 | 40 min | 2 tasks | 7 files |
 | Phase 05 P16 | 8 min | 2 tasks | 6 files |
 | Phase 05 P17 | resumed run | 3 tasks | 9 files |
+| Phase 05 P09 | not measured | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -230,6 +231,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-16: an empty batch given to EntryUseCases.fixAll is refused as RolledBack(NOTHING_TO_FIX) before the repository is touched; the Corregir todo confirmation writes the batch it listed, never a recomputed one
 - [Phase 05]: 05-17: the panel rail's edge padding goes on a wrapping Box, never on the ActionRail/GlassSurface modifier (the glass modifier chain applied it twice, 32 dp instead of 16 dp)
 - [Phase 05]: 05-17: ADR-197 undo-notice margin (AddButtonSize + space.lg*2) still holds with the rail in the panel; the window-level menu scrim closes the menu on a panel tap while the panel stays inert (ADR-204)
+- [Phase 05]: 05-09: final two-pane screen measured on a release build with R8 over the whole APK (init script outside the repo; spec 02 R8 item stays open): p90 8.9 to 10.9 ms vs the ADR-103 8.8 ms baseline, glass untouched, numbers put to the user (A5)
 
 ### Pending Todos
 
@@ -256,6 +258,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T14:34:55.428Z
-Stopped at: Completed 05-17-PLAN.md
+Last session: 2026-12-08T15:43:10.031Z
+Stopped at: Completed 05-09-PLAN.md
 Resume file: None
