@@ -22,6 +22,15 @@ sealed interface HeadingFixOutcome {
     data class Rejected(val reason: RejectReason) : HeadingFixOutcome
 }
 
+/** Which correction a [FixItem] of "Corregir todo" applies (C-03, ADR-210). */
+enum class FixKind { HEADING, HOIST, CHILD }
+
+/** One line of the batch: the line at [index] changes from [before] to [after] (both without the separator). */
+data class FixItem(val index: Int, val kind: FixKind, val before: String, val after: String)
+
+/** Every fixable correction of a file as [items] and the one [edit] that applies all of them. */
+data class FixBatch(val items: List<FixItem>, val edit: Edit)
+
 /**
  * Format corrections of spec 03 section 3.9 (EDIT-04). Each fix rewrites only the malformed line, keeps its own
  * separator and is only computed when the caller asks for it on that line (03 section 3.1). The confirmation
@@ -57,6 +66,9 @@ object FixEdits {
         val edit = Edit(listOf(LineOp.ReplaceLine(index, old, RawLine(preview, old.eol))))
         return HeadingFixOutcome.Ready(preview, edit)
     }
+
+    // RED stub, replaced by the real batch in the GREEN commit of this task.
+    fun fixAll(model: JournalModel, targets: Set<Int>? = null): FixBatch = FixBatch(emptyList(), Edit.NONE)
 
     /** "Pasar a nivel superior": removes the whole invalid indentation, so the entry is first level (03 section 3.9). */
     fun hoistMalformedEntry(model: JournalModel, index: Int): EditOutcome =
