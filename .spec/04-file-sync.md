@@ -132,4 +132,4 @@ Si el archivo cambió desde la última lectura:
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-08
