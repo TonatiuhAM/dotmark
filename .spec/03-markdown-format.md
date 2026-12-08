@@ -135,6 +135,7 @@ Al migrar una tarea (ADR-041, [06](06-task-actions.md)):
   - **Hacer subtarea de la anterior:** exactamente una unidad de indentación (nivel 1), la unidad dominante del archivo: tab o 4 espacios según cuál tenga más líneas de entradas indentadas válidas; con empate o sin ninguna, tab. No se ofrece si la entrada no tiene una tarea o nota anterior en su día (ADR-117).
   Solo se reescribe esa línea. También aparece en el `Banner` de problemas de formato.
 - **`MalformedDayHeading`** (día de un dígito, mes numérico, día de la semana incorrecto, mayúsculas o acentos incorrectos, fecha inexistente): se muestra un aviso con una acción **corregir**, que reescribe solo esa línea en formato `## DD.Mmm.Ddd`. Por defecto, la corrección **recalcula el día de la semana** a partir de `DD.Mmm` y el año, y **el usuario la confirma** antes de escribir. Un mes numérico de 1 a 12 pasa a su abreviatura (`## 17.09.Mie` → `## 17.Sep.Jue`). No hay corrección si el mes no se lee (p. ej. `Oc` o `13`) o la fecha no existe; el aviso se mantiene (ADR-115). El aviso aparece como un **`Banner` discreto arriba** de la lista ("Hay N problemas de formato"), que abre una lista con cada problema y su botón **corregir** (ADR-083).
+- **Corregir todo** (ADR-210): la lista de problemas ofrece este botón cuando al menos un problema tiene corrección. Cada `MalformedEntry` recibe «Hacer subtarea de la anterior» cuando está disponible (ADR-117) y si no «Pasar a nivel superior»; la disponibilidad se juzga de arriba abajo del archivo, como si el usuario corrigiera los problemas uno por uno desde arriba. Cada `MalformedDayHeading` recibe la corrección por defecto. El usuario ve la lista de cambios y confirma una sola vez. Es una sola escritura verificada y de todo o nada ([04](04-file-sync.md) §3.5), sin «Deshacer». Los problemas sin corrección (ADR-115) se quedan con su aviso. Solo cambian las líneas corregidas.
 - La corrección es una edición normal: pasa por la verificación de [04](04-file-sync.md) y no ofrece «Deshacer» ([06](06-task-actions.md) §3.5, ADR-138).
 
 ### 3.9.1 Relación entre la original migrada y su copia (ADR-086)
@@ -310,6 +311,7 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 - [x] Borrar elimina la entrada y todos sus hijos.
 - [x] La relación original–copia se deduce según §3.9.1.
 - [x] Las líneas nuevas usan el separador dominante; un archivo no UTF-8 queda en solo lectura.
+- [ ] «Corregir todo» corrige de una vez todos los problemas que tienen corrección, tras una sola confirmación, y solo cambian esas líneas (ADR-210).
 
 ## 8. Preguntas abiertas
 - **Des-migrar y descendientes migrados por su cuenta:** des-migrar devuelve a `[ ]` todas las `[>]` descendientes de la original, también una subtarea migrada sola antes (§3.8.1 punto 6) o que ya era `[>]` antes de migrar; en ese último caso la copia ya no coincide con el bloque esperado y se conserva con aviso (ADR-121). ¿Debe revertirse solo lo que migró esa misma acción? (OQ6)

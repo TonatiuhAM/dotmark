@@ -50,6 +50,7 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 - [x] Borrar elimina la línea y todas las de sus hijos, y nada más.
 - [x] Convertir nota en tarea solo inserta `[ ] `.
 - [x] Corregir una entrada o un heading mal formados reescribe solo esa línea.
+- [ ] «Corregir todo» reescribe solo las líneas corregidas, cada una igual que su corrección individual, y deja con su aviso los problemas sin corrección (ADR-210).
 - [x] Deshacer restaura exactamente el contenido anterior.
 
 ### 4.4 Inserción

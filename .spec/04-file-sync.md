@@ -36,6 +36,7 @@ Garantizar que la app lea y escriba el archivo markdown del usuario sin perder n
 - Elegir otra vez la ruta del archivo activo solo hace algo si ese archivo no está cargado (no encontrado, solo lectura o fallo de lectura): se vacía la pila de deshacer y se vuelve a leer. Un archivo cargado cuenta como «ya activo» y no hace nada. La comparación de rutas es exacta, sin canonicalizar (ADR-157).
 - Se guardan como máximo **5** recientes, ordenados por último uso: el más reciente primero, con el archivo activo arriba. Usar uno otra vez lo sube al primer lugar y un sexto quita el más antiguo (ADR-134).
 - Un reciente que ya no existe se marca como no disponible, se queda en la lista y se puede quitar.
+- En la configuración y en el panel de navegación cada reciente muestra el nombre del archivo; si dos o más de los recientes listados tienen el mismo nombre, cada uno muestra su carpeta antes del nombre, y más carpetas cuando una no basta. TalkBack y «Quitar» nombran la ruta completa (ADR-209).
 
 ### 3.3 Lectura
 - Se leen los **bytes** y se pasan al parser ([03](03-markdown-format.md)), que permite reconstruir el archivo byte a byte.
@@ -59,7 +60,7 @@ Si el archivo cambió desde la última lectura:
 - **Cambios sobre una línea concreta** (marcar, cancelar, migrar la original, editar, borrar, corregir): se buscan de nuevo en el contenido nuevo.
   - La búsqueda es por **contenido exacto dentro del mismo día** (la misma sección de un `DayHeading` válido; para el contenido sin fecha, la misma región): una coincidencia única se reintenta aunque su posición haya cambiado (ADR-124).
   - Si el día tiene líneas idénticas, se usa el **ordinal** del objetivo entre ellas; si cambió el número de idénticas, la acción se descarta (ADR-125).
-  - Las acciones de **varias líneas** (completar o cancelar un padre con descendientes, borrar con descendientes, la parte de líneas de migrar y des-migrar) exigen que la línea objetivo, las líneas que toca y el bloque de descendientes del padre sigan idénticos; si alguna difiere, se descarta la acción entera sin escribir nada (ADR-126).
+  - Las acciones de **varias líneas** (completar o cancelar un padre con descendientes, borrar con descendientes, la parte de líneas de migrar y des-migrar, «Corregir todo») exigen que la línea objetivo, las líneas que toca y el bloque de descendientes del padre sigan idénticos; si alguna difiere, se descarta la acción entera sin escribir nada (ADR-126). En «Corregir todo» (ADR-210) cada línea que se iba a corregir debe encontrarse igual y sin ambigüedad; si no, no se escribe nada y «Ver qué pasó» explica lo ocurrido.
   - Si la línea **sigue exactamente igual**, se reintenta.
   - Si **cambió o desapareció**, la acción **se descarta**, la UI se recarga y se **avisa** al usuario con un `Banner` que tiene la acción **"Ver qué pasó"**. Esa acción muestra qué se intentó hacer, la línea tal como estaba y cómo está ahora (o que ya no existe) (ADR-100).
 - **Acciones compuestas** (migrar = cambiar la original + insertar la copia): se validan completas antes de escribir; si la parte de línea concreta falla, no se escribe ninguna parte. La parte de inserción de migrar se recalcula sobre el contenido nuevo (ADR-126).

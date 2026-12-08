@@ -27,7 +27,7 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 3. Se toca un reciente, o "Elegir otro" abre el selector de `.md`.
 4. La app lee y vigila el archivo nuevo; el anterior deja de vigilarse; el widget se actualiza.
 5. Volver a elegir la ruta del archivo activo solo lo vuelve a leer si no estaba cargado; la comparación de rutas es exacta ([04](04-file-sync.md) §3.2, ADR-157).
-6. Cada reciente muestra la ruta completa, con elipsis en el medio y en una línea, no solo el nombre. El archivo activo figura también el primero de los recientes y tocarlo no hace nada (ADR-176).
+6. Cada reciente muestra el nombre del archivo en una línea, con elipsis en el medio solo si es muy largo; si dos recientes se llaman igual, cada uno muestra además su carpeta, y TalkBack y «Quitar» nombran la ruta completa (ADR-209). La línea «Archivo activo» conserva la ruta completa. El archivo activo figura también el primero de los recientes y tocarlo no hace nada (ADR-176).
 
 ### Flujo: otras opciones
 - Cada cambio se aplica **al momento** (tema, acento, zurdo, número de terminadas, mostrar notas) y se guarda en las preferencias locales.
@@ -63,6 +63,7 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 - [x] Están todas las opciones de la tabla, con sus valores por defecto.
 - [x] Los cambios se aplican al momento y persisten entre sesiones.
 - [ ] Los cambios de notificaciones las reprograman.
+- [ ] Los recientes muestran el nombre del archivo y, si dos se llaman igual, también su carpeta (ADR-209).
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.
