@@ -230,16 +230,19 @@ fun NavPane(
                 }
                 // The rail at the panel's outer bottom corner (Q3 A): below the inert overlay, so it is covered by it (ADR-204).
                 if (railShown) {
-                    ActionRail(
-                        filterActive = filterActive,
-                        onScreens = onScreens,
-                        onFilter = onFilter,
-                        onSettings = onSettings,
-                        modifier = Modifier
+                    Box(
+                        Modifier
                             .align(if (railSide == ThumbSide.Start) Alignment.BottomStart else Alignment.BottomEnd)
                             .navigationBarsPadding()
                             .padding(Spacing.lg),
-                    )
+                    ) {
+                        ActionRail(
+                            filterActive = filterActive,
+                            onScreens = onScreens,
+                            onFilter = onFilter,
+                            onSettings = onSettings,
+                        )
+                    }
                 }
                 // Above the list, so a tap or a scroll never reaches a row: the panel is inert while an overlay is open (Q10).
                 if (inert) {

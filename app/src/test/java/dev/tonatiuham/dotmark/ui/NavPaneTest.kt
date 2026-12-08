@@ -29,6 +29,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.FileRepository
@@ -586,8 +588,19 @@ class NavPaneTest {
         rule.onNodeWithContentDescription("Pantallas").performClick()
         waitFor { countTag(SCREENS_MENU_ENTRY_TAG) == 6 }
 
-        assertPanelIsInert()
-        assertEquals("the menu is still open", 6, countTag(SCREENS_MENU_ENTRY_TAG))
+        // On the inner screen the menu is drawn over the whole window, panel included (ADR-211, Q3 A): a tap on the panel lands
+        // on the menu's scrim, which only closes the menu, and never reaches a row of the panel.
+        val before = file.readBytes()
+        val terminadas = rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name)
+        terminadas.assert(hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_TAG_TAG_PREFIX + "CASA").assert(hiddenFromAccessibility)
+        terminadas.performClick()
+        waitFor { countTag(SCREENS_MENU_ENTRY_TAG) == 0 }
+        rule.waitForIdle()
+
+        assertEquals("a panel tap under the menu changes nothing but the menu", Screen.Home, viewModel.screen.value)
+        assertFalse("and sets no filter", pendientesView().filter.isActive)
+        assertArrayEquals(before, file.readBytes())
     }
 
     @Test
@@ -753,6 +766,9 @@ class NavPaneTest {
     /** Scrolls the panel to the calendar, whose header carries the month tag. */
     private fun revealCalendar(year: Int = 2026, month: Int = 12) {
         reveal(month(year, month))
+        // The rail covers the bottom corner of the panel: bring the calendar up to the middle of the list, clear of it.
+        navList().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.3f) }
+        rule.waitForIdle()
     }
 
     @Test

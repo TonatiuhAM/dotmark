@@ -20,7 +20,17 @@ fun ThumbSide.plusOrigin(): TransformOrigin =
         ThumbSide.Start -> TransformOrigin(0f, 1f)
     }
 
-// RED stubs (05-17 Task 2): replaced by the real implementation in the GREEN commit.
-fun ThumbSide.opposite(): ThumbSide = this
+/** The other side: where the rail of the inner screen sits, across the two panes from the "+" (C-04, ADR-211). */
+fun ThumbSide.opposite(): ThumbSide =
+    when (this) {
+        ThumbSide.End -> ThumbSide.Start
+        ThumbSide.Start -> ThumbSide.End
+    }
 
-fun ThumbSide.filterOrigin(railInPanel: Boolean): TransformOrigin = plusOrigin()
+/**
+ * The corner the filter sheet grows from. On the outer screen the rail is by the "+", so it is the "+" corner. On the inner screen
+ * ([railInPanel]) the rail is in the navigation panel, across the content pane from the "+", and the sheet grows from the content
+ * pane's corner nearest the rail (R3, ADR-212): the [opposite] side's bottom corner.
+ */
+fun ThumbSide.filterOrigin(railInPanel: Boolean): TransformOrigin =
+    (if (railInPanel) opposite() else this).plusOrigin()

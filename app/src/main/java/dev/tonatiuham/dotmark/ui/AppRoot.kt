@@ -59,6 +59,8 @@ import dev.tonatiuham.dotmark.ui.layout.Shell
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.rememberPaneLayout
 import dev.tonatiuham.dotmark.ui.layout.plusOrigin
+import dev.tonatiuham.dotmark.ui.layout.filterOrigin
+import dev.tonatiuham.dotmark.ui.layout.opposite
 import dev.tonatiuham.dotmark.ui.layout.thumbSideOf
 import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.entryRows
@@ -150,7 +152,7 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         Box(Modifier.fillMaxSize()) {
             AdaptiveRoot(
                 showNav = showNav,
-                nav = { NavPaneHost(viewModel, showRail = railInPanel, railSide = ThumbSide.Start) },
+                nav = { NavPaneHost(viewModel, showRail = railInPanel, railSide = thumbSide.opposite()) },
                 thumbSide = thumbSide,
                 content = {
                     ContentHost(
@@ -166,6 +168,17 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
                     )
                 },
             )
+            // The screens menu opens from the rail's corner, over the panel and the edge of the content pane, so on the inner screen
+            // it is drawn at the window, not in the content pane (ADR-211, Q3 A).
+            if (railInPanel) {
+                ScreensMenuHost(
+                    app = viewModel,
+                    screen = screen,
+                    readOnly = state is RepositoryState.ReadOnly,
+                    menuOpen = menuOpen,
+                    thumbSide = thumbSide.opposite(),
+                )
+            }
         }
     }
 }
@@ -281,9 +294,9 @@ private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean,
             val noticePosition = undoNoticePosition(thumbSide)
             // UI-SPEC "Shell" layer order: the undo notice is drawn before the scrim and the sheets, so it stays below them.
             Notices(app, noticePosition, NoticeLayer.UNDO)
-            Sheets(app, thumbSide)
+            Sheets(app, thumbSide, railInPanel)
             Notices(app, noticePosition, NoticeLayer.MESSAGE)
-            ScreensMenuHost(app, screen, readOnly = true, menuOpen = menuOpen, thumbSide = thumbSide)
+            if (!railInPanel) ScreensMenuHost(app, screen, readOnly = true, menuOpen = menuOpen, thumbSide = thumbSide)
         },
     )
 }
@@ -418,9 +431,9 @@ internal fun EntriesScreen(
             // sheets, so a failed write is told while the sheet stays open.
             val noticePosition = undoNoticePosition(thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.UNDO)
-            Sheets(viewModel, thumbSide)
+            Sheets(viewModel, thumbSide, railInPanel)
             Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
-            ScreensMenuHost(viewModel, screen, readOnly = false, menuOpen = menuOpen, thumbSide = thumbSide)
+            if (!railInPanel) ScreensMenuHost(viewModel, screen, readOnly = false, menuOpen = menuOpen, thumbSide = thumbSide)
             val discarded = discard
             if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = viewModel::closeDiscard)
         },
@@ -662,7 +675,7 @@ private fun <T : Any> Held(value: T?, content: @Composable (held: T, visible: Bo
  * not change in left-handed mode (D-11).
  */
 @Composable
-private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
+private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, railInPanel: Boolean) {
     val filterSheet by viewModel.filterSheet.collectAsStateWithLifecycle()
     val views by viewModel.views.collectAsStateWithLifecycle()
     val formatListOpen by viewModel.formatListOpen.collectAsStateWithLifecycle()
@@ -689,7 +702,7 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
                 onApply = viewModel::applyView,
                 onDismiss = viewModel::closeFilter,
                 visible = visible,
-                origin = thumbSide.plusOrigin(),
+                origin = thumbSide.filterOrigin(railInPanel),
             )
         }
     }
