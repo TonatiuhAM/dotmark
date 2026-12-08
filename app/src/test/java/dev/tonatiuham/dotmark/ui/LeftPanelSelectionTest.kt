@@ -29,6 +29,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -565,6 +566,50 @@ class LeftPanelSelectionTest {
         waitFor { loadedPath() == second.absolutePath }
         assertEquals(Screen.Home, viewModel.screen.value)
         assertArrayEquals("leaving the ritual this way writes nothing", before, file.readBytes())
+    }
+
+    /** Deletes the second file behind the app's back: the recents still list it as available until they are read again. */
+    private fun deleteTheSecondFile() {
+        assertTrue(second.delete())
+        assertTrue(
+            "the recent still shows as available",
+            viewModel.recentFiles.value.single { it.path == second.absolutePath }.available,
+        )
+    }
+
+    private fun secondIsListedUnavailable() =
+        viewModel.recentFiles.value.any { it.path == second.absolutePath && !it.available }
+
+    @Test
+    fun aPanelTapOnARecentThatNoLongerExistsLeavesTheDayViewShownAndMarksTheRecentUnavailable() {
+        open(withSecondFile = true)
+        viewModel.navigate(Screen.Day(d2))
+        deleteTheSecondFile()
+        val before = file.readBytes()
+
+        viewModel.onPanelRecent(second.absolutePath)
+
+        // Review WR-05: the tap is answered as spec 04 section 3.2 and spec 15 section 6 say, the recent is marked unavailable
+        // (dimmed with "Quitar", no message text, ADR-196), and the app does not leave the day view for a switch that did not
+        // happen.
+        waitFor { secondIsListedUnavailable() }
+        assertEquals("the day view stays", Screen.Day(d2), viewModel.screen.value)
+        assertEquals(file.absolutePath, loadedPath())
+        assertNull("no message text", viewModel.notice.value)
+        assertArrayEquals(before, file.readBytes())
+    }
+
+    @Test
+    fun aPanelTapOnARecentThatNoLongerExistsDuringTheRitualKeepsTheRitualShown() {
+        open(withSecondFile = true)
+        viewModel.openRitual()
+        deleteTheSecondFile()
+
+        viewModel.onPanelRecent(second.absolutePath)
+
+        waitFor { secondIsListedUnavailable() }
+        assertEquals("the ritual stays", Screen.Ritual, viewModel.screen.value)
+        assertEquals(file.absolutePath, loadedPath())
     }
 
     @Test
