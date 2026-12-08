@@ -17,6 +17,9 @@ enum class DiscardReason {
 
     /** The target is there but its descendant block differs (D-07). */
     BLOCK_CHANGED,
+
+    /** RED stub. */
+    CONTEXT_CHANGED,
 }
 
 /** The data of the "Ver qué pasó" notice (ADR-100): what was attempted, the line before and the line now. */
@@ -52,6 +55,7 @@ object ConflictResolver {
             )
         }
         is EditAction -> EditRetargeter.retarget(action, fresh)
+        is BatchAction -> Resolution.NoChange
     }
 
     private fun PlanResult.toResolution(): Resolution = when (this) {

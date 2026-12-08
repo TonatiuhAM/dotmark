@@ -71,6 +71,7 @@ internal fun ActionKind.attemptedLabel(): String = when (this) {
     ActionKind.MIGRATE -> "Migrar"
     ActionKind.UNMIGRATE -> "Desmigrar"
     ActionKind.UNDO -> "Deshacer"
+    ActionKind.FIX_ALL -> "Corregir todo"
 }
 
 /**

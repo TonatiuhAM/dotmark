@@ -4,6 +4,7 @@ import dev.tonatiuham.dotmark.core.insertion.Insertions
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.writer.EntryEdits
+import dev.tonatiuham.dotmark.core.writer.FixBatch
 import dev.tonatiuham.dotmark.core.writer.FixEdits
 import dev.tonatiuham.dotmark.core.writer.HeadingFixOutcome
 import dev.tonatiuham.dotmark.core.writer.StateEdits
@@ -71,6 +72,10 @@ object Actions {
         anchored(model, index, ActionKind.CHILD_OF_PREVIOUS, withDescendants = false) { m, i ->
             FixEdits.makeChildOfPrevious(m, i).toPlanResult()
         }
+
+    /** RED stub. */
+    fun fixAll(model: JournalModel, batch: FixBatch): Action =
+        BatchAction(AttemptedAction(ActionKind.FIX_ALL, null), emptyList()) { _, _ -> Resolution.NoChange }
 
     private fun anchored(
         model: JournalModel,

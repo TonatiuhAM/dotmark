@@ -21,6 +21,7 @@ enum class ActionKind {
     MIGRATE,
     UNMIGRATE,
     UNDO,
+    FIX_ALL,
 }
 
 /** The attempted action as shown when it is discarded: its [kind] and the text of the target line, if any. */
@@ -69,4 +70,11 @@ class AnchoredAction(
     override val attempted: AttemptedAction,
     val anchor: LineAnchor,
     val plan: (JournalModel, Int) -> PlanResult,
+) : Action
+
+/** RED stub of the batch action; replaced in the GREEN commit of plan 05-14 task 2. */
+class BatchAction(
+    override val attempted: AttemptedAction,
+    val anchors: List<LineAnchor>,
+    val plan: (JournalModel, List<Int>) -> Resolution,
 ) : Action
