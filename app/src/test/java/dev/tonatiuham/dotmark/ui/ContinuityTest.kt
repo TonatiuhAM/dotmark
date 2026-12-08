@@ -253,32 +253,111 @@ class ContinuityTest {
         assertArrayEquals("a layout change writes nothing", before, file.readBytes())
     }
 
-    @Test
-    fun theScreenAndTheOpenMenuAreUnchangedAcrossTheFlip() {
-        launch(rows = 3)
+    /**
+     * The rail is above the "+" at the thumb's corner in one pane and in the navigation panel's outer bottom corner in two
+     * panes, in either handedness (C-04, ADR-211, Q2 A, Q3 A); the "+" stays in the content pane.
+     */
+    private fun assertRailPlace(next: PaneLayout, leftHanded: Boolean) {
+        rule.waitForIdle()
+        val rail = rule.onNodeWithContentDescription("Filtrar").fetchSemanticsNode().boundsInRoot
+        val plus = plusBounds()
+        if (next == PaneLayout.TWO) {
+            val nav = bounds(NAV_PANE_TAG)
+            assertTrue("the rail is inside the navigation panel: $rail in $nav", rail.left >= nav.left - onePx() && rail.right <= nav.right + onePx())
+            assertTrue("the rail is at the bottom of the panel", rail.top >= nav.center.y)
+            val outer = if (leftHanded) rail.center.x > nav.center.x else rail.center.x < nav.center.x
+            assertTrue("the rail is at the panel's outer side", outer)
+            assertInsideContentPane("the +", plus)
+        } else {
+            assertTrue("one pane: the rail is above the +", rail.bottom <= plus.top + onePx())
+            val sameSide = if (leftHanded) rail.center.x < windowWidth() / 2f else rail.center.x > windowWidth() / 2f
+            assertTrue("one pane: the rail is at the thumb's side", sameSide)
+        }
+    }
+
+    private fun theOpenMenuStaysOpenAcrossTheFlips(leftHanded: Boolean) {
+        launchLines(journal, leftHanded = leftHanded)
         rule.runOnUiThread {
             viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
             viewModel.openMenu()
         }
         rule.waitForIdle()
         assertEquals(6, count(SCREENS_MENU_ENTRY_TAG))
+        val before = file.readBytes()
 
-        layout = PaneLayout.TWO
-        emulateSaveAndRestore()
-        assertPanes(PaneLayout.TWO)
+        flip(PaneLayout.TWO)
         assertEquals(Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
         assertTrue("the menu is still open", viewModel.menuOpen.value)
         assertEquals("the menu entries are still shown", 6, count(SCREENS_MENU_ENTRY_TAG))
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Terminadas")
-        // Re-anchored to the content pane's edge: every entry lies inside the content pane, not under the navigation pane.
-        rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG).fetchSemanticsNodes().forEach { assertInsideContentPane("a menu entry", it.boundsInRoot) }
+        // Two panes: the menu opens from the rail's corner, over the panel and the edge of the content pane (Q3 A).
+        val content = bounds(CONTENT_PANE_TAG)
+        val window = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG).fetchSemanticsNodes().forEach {
+            val b = it.boundsInRoot
+            assertTrue("a menu entry lies inside the window", b.left >= window.left - onePx() && b.right <= window.right + onePx())
+            if (leftHanded) {
+                assertTrue("left-handed: the menu reaches over the panel at the end", b.right > content.right)
+            } else {
+                assertTrue("right-handed: the menu reaches over the panel at the start", b.left < content.left)
+            }
+        }
 
-        layout = PaneLayout.ONE
-        emulateSaveAndRestore()
-        assertPanes(PaneLayout.ONE)
+        flip(PaneLayout.ONE)
         assertEquals(Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
         assertTrue("the menu is still open", viewModel.menuOpen.value)
         assertEquals(6, count(SCREENS_MENU_ENTRY_TAG))
+        assertArrayEquals("a layout change writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun theScreenAndTheOpenMenuAreUnchangedAcrossTheFlip() = theOpenMenuStaysOpenAcrossTheFlips(leftHanded = false)
+
+    @Test
+    fun theScreenAndTheOpenMenuAreUnchangedAcrossTheFlipLeftHanded() = theOpenMenuStaysOpenAcrossTheFlips(leftHanded = true)
+
+    private fun theOpenFilterSheetStaysOpenAcrossTheFlips(leftHanded: Boolean) {
+        launchLines(journal, leftHanded = leftHanded)
+        val before = file.readBytes()
+        assertRailPlace(PaneLayout.ONE, leftHanded)
+        rule.onNodeWithContentDescription("Filtrar").performClick()
+        waitFor { count(FILTER_APPLY_TAG) > 0 }
+        rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").performClick()
+
+        flip(PaneLayout.TWO)
+        assertEquals("the filter sheet is still open", 1, count(FILTER_APPLY_TAG))
+        rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").assertIsOn()
+        assertSheetWidth("Aplicar filtro", PaneLayout.TWO)
+        assertRailPlace(PaneLayout.TWO, leftHanded)
+
+        flip(PaneLayout.ONE)
+        assertEquals(1, count(FILTER_APPLY_TAG))
+        rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").assertIsOn()
+        assertSheetWidth("Aplicar filtro", PaneLayout.ONE)
+        assertRailPlace(PaneLayout.ONE, leftHanded)
+        assertArrayEquals("a layout change writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun theOpenFilterSheetAndTheRailPlaceSurviveTheFlip() = theOpenFilterSheetStaysOpenAcrossTheFlips(leftHanded = false)
+
+    @Test
+    fun theOpenFilterSheetAndTheRailPlaceSurviveTheFlipLeftHanded() = theOpenFilterSheetStaysOpenAcrossTheFlips(leftHanded = true)
+
+    @Test
+    fun theContentListKeepsItsScrollAndTheRailMovesIntoThePanelAcrossTheFlip() {
+        launchLines(listOf("# 2026", "", dayHeading(day1)) + (1..40).map { "- [ ] tarea $it" })
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToIndex(30)
+        rule.waitForIdle()
+        assertScrolledToRow30()
+
+        flip(PaneLayout.TWO)
+        assertScrolledToRow30()
+        assertRailPlace(PaneLayout.TWO, leftHanded = false)
+
+        flip(PaneLayout.ONE)
+        assertScrolledToRow30()
+        assertRailPlace(PaneLayout.ONE, leftHanded = false)
     }
 
     @Test

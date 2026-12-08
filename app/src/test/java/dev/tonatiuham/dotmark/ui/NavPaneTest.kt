@@ -1,10 +1,12 @@
 package dev.tonatiuham.dotmark.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
@@ -56,6 +58,7 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_SECTION_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_TAG_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NavPane
 import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
+import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
@@ -123,6 +126,8 @@ class NavPaneTest {
         secondDirectory: File = folder.root,
         secondName: String = "otro.md",
         ritualDone: Boolean = false,
+        // A panel longer than the window does not compose the calendar's header until it is scrolled to.
+        waitForCalendar: Boolean = true,
     ) {
         file = folder.newFile("bujo.md")
         file.writeBytes(bytes)
@@ -140,7 +145,7 @@ class NavPaneTest {
         val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
         rule.setContent { AppRoot(viewModel) }
-        waitFor { countTag(SHELL_TITLE_TAG) > 0 && countTag(NAV_SECTION_TAG_PREFIX + "Fechas") > 0 }
+        waitFor { countTag(SHELL_TITLE_TAG) > 0 && countTag(NAV_SECTION_TAG_PREFIX + if (waitForCalendar) "Fechas" else "Pantallas") > 0 }
     }
 
     private fun count(text: String): Int = rule.onAllNodesWithText(text).fetchSemanticsNodes().size
@@ -623,6 +628,131 @@ class NavPaneTest {
 
         assertPanelIsInert()
         assertTrue("the panel is still open", count("Qué se intentó") > 0)
+    }
+
+    // ---- The rail in the panel (C-04, ADR-211, Q4 A, R1) ------------------------------------------------------------
+
+    private fun railCount() = rule.onAllNodesWithContentDescription("Filtrar").fetchSemanticsNodes().size
+
+    private fun contentList() = rule.onNode(hasTestTag(SHELL_LIST_TAG))
+
+    /** Many tags, so the panel is longer than its window and scrolls, and many tasks, so the content list scrolls too. */
+    private val longJournal = listOf("# 2026", "", dayHeading(d1)) +
+        (1..24).map { "- [ ] \$ETIQUETA${it.toString().padStart(2, '0')}: tarea $it" }
+
+    /** A finger held down on [list] that drags by [dy] in ten steps and is not released: the list scrolls while it stays down. */
+    private fun dragHeld(list: SemanticsNodeInteraction, dy: Float) {
+        list.performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, dy), delayMillis = 16) }
+        }
+        rule.waitForIdle()
+    }
+
+    private fun release(list: SemanticsNodeInteraction) {
+        list.performTouchInput { up() }
+        rule.waitForIdle()
+    }
+
+    private fun plusCount() = rule.onAllNodesWithContentDescription("Agregar").fetchSemanticsNodes().size
+
+    @Test
+    fun scrollingThePanelDownHidesItsRailAndScrollingUpOrStoppingBringsItBack() {
+        launch(longJournal, waitForCalendar = false)
+        waitFor { countTag(NAV_TAG_TAG_PREFIX + "ETIQUETA01") > 0 }
+        assertEquals("the rail shows at first", 1, railCount())
+
+        // Content moves up while the finger moves up: the user scrolls the panel down.
+        dragHeld(navList(), dy = -40f)
+        assertEquals("the panel rail hides while the panel scrolls down", 0, railCount())
+        assertEquals("the + is not part of the panel's scroll", 1, plusCount())
+
+        // Scrolling back up brings it back while the finger is still down.
+        navList().performTouchInput { repeat(10) { moveBy(Offset(0f, 40f), delayMillis = 16) } }
+        rule.waitForIdle()
+        assertEquals("the rail returns when the panel scrolls up", 1, railCount())
+
+        navList().performTouchInput { repeat(10) { moveBy(Offset(0f, -40f), delayMillis = 16) } }
+        rule.waitForIdle()
+        assertEquals(0, railCount())
+        // ADR-091: it comes back when the scroll stops.
+        release(navList())
+        assertEquals("the rail returns when the scroll stops", 1, railCount())
+    }
+
+    @Test
+    fun scrollingTheContentListHidesThePlusAndLeavesThePanelRailShown() {
+        launch(longJournal, waitForCalendar = false)
+        waitFor { countTag(NAV_TAG_TAG_PREFIX + "ETIQUETA01") > 0 && count("tarea 1") > 0 }
+        assertEquals(1, plusCount())
+
+        dragHeld(contentList(), dy = -40f)
+        assertEquals("the + hides with the content list", 0, plusCount())
+        assertEquals("the panel rail stays", 1, railCount())
+        release(contentList())
+        assertEquals("the + returns when the scroll stops", 1, plusCount())
+        assertEquals(1, railCount())
+    }
+
+    @Test
+    fun theRitualShowsNoRailInThePanel() {
+        launch()
+        waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
+        assertEquals(1, railCount())
+
+        rule.runOnUiThread { viewModel.openRitual() }
+        waitFor { viewModel.screen.value == Screen.Ritual }
+        waitFor { railCount() == 0 }
+        assertEquals("the panel stays", 1, countTag(NAV_PANE_TAG))
+    }
+
+    @Test
+    fun theRailOfThePanelIsInertAndHiddenFromAccessibilityUnderASheetAndUnderVerQuePaso() {
+        launch()
+        waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
+        rule.onNodeWithContentDescription("Filtrar").assert(!hiddenFromAccessibility)
+
+        rule.onNodeWithContentDescription("Agregar").performClick()
+        waitFor { countTag(COMPOSER_TEXT_TAG) > 0 }
+        rule.onNodeWithContentDescription("Filtrar").assert(hiddenFromAccessibility)
+        rule.onNodeWithContentDescription("Filtrar").performClick()
+        rule.waitForIdle()
+        assertEquals("a tap on the rail under a sheet opens no filter", null, viewModel.filterSheet.value)
+        assertTrue("the composer is still open", countTag(COMPOSER_TEXT_TAG) > 0)
+
+        rule.runOnUiThread { viewModel.closeSheet() }
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+        rule.onNodeWithContentDescription("Filtrar").assert(!hiddenFromAccessibility)
+
+        // An editor outside the app rewrites every entry, so the next action on one of them is discarded.
+        file.writeBytes(
+            bytesOf(
+                listOf(
+                    "# 2026", "", dayHeading(d1),
+                    "- [ ] \$TRABAJO: informe editada", "- [ ] \$CASA: limpiar editada", "- [ ] \$AMIGOS: cena editada", "- [ ] suelta editada",
+                ),
+            ),
+        )
+        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
+        waitFor { count("Ver qué pasó") > 0 }
+        rule.onNodeWithText("Ver qué pasó").performClick()
+        waitFor { count("Qué se intentó") > 0 }
+        rule.onNodeWithContentDescription("Filtrar").assert(hiddenFromAccessibility)
+        rule.onNodeWithContentDescription("Filtrar").performClick()
+        rule.waitForIdle()
+        assertEquals("a tap on the rail under Ver qué pasó opens no filter", null, viewModel.filterSheet.value)
+    }
+
+    @Test
+    fun theRailOfThePanelIsHiddenFromAccessibilityUnderTheOpenMenu() {
+        launch()
+        waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
+
+        rule.onNodeWithContentDescription("Pantallas").performClick()
+        waitFor { countTag(SCREENS_MENU_ENTRY_TAG) == 6 }
+
+        rule.onNodeWithContentDescription("Filtrar").assert(hiddenFromAccessibility)
+        assertEquals("no filter sheet opened", null, viewModel.filterSheet.value)
     }
 
     // ---- ReadOnly (Q6, ADR-201) ------------------------------------------------------------------------------------
