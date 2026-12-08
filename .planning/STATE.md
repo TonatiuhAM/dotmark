@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Inner Screen
 status: executing
-stopped_at: Completed 05-08-PLAN.md
-last_updated: "2026-12-07T20:12:57.668Z"
+stopped_at: Completed 05-11-PLAN.md
+last_updated: "2026-12-08T06:17:41.865Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 05 execution started
-state_head: ecff641bce04828dceb686dd4ab16a432cd27ac4
+state_head: c56e47dc65d69db4250de0f300513446aef2dd8c
 progress:
   total_phases: 8
   completed_phases: 4
-  total_plans: 60
-  completed_plans: 58
+  total_plans: 67
+  completed_plans: 59
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05 (Inner Screen) — EXECUTING
-Plan: 9 of 10
+Plan: 10 of 10
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 05 execution started
 
@@ -117,6 +117,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05 P06 | 31 min | 2 tasks | 8 files |
 | Phase 05 P07 | 30 min | 2 tasks | 7 files |
 | Phase 05 P08 | 35 min | 2 tasks | 1 files |
+| Phase 05 P11 | 15min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -217,6 +218,7 @@ Recent decisions affecting current work:
 - [Phase 05]: RecentFileRow gains reserveMarker (default false): the panel keeps the selection marker's space on unselected rows and exposes selected true/false; the settings look is unchanged — Paths in the panel line up; plan 05-07
 - [Phase 05]: The inert panel hides itself from accessibility on its own root and blocks input with a pointer-consuming Box above its LazyColumn (sheetOpen || menuOpen || discardOpen) — Q10, ADR-204; Robolectric measures glyphs about 1 px wide, so line breaks at 234 dp are left to the device check (05-09)
 - [Phase 05]: 05-08: continuity needed no production change; ContinuityTest (16 tests) covers every row of the UI-SPEC continuity table on the JVM, the hinge itself stays with plan 05-09 — Fixed key(content) slot, ViewModel-held state and the window-keyed SwipeRow already keep every row; the swipe case holds past the 40 percent threshold so it guards ADR-163
+- [Phase 05]: ADR-208..212 record C-01..C-04 with user answers Q1=B Q2=A Q3=A Q4=A Q5=A Q6-Q9 as recommended (2026-12-08)
 
 ### Pending Todos
 
@@ -243,6 +245,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T20:12:57.344Z
-Stopped at: Completed 05-08-PLAN.md
+Last session: 2026-12-08T06:17:41.539Z
+Stopped at: Completed 05-11-PLAN.md
 Resume file: None
