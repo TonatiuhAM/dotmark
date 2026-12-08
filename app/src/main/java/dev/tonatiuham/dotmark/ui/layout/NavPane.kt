@@ -1,5 +1,6 @@
 package dev.tonatiuham.dotmark.ui.layout
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -201,6 +204,9 @@ fun NavPane(
     val railShown = showRail && shown != Screen.Settings && shown != Screen.Ritual
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // The panel's rail hides when the panel's own list scrolls down, not when the content list does (Q4 A).
+    val listState = rememberLazyListState()
+    val hide = rememberHideOnScroll(listState)
     GlassScreen(
         modifier = modifier
             .fillMaxSize()
@@ -213,7 +219,8 @@ fun NavPane(
             GlassSurface(level = GlassLevel.SHEET, shape = RectangleShape, modifier = Modifier.fillMaxSize()) {
                 ProvideRubberBandOverscroll {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
+                        state = listState,
+                        modifier = Modifier.fillMaxSize().nestedScroll(hide.nestedScrollConnection),
                         contentPadding = PaddingValues(
                             start = Spacing.sm,
                             end = Spacing.sm,
@@ -230,18 +237,22 @@ fun NavPane(
                 }
                 // The rail at the panel's outer bottom corner (Q3 A): below the inert overlay, so it is covered by it (ADR-204).
                 if (railShown) {
-                    Box(
-                        Modifier
-                            .align(if (railSide == ThumbSide.Start) Alignment.BottomStart else Alignment.BottomEnd)
-                            .navigationBarsPadding()
-                            .padding(Spacing.lg),
+                    // It hides with the panel's own list and comes back like the rail of the outer screen (Q4 A, ADR-065, ADR-091); the
+                    // padding is inside the visibility so the slide takes the whole stack off screen.
+                    AnimatedVisibility(
+                        visible = hide.shown,
+                        modifier = Modifier.align(if (railSide == ThumbSide.Start) Alignment.BottomStart else Alignment.BottomEnd),
+                        enter = railEnter(),
+                        exit = railExit(),
                     ) {
-                        ActionRail(
-                            filterActive = filterActive,
-                            onScreens = onScreens,
-                            onFilter = onFilter,
-                            onSettings = onSettings,
-                        )
+                        Box(Modifier.navigationBarsPadding().padding(Spacing.lg)) {
+                            ActionRail(
+                                filterActive = filterActive,
+                                onScreens = onScreens,
+                                onFilter = onFilter,
+                                onSettings = onSettings,
+                            )
+                        }
                     }
                 }
                 // Above the list, so a tap or a scroll never reaches a row: the panel is inert while an overlay is open (Q10).

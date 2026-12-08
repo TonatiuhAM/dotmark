@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeDown
 import dev.tonatiuham.dotmark.data.ByteDiff
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
@@ -351,6 +352,9 @@ class DayViewTest {
     fun theScreensMenuOpenedFromTheDayHasNoSelectedList() {
         launch()
         showDay(d1)
+        // Scrolling the panel to the day hid the panel's rail (Q4 A); a swipe back up brings it back.
+        navList().performTouchInput { swipeDown() }
+        rule.waitForIdle()
 
         rule.onNodeWithContentDescription("Pantallas").performClick()
         waitFor { countTag(SCREENS_MENU_ENTRY_TAG) == 6 }
