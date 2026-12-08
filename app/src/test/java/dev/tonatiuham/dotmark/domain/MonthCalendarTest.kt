@@ -44,8 +44,12 @@ class MonthCalendarTest {
     }
 
     @Test
-    fun februaryAndMarchHaveFourAndSixWeeks() {
-        assertEquals(4, monthWeeks(YearMonth.of(2026, 2)).size)
+    fun theNumberOfWeeksFollowsTheMondayFirstGrid() {
+        // 1 February 2027 is a Monday and the month has 28 days: exactly four weeks.
+        assertEquals(4, monthWeeks(YearMonth.of(2027, 2)).size)
+        // 1 February 2026 is a Sunday: six leading blanks push the 28 days into five weeks.
+        assertEquals(5, monthWeeks(YearMonth.of(2026, 2)).size)
+        // 1 March 2026 is a Sunday: six leading blanks and 31 days make six weeks.
         assertEquals(6, monthWeeks(YearMonth.of(2026, 3)).size)
     }
 
