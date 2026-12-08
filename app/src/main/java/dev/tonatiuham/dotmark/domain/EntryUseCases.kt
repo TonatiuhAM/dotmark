@@ -102,10 +102,12 @@ class EntryUseCases(
     /**
      * "Corregir todo" (C-03, ADR-210): writes the confirmed [batch] once, verified and all or nothing (ADR-126); the
      * UI calls it only after the user confirmed [fixAllPreview]. Like the single fixes it pushes no undo entry
-     * (ADR-138). A batch with no items has nothing to write and is refused before the repository is touched.
+     * (ADR-138). A batch with no items has nothing to write: it is done without touching the repository. The guard stays
+     * although the app never sends an empty batch (it offers no "Corregir todo" then), because this use case is public and
+     * `Actions.fixAll` throws on an empty batch; it is "nothing to fix", never a failed write (review IN-05).
      */
     suspend fun fixAll(model: JournalModel, batch: FixBatch): UseCaseResult {
-        if (batch.items.isEmpty()) return UseCaseResult.RolledBack(NOTHING_TO_FIX)
+        if (batch.items.isEmpty()) return UseCaseResult.Done()
         return run(model, Actions.fixAll(model, batch))
     }
 
@@ -167,6 +169,5 @@ class EntryUseCases(
         const val FILE_NOT_FOUND = "FILE_NOT_FOUND"
         private const val EMPTY_TEXT = "EMPTY_TEXT"
         private const val NOT_FIRST_LEVEL = "NOT_FIRST_LEVEL"
-        private const val NOTHING_TO_FIX = "NOTHING_TO_FIX"
     }
 }
