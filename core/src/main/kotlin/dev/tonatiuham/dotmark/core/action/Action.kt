@@ -72,7 +72,12 @@ class AnchoredAction(
     val plan: (JournalModel, Int) -> PlanResult,
 ) : Action
 
-/** RED stub of the batch action; replaced in the GREEN commit of plan 05-14 task 2. */
+/**
+ * "Corregir todo" (C-03, ADR-210): one action over several independent lines, all or nothing (ADR-126, spec 04
+ * section 3.5). [anchors] hold one anchor per item line, in file order; at write time every one must be re-found
+ * on the fresh file, and [plan] receives the found indices (same order) to re-plan the batch there. Any anchor
+ * that is missing or ambiguous discards the whole batch, so a partial batch is never written.
+ */
 class BatchAction(
     override val attempted: AttemptedAction,
     val anchors: List<LineAnchor>,

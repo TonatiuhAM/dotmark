@@ -18,7 +18,10 @@ enum class DiscardReason {
     /** The target is there but its descendant block differs (D-07). */
     BLOCK_CHANGED,
 
-    /** RED stub. */
+    /**
+     * Every line of a batch is there, but what is around them changed what the batch would write (ADR-210):
+     * the re-plan on the fresh file differs from what the user confirmed.
+     */
     CONTEXT_CHANGED,
 }
 
@@ -55,7 +58,21 @@ object ConflictResolver {
             )
         }
         is EditAction -> EditRetargeter.retarget(action, fresh)
-        is BatchAction -> Resolution.NoChange
+        is BatchAction -> resolveBatch(action, fresh)
+    }
+
+    /** Every anchor must be found; the first one missing discards the whole batch with that line's notice data. */
+    private fun resolveBatch(action: BatchAction, fresh: JournalModel): Resolution {
+        val found = ArrayList<Int>(action.anchors.size)
+        for (anchor in action.anchors) {
+            when (val match = Anchors.find(fresh, anchor)) {
+                is AnchorMatch.Found -> found.add(match.index)
+                is AnchorMatch.Missing -> return Resolution.Discarded(
+                    DiscardInfo(action.attempted, anchor.block, match.lineNow, match.reason),
+                )
+            }
+        }
+        return action.plan(fresh, found)
     }
 
     private fun PlanResult.toResolution(): Resolution = when (this) {

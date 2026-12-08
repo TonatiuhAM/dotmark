@@ -73,9 +73,39 @@ object Actions {
             FixEdits.makeChildOfPrevious(m, i).toPlanResult()
         }
 
-    /** RED stub. */
-    fun fixAll(model: JournalModel, batch: FixBatch): Action =
-        BatchAction(AttemptedAction(ActionKind.FIX_ALL, null), emptyList()) { _, _ -> Resolution.NoChange }
+    /**
+     * "Corregir todo" (C-03, ADR-210): [batch] was computed on [model] and confirmed by the user. Each item line is
+     * anchored by itself ([Anchors], spec 04 section 3.5). At write time the found indices must be strictly
+     * ascending in item order and the batch re-planned on the fresh file, restricted to those indices, must give
+     * the same items (kind and text) as the confirmed one; otherwise the whole batch is discarded with
+     * [DiscardReason.CONTEXT_CHANGED] (ADR-126, R7). Never a partial write.
+     */
+    fun fixAll(model: JournalModel, batch: FixBatch): Action {
+        require(batch.items.isNotEmpty()) { "an empty batch is not an action" }
+        val items = batch.items
+        val attempted = AttemptedAction(ActionKind.FIX_ALL, null)
+        val anchors = items.map { Anchors.anchor(model, it.index, withDescendants = false) }
+        return BatchAction(attempted, anchors) { fresh, found ->
+            fun discard() = Resolution.Discarded(
+                DiscardInfo(
+                    attempted,
+                    items.map { it.before },
+                    found.map { fresh.document.lines[it].text },
+                    DiscardReason.CONTEXT_CHANGED,
+                ),
+            )
+            if (found.zipWithNext().any { (a, b) -> b <= a }) return@BatchAction discard()
+            val replan = FixEdits.fixAll(fresh, targets = found.toSet())
+            val same = replan.items.size == items.size &&
+                replan.items.indices.all { i ->
+                    val now = replan.items[i]
+                    val confirmed = items[i]
+                    now.index == found[i] && now.kind == confirmed.kind &&
+                        now.before == confirmed.before && now.after == confirmed.after
+                }
+            if (same) Resolution.Ready(replan.edit) else discard()
+        }
+    }
 
     private fun anchored(
         model: JournalModel,
