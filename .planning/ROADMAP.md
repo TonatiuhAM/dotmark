@@ -226,7 +226,7 @@ Plans:
   1. Unfolded, the app shows two panels with a fixed 1/3 – 2/3 proportion: the left panel lists Screens (the ritual showing "✓ hecho hoy" when due), Tags (tap applies that tag's filter), Dates (one dimmed month calendar: days with entries ringed by a glowing circle, arrows only between months with entries, tap shows only that day's entries; ADR-208) and Recent files (shown by file name, with the parent folder when names repeat; tap switches the active file; ADR-209); the right panel shows the selection and settings open there; the rail (Pantallas, Filtrar, Configuración) sits in the left panel and "+" in the right panel (ADR-211).
   2. Folding or unfolding keeps the current screen, scroll position, selection, active filter and any open sheet; closing returns to one panel with what was in the right panel; a swipe in progress is cancelled without writing; if the left-panel selection disappears from the file the app returns to Pendientes without filter.
   3. Left-handed mode moves "+", the rail, the screens-menu side and the ritual's thumb-zone buttons to the left on the outer screen; on the inner screen the panels mirror and the rail goes with the navigation panel to the right while "+" sits at the bottom left of the content pane (ADR-211), so the main actions are within reach of the right or the left thumb.
-**Plans**: 14/17 plans executed (05-09 is not autonomous: it needs the Z Fold over adb and a person for the fold, thumb and frame-budget checks, and its Task 2 frame measurement waits for 05-17 so it measures the final left panel; 05-11 is not autonomous: it asks the user the open questions of the 2026-12-07 change requests in 05-CONTEXT-ADDENDUM.md; most waves are sequential because AppViewModel, AppRoot and NavPane are shared)
+**Plans**: 15/17 plans executed (05-09 is not autonomous: it needs the Z Fold over adb and a person for the fold, thumb and frame-budget checks, and its Task 2 frame measurement waits for 05-17 so it measures the final left panel; 05-11 is not autonomous: it asks the user the open questions of the 2026-12-07 change requests in 05-CONTEXT-ADDENDUM.md; most waves are sequential because AppViewModel, AppRoot and NavPane are shared)
 **UI hint**: yes
 
 Plans:
@@ -264,7 +264,7 @@ Plans:
 - [x] 05-16-PLAN.md — C-03 UI: "Corregir todo" in the format list, one confirmation, one verified write without Deshacer (wave 9)
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 05-17-PLAN.md — C-04: the rail in the navigation panel on the inner screen, "+" in the content pane, left-handed mirror, hide on panel scroll, continuity (wave 10)
+- [x] 05-17-PLAN.md — C-04: the rail in the navigation panel on the inner screen, "+" in the content pane, left-handed mirror, hide on panel scroll, continuity (wave 10)
 
 **Wave 11** *(blocked on Wave 10 and the 05-09 Task 2 re-run)*
 - [ ] 05-10-PLAN.md — Close Phase 5 in the specs: ticked criteria (change requests included), code-name ADR, glossary, validation map (wave 11)
@@ -320,7 +320,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 | 2. Parser and Writer | 9/9 | Complete    | 2026-12-04 |
 | 3. Insertion and Atomic File I/O | 12/12 | Complete    | 2026-12-04 |
 | 4. Outer-Screen App | 22/22 | Complete    | 2026-12-05 |
-| 5. Inner Screen | 14/17 | In Progress | - |
+| 5. Inner Screen | 15/17 | In Progress | - |
 | 6. Widget | 0/TBD | Not started | - |
 | 7. Quick Entry, Notifications and DeX | 0/TBD | Not started | - |
 | 8. Frosted Glass and Visual Polish | 0/TBD | Not started | - |

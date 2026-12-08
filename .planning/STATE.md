@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 05
 current_phase_name: Inner Screen
 status: executing
-stopped_at: Completed 05-16-PLAN.md
-last_updated: "2026-12-08T06:47:09.702Z"
+stopped_at: Completed 05-17-PLAN.md
+last_updated: "2026-12-08T14:34:55.786Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 05 execution started
-state_head: 0a26d3d62ed54a41649ffe2951d70a7c72a2f09f
+state_head: 934629de6092d42b719dbd05d641c1f660ffa2b2
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 67
-  completed_plans: 64
+  completed_plans: 65
   percent: 50
 ---
 
@@ -123,6 +123,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05 P14 | 7 min | 2 tasks | 7 files |
 | Phase 05 P15 | 40 min | 2 tasks | 7 files |
 | Phase 05 P16 | 8 min | 2 tasks | 6 files |
+| Phase 05 P17 | resumed run | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -227,6 +228,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-14: Corregir todo judges Hacer subtarea de la anterior top to bottom with an entry-in-scope flag (Q1 = B), and the write-time re-plan is fixAll restricted to the found indices; a difference from the confirmed batch discards it with DiscardReason.CONTEXT_CHANGED
 - [Phase 05]: 05-15: the Fechas calendar keeps its month while the panel stays on screen and re-opens on the shown day's month after a fold, a file switch or when the month loses its entries (R4); cells are square, a seventh of the panel (31 dp portrait), arrows 48 dp
 - [Phase 05]: 05-16: an empty batch given to EntryUseCases.fixAll is refused as RolledBack(NOTHING_TO_FIX) before the repository is touched; the Corregir todo confirmation writes the batch it listed, never a recomputed one
+- [Phase 05]: 05-17: the panel rail's edge padding goes on a wrapping Box, never on the ActionRail/GlassSurface modifier (the glass modifier chain applied it twice, 32 dp instead of 16 dp)
+- [Phase 05]: 05-17: ADR-197 undo-notice margin (AddButtonSize + space.lg*2) still holds with the rail in the panel; the window-level menu scrim closes the menu on a panel tap while the panel stays inert (ADR-204)
 
 ### Pending Todos
 
@@ -253,6 +256,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T06:47:09.380Z
-Stopped at: Completed 05-16-PLAN.md
+Last session: 2026-12-08T14:34:55.428Z
+Stopped at: Completed 05-17-PLAN.md
 Resume file: None
