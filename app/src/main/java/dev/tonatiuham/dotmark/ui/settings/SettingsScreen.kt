@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.data.RecentFile
+import dev.tonatiuham.dotmark.domain.recentLabels
 import dev.tonatiuham.dotmark.domain.settings.Accent
 import dev.tonatiuham.dotmark.domain.settings.AppSettings
 import dev.tonatiuham.dotmark.domain.settings.NotificationKind
@@ -347,9 +348,14 @@ private fun FileSection(activePath: String?, recentFiles: List<RecentFile>, call
                 modifier = Modifier.fillMaxWidth().testTag(SETTINGS_PATH_TAG),
             )
         }
-        recentFiles.take(MAX_LISTED_RECENTS).forEach { recent ->
+        // C-02, ADR-209: the recents show their file name (and a folder where names repeat); the active path line above
+        // keeps the full path (Q8). The labels are computed over the listed recents only (R6).
+        val listed = recentFiles.take(MAX_LISTED_RECENTS)
+        val labels = remember(listed) { recentLabels(listed.map { it.path }) }
+        listed.forEachIndexed { index, recent ->
             RecentFileRow(
                 recent = recent,
+                label = labels[index],
                 onOpen = { callbacks.onRecent(recent.path) },
                 onRemove = { callbacks.onRemoveRecent(recent.path) },
                 rowTag = SETTINGS_RECENT_TAG_PREFIX + recent.path,

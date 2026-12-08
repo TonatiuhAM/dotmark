@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,18 +34,22 @@ internal const val MAX_LISTED_RECENTS = 5
 private val Target = 48.dp
 
 /**
- * One recent file as the settings and the left panel draw it (ADR-176 point 74, ADR-196): a 48 dp row with the full path on
- * one line (a middle ellipsis when it does not fit) that opens it. An unavailable file is dimmed (`textDim`), does not react
- * to a tap and offers "Quitar", which only forgets it (the file on disk is not touched); it has no message text.
+ * One recent file as the settings and the left panel draw it (ADR-176 point 74, ADR-196, amended by ADR-209): a 48 dp row with
+ * its [label] on one line (a middle ellipsis when it does not fit) that opens it. The label is the file name, with its parent
+ * folder when two listed recents share a name (`recentLabels`, C-02); the stored path stays the identity of the row: TalkBack
+ * reads the full path (`recent.path` as the content description of the label), "Quitar" is described with it, and the tap opens it.
+ * An unavailable file is dimmed (`textDim`), does not react to a tap and offers "Quitar", which only forgets it (the file on
+ * disk is not touched); it has no message text.
  *
  * With [selected] (the active file in the panel) the row has the `selection` background and the shared [SelectionMarker]
  * (UI-SPEC accent list, item 2, Q9), is exposed as selected and a tap does nothing (ADR-176 point 74). [reserveMarker] keeps
- * the marker's space on the rows that are not selected, so the paths of the panel line up; the settings leave it off, so
+ * the marker's space on the rows that are not selected, so the labels of the panel line up; the settings leave it off, so
  * their look does not change.
  */
 @Composable
 internal fun RecentFileRow(
     recent: RecentFile,
+    label: String,
     onOpen: () -> Unit,
     onRemove: () -> Unit,
     rowTag: String,
@@ -77,12 +82,12 @@ internal fun RecentFileRow(
     ) {
         if (withMarker) SelectionMarker(selected)
         Text(
-            text = recent.path,
+            text = label,
             style = MaterialTheme.typography.bodyLarge,
             color = if (recent.available) colors.textPrimary else colors.textDim,
             maxLines = 1,
             overflow = TextOverflow.MiddleEllipsis,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { contentDescription = recent.path },
         )
         if (!recent.available) {
             SettingsButton(

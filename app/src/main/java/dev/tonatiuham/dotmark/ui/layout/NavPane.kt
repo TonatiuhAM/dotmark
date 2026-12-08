@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +42,7 @@ import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.MonthGroup
 import dev.tonatiuham.dotmark.domain.projection.monthLabel
+import dev.tonatiuham.dotmark.domain.recentLabels
 import dev.tonatiuham.dotmark.domain.tags.tagAccent
 import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.Screen
@@ -350,7 +352,8 @@ private fun LazyListScope.datesSection(
 
 /**
  * The "Archivos recientes" section (D-16, Q7, ADR-196): a divider, its header and at most [MAX_LISTED_RECENTS] of the [recents]
- * as the shared [RecentFileRow] of the settings. The row of the [activePath] is selected and does nothing when tapped; another
+ * as the shared [RecentFileRow] of the settings, each showing its file name (a folder too where listed names repeat, C-02,
+ * ADR-209). The row of the [activePath] is selected and does nothing when tapped; another
  * available one switches the active file at once; an unavailable one is dimmed, not tappable, and offers "Quitar" (which only
  * forgets it). There is no "Elegir otro" here: picking another file stays in the settings. The recents are never empty because
  * the active file is listed (ADR-205).
@@ -368,9 +371,13 @@ private fun LazyListScope.recentsSection(
         )
     }
     item(key = "section-recents-header", contentType = "section-header") { NavSectionHeader(NAV_SECTION_RECENTS) }
-    items(recents.take(MAX_LISTED_RECENTS), key = { "recent-${it.path}" }, contentType = { "recent-row" }) { recent ->
+    // C-02, ADR-209, R6: the labels are computed over the listed recents (up to five, unavailable ones included).
+    val listed = recents.take(MAX_LISTED_RECENTS)
+    val labels = recentLabels(listed.map { it.path })
+    itemsIndexed(listed, key = { _, recent -> "recent-${recent.path}" }, contentType = { _, _ -> "recent-row" }) { index, recent ->
         RecentFileRow(
             recent = recent,
+            label = labels[index],
             onOpen = { onRecent(recent.path) },
             onRemove = { onRemoveRecent(recent.path) },
             rowTag = NAV_RECENT_TAG_PREFIX + recent.path,
