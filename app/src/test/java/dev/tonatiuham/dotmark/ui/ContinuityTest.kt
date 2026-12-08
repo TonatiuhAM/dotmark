@@ -435,6 +435,30 @@ class ContinuityTest {
     }
 
     @Test
+    fun theCalendarOpensOnTheMonthOfTheDayShownAfterTheFlipAndItsCellIsSelected() {
+        val november = LocalDate.of(2026, 11, 28)
+        layout = PaneLayout.TWO
+        launchLines(
+            listOf(
+                "# 2026", "",
+                dayHeading(november), "- [ ] de noviembre", "",
+                dayHeading(day1), "- [ ] de diciembre",
+            ),
+        )
+        // The panel opened on the newest month, December; the day shown is in November.
+        rule.runOnUiThread { viewModel.navigate(Screen.Day(november)) }
+        waitFor { viewModel.screen.value == Screen.Day(november) && viewModel.content.value != null }
+
+        flip(PaneLayout.ONE)
+        flip(PaneLayout.TWO)
+
+        navList().performScrollToNode(hasTestTag(NAV_DAY_TAG_PREFIX + november))
+        rule.waitForIdle()
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + november).assertIsSelected()
+        assertEquals("the calendar shows November, not December", 0, count(NAV_DAY_TAG_PREFIX + day1))
+    }
+
+    @Test
     fun theFilterAndGroupModeOfEachScreenSurviveTheFlip() {
         layout = PaneLayout.TWO
         launchLines(journal)

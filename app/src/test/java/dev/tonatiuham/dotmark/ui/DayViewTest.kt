@@ -4,6 +4,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
@@ -59,8 +62,8 @@ import java.time.YearMonth
 private const val INNER_SCREEN = "w933dp-h704dp"
 
 /**
- * LAY-04, the day view and the Fechas section (D-01..D-04) on the inner screen: Fechas groups the days by month, a tap on
- * a day shows its entries in file order under its label with the row selected, the view is as interactive as a list
+ * LAY-04, the day view and the Fechas section (D-01..D-04) on the inner screen: Fechas is one month calendar with arrows
+ * between the months that have entries (C-01, ADR-208), a tap on a highlighted day shows its entries in file order under its label with the row selected, the view is as interactive as a list
  * (circle, swipe, undo, "+" under today), a write from a stale model is discarded and rolled back, and back or another
  * panel row leaves the day. Real temp files; synthetic text only.
  */
@@ -143,6 +146,28 @@ class DayViewTest {
         rule.waitForIdle()
     }
 
+    /** Taps "Mes anterior" or "Mes siguiente" until the calendar shows [month]. */
+    private fun showMonth(month: YearMonth) {
+        navList().performScrollToNode(hasTestTagPrefix(NAV_MONTH_TAG_PREFIX))
+        rule.waitForIdle()
+        var taps = 0
+        while (countTag(NAV_MONTH_TAG_PREFIX + month) == 0) {
+            check(taps++ < 12) { "the calendar never reached $month" }
+            val arrow = if (month < shownMonth()) "Mes anterior" else "Mes siguiente"
+            rule.onNodeWithContentDescription(arrow).performClick()
+            rule.waitForIdle()
+        }
+    }
+
+    /** The month the calendar shows, read from its month tag. */
+    private fun shownMonth(): YearMonth = rule.onAllNodes(hasTestTagPrefix(NAV_MONTH_TAG_PREFIX)).fetchSemanticsNodes().single()
+        .config[SemanticsProperties.TestTag].removePrefix(NAV_MONTH_TAG_PREFIX).let { YearMonth.parse(it) }
+
+    private fun hasTestTagPrefix(prefix: String) =
+        androidx.compose.ui.test.SemanticsMatcher("test tag starts with $prefix") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
+        }
+
     private fun showDay(date: LocalDate) {
         reveal(NAV_DAY_TAG_PREFIX + date)
         rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + date).performClick()
@@ -168,26 +193,57 @@ class DayViewTest {
     }
 
     @Test
-    fun fechasListsTheMonthsAndTheirDaysNewestFirstWithTheFutureDayAboveToday() {
+    fun fechasIsAMonthCalendarWithTheFutureDayHighlightedAndTheMonthLabelInTheHeader() {
         launch()
 
         rule.onNodeWithTag(NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 12)).assertTextEquals("Diciembre 2026")
-        val december = listOf(
-            NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 12),
-            NAV_DAY_TAG_PREFIX + future,
-            NAV_DAY_TAG_PREFIX + today,
-            NAV_DAY_TAG_PREFIX + d1,
-        )
-        assertEquals("a month header is above its days, newest day first, the future day above today", december.sortedBy { top(it) }, december)
+        for (day in listOf(future, today, d1)) {
+            rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + day).assertContentDescriptionEquals(viewModel.dateLabel(day))
+        }
         assertEquals("the section header is there once", 1, countTag("navSection:Fechas"))
-        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + d1).assertTextEquals("01.Dic.Mar")
+        assertEquals("one month at a time, not a list of months", 1, rule.onAllNodes(hasTestTagPrefix(NAV_MONTH_TAG_PREFIX)).fetchSemanticsNodes().size)
         assertTrue("Fechas follows Pantallas", top("navSection:Fechas") > top(NAV_SCREEN_TAG_PREFIX + "RITUAL"))
+        assertTrue("the calendar is under the Fechas header", top("navSection:Fechas") < top(NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 12)))
+    }
 
-        // The section scrolls with the panel: November is below the fold of the 704 dp window.
-        navList().performScrollToNode(hasTestTag(NAV_DAY_TAG_PREFIX + november))
-        rule.waitForIdle()
+    @Test
+    fun theArrowsGoToTheMonthsWithEntriesAndStopDimmedAtTheEnds() {
+        launch()
+        rule.onNodeWithContentDescription("Mes siguiente").assertIsNotEnabled()
+
+        showMonth(YearMonth.of(2026, 11))
+
         rule.onNodeWithTag(NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 11)).assertTextEquals("Noviembre 2026")
-        assertTrue("the older month comes after", top(NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 11)) < top(NAV_DAY_TAG_PREFIX + november))
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + november).assertContentDescriptionEquals(viewModel.dateLabel(november))
+        rule.onNodeWithContentDescription("Mes anterior").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Mes siguiente").assertIsEnabled()
+    }
+
+    @Test
+    fun tappingTheNovemberDayShowsItAndItsCellIsSelectedAfterGoingToDecemberAndBack() {
+        launch()
+        showMonth(YearMonth.of(2026, 11))
+
+        showDay(november)
+
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals(viewModel.dateLabel(november))
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + november).assertIsSelected()
+        showMonth(YearMonth.of(2026, 12))
+        assertEquals("the November cell is not on the December grid", 0, countTag(NAV_DAY_TAG_PREFIX + november))
+        showMonth(YearMonth.of(2026, 11))
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + november).assertIsSelected()
+    }
+
+    @Test
+    fun whenAnExternalEditRemovesTheLastEntryOfTheShownMonthTheCalendarShowsTheNewestMonth() {
+        launch()
+        showMonth(YearMonth.of(2026, 11))
+
+        file.writeBytes(bytesOf(journal.filterNot { it.contains("noviembre") || it == dayHeading(november) }))
+        watcher.emit(null)
+
+        waitFor { countTag(NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 12)) > 0 }
+        assertEquals("the emptied month is gone", 0, countTag(NAV_MONTH_TAG_PREFIX + YearMonth.of(2026, 11)))
     }
 
     @Test

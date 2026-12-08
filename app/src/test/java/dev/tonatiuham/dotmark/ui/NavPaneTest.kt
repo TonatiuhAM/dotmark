@@ -9,10 +9,13 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
@@ -38,9 +41,11 @@ import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.projection.MonthGroup
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.NAV_MONTH_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_RECENT_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_REMOVE_TAG_PREFIX
@@ -254,6 +259,7 @@ class NavPaneTest {
         assertEquals(1, countTag(NAV_SECTION_TAG_PREFIX + "Tags"))
         assertEquals(1, countTag(NAV_SECTION_TAG_PREFIX + "Fechas"))
         assertEquals(0, countTag(NAV_DAY_TAG_PREFIX + d1))
+        assertEquals("no calendar: only the header (ADR-205)", 0, rule.onAllNodes(hasTestTagPrefix(NAV_MONTH_TAG_PREFIX)).fetchSemanticsNodes().size)
     }
 
     @Test
@@ -728,42 +734,179 @@ class NavPaneTest {
         assertTrue("the chip is not wider than the pane", box.width <= nav.width)
     }
 
-    @Test
-    @Config(qualifiers = INNER_PORTRAIT)
-    fun theOldestDayIsReachableByScrollingThePanel() {
-        val days = (0 until 40).map { d1.minusDays(it.toLong()) }
-        val lines = listOf("# 2026", "") + days.flatMap { listOf(dayHeading(it), "- [ ] tarea ${it.dayOfMonth}-${it.monthValue}", "") }
-        launch(lines)
-        val oldest = days.last()
-        assertEquals("the oldest day is below the fold, not composed yet", 0, countTag(NAV_DAY_TAG_PREFIX + oldest))
+    // ---- Fechas as one month calendar (C-01, ADR-208) ---------------------------------------------------------------
 
-        reveal(NAV_DAY_TAG_PREFIX + oldest)
+    private val november = LocalDate.of(2026, 11, 28)
+    private val future = LocalDate.of(2026, 12, 4)
 
-        assertEquals(1, countTag(NAV_DAY_TAG_PREFIX + oldest))
-        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + oldest).performClick()
-        waitFor { viewModel.screen.value == Screen.Day(oldest) }
+    /** Entries on a November day, on the 1st, the 2nd (today) and the future 4th of December; the 3rd has none. */
+    private val calendarJournal = listOf(
+        "# 2026", "",
+        dayHeading(november), "- [ ] de noviembre", "",
+        dayHeading(d1), "- [ ] a", "",
+        dayHeading(today), "- [ ] hoy", "",
+        dayHeading(future), "- [ ] futura",
+    )
+
+    private fun month(year: Int, month: Int) = NAV_MONTH_TAG_PREFIX + java.time.YearMonth.of(year, month)
+
+    /** Scrolls the panel to the calendar, whose header carries the month tag. */
+    private fun revealCalendar(year: Int = 2026, month: Int = 12) {
+        reveal(month(year, month))
     }
 
     @Test
-    @Config(qualifiers = INNER_PORTRAIT)
-    fun aDayRowHasTheHeightOfAScreenRowWithOneDay() {
-        launch(listOf("# 2026", "", dayHeading(d1), "- [ ] unica"))
+    fun fechasIsAMonthCalendarWithAGlowingCellOnlyOnTheDaysWithEntries() {
+        launch(calendarJournal)
+        revealCalendar()
 
-        assertEquals(
-            bounds(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name).height,
-            bounds(NAV_DAY_TAG_PREFIX + d1).height,
-            0.5f,
+        rule.onNodeWithTag(month(2026, 12)).assertTextEquals("Diciembre 2026")
+        for (day in listOf(d1, today, future)) {
+            rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + day).assertHasClickAction().assertContentDescriptionEquals(viewModel.dateLabel(day))
+        }
+        assertEquals("the days of December with entries are the only tagged cells", 3, rule.onAllNodes(hasTestTagPrefix(NAV_DAY_TAG_PREFIX)).fetchSemanticsNodes().size)
+        rule.onNodeWithText("3").assertHasNoClickAction()
+        assertEquals("no row of the old list", 0, count("01.Dic.Mar"))
+        for (weekday in listOf("Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom")) assertEquals(weekday, 1, count(weekday))
+    }
+
+    @Test
+    fun theArrowsMoveBetweenMonthsWithEntriesAndAreDimmedAndInertAtTheEnds() {
+        launch(calendarJournal)
+        revealCalendar()
+        rule.onNodeWithContentDescription("Mes siguiente").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Mes anterior").assertIsEnabled()
+
+        rule.onNodeWithContentDescription("Mes anterior").performClick()
+
+        waitFor { countTag(month(2026, 11)) > 0 }
+        rule.onNodeWithTag(month(2026, 11)).assertTextEquals("Noviembre 2026")
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + november).assertHasClickAction()
+        assertEquals("December is gone from the grid", 0, countTag(NAV_DAY_TAG_PREFIX + d1))
+        rule.onNodeWithContentDescription("Mes anterior").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Mes siguiente").assertIsEnabled()
+        rule.onNodeWithContentDescription("Mes anterior").performClick()
+        rule.waitForIdle()
+        assertEquals("a dimmed arrow does nothing", 1, countTag(month(2026, 11)))
+    }
+
+    @Test
+    fun theArrowsSkipTheMonthsWithoutEntries() {
+        launch(
+            listOf(
+                "# 2026", "",
+                dayHeading(LocalDate.of(2026, 10, 9)), "- [ ] octubre", "",
+                dayHeading(d1), "- [ ] diciembre",
+            ),
         )
+        revealCalendar()
+
+        rule.onNodeWithContentDescription("Mes anterior").performClick()
+
+        waitFor { countTag(month(2026, 10)) > 0 }
+        assertEquals("November has no entries and is skipped", 0, countTag(month(2026, 11)))
+        rule.onNodeWithTag(month(2026, 10)).assertTextEquals("Octubre 2026")
+        rule.onNodeWithContentDescription("Mes siguiente").performClick()
+        waitFor { countTag(month(2026, 12)) > 0 }
+    }
+
+    /** The panel composed on its own, with [shown] on screen and the calendar index of [groups]. */
+    private fun composeCalendarPane(shown: Screen, groups: List<MonthGroup>, activePath: String? = "/a.md") {
+        rule.setContent {
+            DotmarkTheme {
+                NavPane(
+                    shown = shown,
+                    ritualDoneToday = false,
+                    ritualEnabled = true,
+                    tags = emptyList(),
+                    selectedTags = emptySet(),
+                    tagColor = { Color.Gray },
+                    days = groups,
+                    dateLabel = { it.toString() },
+                    onScreen = {},
+                    onRitual = {},
+                    onTag = {},
+                    onDay = {},
+                    recents = listOf(RecentFile("/a.md", available = true)),
+                    activePath = activePath,
+                    onRecent = {},
+                    onRemoveRecent = {},
+                )
+            }
+        }
+        waitFor { countTag(NAV_SECTION_TAG_PREFIX + "Fechas") > 0 }
+    }
+
+    @Test
+    fun theCalendarOpensOnTheMonthOfTheDayShownAndOnTheNewestMonthWhenNoDayIsShown() {
+        val groups = listOf(
+            MonthGroup(java.time.YearMonth.of(2027, 1), listOf(LocalDate.of(2027, 1, 1))),
+            MonthGroup(java.time.YearMonth.of(2026, 11), listOf(november)),
+        )
+        composeCalendarPane(Screen.Day(november), groups)
+        revealCalendar(2026, 11)
+
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + november).assertIsSelected()
+    }
+
+    @Test
+    fun withNoDayShownTheCalendarOpensOnTheNewestMonthEvenWhenItIsInTheFuture() {
+        val groups = listOf(
+            MonthGroup(java.time.YearMonth.of(2027, 1), listOf(LocalDate.of(2027, 1, 1))),
+            MonthGroup(java.time.YearMonth.of(2026, 11), listOf(november)),
+        )
+        composeCalendarPane(Screen.Home, groups)
+        revealCalendar(2027, 1)
+
+        rule.onNodeWithTag(month(2027, 1)).assertTextEquals("Enero 2027")
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + LocalDate.of(2027, 1, 1)).assertHasClickAction()
+    }
+
+    @Test
+    fun theShownDayHasTheSelectionAndOtherHighlightedDaysDoNot() {
+        launch(calendarJournal)
+        rule.runOnUiThread { viewModel.navigate(Screen.Day(d1)) }
+        waitFor { viewModel.screen.value == Screen.Day(d1) }
+        revealCalendar()
+
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + d1).assertIsSelected()
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + today).assertIsNotSelected()
     }
 
     @Test
     @Config(qualifiers = INNER_PORTRAIT)
-    fun aDayRowHasTheHeightOfAScreenRowWithManyDays() {
-        val days = (0 until 12).map { d1.minusDays(it.toLong()) }
-        launch(listOf("# 2026", "") + days.flatMap { listOf(dayHeading(it), "- [ ] tarea ${it.dayOfMonth}", "") })
-        waitFor { countTag(NAV_DAY_TAG_PREFIX + d1) > 0 }
-        val screenRow = bounds(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name).height
+    fun inPortraitTheSevenColumnsFitThePaneAndTheArrowsAre48Dp() {
+        // 6 December 2026 is a Sunday: its cell is the last column.
+        launch(listOf("# 2026", "", dayHeading(d1), "- [ ] a", "", dayHeading(LocalDate.of(2026, 12, 6)), "- [ ] domingo"))
+        revealCalendar()
 
-        assertEquals(screenRow, bounds(NAV_DAY_TAG_PREFIX + d1).height, 0.5f)
+        val nav = bounds(NAV_PANE_TAG)
+        for (weekday in listOf("Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom")) {
+            val label = rule.onNodeWithText(weekday).fetchSemanticsNode().boundsInRoot
+            assertTrue("$weekday is inside the pane", label.left >= nav.left && label.right <= nav.right)
+        }
+        val sunday = bounds(NAV_DAY_TAG_PREFIX + LocalDate.of(2026, 12, 6))
+        val tuesday = bounds(NAV_DAY_TAG_PREFIX + d1)
+        assertTrue("the last column is inside the pane", sunday.right <= nav.right && tuesday.left >= nav.left)
+        assertEquals("the cells are square (ADR-208, Q5)", sunday.width, sunday.height, 1f)
+        assertEquals("a cell is a seventh of the pane less its padding", (dp(nav.width) - 16f) / 7f, dp(sunday.width), 1f)
+        rule.onNodeWithContentDescription("Mes anterior").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        rule.onNodeWithContentDescription("Mes siguiente").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun anOpenSheetMakesTheCalendarDaysInertAndTappingOneDoesNothing() {
+        launch(calendarJournal)
+        revealCalendar()
+        rule.onNodeWithContentDescription("Agregar").performClick()
+        waitFor { countTag(COMPOSER_TEXT_TAG) > 0 }
+        val before = file.readBytes()
+
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + d1).assert(hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + d1).performClick()
+        rule.waitForIdle()
+
+        assertEquals("a calendar tap under a sheet changes nothing", Screen.Home, viewModel.screen.value)
+        assertArrayEquals(before, file.readBytes())
     }
 }
