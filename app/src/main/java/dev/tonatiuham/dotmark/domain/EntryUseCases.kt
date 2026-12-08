@@ -37,12 +37,13 @@ class EntryUseCases(
     private val clock: Clock,
 ) {
     /**
-     * Adds a task or note under today's heading. "Today" is read here, when the call is made, so a confirm after
-     * midnight goes under the new day (spec 07 section 6).
+     * Adds a task or note under today's heading of the file at [path], the active file when the composer was opened: it is
+     * refused if another file became active since (review CR-01). "Today" is read here, when the call is made, so a confirm
+     * after midnight goes under the new day (spec 07 section 6).
      */
-    suspend fun createEntry(kind: NewEntryKind, rawText: String, tags: List<String>): UseCaseResult {
+    suspend fun createEntry(path: String, kind: NewEntryKind, rawText: String, tags: List<String>): UseCaseResult {
         if (rawText.isBlank()) return UseCaseResult.RolledBack(EMPTY_TEXT)
-        return run(Actions.createEntry(clock.today(), kind, rawText, tags))
+        return map(repository.write(Actions.createEntry(clock.today(), kind, rawText, tags), path))
     }
 
     /**
@@ -61,7 +62,7 @@ class EntryUseCases(
         if (parentIndex !in 0 until model.size || !model.isFirstLevel(parentIndex)) {
             return UseCaseResult.RolledBack(NOT_FIRST_LEVEL)
         }
-        return run(MigrationActions.createChild(model, parentIndex, kind, rawText, tags))
+        return run(model, MigrationActions.createChild(model, parentIndex, kind, rawText, tags))
     }
 
     /**
@@ -70,12 +71,12 @@ class EntryUseCases(
      */
     suspend fun editEntry(model: JournalModel, index: Int, newText: String, tags: List<String>): UseCaseResult {
         if (newText.isBlank()) return UseCaseResult.RolledBack(EMPTY_TEXT)
-        return run(Actions.editEntry(model, index, newText, tags))
+        return run(model, Actions.editEntry(model, index, newText, tags))
     }
 
     /** `- texto` becomes `- [ ] texto`: only the checkbox is inserted, the line keeps its day (NOTE-02). */
     suspend fun convertNoteToTask(model: JournalModel, index: Int): UseCaseResult =
-        run(Actions.convertNoteToTask(model, index))
+        run(model, Actions.convertNoteToTask(model, index))
 
     /**
      * The heading as it is now and the exact line the fix would write, so the user confirms before anything is
@@ -90,7 +91,7 @@ class EntryUseCases(
 
     /** Writes the corrected heading; the UI calls it only after the user confirmed [fixHeadingPreview]. */
     suspend fun fixHeading(model: JournalModel, index: Int): UseCaseResult =
-        run(Actions.fixDayHeading(model, index))
+        run(model, Actions.fixDayHeading(model, index))
 
     /**
      * Every fixable format correction of [model] as one batch, for the "Corregir todo" confirmation (C-03, ADR-210).
@@ -105,16 +106,16 @@ class EntryUseCases(
      */
     suspend fun fixAll(model: JournalModel, batch: FixBatch): UseCaseResult {
         if (batch.items.isEmpty()) return UseCaseResult.RolledBack(NOTHING_TO_FIX)
-        return run(Actions.fixAll(model, batch))
+        return run(model, Actions.fixAll(model, batch))
     }
 
     /** "Pasar a nivel superior": removes the invalid indentation of a malformed entry. */
     suspend fun hoistMalformed(model: JournalModel, index: Int): UseCaseResult =
-        run(Actions.hoistMalformedEntry(model, index))
+        run(model, Actions.hoistMalformedEntry(model, index))
 
     /** "Hacer subtarea de la anterior": one dominant indentation unit for a malformed entry. */
     suspend fun childOfPrevious(model: JournalModel, index: Int): UseCaseResult =
-        run(Actions.makeChildOfPrevious(model, index))
+        run(model, Actions.makeChildOfPrevious(model, index))
 
     /**
      * Whether "Hacer subtarea de la anterior" can be offered for [index]; false hides the option (ADR-117). Pure:
@@ -139,8 +140,14 @@ class EntryUseCases(
         return UseCaseResult.Done()
     }
 
+    /**
+     * Writes [action], planned on [model] (the model the sheet or list was showing): the repository refuses it once another
+     * file is active (review CR-01).
+     */
+    private suspend fun run(model: JournalModel, action: Action): UseCaseResult = map(repository.write(action, model))
+
     /** The only place a [WriteOutcome] is mapped; exhaustive on purpose, no else branch. */
-    private suspend fun run(action: Action): UseCaseResult = when (val outcome = repository.write(action)) {
+    private fun map(outcome: WriteOutcome): UseCaseResult = when (outcome) {
         is WriteOutcome.Written -> UseCaseResult.Done(warnings = outcome.warnings)
         WriteOutcome.NoChange -> UseCaseResult.Done()
         is WriteOutcome.Discarded -> UseCaseResult.Warn(outcome.info)

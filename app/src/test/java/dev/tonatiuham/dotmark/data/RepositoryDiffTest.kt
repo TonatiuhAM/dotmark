@@ -66,7 +66,8 @@ class RepositoryDiffTest {
     /** Loads [initial], builds the action from the loaded model, writes it and reads the file back. */
     private fun run(initial: ByteArray, action: (JournalModel) -> Action): Run = runBlocking {
         val (repo, file) = open(initial)
-        val outcome = repo.write(action(model(repo)))
+        val loaded = model(repo)
+        val outcome = repo.write(action(loaded), loaded)
         Run(repo, file, initial, Files.readAllBytes(file), outcome)
     }
 
@@ -360,10 +361,11 @@ class RepositoryDiffTest {
         val before = utf8(text("# 2026", "", head(d1), "- [ ] p", "\t- [ ] c", "- [ ] z"))
         val (repo, file) = open(before)
 
-        val tapped = repo.write(Actions.tapCircle(model(repo), 3)) as WriteOutcome.Written
+        val loaded = model(repo)
+        val tapped = repo.write(Actions.tapCircle(loaded, 3), loaded) as WriteOutcome.Written
         assertTrue(ByteDiff.diff(before, Files.readAllBytes(file)).added.isNotEmpty())
         val undo = EditAction(AttemptedAction(ActionKind.UNDO, "- [ ] p"), tapped.model, tapped.inverse)
-        val undone = repo.write(undo)
+        val undone = repo.write(undo, tapped.model)
 
         assertTrue("expected Written but was $undone", undone is WriteOutcome.Written)
         val after = Files.readAllBytes(file)
@@ -377,11 +379,12 @@ class RepositoryDiffTest {
     fun discardedActionLeavesTheFileUntouched() = runBlocking {
         val initial = utf8(text("# 2026", "", head(d1), "- [ ] a", "- [ ] z"))
         val (repo, file) = open(initial)
-        val action = Actions.tapCircle(model(repo), 3)
+        val planned = model(repo)
+        val action = Actions.tapCircle(planned, 3)
         val external = utf8(text("# 2026", "", head(d1), "- [ ] otra", "- [ ] z"))
         Files.write(file, external)
 
-        val outcome = repo.write(action)
+        val outcome = repo.write(action, planned)
 
         assertTrue("expected Discarded but was $outcome", outcome is WriteOutcome.Discarded)
         val after = Files.readAllBytes(file)
@@ -408,9 +411,9 @@ class RepositoryDiffTest {
         val initial = utf8(text("# 2026", "", head(d1), "- [ ] a"))
         val (repo, file) = open(initial)
 
-        assertTrue(repo.write(create(d1, "b")) is WriteOutcome.Written)
+        assertTrue(repo.write(create(d1, "b"), file.toString()) is WriteOutcome.Written)
         val afterFirst = Files.readAllBytes(file)
-        assertTrue(repo.write(create(d1, "c")) is WriteOutcome.Written)
+        assertTrue(repo.write(create(d1, "c"), file.toString()) is WriteOutcome.Written)
         val afterSecond = Files.readAllBytes(file)
 
         val first = ByteDiff.diff(initial, afterFirst)
@@ -428,7 +431,7 @@ class RepositoryDiffTest {
         val external = utf8(text("# 2026", "", head(d1), "- [ ] a", "- [ ] externa"))
         Files.write(file, external)
 
-        assertTrue(repo.write(create(d1, "b")) is WriteOutcome.Written)
+        assertTrue(repo.write(create(d1, "b"), file.toString()) is WriteOutcome.Written)
         val after = Files.readAllBytes(file)
 
         val diff = ByteDiff.diff(external, after)

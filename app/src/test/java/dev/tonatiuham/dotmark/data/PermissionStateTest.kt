@@ -61,7 +61,7 @@ class PermissionStateTest {
         repo.setActiveFile(file.toString())
 
         granted.set(false)
-        val outcome = repo.write(createEntry())
+        val outcome = repo.write(createEntry(), file.toString())
 
         assertEquals(WriteOutcome.NotWritable(NotWritableReason.NO_PERMISSION), outcome)
         assertEquals(RepositoryState.NoPermission, repo.state.value)

@@ -75,7 +75,7 @@ class SharedStorageRenameInstrumentedTest {
         repo.setActiveFile(file.toString())
         assertTrue("state was ${repo.state.value}", repo.state.value is RepositoryState.Loaded)
 
-        val outcome = repo.write(Actions.createEntry(day, NewEntryKind.TASK, "b", emptyList()))
+        val outcome = repo.write(Actions.createEntry(day, NewEntryKind.TASK, "b", emptyList()), file.toString())
         assertTrue("outcome was $outcome", outcome is WriteOutcome.Written)
 
         assertEquals(listOf(dir.resolve(".bujo.md.dotmark-tmp")), ops.writeNewTargets.toList())
@@ -92,7 +92,7 @@ class SharedStorageRenameInstrumentedTest {
         val repo = InstrumentedFiles.repository(scope, ops = FailingReplaceFileOps())
 
         repo.setActiveFile(file.toString())
-        val outcome = repo.write(Actions.createEntry(day, NewEntryKind.TASK, "b", emptyList()))
+        val outcome = repo.write(Actions.createEntry(day, NewEntryKind.TASK, "b", emptyList()), file.toString())
 
         assertTrue("outcome was $outcome", outcome is WriteOutcome.Failed)
         assertArrayEquals(originalBytes, Files.readAllBytes(file))

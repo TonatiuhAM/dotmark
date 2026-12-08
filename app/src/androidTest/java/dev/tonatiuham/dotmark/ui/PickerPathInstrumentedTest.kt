@@ -71,7 +71,7 @@ class PickerPathInstrumentedTest {
         val repo = InstrumentedFiles.repository(scope)
         repo.setActiveFile(resolved)
         assertTrue("state was ${repo.state.value}", repo.state.value is RepositoryState.Loaded)
-        val outcome = repo.write(Actions.createEntry(day, NewEntryKind.TASK, "b", emptyList()))
+        val outcome = repo.write(Actions.createEntry(day, NewEntryKind.TASK, "b", emptyList()), resolved)
 
         assertTrue("outcome was $outcome", outcome is WriteOutcome.Written)
         assertArrayEquals(

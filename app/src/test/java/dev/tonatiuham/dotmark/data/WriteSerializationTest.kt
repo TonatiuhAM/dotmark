@@ -60,7 +60,7 @@ class WriteSerializationTest {
         val repo = testRepository(ops = ops, dispatcher = dispatcher)
         repo.setActiveFile(file.toString())
 
-        val outcomes = (1..20).map { n -> async(Dispatchers.Default) { repo.write(create("t$n")) } }.awaitAll()
+        val outcomes = (1..20).map { n -> async(Dispatchers.Default) { repo.write(create("t$n"), file.toString()) } }.awaitAll()
 
         assertTrue(outcomes.all { it is WriteOutcome.Written })
         assertEquals(1, maxActive.get())
@@ -84,7 +84,7 @@ class WriteSerializationTest {
         val repo = testRepository(ops = ops, dispatcher = dispatcher)
         repo.setActiveFile(file.toString())
 
-        val caller = launch(Dispatchers.Default) { repo.write(create("b")) }
+        val caller = launch(Dispatchers.Default) { repo.write(create("b"), file.toString()) }
         assertTrue("write must reach the temp write", entered.await(10, TimeUnit.SECONDS))
         caller.cancelAndJoin()
         release.countDown()
@@ -104,9 +104,9 @@ class WriteSerializationTest {
         val repo = testRepository(dispatcher = dispatcher)
         repo.setActiveFile(file.toString())
 
-        assertTrue(repo.write(create("b")) is WriteOutcome.Written)
+        assertTrue(repo.write(create("b"), file.toString()) is WriteOutcome.Written)
         Files.write(file, utf8("# 2026\n\n${heading()}\n- [ ] a\n- [ ] b\n- [ ] externa\n"))
-        assertTrue(repo.write(create("c")) is WriteOutcome.Written)
+        assertTrue(repo.write(create("c"), file.toString()) is WriteOutcome.Written)
 
         assertEquals(
             "# 2026\n\n${heading()}\n- [ ] a\n- [ ] b\n- [ ] externa\n- [ ] c\n",

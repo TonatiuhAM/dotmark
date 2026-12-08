@@ -442,6 +442,20 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     ) { others, filter, fixAll -> others || filter != null || fixAll != null }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    init {
+        // Every sheet and confirmation that writes is planned on the file shown when it opened: once another file is the
+        // active one they close, so nothing planned on the previous file is confirmed on the new one (review CR-01). The
+        // repository refuses such a write anyway; this keeps the sheet from staying open over the other file's content.
+        viewModelScope.launch {
+            var shownPath: String? = null
+            container.repository.state.collect { state ->
+                val path = activePathOf(state) ?: return@collect
+                if (shownPath != null && path != shownPath) closeSheets()
+                shownPath = path
+            }
+        }
+    }
+
     /** The date label under an entry (ADR-147): the heading text, with the year only when it is not this year's. */
     fun dateLabel(date: LocalDate): String = originalDateLabel(date, container.clock.today())
 
@@ -523,9 +537,13 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _editTarget.value = EditTarget(++sheetSequence, list.model, row, ownTagsOf(list.model, row.index))
     }
 
-    /** "+": opens the composer for a new entry (spec 07). It always starts on Tarea (ADR-094). */
+    /**
+     * "+": opens the composer for a new entry (spec 07). It always starts on Tarea (ADR-094). The entry is planned on the file
+     * loaded now, so it is never written to another one (review CR-01).
+     */
     fun openComposer() {
-        _composer.value = ComposerState(++sheetSequence, ComposerMode.NEW)
+        val path = (container.repository.state.value as? RepositoryState.Loaded)?.path
+        _composer.value = ComposerState(++sheetSequence, ComposerMode.NEW, path = path)
     }
 
     /** "Añadir subtarea" or "Añadir subnota" of the open edit sheet: the sheet gives way to the child composer. */
@@ -578,13 +596,15 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         // ADR-160: the sheet blocks these inputs itself; a call that still gets here writes nothing.
         if (entryInputProblem(text, tags) != null) return
         val parent = state.parent
-        sheetWrite(noteTarget = parent?.row?.kind == RowKind.Note) {
-            if (parent == null) {
-                entryUseCases.createEntry(kind, text, tags)
-            } else {
+        if (parent != null) {
+            sheetWrite(noteTarget = parent.row.kind == RowKind.Note) {
                 entryUseCases.createChild(parent.model, parent.row.index, kind, text, tags)
             }
+            return
         }
+        // A new entry is written only to the file it was opened on (review CR-01); without one there is nothing to write to.
+        val path = state.path ?: return
+        sheetWrite(noteTarget = false) { entryUseCases.createEntry(path, kind, text, tags) }
     }
 
     /** "Guardar cambios": rewrites only the text and tags of the entry being edited. */
@@ -929,12 +949,16 @@ internal const val COPY_KEPT_TEXT = "La copia ya se modificó, así que se dejó
  */
 data class EditTarget(val id: Long, val model: JournalModel, val row: EntryRow, val ownTags: List<String>)
 
-/** The open composer: [parent] is the entry being edited when [mode] is child, and [kind] the kind its action chose. */
+/**
+ * The open composer: [parent] is the entry being edited when [mode] is child, and [kind] the kind its action chose. [path] is
+ * the file a new entry is planned on (the one loaded when the "+" was tapped); a child is planned on its parent's model.
+ */
 data class ComposerState(
     val id: Long,
     val mode: ComposerMode,
     val parent: EditTarget? = null,
     val kind: NewEntryKind = NewEntryKind.TASK,
+    val path: String? = null,
 )
 
 /** A malformed entry chosen from the format-problem list: [index] is its line in [model]. */

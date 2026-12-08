@@ -131,7 +131,7 @@ class ExternalChangeReloadTest {
     fun ownWriteNoReload() = runTest {
         val f = fixture()
 
-        val outcome = f.repo.write(Actions.createEntry(day, NewEntryKind.TASK, "propia", emptyList()))
+        val outcome = f.repo.write(Actions.createEntry(day, NewEntryKind.TASK, "propia", emptyList()), f.file.toString())
         assertTrue(outcome is WriteOutcome.Written)
         val afterWrite = f.repo.state.value
         f.fake.emit(".bujo.md.dotmark-tmp")

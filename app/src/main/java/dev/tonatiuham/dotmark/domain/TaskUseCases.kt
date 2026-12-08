@@ -28,12 +28,13 @@ class TaskUseCases(
     /** Tap on the circle: anything not done becomes done (undoable); done becomes pending (not undoable). */
     suspend fun toggleDone(model: JournalModel, index: Int): UseCaseResult {
         val wasDone = (model.kindAt(index) as? LineKind.Task)?.state == TaskState.DONE
-        return run(Actions.tapCircle(model, index), if (wasDone) null else UndoKind.COMPLETED, targetLine(model, index))
+        return run(model, Actions.tapCircle(model, index), if (wasDone) null else UndoKind.COMPLETED, targetLine(model, index))
     }
 
     /** Moves the task to tomorrow's day (the clock's date plus one day, ADR-087). */
     suspend fun migrate(model: JournalModel, index: Int): UseCaseResult =
         run(
+            model,
             MigrationActions.migrate(model, index, clock.today().plusDays(1)),
             UndoKind.MIGRATED,
             targetLine(model, index),
@@ -41,26 +42,28 @@ class TaskUseCases(
 
     /** Reverts a migrated original; the result carries COPY_KEPT when the copy was edited. Not undoable. */
     suspend fun unmigrate(model: JournalModel, index: Int): UseCaseResult =
-        run(MigrationActions.unmigrate(model, index), null, targetLine(model, index))
+        run(model, MigrationActions.unmigrate(model, index), null, targetLine(model, index))
 
     suspend fun cancel(model: JournalModel, index: Int): UseCaseResult =
-        run(Actions.cancel(model, index), UndoKind.CANCELLED, targetLine(model, index))
+        run(model, Actions.cancel(model, index), UndoKind.CANCELLED, targetLine(model, index))
 
     /** Not undoable (an inverse gesture exists). */
     suspend fun uncancel(model: JournalModel, index: Int): UseCaseResult =
-        run(Actions.uncancel(model, index), null, targetLine(model, index))
+        run(model, Actions.uncancel(model, index), null, targetLine(model, index))
 
     suspend fun delete(model: JournalModel, index: Int): UseCaseResult =
-        run(Actions.deleteEntry(model, index), UndoKind.DELETED, targetLine(model, index))
+        run(model, Actions.deleteEntry(model, index), UndoKind.DELETED, targetLine(model, index))
 
     /**
      * Applies the newest undo entry. The entry is popped before its write, so it can never be applied twice. It is
      * written only through [FileRepository.write] as the recorded inverse (D-08): a Written entry offers the next
-     * one; a Discarded or Rejected entry is dropped and reported; a write that could not happen puts it back.
+     * one; a Discarded or Rejected entry is dropped and reported; a write that could not happen puts it back. The entry
+     * is planned on the model its write produced, so it is refused if another file became active since (review CR-01).
      */
     suspend fun undo(): UseCaseResult {
         val popped = undo.popWithGeneration() ?: return UseCaseResult.Done()
-        return when (val outcome = repository.write(popped.entry.action)) {
+        val action = popped.entry.action
+        return when (val outcome = repository.write(action, action.base)) {
             is WriteOutcome.Written -> UseCaseResult.Done(offerUndo = undo.peek()?.kind)
             WriteOutcome.NoChange -> UseCaseResult.Done(offerUndo = undo.peek()?.kind)
             is WriteOutcome.Discarded -> UseCaseResult.UndoDiscarded(outcome.info, undo.peek()?.kind)
@@ -81,9 +84,10 @@ class TaskUseCases(
 
     private fun targetLine(model: JournalModel, index: Int): String? = model.document.lines.getOrNull(index)?.text
 
-    private suspend fun run(action: Action, pushKind: UndoKind?, targetLine: String?): UseCaseResult {
+    /** [model] is the model [action] was planned on: the repository refuses it once another file is active (review CR-01). */
+    private suspend fun run(model: JournalModel, action: Action, pushKind: UndoKind?, targetLine: String?): UseCaseResult {
         val generationBeforeWrite = undo.generation
-        return when (val outcome = repository.write(action)) {
+        return when (val outcome = repository.write(action, model)) {
             is WriteOutcome.Written -> {
                 if (pushKind != null) {
                     val inverse = EditAction(AttemptedAction(ActionKind.UNDO, targetLine), outcome.model, outcome.inverse)

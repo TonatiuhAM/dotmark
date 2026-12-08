@@ -102,7 +102,7 @@ class StoragePermissionInstrumentedTest {
         repo.setActiveFile(never.toString())
         assertEquals(RepositoryState.NoPermission, repo.state.value)
 
-        val outcome = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "x", emptyList()))
+        val outcome = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "x", emptyList()), never.toString())
         assertEquals(WriteOutcome.NotWritable(NotWritableReason.NO_PERMISSION), outcome)
         assertEquals(0, ops.calls.get())
     }

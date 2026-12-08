@@ -52,7 +52,7 @@ class SyncthingRoundTripInstrumentedTest {
         assertTrue("state was ${repo.state.value}", repo.state.value is RepositoryState.Loaded)
 
         val line = "sonda dotmark " + System.currentTimeMillis() / 1_000
-        val outcome = repo.write(Actions.createEntry(LocalDate.now(), NewEntryKind.TASK, line, emptyList()))
+        val outcome = repo.write(Actions.createEntry(LocalDate.now(), NewEntryKind.TASK, line, emptyList()), path.toString())
         assertTrue("outcome was $outcome", outcome is WriteOutcome.Written)
         val linesAfterWrite = (repo.state.value as RepositoryState.Loaded).model.size
 

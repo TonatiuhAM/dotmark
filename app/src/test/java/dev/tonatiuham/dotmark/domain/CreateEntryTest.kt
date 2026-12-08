@@ -47,7 +47,7 @@ class CreateEntryTest {
         val h = harness(listOf("# 2026", "", "## 04.Dic.Vie", "- [ ] previa", "", "## 03.Dic.Jue", "- [ ] vieja"))
         val before = h.fixture.bytes()
 
-        val result = h.entries.createEntry(NewEntryKind.TASK, "llamar", listOf("psico"))
+        val result = h.entries.createEntry(h.fixture.path, NewEntryKind.TASK, "llamar", listOf("psico"))
 
         assertEquals(UseCaseResult.Done(), result)
         assertEquals(
@@ -62,7 +62,7 @@ class CreateEntryTest {
     fun aNoteIsWrittenWithoutACheckbox() = runBlocking {
         val h = harness(listOf("# 2026", "", "## 04.Dic.Vie", "- [ ] previa"))
 
-        h.entries.createEntry(NewEntryKind.NOTE, "llamar", listOf("psico"))
+        h.entries.createEntry(h.fixture.path, NewEntryKind.NOTE, "llamar", listOf("psico"))
 
         assertEquals(listOf("# 2026", "", "## 04.Dic.Vie", "- [ ] previa", "- \$PSICO: llamar"), h.fixture.textLines())
     }
@@ -72,7 +72,7 @@ class CreateEntryTest {
         val h = harness(listOf("# 2026", "", "## 03.Dic.Jue", "- [ ] vieja"))
         val before = h.fixture.bytes()
 
-        val result = h.entries.createEntry(NewEntryKind.TASK, "nueva", emptyList())
+        val result = h.entries.createEntry(h.fixture.path, NewEntryKind.TASK, "nueva", emptyList())
 
         assertEquals(UseCaseResult.Done(), result)
         assertEquals(
@@ -87,7 +87,7 @@ class CreateEntryTest {
         val h = harness(listOf("# 2025", "", "## 31.Dic.Mie", "- [ ] vieja"))
         val before = h.fixture.bytes()
 
-        h.entries.createEntry(NewEntryKind.TASK, "nueva", emptyList())
+        h.entries.createEntry(h.fixture.path, NewEntryKind.TASK, "nueva", emptyList())
 
         assertEquals(
             listOf("# 2026", "", "## 04.Dic.Vie", "- [ ] nueva", "", "# 2025", "", "## 31.Dic.Mie", "- [ ] vieja"),
@@ -101,7 +101,7 @@ class CreateEntryTest {
         for (pasted in listOf("a\r\nb\nc", "a\rb\rc", "a\nb\nc", "a\r\nb\r\nc")) {
             val h = harness(listOf("# 2026", "", "## 04.Dic.Vie"))
 
-            h.entries.createEntry(NewEntryKind.TASK, pasted, emptyList())
+            h.entries.createEntry(h.fixture.path, NewEntryKind.TASK, pasted, emptyList())
 
             assertEquals(listOf("# 2026", "", "## 04.Dic.Vie", "- [ ] a b c"), h.fixture.textLines())
         }
@@ -111,7 +111,7 @@ class CreateEntryTest {
     fun aLeadingNamePrefixBecomesAnUppercaseTag() = runBlocking {
         val h = harness(listOf("# 2026", "", "## 04.Dic.Vie"))
 
-        h.entries.createEntry(NewEntryKind.TASK, "\$casa: pagar", emptyList())
+        h.entries.createEntry(h.fixture.path, NewEntryKind.TASK, "\$casa: pagar", emptyList())
 
         assertEquals(listOf("# 2026", "", "## 04.Dic.Vie", "- [ ] \$CASA: pagar"), h.fixture.textLines())
     }
@@ -120,7 +120,7 @@ class CreateEntryTest {
     fun textThatLooksLikeStateSyntaxStaysAsText() = runBlocking {
         val h = harness(listOf("# 2026", "", "## 04.Dic.Vie"))
 
-        h.entries.createEntry(NewEntryKind.TASK, "[x] algo", emptyList())
+        h.entries.createEntry(h.fixture.path, NewEntryKind.TASK, "[x] algo", emptyList())
 
         assertEquals(listOf("# 2026", "", "## 04.Dic.Vie", "- [ ] [x] algo"), h.fixture.textLines())
     }
@@ -129,12 +129,12 @@ class CreateEntryTest {
     fun accentsEnyeAndEmojiRoundTripInUtf8() = runBlocking {
         val h = harness(listOf("# 2026", "", "## 04.Dic.Vie"))
 
-        h.entries.createEntry(NewEntryKind.NOTE, "ñandú café 😀", listOf("año"))
+        h.entries.createEntry(h.fixture.path, NewEntryKind.NOTE, "ñandú café 😀", listOf("año"))
 
         // "año" is not a valid tag name (core accepts [A-Za-z0-9_] only): nothing is written.
         assertEquals(listOf("# 2026", "", "## 04.Dic.Vie"), h.fixture.textLines())
 
-        h.entries.createEntry(NewEntryKind.NOTE, "ñandú café 😀", listOf("ANIO"))
+        h.entries.createEntry(h.fixture.path, NewEntryKind.NOTE, "ñandú café 😀", listOf("ANIO"))
 
         assertEquals(listOf("# 2026", "", "## 04.Dic.Vie", "- \$ANIO: ñandú café 😀"), h.fixture.textLines())
     }
@@ -146,7 +146,7 @@ class CreateEntryTest {
             val before = h.fixture.bytes()
             val printBefore = fingerprint(h)
 
-            val result = h.entries.createEntry(NewEntryKind.TASK, blank, listOf("psico"))
+            val result = h.entries.createEntry(h.fixture.path, NewEntryKind.TASK, blank, listOf("psico"))
 
             assertEquals(UseCaseResult.RolledBack("EMPTY_TEXT"), result)
             assertArrayEquals(before, h.fixture.bytes())
@@ -159,7 +159,7 @@ class CreateEntryTest {
         val h = harness(listOf("# 2026", "", "## 04.Dic.Vie"))
         val before = h.fixture.bytes()
 
-        val result = h.entries.createEntry(NewEntryKind.TASK, "\$A: ", emptyList())
+        val result = h.entries.createEntry(h.fixture.path, NewEntryKind.TASK, "\$A: ", emptyList())
 
         assertEquals(UseCaseResult.RolledBack("Rejected"), result)
         assertArrayEquals(before, h.fixture.bytes())
@@ -171,7 +171,7 @@ class CreateEntryTest {
         // The composer was opened on Dec 4; the user confirms after midnight.
         h.clock.date = dec5
 
-        h.entries.createEntry(NewEntryKind.TASK, "tarde", emptyList())
+        h.entries.createEntry(h.fixture.path, NewEntryKind.TASK, "tarde", emptyList())
 
         assertEquals(
             listOf("# 2026", "", "## 05.Dic.Sab", "- [ ] tarde", "", "## 04.Dic.Vie", "- [ ] previa"),
@@ -183,8 +183,8 @@ class CreateEntryTest {
     fun createdEntriesDoNotPushUndo() = runBlocking {
         val h = harness(listOf("# 2026", "", "## 04.Dic.Vie"))
 
-        h.entries.createEntry(NewEntryKind.TASK, "a", emptyList())
-        h.entries.createEntry(NewEntryKind.NOTE, "b", emptyList())
+        h.entries.createEntry(h.fixture.path, NewEntryKind.TASK, "a", emptyList())
+        h.entries.createEntry(h.fixture.path, NewEntryKind.NOTE, "b", emptyList())
 
         assertEquals(0, h.fixture.undo.size)
     }

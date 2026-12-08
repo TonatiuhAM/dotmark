@@ -121,7 +121,7 @@ class FileObserverInstrumentedTest {
     fun ownWriteNotReloaded() = runBlocking {
         val repo = observed()
 
-        val outcome = repo.write(Actions.createEntry(day, NewEntryKind.TASK, "propia", emptyList()))
+        val outcome = repo.write(Actions.createEntry(day, NewEntryKind.TASK, "propia", emptyList()), file.toString())
 
         assertTrue("outcome was $outcome", outcome is WriteOutcome.Written)
         delay(2_000)

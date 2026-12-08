@@ -39,7 +39,7 @@ class ConflictPolicyRepositoryTest {
         val written = async(start = CoroutineStart.UNDISPATCHED) {
             repo.events.first { it is RepositoryEvent.Written }
         }
-        val outcome = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()))
+        val outcome = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()), file.toString())
 
         assertTrue(outcome is WriteOutcome.Written)
         val bytes = Files.readAllBytes(file)
@@ -68,12 +68,13 @@ class ConflictPolicyRepositoryTest {
         Files.write(file, utf8("# 2026\n\n${heading()}\n- [ ] a\n- [ ] b\n"))
         val repo = testRepository()
         repo.setActiveFile(file.toString())
-        val action = Actions.tapCircle(loadedModel(repo), indexOfLine(repo, "- [ ] b"))
+        val planned = loadedModel(repo)
+        val action = Actions.tapCircle(planned, indexOfLine(repo, "- [ ] b"))
 
         // An external editor inserts a line above the target; the repository is not told (no refresh).
         Files.write(file, utf8("# 2026\n\n${heading()}\n- nota externa\n- [ ] a\n- [ ] b\n"))
 
-        val outcome = repo.write(action)
+        val outcome = repo.write(action, planned)
 
         assertTrue(outcome is WriteOutcome.Written)
         val bytes = Files.readAllBytes(file)
@@ -93,7 +94,8 @@ class ConflictPolicyRepositoryTest {
         Files.write(file, utf8("# 2026\n\n${heading()}\n- [ ] a\n- [ ] b\n"))
         val repo = testRepository()
         repo.setActiveFile(file.toString())
-        val action = Actions.tapCircle(loadedModel(repo), indexOfLine(repo, "- [ ] b"))
+        val planned = loadedModel(repo)
+        val action = Actions.tapCircle(planned, indexOfLine(repo, "- [ ] b"))
 
         val external = utf8("# 2026\n\n${heading()}\n- [ ] a\n- [ ] b cambiado fuera\n")
         Files.write(file, external)
@@ -101,7 +103,7 @@ class ConflictPolicyRepositoryTest {
             repo.events.first { it is RepositoryEvent.ActionDiscarded }
         }
 
-        val outcome = repo.write(action)
+        val outcome = repo.write(action, planned)
 
         assertTrue(outcome is WriteOutcome.Discarded)
         val info = (outcome as WriteOutcome.Discarded).info
@@ -124,7 +126,7 @@ class ConflictPolicyRepositoryTest {
         repo.setActiveFile(file.toString())
 
         Files.write(file, utf8("# 2026\n\n${heading()}\n- [ ] a\n- [ ] externa\n"))
-        val outcome = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()))
+        val outcome = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()), file.toString())
 
         assertTrue(outcome is WriteOutcome.Written)
         assertEquals(
@@ -140,11 +142,12 @@ class ConflictPolicyRepositoryTest {
         Files.write(file, utf8("# 2026\n\n${heading()}\n- [ ] p\n\t- [ ] c\n"))
         val repo = testRepository()
         repo.setActiveFile(file.toString())
-        val action = Actions.tapCircle(loadedModel(repo), indexOfLine(repo, "- [ ] p"))
+        val planned = loadedModel(repo)
+        val action = Actions.tapCircle(planned, indexOfLine(repo, "- [ ] p"))
 
         val external = utf8("# 2026\n\n${heading()}\n- [ ] p\n\t- [ ] c\n\t- [ ] c2\n")
         Files.write(file, external)
-        val outcome = repo.write(action)
+        val outcome = repo.write(action, planned)
 
         assertTrue(outcome is WriteOutcome.Discarded)
         assertEquals(DiscardReason.BLOCK_CHANGED, (outcome as WriteOutcome.Discarded).info.reason)
@@ -165,7 +168,7 @@ class ConflictPolicyRepositoryTest {
         val before = repo.state.value as RepositoryState.Loaded
         ops.failAt = FaultyFileOps.FailPoint.REPLACE
 
-        val outcome = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()))
+        val outcome = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()), file.toString())
 
         assertTrue(outcome is WriteOutcome.Failed)
         assertTrue((outcome as WriteOutcome.Failed).cause.endsWith("Exception"))
@@ -187,7 +190,7 @@ class ConflictPolicyRepositoryTest {
         repo.setActiveFile(file.toString())
         val before = repo.state.value
 
-        val outcome = repo.write(Actions.editEntry(loadedModel(repo), indexOfLine(repo, "- [ ] a"), "a", emptyList()))
+        val outcome = loadedModel(repo).let { planned -> repo.write(Actions.editEntry(planned, indexOfLine(repo, "- [ ] a"), "a", emptyList()), planned) }
 
         assertEquals(WriteOutcome.NoChange, outcome)
         assertEquals(0, writes)
@@ -203,11 +206,11 @@ class ConflictPolicyRepositoryTest {
         Files.write(file, original)
         val repo = testRepository()
         repo.setActiveFile(file.toString())
-        val written = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()))
+        val written = repo.write(Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()), file.toString())
         assertTrue(written is WriteOutcome.Written)
         written as WriteOutcome.Written
 
-        val undone = repo.write(EditAction(AttemptedAction(ActionKind.UNDO, null), written.model, written.inverse))
+        val undone = repo.write(EditAction(AttemptedAction(ActionKind.UNDO, null), written.model, written.inverse), written.model)
 
         assertTrue(undone is WriteOutcome.Written)
         assertArrayEquals(original, Files.readAllBytes(file))

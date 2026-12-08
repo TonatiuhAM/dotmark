@@ -1,10 +1,17 @@
 package dev.tonatiuham.dotmark.data
 
 import dev.tonatiuham.dotmark.core.action.Action
+import dev.tonatiuham.dotmark.core.action.AnchoredAction
+import dev.tonatiuham.dotmark.core.action.BatchAction
 import dev.tonatiuham.dotmark.core.action.ConflictResolver
+import dev.tonatiuham.dotmark.core.action.DiscardInfo
+import dev.tonatiuham.dotmark.core.action.DiscardReason
+import dev.tonatiuham.dotmark.core.action.EditAction
+import dev.tonatiuham.dotmark.core.action.InsertAction
 import dev.tonatiuham.dotmark.core.action.Resolution
 import dev.tonatiuham.dotmark.core.edit.ApplyResult
 import dev.tonatiuham.dotmark.core.edit.EditApplier
+import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.ParseResult
 import dev.tonatiuham.dotmark.core.parse.JournalParser
 import dev.tonatiuham.dotmark.core.parse.LosslessCodec
@@ -28,6 +35,7 @@ import java.io.IOException
 import java.nio.file.InvalidPathException
 import java.nio.file.NoSuchFileException
 import java.nio.file.Paths
+import java.util.WeakHashMap
 
 /**
  * The single owner of the active file (spec 04, spec 02 section 4). Every public function runs inside one [Mutex]
@@ -74,6 +82,14 @@ class FileRepository(
     private var observing = false
     private var watchEvents: Channel<String?>? = null
     private var consumer: Job? = null
+
+    /**
+     * The path of the file each model this repository handed out was read from or written to (review CR-01). Every model
+     * the app plans an action on comes from here ([state] or a [WriteOutcome.Written]), so a write planned on a model can be
+     * told apart from the active file. Weak keys: an entry goes when nothing holds its model any more. [JournalModel] has
+     * identity equality, so two equal files never share an entry.
+     */
+    private val sources = WeakHashMap<JournalModel, String>()
 
     /** Loads the stored active file and the recents (spec 04 section 3.1 step 5: permission is checked here too). */
     suspend fun start() {
@@ -149,14 +165,31 @@ class FileRepository(
     }
 
     /**
-     * Writes [action] through the full pipeline (spec 04 section 3.4): permission, re-read, conflict policy on the
-     * fresh model, apply on the fresh document, hidden temp + atomic rename, new fingerprint stored before the
-     * mutex is released.
+     * Writes [action], planned on [plannedOn], through the full pipeline (spec 04 section 3.4): permission, re-read,
+     * conflict policy on the fresh model, apply on the fresh document, hidden temp + atomic rename, new fingerprint stored
+     * before the mutex is released. [plannedOn] must be a model this repository handed out: the action is written only
+     * when the file that model was read from is still the active file (review CR-01).
      */
-    suspend fun write(action: Action): WriteOutcome = serialized { writeLocked(action) }
+    suspend fun write(action: Action, plannedOn: JournalModel): WriteOutcome = serialized { writeLocked(action, sources[plannedOn]) }
 
-    private fun writeLocked(action: Action): WriteOutcome {
+    /**
+     * Writes [action], planned while [plannedOn] was the active file (an insertion that has no model of its own, such as
+     * a new entry from the composer), through the same pipeline as the other overload.
+     */
+    suspend fun write(action: Action, plannedOn: String): WriteOutcome = serialized { writeLocked(action, plannedOn) }
+
+    /**
+     * The active file is checked first, under the same lock as the write: an action planned on another file (the user
+     * switched files between acting and this write, review CR-01) is refused before anything is read or written. The
+     * refusal goes through the discard of spec 04 section 3.5: the target is not in the active file ("Ya no existe").
+     */
+    private fun writeLocked(action: Action, plannedOn: String?): WriteOutcome {
         val path = activePath ?: return WriteOutcome.NotWritable(NotWritableReason.NO_FILE)
+        if (plannedOn != path) {
+            val info = DiscardInfo(action.attempted, plannedLines(action), null, DiscardReason.TARGET_GONE)
+            _events.tryEmit(RepositoryEvent.ActionDiscarded(info))
+            return WriteOutcome.Discarded(info)
+        }
         val fresh = when (val read = loadLocked()) {
             is ReadResult.Ok -> read.loaded
             is ReadResult.Unreadable -> return WriteOutcome.NotWritable(read.reason)
@@ -182,10 +215,18 @@ class FileRepository(
         }
         val fingerprint = Fingerprint.of(newBytes)
         val model = JournalParser.parse(applied.document)
+        sources[model] = path
         lastFingerprint = fingerprint
         _state.value = RepositoryState.Loaded(path, fingerprint, model)
         _events.tryEmit(RepositoryEvent.Written(path, fingerprint))
         return WriteOutcome.Written(fingerprint, model, applied.inverse, ready.warnings)
+    }
+
+    /** "Como estaba" of a refused action: the lines it was anchored on in its own file (none for an insertion or an undo). */
+    private fun plannedLines(action: Action): List<String> = when (action) {
+        is AnchoredAction -> action.anchor.block
+        is BatchAction -> action.anchors.flatMap { it.block }
+        is EditAction, is InsertAction -> emptyList()
     }
 
     private sealed interface ReadResult {
@@ -326,6 +367,7 @@ class FileRepository(
             }
             is ParseResult.Ok -> {
                 val loaded = RepositoryState.Loaded(path, fingerprint, JournalParser.parse(parsed.document))
+                sources[loaded.model] = path
                 _state.value = loaded
                 ReadResult.Ok(loaded)
             }

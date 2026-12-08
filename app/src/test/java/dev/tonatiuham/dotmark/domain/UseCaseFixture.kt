@@ -33,6 +33,9 @@ class UseCaseFixture(
 
     val model: JournalModel get() = (repository.state.value as RepositoryState.Loaded).model
 
+    /** The path the journal was opened with: the file a new entry is planned on (review CR-01). */
+    val path: String get() = file.absolutePath
+
     /** Index of the first line equal to [text] in the model the repository holds now. */
     fun index(text: String): Int =
         model.document.lines.indexOfFirst { it.text == text }.also { check(it >= 0) { "line not found" } }

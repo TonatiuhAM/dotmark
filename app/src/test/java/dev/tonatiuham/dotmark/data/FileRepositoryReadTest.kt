@@ -120,6 +120,7 @@ class FileRepositoryReadTest {
         repo.setActiveFile(file.toString())
         val outcome = repo.write(
             Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()),
+            file.toString(),
         )
 
         assertEquals(RepositoryState.ReadOnly(file.toString()), repo.state.value)
@@ -136,6 +137,7 @@ class FileRepositoryReadTest {
         repo.setActiveFile(missing.toString())
         val outcome = repo.write(
             Actions.createEntry(LocalDate.of(2026, 12, 1), NewEntryKind.TASK, "b", emptyList()),
+            missing.toString(),
         )
 
         assertEquals(RepositoryState.NotFound(missing.toString()), repo.state.value)
