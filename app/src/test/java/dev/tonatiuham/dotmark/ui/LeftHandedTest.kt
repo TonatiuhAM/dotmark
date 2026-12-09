@@ -58,8 +58,9 @@ import java.time.LocalDate
 private const val INNER_SCREEN = "w933dp-h704dp"
 
 /**
- * LAY-06 and SC-07 under Robolectric (spec 14 section 3.6, D-08 to D-11, Q2): with "Modo zurdo" on, the "+", the rail and
- * the screens menu of the outer screen, the ritual buttons and the inner panes mirror, live and on both screens; on the inner
+ * LAY-06 and SC-07 under Robolectric (spec 14 section 3.6, D-08 to D-11, Q2): with "Modo zurdo" on, the "+", the rail, the
+ * Configuración and Filtros circles (spec 17 §3.7, NAV-17) and the screens menu of the outer screen, the ritual buttons and
+ * the inner panes mirror, live and on both screens; on the inner
  * screen the floating sidebar goes to the right with nothing inside it changing side, and there is no rail or menu (spec 17
  * section 3.7). Nothing else changes side (swipes keep their directions, D-11). The bounds are those of the semantics nodes in the root; the window has no insets.
  */
@@ -118,7 +119,13 @@ class LeftHandedTest {
 
     private fun dp(value: Int): Float = with(rule.density) { value.dp.toPx() }
 
-    private val controls = listOf("Pantallas", "Filtrar", "Configuración", "Agregar")
+    /** The one-pane circles under the title, top to bottom (spec 17 §3.2). */
+    private val circles = listOf("Configuración", "Filtros")
+
+    /** The rail, now only "Pantallas" until the capsule of 05.1-08, and the "+" below it. */
+    private val bottomStack = listOf("Pantallas", "Agregar")
+
+    private val controls = circles + bottomStack
 
     private fun openMenu() {
         rule.onNodeWithContentDescription("Pantallas").performClick()
@@ -129,17 +136,24 @@ class LeftHandedTest {
 
     /**
      * From the window edge on the thumb side to the near edge of a menu entry: the panel's Spacing.lg margin plus its inner
-     * inset (24 dp, measured with the right-handed layout, which this test class also pins).
+     * `space.sm` padding. (The 24 dp once measured here was the glass backends chaining the panel's Spacing.lg twice, fixed
+     * in 05.1-07; this test class pins both handednesses to the same value.)
      */
-    private fun menuEdgeToEntry(): Float = dp(16 + 24)
+    private fun menuEdgeToEntry(): Float = dp(16 + 8)
 
     // ---- Outer screen: "+", rail, screens menu, undo notice (D-09, Q2) ----
 
     @Test
-    fun rightHandedKeepsThePlusAndTheRailAtTheBottomEnd() {
+    fun rightHandedKeepsTheCirclesAtTheTopEndAndThePlusAndTheRailAtTheBottomEnd() {
         launch(leftHanded = false)
         val window = window()
-        controls.forEach {
+        circles.forEach {
+            val b = described(it)
+            assertTrue("$it is in the end half", b.left >= window.center.x)
+            assertTrue("$it is in the upper half", b.bottom <= window.center.y)
+            assertEquals("$it is Spacing.sm from the end edge", window.right - dp(8), b.right, 1f)
+        }
+        bottomStack.forEach {
             val b = described(it)
             assertTrue("$it is in the end half", b.left >= window.center.x)
             assertTrue("$it is in the lower half", b.top >= window.center.y)
@@ -148,29 +162,35 @@ class LeftHandedTest {
     }
 
     @Test
-    fun leftHandedPlacesThePlusAndTheRailAtTheBottomStartWithTargetsOf48dp() {
+    fun leftHandedPlacesTheCirclesAtTheTopStartAndThePlusAndTheRailAtTheBottomStartWithTargetsOf48dp() {
         launch(leftHanded = true)
         val window = window()
         controls.forEach {
             val b = described(it)
             assertTrue("$it is in the start half", b.right <= window.center.x)
-            assertTrue("$it is in the lower half", b.top >= window.center.y)
             assertTrue("$it is at least 48 dp wide", b.width >= dp(48) - 0.5f)
             assertTrue("$it is at least 48 dp tall", b.height >= dp(48) - 0.5f)
         }
-        assertEquals("the + is Spacing.lg from the start edge", window.left + dp(16), described("Agregar").left, 1f)
-        // The rail's buttons sit inside the rail's own padding, which starts at the same Spacing.lg.
-        listOf("Pantallas", "Filtrar", "Configuración").forEach {
-            assertEquals("$it is left-aligned in the stack", window.left + dp(16 + 8), described(it).left, 1f)
+        // ADR-189, ADR-226: the circles mirror to the left edge at the same 8 dp, under the title.
+        circles.forEach {
+            val b = described(it)
+            assertTrue("$it is in the upper half", b.bottom <= window.center.y)
+            assertEquals("$it is Spacing.sm from the start edge", window.left + dp(8), b.left, 1f)
         }
+        bottomStack.forEach { assertTrue("$it is in the lower half", described(it).top >= window.center.y) }
+        assertEquals("the + is Spacing.lg from the start edge", window.left + dp(16), described("Agregar").left, 1f)
+        // The rail's button sits inside the rail's own padding, which starts at the same Spacing.lg.
+        assertEquals("Pantallas is left-aligned in the stack", window.left + dp(16 + 8), described("Pantallas").left, 1f)
     }
 
     @Test
     fun leftHandedKeepsTheSameOrderAndGapAsRightHanded() {
         launch(leftHanded = true)
         val tops = controls.map { described(it).top }
-        assertEquals("the rail top to bottom, then the + below it", tops.sorted(), tops)
-        assertEquals("the gap between the rail and the + is unchanged", dp(16), described("Agregar").top - described("Configuración").bottom, 1f)
+        assertEquals("Configuración, Filtros, the rail, then the + below it", tops.sorted(), tops)
+        assertEquals("the gap between the circles is unchanged", dp(12), described("Filtros").top - described("Configuración").bottom, 1f)
+        // The rail's 8 dp inner padding plus the 8 dp stack gap, as right-handed.
+        assertEquals("the gap between the rail and the + is unchanged", dp(16), described("Agregar").top - described("Pantallas").bottom, 1f)
     }
 
     @Test
@@ -199,7 +219,13 @@ class LeftHandedTest {
     @Test
     fun leftHandedUndoNoticeSitsRightOfThePlusStack() {
         launch(leftHanded = true)
-        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
+        // Left-handed, the Configuración and Filtros circles float at the top start, over the start of the first rows; tap
+        // the circle of the first task below them (the circles take a tap above them, as any floating control does).
+        val circlesBottom = described("Filtros").bottom
+        val tasks = rule.onAllNodesWithContentDescription("Marcar como hecha")
+        val below = tasks.fetchSemanticsNodes().indexOfFirst { it.boundsInRoot.top >= circlesBottom }
+        assertTrue("a task circle shows below the circles", below >= 0)
+        tasks[below].performClick()
         waitFor { count("Deshacer") > 0 }
         val plus = described("Agregar")
         val undo = rule.onNodeWithText("Deshacer").fetchSemanticsNode().boundsInRoot
@@ -213,6 +239,7 @@ class LeftHandedTest {
         launch(leftHanded = false)
         val before = currentActivity()
         assertTrue("the + starts at the end", described("Agregar").left >= window().center.x)
+        circles.forEach { assertTrue("$it starts at the end", described(it).left >= window().center.x) }
 
         rule.onNodeWithContentDescription("Configuración").performClick()
         waitFor { count(SETTINGS_LEFT_HANDED_TAG, byTag = true) > 0 }
@@ -222,6 +249,7 @@ class LeftHandedTest {
         waitFor { count(SHELL_TITLE_TAG, byTag = true) > 0 }
 
         assertTrue("the + moved to the start", described("Agregar").right <= window().center.x)
+        circles.forEach { assertEquals("$it moved to the start edge at once", window().left + dp(8), described(it).left, 1f) }
         assertSame("the activity was not recreated", before, currentActivity())
     }
 
@@ -333,8 +361,8 @@ class LeftHandedTest {
         assertTrue("the navigation pane is on the right", nav.left >= content.right - 1f)
     }
 
-    /** The controls of the old rail that do not exist on two panes (spec 17 section 3.1). */
-    private val removedRailControls = listOf("Pantallas", "Filtrar")
+    /** "Pantallas" of the old rail and the one-pane Filtros circle: neither exists on two panes (spec 17 §3.1, §3.3). */
+    private val removedRailControls = listOf("Pantallas", "Filtros")
 
     private fun hasPaneTitle(title: String) =
         SemanticsMatcher("has the pane title $title") { it.config.getOrNull(SemanticsProperties.PaneTitle) == title }

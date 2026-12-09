@@ -127,8 +127,8 @@ class TwoPaneLayoutTest {
         assertArrayEquals("a panel tap writes nothing", before, file.readBytes())
     }
 
-    /** The controls of the old rail that left the two-pane layout (spec 17 section 3.1); "Configuración" is the gear now. */
-    private val removedRailDescriptions = listOf("Pantallas", "Filtrar")
+    /** "Pantallas" of the old rail and the one-pane Filtros circle: neither is on two panes (spec 17 §3.1, §3.3); "Configuración" is the gear. */
+    private val removedRailDescriptions = listOf("Pantallas", "Filtros")
 
     private fun descriptionBounds(description: String) = rule.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot
 

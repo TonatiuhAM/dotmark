@@ -176,7 +176,7 @@ class RitualScreenTest {
         assertEquals("the newest task is the first card", 1, count("reciente"))
         assertEquals("only the first card shows", 0, count("vieja"))
         listOf("Migrar", "Cancelar", "Hecha", "Salir").forEach { rule.onNodeWithText(it).assertIsDisplayed() }
-        listOf("Agregar", "Pantallas", "Filtrar", "Configuración").forEach {
+        listOf("Agregar", "Pantallas", "Filtros", "Configuración").forEach {
             rule.onAllNodesWithContentDescription(it).assertCountEquals(0)
         }
         listOf("Saltar", "Omitir").forEach {

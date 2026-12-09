@@ -736,9 +736,9 @@ class NavPaneTest {
 
     // ---- The floating sidebar (spec 17 sections 3.3 and 3.4, ADR-230 R-1 and R-3, G-05-1) -----------------------------
 
-    /** The controls of the old rail; none of them exists on two panes any more (spec 17 section 3.1). */
+    /** "Pantallas" of the old rail and the one-pane Filtros circle; neither exists on two panes (spec 17 §3.1, §3.3). */
     private fun railCount() =
-        rule.onAllNodesWithContentDescription("Filtrar").fetchSemanticsNodes().size +
+        rule.onAllNodesWithContentDescription("Filtros").fetchSemanticsNodes().size +
             rule.onAllNodesWithContentDescription("Pantallas").fetchSemanticsNodes().size
 
     private fun contentList() = rule.onNode(hasTestTag(SHELL_LIST_TAG))

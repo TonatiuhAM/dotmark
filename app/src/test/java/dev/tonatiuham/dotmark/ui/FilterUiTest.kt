@@ -124,7 +124,7 @@ class FilterUiTest {
     }
 
     private fun openFilterSheet() {
-        rule.onNodeWithContentDescription("Filtrar").performClick()
+        rule.onNodeWithContentDescription("Filtros").performClick()
         waitFor { countTag(FILTER_APPLY_TAG) > 0 }
     }
 
@@ -133,7 +133,7 @@ class FilterUiTest {
         waitFor { countTag(FILTER_APPLY_TAG) == 0 }
     }
 
-    /** Filters the current screen by the tags the user taps under Incluir and Excluir, through the rail and the sheet. */
+    /** Filters the current screen by the tags the user taps under Incluir and Excluir, through the Filtros circle and the sheet. */
     private fun filterBy(include: List<String> = emptyList(), exclude: List<String> = emptyList(), group: Boolean = false) {
         openFilterSheet()
         include.forEach { rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + it).performClick() }
@@ -147,8 +147,8 @@ class FilterUiTest {
 
     private fun chipCount(text: String): Int = chipsInRow(text).fetchSemanticsNodes().size
 
-    private fun railIsMarkedActive(): Boolean =
-        rule.onNodeWithContentDescription("Filtrar").fetchSemanticsNode().config
+    private fun filtrosCircleIsMarkedActive(): Boolean =
+        rule.onNodeWithContentDescription("Filtros").fetchSemanticsNode().config
             .getOrNull(SemanticsProperties.StateDescription) == "Filtro activo"
 
     private fun headingTop(text: String): Float =
@@ -157,10 +157,10 @@ class FilterUiTest {
     private fun fileLines(): List<String> = file.readText().removeSuffix("\n").split("\n")
 
     @Test
-    fun filteringPendientesByATagShowsItsRowsAndAChildInheritingItAndMarksTheRail() {
+    fun filteringPendientesByATagShowsItsRowsAndAChildInheritingItAndMarksTheFiltrosCircle() {
         launch("- [ ] \$CASA: comprar pan", "\t- [ ] hijo sin tags propios", "- [ ] \$PSICO: llamar al doctor", "- [ ] sin etiqueta")
         waitForText("llamar al doctor")
-        assertFalse("no filter before choosing one", railIsMarkedActive())
+        assertFalse("no filter before choosing one", filtrosCircleIsMarkedActive())
         assertEquals(0, countTag(ACTIVE_FILTER_ROW_TAG))
 
         filterBy(include = listOf("CASA"))
@@ -171,7 +171,7 @@ class FilterUiTest {
         assertEquals(0, count("sin etiqueta"))
         assertEquals(1, countTag(ACTIVE_FILTER_ROW_TAG))
         assertEquals(1, chipCount("CASA"))
-        assertTrue("the rail Filtrar button says the filter is active", railIsMarkedActive())
+        assertTrue("the Filtros circle says the filter is active", filtrosCircleIsMarkedActive())
     }
 
     @Test
@@ -183,7 +183,7 @@ class FilterUiTest {
         showScreen(ListScreen.TERMINADAS)
 
         assertEquals("no chip row on another screen", 0, countTag(ACTIVE_FILTER_ROW_TAG))
-        assertFalse(railIsMarkedActive())
+        assertFalse(filtrosCircleIsMarkedActive())
         waitForText("hecha casa")
         assertTrue(viewModel.views.value.getValue(ViewKey.OfList(ListScreen.TERMINADAS)).filter.isActive.not())
 
@@ -192,7 +192,7 @@ class FilterUiTest {
         assertEquals(1, countTag(ACTIVE_FILTER_ROW_TAG))
         assertEquals(1, chipCount("CASA"))
         assertEquals(0, count("sin etiqueta"))
-        assertTrue(railIsMarkedActive())
+        assertTrue(filtrosCircleIsMarkedActive())
     }
 
     @Test
@@ -208,7 +208,7 @@ class FilterUiTest {
         waitForText("sin etiqueta")
         assertEquals(1, count("comprar pan"))
         assertEquals(0, countTag(ACTIVE_FILTER_ROW_TAG))
-        assertFalse(railIsMarkedActive())
+        assertFalse(filtrosCircleIsMarkedActive())
         assertTrue(viewModel.views.value.values.all { !it.filter.isActive && !it.grouped })
         assertEquals("the filter and the group mode are not persisted", settingsBefore, runBlocking { preferences.settings().first() })
         assertEquals(AppSettings(), settingsBefore)
@@ -279,7 +279,7 @@ class FilterUiTest {
         assertEquals(1, count("nota dos"))
         assertEquals(0, count("Ninguna entrada cumple el filtro"))
         assertEquals(0, countTag(ACTIVE_FILTER_ROW_TAG))
-        assertFalse(railIsMarkedActive())
+        assertFalse(filtrosCircleIsMarkedActive())
     }
 
     @Test
@@ -296,7 +296,7 @@ class FilterUiTest {
         waitFor { countTag(ACTIVE_FILTER_ROW_TAG) == 0 }
         waitForText("otra")
         assertEquals(1, count("única con tag"))
-        assertFalse(railIsMarkedActive())
+        assertFalse(filtrosCircleIsMarkedActive())
         assertFalse(viewModel.views.value.getValue(ViewKey.OfList(ListScreen.PENDIENTES)).filter.isActive)
         // The sheet no longer offers the vanished tag.
         openFilterSheet()
@@ -346,7 +346,7 @@ class FilterUiTest {
 
         waitForText("llamar al doctor")
         assertEquals(0, countTag(ACTIVE_FILTER_ROW_TAG))
-        assertFalse(railIsMarkedActive())
+        assertFalse(filtrosCircleIsMarkedActive())
     }
 
     @Test

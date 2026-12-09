@@ -268,7 +268,7 @@ class ContinuityTest {
             val thumbSide = if (leftHanded) plus.center.x < content.center.x else plus.center.x > content.center.x
             assertTrue("two panes: the + is at the thumb's side of the content pane", thumbSide)
             assertTrue("two panes: the + is at the bottom of the content pane", plus.top >= content.center.y)
-            assertEquals("two panes: no Filtrar rail control", 0, rule.onAllNodesWithContentDescription("Filtrar").fetchSemanticsNodes().size)
+            assertEquals("two panes: no Filtros circle", 0, rule.onAllNodesWithContentDescription("Filtros").fetchSemanticsNodes().size)
             assertEquals("two panes: the floating sidebar is shown", 1, count(NAV_SIDEBAR_TAG))
         } else {
             val sameSide = if (leftHanded) plus.center.x < windowWidth() / 2f else plus.center.x > windowWidth() / 2f
@@ -321,7 +321,7 @@ class ContinuityTest {
         launchLines(journal, leftHanded = leftHanded)
         val before = file.readBytes()
         assertPlusPlace(PaneLayout.ONE, leftHanded)
-        rule.runOnUiThread { viewModel.openFilter() }
+        rule.onNodeWithContentDescription("Filtros").performClick()
         waitFor { count(FILTER_APPLY_TAG) > 0 }
         rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").performClick()
 
@@ -407,7 +407,7 @@ class ContinuityTest {
     fun theFilterSheetKeepsItsChosenTagAndFollowsThePaneWidth() {
         launchLines(journal)
         val before = file.readBytes()
-        rule.onNodeWithContentDescription("Filtrar").performClick()
+        rule.onNodeWithContentDescription("Filtros").performClick()
         waitFor { count(FILTER_APPLY_TAG) > 0 }
         rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").performClick()
         rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").assertIsOn()
