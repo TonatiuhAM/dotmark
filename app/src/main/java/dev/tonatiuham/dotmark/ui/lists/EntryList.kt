@@ -32,7 +32,8 @@ private const val EMPTY_KEY = "empty-state"
 /**
  * One list item per row of [list], keyed by [EntryRow.key] so a write animates as an insert, a delete or a move
  * (`animateItem` with `spring.bouncy`, honouring reduce motion). A note renders as [NoteRow], every other entry as
- * [TaskRow]; task rows are wrapped in a `SwipeRow` (D-06) that calls [onSwipe].
+ * [TaskRow]; task rows are wrapped in a `SwipeRow` (D-06) that calls [onSwipe]. Every row takes [inset], the controls
+ * inset of the one-pane list (spec 17 §3.6), inside its background and its swipe.
  */
 fun LazyListScope.entryRows(
     list: ProjectedList,
@@ -41,9 +42,10 @@ fun LazyListScope.entryRows(
     onCircleTap: (EntryRow) -> Unit,
     onSwipe: (EntryRow, SwipeAction) -> Unit,
     onBodyClick: (EntryRow) -> Unit,
+    inset: ListInset = ListInset.None,
 ) {
     items(list.rows, key = { it.key }) { row ->
-        EntryItem(row, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick)
+        EntryItem(row, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset)
     }
 }
 
@@ -61,7 +63,7 @@ private const val FILTER_EMPTY_KEY = "filter-empty-state"
  * color, or "sin tag" in `textSecondary`) followed by the rows of the section, keyed by the section-prefixed keys of
  * `groupByTag` so an entry that is in several sections is one distinct item in each. The callbacks receive the row
  * with the key it has in the projection (the section prefix removed), because the optimistic overrides of a gesture
- * are looked up by that key.
+ * are looked up by that key. Every row takes [inset] (spec 17 §3.6).
  */
 fun LazyListScope.groupedRows(
     sections: List<TagSection>,
@@ -70,6 +72,7 @@ fun LazyListScope.groupedRows(
     onCircleTap: (EntryRow) -> Unit,
     onSwipe: (EntryRow, SwipeAction) -> Unit,
     onBodyClick: (EntryRow) -> Unit,
+    inset: ListInset = ListInset.None,
 ) {
     for (section in sections) {
         item(key = HEADER_KEY_PREFIX + (section.tag ?: NO_TAG_KEY), contentType = "section-header") {
@@ -87,6 +90,7 @@ fun LazyListScope.groupedRows(
                 onCircleTap = { onCircleTap(it.withoutSection()) },
                 onSwipe = { target, action -> onSwipe(target.withoutSection(), action) },
                 onBodyClick = { onBodyClick(it.withoutSection()) },
+                inset = inset,
             )
         }
     }
@@ -98,7 +102,7 @@ private fun EntryRow.withoutSection(): EntryRow = copy(key = key.substringAfter(
 /**
  * The recent-done block of Pendientes (spec 05 section 3.1): the rows of [list] (the done tasks of
  * `Projections.recentDone`) followed by "Ver todas". An empty [list] emits nothing, so neither the block nor the button
- * shows with N = 0 or without done tasks.
+ * shows with N = 0 or without done tasks. Every row takes [inset] (spec 17 §3.6).
  */
 fun LazyListScope.recentDoneBlock(
     list: ProjectedList,
@@ -108,9 +112,10 @@ fun LazyListScope.recentDoneBlock(
     onSwipe: (EntryRow, SwipeAction) -> Unit,
     onBodyClick: (EntryRow) -> Unit,
     onShowAll: () -> Unit,
+    inset: ListInset = ListInset.None,
 ) {
     if (list.rows.isEmpty()) return
-    entryRows(list, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick)
+    entryRows(list, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset)
     item(key = SHOW_ALL_KEY) { ShowAllButton(onClick = onShowAll) }
 }
 
@@ -132,6 +137,7 @@ private fun LazyItemScope.EntryItem(
     onCircleTap: (EntryRow) -> Unit,
     onSwipe: (EntryRow, SwipeAction) -> Unit,
     onBodyClick: (EntryRow) -> Unit,
+    inset: ListInset,
 ) {
     val modifier = Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy))
     val label = dateLabel(row.date)
@@ -142,6 +148,7 @@ private fun LazyItemScope.EntryItem(
             tagColor = tagColor,
             onBodyClick = { onBodyClick(row) },
             modifier = modifier,
+            inset = inset,
         )
     } else if (row.kind is RowKind.Task) {
         // Only task rows swipe (D-06): context rows too, by their own state. Notes and malformed entries never do.
@@ -153,6 +160,7 @@ private fun LazyItemScope.EntryItem(
                 onCircleTap = { onCircleTap(row) },
                 onBodyClick = { onBodyClick(row) },
                 onFix = { onBodyClick(row) },
+                inset = inset,
             )
         }
     } else {
@@ -164,6 +172,7 @@ private fun LazyItemScope.EntryItem(
             onBodyClick = { onBodyClick(row) },
             onFix = { onBodyClick(row) },
             modifier = modifier,
+            inset = inset,
         )
     }
 }

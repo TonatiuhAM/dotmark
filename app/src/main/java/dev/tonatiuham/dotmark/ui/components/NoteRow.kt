@@ -20,7 +20,7 @@ fun NoteRow(
     modifier: Modifier = Modifier,
     inset: ListInset = ListInset.None,
 ) {
-    EntryRowContainer(depth = row.depth, modifier = modifier) {
+    EntryRowContainer(depth = row.depth, inset = inset, modifier = modifier) {
         EntryBody(
             row = row,
             dateLabel = dateLabel,
@@ -28,6 +28,7 @@ fun NoteRow(
             onClick = onBodyClick,
             modifier = Modifier.weight(1f),
             leadingInset = Spacing.md,
+            endInset = inset.end,
         )
     }
 }

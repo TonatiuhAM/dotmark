@@ -54,7 +54,7 @@ fun TaskRow(
     modifier: Modifier = Modifier,
     inset: ListInset = ListInset.None,
 ) {
-    EntryRowContainer(depth = row.depth, modifier = modifier) {
+    EntryRowContainer(depth = row.depth, inset = inset, modifier = modifier) {
         StateIndicator(kind = row.kind, onTap = onCircleTap)
         EntryBody(
             row = row,
@@ -64,13 +64,24 @@ fun TaskRow(
             onFix = onFix,
             modifier = Modifier.weight(1f),
             leadingInset = if (row.kind is RowKind.Task) 0.dp else Spacing.md,
+            endInset = inset.end,
         )
     }
 }
 
-/** The shared container of task and note rows: `radius.row`, `surface` fill, indentation by depth, 48 dp minimum. */
+/**
+ * The shared container of task and note rows: `radius.row`, `surface` fill, indentation by depth, 48 dp minimum. The
+ * [inset]'s start is added to the indentation, inside the background, so on one pane left-handed the whole content (the
+ * indicator and the body) moves off the controls floating on the left while the background still reaches the edge
+ * (spec 17 §3.6, ADR-233); its end goes on the body's text ([EntryBody]'s `endInset`).
+ */
 @Composable
-internal fun EntryRowContainer(depth: Int, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+internal fun EntryRowContainer(
+    depth: Int,
+    modifier: Modifier,
+    inset: ListInset = ListInset.None,
+    content: @Composable RowScope.() -> Unit,
+) {
     val colors = LocalDotmarkColors.current
     Row(
         modifier = modifier
@@ -78,7 +89,7 @@ internal fun EntryRowContainer(depth: Int, modifier: Modifier, content: @Composa
             .heightIn(min = MinRowHeight)
             .clip(RoundedCornerShape(Radii.row))
             .background(colors.surface)
-            .padding(start = rowIndent(depth)),
+            .padding(start = rowIndent(depth) + inset.start),
         verticalAlignment = Alignment.Top,
         content = content,
     )
@@ -86,7 +97,9 @@ internal fun EntryRowContainer(depth: Int, modifier: Modifier, content: @Composa
 
 /**
  * The body of an entry row: text, then tag chips, then the date label. [leadingInset] is the start padding, used by
- * rows without an indicator (the indicator's own 12 dp inset gives the same edge distance).
+ * rows without an indicator (the indicator's own 12 dp inset gives the same edge distance). [endInset] is added to the
+ * body's own 12 dp end padding: the controls inset of the one-pane list on the text only, never on the row background or
+ * its swipe (spec 17 §3.6, D14, ADR-230 R-5).
  */
 @Composable
 internal fun EntryBody(
@@ -97,6 +110,7 @@ internal fun EntryBody(
     modifier: Modifier = Modifier,
     onFix: () -> Unit = {},
     leadingInset: Dp = 0.dp,
+    endInset: Dp = 0.dp,
 ) {
     val colors = LocalDotmarkColors.current
     val taskState = (row.kind as? RowKind.Task)?.state
@@ -108,7 +122,7 @@ internal fun EntryBody(
             .swipeCustomActions()
             // The state is read with the text ("Comprar leche, Migrada"): the glyph is only drawn (review WR-10).
             .then(if (taskState != null) Modifier.semantics { stateDescription = taskState.stateName() } else Modifier)
-            .padding(start = leadingInset, end = Spacing.md, top = Spacing.md, bottom = Spacing.md),
+            .padding(start = leadingInset, end = Spacing.md + endInset, top = Spacing.md, bottom = Spacing.md),
     ) {
         if (row.kind == RowKind.Malformed) {
             MalformedBadge(onFix = onFix)

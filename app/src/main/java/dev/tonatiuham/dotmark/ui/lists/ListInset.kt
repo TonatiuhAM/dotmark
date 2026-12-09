@@ -5,7 +5,11 @@ import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.nav.NavForm
 
-/** The controls inset of list content: [start] on the left, [end] on the right (absolute, as [ThumbSide] is). */
+/**
+ * The controls inset of list content (spec 17 §3.6): [start] on the left, [end] on the right (absolute, as [ThumbSide] is).
+ * A row takes [end] on its text only and [start] on its whole content, the "Marcar como hecha" circle included (ADR-233);
+ * any other list item but the title takes both on its whole content (ADR-232 (b)). Backgrounds and swipes are never inset.
+ */
 data class ListInset(val start: Dp, val end: Dp) {
     companion object {
         /** No inset: two panes, and any row composed on its own. */
@@ -16,5 +20,17 @@ data class ListInset(val start: Dp, val end: Dp) {
 /** The inset that keeps list content clear of the floating capsule and circles on one pane (D14, ADR-230 R-5). */
 internal val ControlsTextInset = 64.dp
 
-/** RED stub of 05.1-11: no inset yet. */
-fun listInsetFor(form: NavForm, thumbSide: ThumbSide): ListInset = ListInset.None
+/**
+ * The inset of the list content for [form] and [thumbSide] (spec 17 §3.6): on one pane 64 dp on the thumb side, where the
+ * capsule and the circles float, the end when right-handed and the start when left-handed (ADR-233); on two panes nothing
+ * floats over the content list, so no inset (UI-SPEC "Content pane list"). It never depends on a row's position or on
+ * scrolling, so the text re-wraps only when the form or the handedness changes (ADR-230 R-5).
+ */
+fun listInsetFor(form: NavForm, thumbSide: ThumbSide): ListInset =
+    when (form) {
+        NavForm.SIDEBAR -> ListInset.None
+        NavForm.ONE_PANE -> when (thumbSide) {
+            ThumbSide.End -> ListInset(start = 0.dp, end = ControlsTextInset)
+            ThumbSide.Start -> ListInset(start = ControlsTextInset, end = 0.dp)
+        }
+    }
