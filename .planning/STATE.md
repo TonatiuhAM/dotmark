@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 6
 current_phase_name: Widget
-status: planning
-stopped_at: Completed 05.1-01-PLAN.md
-last_updated: "2026-12-09T04:45:45.370Z"
+status: executing
+stopped_at: Completed 05.1-02-PLAN.md
+last_updated: "2026-12-09T04:51:59.341Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 05 complete, transitioned to Phase 6
-state_head: 9c6019226b7703424fac6aa6595d98157e51484f
+state_head: cea057ee273fbc3765ab04272b8c6f3d2697ecbc
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 82
-  completed_plans: 68
+  completed_plans: 69
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 2 of 15
-Status: Executing
-Last activity: 2026-12-09 — 05.1-01 complete (ListFrame tracer: section slide and non-section cross-fade)
+Plan: 3 of 15
+Status: Ready to execute
+Last activity: 2026-12-09 — 05.1-02 complete (a discarded fix from the format list closes the list, ADR-221/ADR-232)
 
 Progress: [██████░░░░] 56%
 
@@ -128,6 +128,7 @@ Progress: [██████░░░░] 56%
 | Phase 05 P09 | not measured | 2 tasks | 2 files |
 | Phase 05 P10 | 5 min | 2 tasks | 9 files |
 | Phase 05.1 P01 | 22 min | 3 tasks | 7 files |
+| Phase 05.1 P02 | 4 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -238,6 +239,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-10: ADR-213 to ADR-218 record the Phase 5 code names and execution decisions; frame-budget cost (A5) measured, left undecided for the UAT; ADR-207 and ADR-212 readings stay pending — Spec close-out per CLAUDE.md rule 5; SC-06 and SC-07 stay Pending until the UAT hinge and thumb-reach checks
 - [Phase 05.1]: 05.1-01: the list slot animates on the section Screen (updateTransition + AnimatedContent) with a per-screen snapshot map; a snapshot-object target let rows arriving off the main thread cut the slide after one frame
 - [Phase 05.1]: 05.1-01: ContentHost wraps routing in an AnimatedContent keyed 'frame' for every entry screen (settings fade, ritual slides by rank); Loaded and Loading-with-previous share one EntriesScreen call; no test needed a transition wait (1216 tests)
+- [Phase 05.1]: 05.1-02: sheetWrite(closeFormatListOnWarn) closes the format list only on Warn and only for the four list fixes (Corregir todo, heading fix, hoist, child-of-previous); Done keeps the list open; other writes unchanged (ADR-221, ADR-232)
 
 ### Pending Todos
 
@@ -268,6 +270,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T04:45:44.824Z
-Stopped at: Completed 05.1-01-PLAN.md
-Resume file: .planning/phases/05.1-liquid-glass-navigation/05.1-02-PLAN.md
+Last session: 2026-12-09T04:51:58.085Z
+Stopped at: Completed 05.1-02-PLAN.md
+Resume file: .planning/phases/05.1-liquid-glass-navigation/05.1-03-PLAN.md
