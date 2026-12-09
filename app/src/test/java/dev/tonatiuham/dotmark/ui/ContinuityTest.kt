@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalConfiguration
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -39,8 +41,13 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
+import dev.tonatiuham.dotmark.data.FileOps
+import dev.tonatiuham.dotmark.data.GatedReadFileOps
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
+import dev.tonatiuham.dotmark.data.NioFileOps
 import dev.tonatiuham.dotmark.data.PermissionChecker
 import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
@@ -70,6 +77,7 @@ import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.settings.TIME_PICKER_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.states.STATE_CARD_TAG
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -82,7 +90,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.nio.file.Paths
 import java.time.LocalDate
+import kotlin.concurrent.thread
 
 /**
  * LAY-05 and SC-06, the proof of the fixed content slot (UI-SPEC "Continuity on fold and unfold"): a fold or an unfold
@@ -120,12 +130,12 @@ class ContinuityTest {
     private fun launch(rows: Int) =
         launchLines(listOf("# 2026", "", dayHeading(day1)) + (1..rows).map { "- [ ] tarea $it" })
 
-    private fun launchLines(lines: List<String>, leftHanded: Boolean = false) {
+    private fun launchLines(lines: List<String>, leftHanded: Boolean = false, ops: FileOps = NioFileOps()) {
         file = folder.newFile("bujo.md")
         file.writeBytes(lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8))
         val preferences = InMemoryPreferencesStore()
         runBlocking { preferences.setLeftHanded(leftHanded) }
-        val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher())
+        val repository = testRepository(ops = ops, prefs = preferences, watcher = FakeFileWatcher())
         runBlocking { repository.setActiveFile(file.absolutePath) }
         container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
@@ -741,4 +751,147 @@ class ContinuityTest {
     }
 
     private fun plusBounds(): Rect = rule.onNodeWithContentDescription("Agregar").fetchSemanticsNode().boundsInRoot
+
+    // ---- Spec 17 §3.5 and §6 (NAV-18): the section, the pill and the popover across a fold ----
+
+    /** The pill slot the sidebar's "Pantallas" rows report (two panes). */
+    private fun sidebarPillSlot(): Int? = rule.onNodeWithTag(NAV_SCREEN_ROWS_TAG).fetchSemanticsNode().config.getOrNull(PillSlot)
+
+    /**
+     * Changes the window to [next] with the clock paused and runs frames until [tag] (the new form's pill holder) is
+     * composed; returns how many frames that took. The pill is then read on the first frame the new form is drawn.
+     */
+    private fun firstFrameOf(next: PaneLayout, tag: String): Int {
+        rule.mainClock.autoAdvance = false
+        rule.runOnUiThread {
+            layout = next
+            Snapshot.sendApplyNotifications()
+        }
+        var frames = 0
+        while (count(tag) == 0) {
+            check(frames < 5) { "the new form was not composed within 5 frames" }
+            rule.mainClock.advanceTimeByFrame()
+            frames++
+        }
+        return frames
+    }
+
+    private fun resumeClock() {
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun thePillIsAlreadyOnTheActiveSectionAfterUnfoldingAndFolding() {
+        launchLines(journal)
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.CANCELADAS)) }
+        rule.waitForIdle()
+        assertEquals("one pane: Canceladas puts the pill on Más", 3, capsulePillSlot())
+        val before = file.readBytes()
+
+        // Unfold: on the first frame the sidebar is drawn, its pill is already on Canceladas (rank 3 of Pantallas), with no
+        // travel from another row (the state is created on the active slot, SectionIndicatorTest).
+        val unfoldFrames = firstFrameOf(PaneLayout.TWO, NAV_SCREEN_ROWS_TAG)
+        assertEquals("the sidebar is drawn on the first frame", 1, unfoldFrames)
+        assertEquals("first sidebar frame: the pill is on Canceladas", 3, sidebarPillSlot())
+        assertEquals(true, pillVisible(NAV_SCREEN_ROWS_TAG))
+        resumeClock()
+        // The Activity recreation of the unfold (ADR-232 (e): the change of form is immediate).
+        emulateSaveAndRestore()
+        assertPanes(PaneLayout.TWO)
+        assertEquals("after the recreation the pill is still on Canceladas", 3, sidebarPillSlot())
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.CANCELADAS.name).assertIsSelected()
+
+        // Fold back: the capsule's first frame has the pill on Más again.
+        val foldFrames = firstFrameOf(PaneLayout.ONE, SECTION_CAPSULE_TAG)
+        assertEquals("the capsule is drawn on the first frame", 1, foldFrames)
+        assertEquals("first capsule frame: the pill is on Más", 3, capsulePillSlot())
+        assertEquals(true, pillVisible(SECTION_CAPSULE_TAG))
+        resumeClock()
+        emulateSaveAndRestore()
+        assertPanes(PaneLayout.ONE)
+        assertEquals(3, capsulePillSlot())
+        assertEquals(
+            "Más still says Canceladas",
+            "Canceladas",
+            rule.onNode(hasContentDescription("Más") and hasAnyAncestor(hasTestTag(SECTION_CAPSULE_TAG))).fetchSemanticsNode()
+                .config.getOrNull(SemanticsProperties.StateDescription),
+        )
+        assertEquals(Screen.Entries(ListScreen.CANCELADAS), viewModel.screen.value)
+        assertArrayEquals("a fold writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun theOpenPopoverIsRemovedOnUnfoldingAndStartsClosedOnFolding() {
+        launchLines(journal + (1..40).map { "- [ ] tarea $it" })
+        rule.runOnUiThread { viewModel.applyView(TagFilter(excluded = setOf("TRABAJO")), grouped = false) }
+        waitFor { count(ACTIVE_FILTER_ROW_TAG) > 0 }
+        val filtered = viewModel.views.value[ViewKey.OfList(ListScreen.PENDIENTES)]
+        assertTrue("Pendientes is filtered", filtered?.filter?.isActive == true)
+        // Scrolled down (item 30), then a short drag back up shows the controls again (spec 17 §3.4) with row 30 still in view.
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToIndex(30)
+        rule.waitForIdle()
+        rule.onNodeWithTag(SHELL_LIST_TAG).performTouchInput {
+            swipe(Offset(centerX, centerY), Offset(centerX, centerY + 80.dp.toPx()), durationMillis = 300)
+        }
+        rule.waitForIdle()
+        assertScrolledToRow30()
+        assertEquals("the controls are shown", 1, count(SECTION_CAPSULE_TAG))
+        rule.onNode(hasContentDescription("Más") and hasAnyAncestor(hasTestTag(SECTION_CAPSULE_TAG))).performClick()
+        rule.waitForIdle()
+        assertTrue("the popover is open", viewModel.menuOpen.value)
+        val before = file.readBytes()
+
+        flip(PaneLayout.TWO)
+        waitFor { !viewModel.menuOpen.value }
+        assertMenuClosed("unfolding removes the popover")
+        assertEquals("the section is kept", Screen.Home, viewModel.screen.value)
+        assertScrolledToRow30()
+        assertEquals("the filter is kept", filtered, viewModel.views.value[ViewKey.OfList(ListScreen.PENDIENTES)])
+
+        flip(PaneLayout.ONE)
+        assertMenuClosed("back on one pane the popover starts closed")
+        assertEquals(Screen.Home, viewModel.screen.value)
+        assertScrolledToRow30()
+        assertEquals(filtered, viewModel.views.value[ViewKey.OfList(ListScreen.PENDIENTES)])
+        assertEquals("the capsule is back with the pill on Pendientes", 0, capsulePillSlot())
+        assertArrayEquals("a fold writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun aFlipWhileTheFileReloadsWithPreviousContentLandsThePillOnTheActiveSection() {
+        val ops = GatedReadFileOps()
+        launchLines(journal, ops = ops)
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.NOTAS)) }
+        waitFor { countText("nota") > 0 }
+        assertEquals("one pane: the pill is on Notas", 1, capsulePillSlot())
+
+        // Another app adds a note and the app re-reads the file; the read is held, so the reload is still running.
+        ops.hold(Paths.get(file.absolutePath))
+        val external = (journal + "- nota nueva").joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
+        file.writeBytes(external)
+        val reload = thread { runBlocking { container.repository.refresh() } }
+        assertTrue("the reload is held", ops.awaitHeld())
+
+        flip(PaneLayout.TWO)
+        assertEquals(Screen.Entries(ListScreen.NOTAS), viewModel.screen.value)
+        assertEquals("no state card while the file reloads", 0, count(STATE_CARD_TAG))
+        rule.onNodeWithText("nota").assertIsDisplayed()
+        assertEquals("the previous content is shown until the reload ends", 0, countText("nota nueva"))
+        assertEquals("the pill is on Notas (rank 4 of Pantallas)", 4, sidebarPillSlot())
+
+        ops.release()
+        reload.join(10_000)
+        waitFor { countText("nota nueva") > 0 }
+        assertEquals("once the content is shown the pill is on Notas", 4, sidebarPillSlot())
+        assertEquals(true, pillVisible(NAV_SCREEN_ROWS_TAG))
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.NOTAS.name).assertIsSelected()
+        assertEquals(0, count(STATE_CARD_TAG))
+
+        flip(PaneLayout.ONE)
+        assertEquals("back on one pane the pill is on Notas", 1, capsulePillSlot())
+        assertEquals(Screen.Entries(ListScreen.NOTAS), viewModel.screen.value)
+        assertArrayEquals("the app wrote nothing: the file is what the other app wrote", external, file.readBytes())
+        assertEquals("nothing to undo", 0, container.undoStack.size)
+    }
 }
