@@ -57,8 +57,8 @@ dotmark es una app Android nativa que lee un archivo markdown elegido por el usu
 - [ ] Una edición en nvim sincronizada aparece en la app al abrirla (o al momento, si está abierta).
 - [ ] No se generan `.sync-conflict` atribuibles a la app; si aparecen, la app avisa.
 - [ ] Crear desde el widget, el tile o "Compartir" inserta bajo hoy con el formato correcto.
-- [ ] Al abrir o cerrar el Z Fold se conservan la pantalla, el scroll y la selección.
-- [ ] Las acciones principales de la pantalla exterior están al alcance del pulgar (derecho o izquierdo).
+- [x] Al abrir o cerrar el Z Fold se conservan la pantalla, el scroll y la selección. (UAT de la fase 5, 2026-12-08)
+- [x] Las acciones principales de la pantalla exterior están al alcance del pulgar (derecho o izquierdo). (UAT de la fase 5, 2026-12-08)
 
 ## 6. Datos y dependencias
 Todos los specs dependen de este. Orden de construcción: [roadmap.md](roadmap.md). Decisiones: [decisions.md](decisions.md).
@@ -68,4 +68,4 @@ Todos los specs dependen de este. Orden de construcción: [roadmap.md](roadmap.m
 
 ## 8. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-05
+- **Última actualización:** 2026-12-08

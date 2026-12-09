@@ -1,7 +1,7 @@
 ---
 phase: 05-inner-screen
 verified: 2026-12-08T16:50:17Z
-status: human_needed
+status: passed
 score: 3/3 roadmap success criteria verified in code and tests (artifacts 42/42, key links 30/30; 1 non-inferable frame-budget truth abstained)
 covered_files:
   - ".planning/phases/05-inner-screen/05-01-PLAN.md"
@@ -149,7 +149,7 @@ human_verification:
 
 **Phase Goal:** On the unfolded Z Fold the app uses the width with two panels, and folding or unfolding the phone keeps the user exactly where they were; left-handed users get the mirrored layout.
 **Verified:** 2026-12-08T16:50:17Z
-**Status:** human_needed
+**Status:** passed (user UAT 2026-12-08; gap G-05-1 carried to phase 5.1 by user decision)
 **Re-verification:** No, initial verification
 
 Evidence was gathered from the code in this worktree (branch `gsd/phase-03-context`, HEAD `fd605b2`) and from a fresh forced test run (`./gradlew :core:test --rerun :app:testDebugUnitTest --rerun`, exit 0): **1191 tests, 0 failures, 0 errors, 0 skipped** (core 338, app 853). That matches the 05-REVIEW-FIX claim. SUMMARY claims were not used as evidence.
@@ -318,3 +318,11 @@ _Verifier: Claude (gsd-verifier)_
 - `InnerScreenInstrumentedTest` on the current build: **4/5 pass**. Folded first (window 475 dp): 5/5 failed on the 600 dp precondition, as expected; not a defect.
 - **Fails 3/3:** `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine`. Diagnostic (temporary, not committed): after the tap on the day-1 cell the screen is `Settings`. The panel rail (05-17, C-04, ADR-211 Q3) sits over the "Fechas" calendar, and the tap at the cell's centre lands on "Configuración". It is not a regression of the review fixes; it depends on the rail having reappeared after the panel scroll (ADR-166), which is why 05-09 passed. It matches the user's own report for phase 5.1 ("la cápsula tapa el calendario, los días 1 y 7 quedan ocultos").
 - **Gap:** the panel rail overlaps calendar cells (C-04 placement). Fix pending the user's choice: now in Phase 5, or in phase 5.1, which removes the rail from the panel (request D6/D7, "nada debe quedar encima de ella").
+
+## UAT closure (2026-12-08)
+
+The user closed every human item with «Confirmo todo, ya puedes empezar con 5.1» (reading of the orchestrator; see `05-UAT.md` and ADR-220, ADR-221):
+
+- HC-1 / SC-06 and HC-2 / SC-07: pass. HC-3 (A5 frame budget): accepted as measured. Pending readings of ADR-207, ADR-212, ADR-215, ADR-216, ADR-219: confirmed without changes. Spec 14 §8 open question: answered yes (ADR-221), not implemented, carried to 5.1.
+- Device re-run: 4 of 5 pass. **G-05-1 (the panel rail overlaps the Fechas calendar; `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine` fails 3/3) is NOT fixed.** By user decision it is carried to phase 5.1, which must make that device test pass again. The status `passed` above therefore means «accepted by the user with this known gap», not «no gaps».
+- Still open and not covered by the confirmation: the spec 02 R8 `packageScope` item and the spec 01 touch-target criterion.

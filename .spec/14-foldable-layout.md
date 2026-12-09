@@ -96,6 +96,7 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 | Ventana de al menos 600 x 600 dp | Dos paneles. Una ventana menor en ancho o en alto usa un solo panel (ADR-195). |
 | La selección del panel izquierdo deja de existir (tag o día eliminados por fuera) | Se vuelve a Pendientes sin filtro (ADR-184 para el día, ADR-199 para el tag). |
 | La lista es tan corta que no hay scroll | El riel siempre está visible. El margen inferior cuenta como contenido (§3.3). |
+| «Corregir todo» o la corrección de un encabezado se descarta con la lista «Problemas de formato» abierta | La lista se cierra para que se vea el aviso con «Ver qué pasó» (ADR-221). **Aún no implementado**: hoy la lista sigue abierta a toda la altura del panel de contenido y cubre el aviso; se arrastra a la fase 5.1. |
 | Archivo de solo lectura ([01](01-design.md) §9) | El riel se conserva (Pantallas, Filtrar, Configuración; en la pantalla interior, en el panel de navegación, ADR-211) para poder abrir la configuración y cambiar de archivo; el «+» queda desactivado; la hoja del filtro abre sobre una lista vacía y sin tags; el menú de pantallas funciona para las cinco listas y su entrada del ritual solo cierra el menú, porque el ritual necesita un archivo cargado; el título es el de la pantalla mostrada; no se muestran los banners de `.sync-conflict` ni de formato (ADR-177). |
 
 ## 7. Criterios de aceptación
@@ -109,7 +110,10 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 - [x] El modo zurdo pasa el "+", el riel y el menú a la izquierda en la pantalla exterior; en la interior el "+" queda abajo a la izquierda del contenido y el riel va con el panel de navegación, que pasa a la derecha (ADR-211).
 
 ## 8. Preguntas abiertas
-- **Lista de formato abierta sobre el aviso tras descartar «Corregir todo» (o una corrección de heading):** si el lote se descarta («Ver qué pasó»), la lista «Problemas de formato» sigue abierta a toda la altura del panel de contenido y cubre el aviso que lleva «Ver qué pasó» ([03](03-markdown-format.md) §3.9, ADR-210); el usuario llega cerrando antes la lista. ¿Debe cerrarse la lista al descartar, o conservarse como hoy? (Nota de 05-16, sin decidir.)
+- Ninguna por ahora.
+
+### Resueltas
+- **Lista de formato abierta sobre el aviso tras descartar «Corregir todo» (o una corrección de heading):** resuelta el 2026-12-08 (ADR-221): la lista «Problemas de formato» **se cierra** al descartarse el lote o la corrección, para que el aviso con «Ver qué pasó» sea visible ([03](03-markdown-format.md) §3.9, ADR-210). No está implementado: se hace en la fase 5.1, con una prueba (ver §6).
 
 ## 9. Estado
 - **Estado:** Implementado
