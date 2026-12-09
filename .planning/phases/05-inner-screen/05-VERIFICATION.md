@@ -1,9 +1,11 @@
 ---
 phase: 05-inner-screen
-verified: 2026-12-08T16:50:17Z
+verified: 2026-12-09T01:27:14Z
 status: passed
-score: 3/3 roadmap success criteria verified in code and tests (artifacts 42/42, key links 30/30; 1 non-inferable frame-budget truth abstained)
+score: 3/3 roadmap success criteria verified (1 via user-accepted override for device gap G-05-1); artifacts 42/42, key links 30/30; 1191 unit tests green
 covered_files:
+  - ".planning/REQUIREMENTS.md"
+  - ".planning/phase-5.1-request.md"
   - ".planning/phases/05-inner-screen/05-01-PLAN.md"
   - ".planning/phases/05-inner-screen/05-01-SUMMARY.md"
   - ".planning/phases/05-inner-screen/05-02-PLAN.md"
@@ -38,6 +40,9 @@ covered_files:
   - ".planning/phases/05-inner-screen/05-16-SUMMARY.md"
   - ".planning/phases/05-inner-screen/05-17-PLAN.md"
   - ".planning/phases/05-inner-screen/05-17-SUMMARY.md"
+  - ".planning/phases/05-inner-screen/05-UAT.md"
+  - ".planning/phases/05-inner-screen/05-VALIDATION.md"
+  - ".spec/00-overview.md"
   - ".spec/01-design.md"
   - ".spec/03-markdown-format.md"
   - ".spec/04-file-sync.md"
@@ -117,42 +122,59 @@ covered_files:
   - "core/src/test/kotlin/dev/tonatiuham/dotmark/core/FixAllActionTest.kt"
   - "core/src/test/kotlin/dev/tonatiuham/dotmark/core/FixAllTest.kt"
   - "gradle/libs.versions.toml"
-covered_digest: "v4:sha256:471d9818889bd18dba799e2b4a970c64d67c5413cfa6a18b72044ab4f523e325"
+covered_digest: "v4:sha256:2424eedae4b04ad1d6b01600f762d46e5747c2d04b8950bc5fbe290ceac31265"
 behavior_unverified: 0
-overrides_applied: 0
-decision_coverage:
-  honored: 16
-  total: 16
-  not_honored: []
-human_verification:
-  - test: "HC-1 fold/unfold continuity on the physical hinge (SC-06). On a copy of the journal outside Syncthing: unfolded, scroll Pendientes to the middle, filter by a tag from the panel, fold, check, unfold; repeat with a day opened from the calendar, with the composer open and text typed, with the ritual mid-queue, and with a swipe held while folding."
-    expected: "Same screen, scroll position, panel selection, filter and open sheet (with its text) after each fold and unfold; folded, the day view and the sheet fill the width; the ritual shows the same card; the held swipe is cancelled and the copy is byte-unchanged."
-    why_human: "The physical hinge and its Activity recreation cannot be driven from the JVM; ContinuityTest (21 tests) proves the configuration-change and recreation contract only."
-  - test: "HC-2 thumb reach (SC-07). Right hand with Modo zurdo off, then left hand with Modo zurdo on, on the outer and the unfolded inner screen: tap +, the three rail buttons, open the screens menu, and in the ritual tap Migrar and Cancelar with the holding thumb only."
-    expected: "Every control reachable without changing grip; inner screen mirrored in left-handed mode (content left, panel and rail right, + bottom-left of the content)."
-    why_human: "Ergonomic judgment; LeftHandedTest proves positions and 48 dp targets, not reach."
-  - test: "HC-3 frame-budget decision (assumption A5, ADR-218). Read the 12-run table in 05-09-SUMMARY (p90 8.9 to 10.9 ms vs the ADR-103 inner baseline of 8.8 ms and the 8.33 ms budget at 120 Hz)."
-    expected: "The user accepts the cost, asks for a Perfetto pass, or decides a change to the glass or the content list; the glass stays unchanged until then."
-    why_human: "Non-inferable (backstop) truth: whether a measured cost above the baseline is acceptable is the user's decision."
-  - test: "Re-run the Z Fold device suite on the current build: adb shell am instrument -w -e class dev.tonatiuham.dotmark.ui.InnerScreenInstrumentedTest (unfolded, portrait)."
-    expected: "OK (5 tests)."
-    why_human: "The last device pass (05-09) predates the review fixes, which changed FileRepository.write (CR-01) and AppViewModel; the androidTest APK was compiled after the fixes but not run on a device, and a device run needs the phone over adb."
-  - test: "Confirm or amend the pending planning readings and executor decisions: ADR-207 (a)-(e), ADR-212 (R1-R8 and the uncovered parts of readings d, e, f), ADR-215 (tapping the only included tag clears the filter; panel tag remembered one at a time), ADR-216 (with the screens menu open a panel tap only closes the menu), ADR-219 (WR-04 sentence «Las líneas siguen igual, pero lo que las rodea cambió, así que la corrección ya no sería la misma.»)."
-    expected: "Each reading confirmed or changed by the user; the 'Pendiente(s) de confirmación del usuario' marks removed or the specs amended accordingly."
-    why_human: "CLAUDE.md rules 3, 4 and 6: readings the user has not approved are not decisions."
-  - test: "Answer the open question in spec 14 §8: when «Corregir todo» (or a heading fix) is discarded, should the «Problemas de formato» list close so the notice with «Ver qué pasó» is visible, or stay open as today?"
-    expected: "A user decision recorded as an ADR and in spec 14/03, or the question kept open for a later phase."
-    why_human: "Open UX question; CLAUDE.md rule 4 forbids deciding it in code."
+overrides_applied: 1
+overrides:
+  - must_have: "Unfolded, the app shows two panels with a fixed 1/3 to 2/3 proportion. The left panel holds Screens, Tags, Dates (a dimmed month calendar, a tap opens that day) and Recent files; the right panel shows the selection; the rail is in the left panel and + is in the right panel (ADR-211)."
+    reason: "Gap G-05-1: on the physical Z Fold the panel rail (C-04) overlaps the Fechas calendar, so a tap on some day cells lands on Configuración; InnerScreenInstrumentedTest.aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine fails 3/3 (4 of 5 device tests pass). Not fixed in Phase 5. The user chose to carry it to phase 5.1, which removes the rail from the panel and must make that device test pass again. Recorded in ADR-220, 05-UAT.md test 4 (disposition: carried) and .planning/phase-5.1-request.md «Carried from Phase 5». Everything else in the truth is proven by the JVM suite."
+    accepted_by: "user (Phase 5 UAT, ADR-220)"
+    accepted_at: "2026-12-08T00:00:00Z"
+re_verification:
+  previous_status: passed
+  previous_score: "3/3 roadmap success criteria verified in code and tests (artifacts 42/42, key links 30/30; 1 non-inferable frame-budget truth abstained)"
+  reason: "Stale fingerprint: the UAT closure commit dbf510f changed covered spec files (.spec/03, 04, 14, decisions) and added 05-UAT.md. No app/ or core/ file changed since 88125e4."
+  gaps_closed:
+    - "HC-1 / SC-06 physical hinge continuity: pass (05-UAT.md test 1)"
+    - "HC-2 / SC-07 thumb reach: pass (05-UAT.md test 2)"
+    - "HC-3 / A5 frame budget: accepted as measured (ADR-220; ADR-218 marked modified)"
+    - "Pending readings ADR-207, ADR-212, ADR-215, ADR-216, ADR-219: confirmed without changes (ADR-220)"
+    - "Spec 14 §8 open question: resolved yes (ADR-221), moved to §8 Resueltas"
+  gaps_remaining: []
+  regressions: []
+deferred:
+  - truth: "G-05-1: InnerScreenInstrumentedTest passes 5 of 5 on the device (a day tapped in the Fechas calendar opens that day; nothing floats over the panel)"
+    addressed_in: "Phase 5.1 (Liquid Glass navigation redesign; not yet inserted in ROADMAP.md)"
+    evidence: ".planning/phase-5.1-request.md «Carried from Phase 5»: «Gap G-05-1 (must be fixed in 5.1) ... Phase 5.1 must make this device test pass again (nothing may float over the sidebar).» User decision recorded in ADR-220 and 05-UAT.md test 4."
+  - truth: "ADR-221: the «Problemas de formato» list closes when «Corregir todo» or a heading fix is discarded, so the «Ver qué pasó» notice is visible"
+    addressed_in: "Phase 5.1 (not yet inserted in ROADMAP.md)"
+    evidence: ".planning/phase-5.1-request.md «Carried from Phase 5»: «Implement it in 5.1 with a test»; spec 14 §6 and spec 03 §3.9 both say «Aún no implementado ... fase 5.1»; ADR-221 «No está implementado en la fase 5»."
 ---
 
 # Phase 5: Inner Screen Verification Report
 
 **Phase Goal:** On the unfolded Z Fold the app uses the width with two panels, and folding or unfolding the phone keeps the user exactly where they were; left-handed users get the mirrored layout.
-**Verified:** 2026-12-08T16:50:17Z
-**Status:** passed (user UAT 2026-12-08; gap G-05-1 carried to phase 5.1 by user decision)
-**Re-verification:** No, initial verification
+**Verified:** 2026-12-09T01:27:14Z
+**Status:** passed. The user accepted the phase with one known device gap, G-05-1, which is carried to phase 5.1 by user decision (override and deferral below).
+**Re-verification:** Yes. The previous report (commit 88125e4, plus its "Device re-run" and "UAT closure" addenda) became stale after the UAT closure commit dbf510f.
 
-Evidence was gathered from the code in this worktree (branch `gsd/phase-03-context`, HEAD `fd605b2`) and from a fresh forced test run (`./gradlew :core:test --rerun :app:testDebugUnitTest --rerun`, exit 0): **1191 tests, 0 failures, 0 errors, 0 skipped** (core 338, app 853). That matches the 05-REVIEW-FIX claim. SUMMARY claims were not used as evidence.
+## What changed since the previous verification
+
+Command: `git diff 88125e4..HEAD --stat`. HEAD is `dbf510f`. Ten files changed, all documentation. **No file under `app/`, `core/` or `gradle/` changed** (`git diff 88125e4..HEAD --name-only -- app core gradle` is empty), so the code evidence from the previous run still applies. It was re-checked anyway (see Regression checks).
+
+| File | Change | Consistent with ADR-220/221 and the user's answer? |
+|------|--------|-----------------------------------------------------|
+| `.planning/REQUIREMENTS.md` | SC-06 and SC-07 changed from `[ ]`/Pending to `[x]`/Complete | Yes. 05-UAT.md tests 1 and 2 pass |
+| `.spec/00-overview.md` | §5 hinge and thumb-reach criteria ticked "(UAT de la fase 5, 2026-12-08)"; date updated | Yes |
+| `.spec/decisions.md` | ADR-207, 212, 215, 216 and 219: the "Pendiente de confirmación" marks were replaced by "Confirmada(s) por el usuario el 2026-12-08 ... (ADR-220), sin cambios". ADR-218 now says "Modificada por ADR-220". New ADR-220 (UAT closure) and ADR-221 (the list closes on a discarded fix) | Yes. ADR-220 states plainly that it is the orchestrator's reading of «Confirmo todo, ya puedes empezar con 5.1», not an item-by-item answer from the user. It keeps G-05-1 explicitly "no se da por corregido" and leaves spec 02 `packageScope` and the spec 01 touch-target criterion uncovered |
+| `.spec/14-foldable-layout.md` | §6 has a new row for ADR-221 marked **«Aún no implementado» ... fase 5.1**. The §8 question moved to "Resueltas"; §8 now reads "Ninguna por ahora" | Yes (CLAUDE.md rule 5: the resolved question moved to its section) |
+| `.spec/03-markdown-format.md` | §3.9 has a new bullet for ADR-221 marked "Aún no implementado: se hace en la fase 5.1" | Yes |
+| `.spec/04-file-sync.md` | ADR-219 changed from "pendiente de confirmación" to "confirmado por el usuario el 2026-12-08" | Yes |
+| `.planning/phases/05-inner-screen/05-UAT.md` | New file: 6 tests, 5 pass and 1 issue (test 4 = G-05-1, disposition "carried to phase 5.1"). It records the verbatim user sentence and that the per-item results are the orchestrator's reading | Yes |
+| `05-VALIDATION.md` | A5 accepted; the device row shows ⚠️ 4/5 (G-05-1, carried); HC-1 and HC-2 pass | Yes |
+| `.planning/phase-5.1-request.md` | New section "Carried from Phase 5": G-05-1 (must be fixed in 5.1, with the device test passing again) and ADR-221 (implement it with a test; update spec 14 §6 and 03 §3.9) | Yes |
+
+A grep finds no remaining "pendiente(s) de confirmación" mark for ADR-207/212/215/216/219 in `.spec/`. Two hits remain in decisions.md, at lines 925 and 963. Both are historical narrative ("quedaron pendientes ... y el usuario las confirmó"), not open marks.
 
 ## Goal Achievement
 
@@ -160,169 +182,104 @@ Evidence was gathered from the code in this worktree (branch `gsd/phase-03-conte
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | Unfolded, the app shows two panels with a fixed 1/3 to 2/3 proportion. The left panel holds Screens (ritual with "✓ hecho hoy"), Tags (a tap applies the filter), Dates (a dimmed month calendar with glowing circles, arrows only between months with entries, a tap opens that day) and Recent files (by name, with the folder when names repeat; a tap switches the file). The right panel shows the selection, and settings open there. The rail is in the left panel and "+" is in the right panel (ADR-211). | ✓ VERIFIED | `PaneLayout.paneLayoutFor` uses WindowMetricsCalculator with a 600 x 600 dp threshold, and `MainActivity` calls `AppRoot(viewModel)` with the default `rememberPaneLayout()`. `AdaptiveRoot` uses `NAV_FRACTION = 1/3` and `CONTENT_FRACTION = 2/3`. `NavPaneHost` wires the sections: `screensSection` to `navigate`/`openRitual`, `tagsSection` to `onTagTap`, `datesSection` to `DatesCalendar` to `onDay`, and `recentsSection` to `recentLabels` and `onPanelRecent`. `ContentHost` renders `SettingsHost`, `RitualHost` and `EntriesScreen` (including `Screen.Day`) inside the content slot. `railInPanel = showNav` puts `ActionRail` in NavPane and sets `showRail = !railInPanel` in the content shells. Tests (all green): TwoPaneLayoutTest (12, bounds at 1/3 and 2/3, rail in the panel, + in the content pane, bytes unchanged after a panel tap), NavPaneTest (47), DayViewTest (12), MonthCalendarTest (12), RecentNamesTest (12), LeftPanelSelectionTest (37, including the vanish rule to Pendientes without a filter), PaneLayoutTest (5). |
-| 2 | Folding or unfolding keeps the current screen, scroll position, selection, active filter and any open sheet. Closing returns to one panel with what was in the right panel. A swipe in progress is cancelled without writing. If the left-panel selection disappears, the app returns to Pendientes without a filter. | ✓ VERIFIED (JVM contract); physical hinge to human | `AdaptiveRoot` has a single `key("content")` call site (grep: one occurrence in main) and composes in a fixed order independent of `thumbSide`. ContinuityTest (21 tests) flips `paneLayout` across `StateRestorationTester.emulateSavedInstanceStateRestore()`. It covers scroll, composer text, the edit, filter and time sheets, "Ver qué pasó", the menu, the day view and its selection when unfolded, the calendar month, the filter and group mode per screen, left-handed mode, the ritual card, the undo stack, and a held swipe that writes nothing (byte compare plus an empty undo stack). The vanish rule is covered by `LeftPanelSelectionTest#aDayThatVanishesFromTheFileReturnsToPendientesWithoutAFilterAndWritesNothing` and `#aTagSetByAPanelTapThatVanishesReturnsToPendientesWithoutAFilter`. The physical hinge (SC-06) is a human item. |
-| 3 | Left-handed mode moves "+", the rail, the menu side and the ritual buttons to the left on the outer screen. On the inner screen the panels mirror, the rail goes with the panel to the right, and "+" sits at the bottom left of the content pane (ADR-211). | ✓ VERIFIED (positions); thumb reach to human | `thumbSideOf(settings.leftHanded)` is read in `AppRoot` and passed explicitly (no CompositionLocal and no LayoutDirection; grep is clean). `AdaptiveRoot` aligns the nav pane to `CenterEnd` for `ThumbSide.Start`, and the panel rail uses `thumbSide.opposite()`. LeftHandedTest (20 tests) asserts bounds for each case: outer-screen + and rail at the bottom start with 48 dp targets, the menu from the start edge, the ritual order Migrar/Cancelar/Hecha with Salir at the top end, inner-screen panes mirrored at 2/3 and 1/3, the rail in the end half of the panel, + in the start half of the content pane, unchanged swipe directions, and an immediate toggle without restart. Thumb reach (SC-07) is a human item. |
+| 1 | Unfolded, two panels at a fixed 1/3 to 2/3. The left panel holds Screens (ritual with "✓ hecho hoy"), Tags (a tap filters), Dates (a dimmed month calendar where a tap opens that day) and Recent files (by name; a tap switches the file). The right panel shows the selection, and settings open there. The rail is in the left panel and "+" is in the right panel (ADR-211). | ✓ PASSED (override) | **Code and JVM:** unchanged since 88125e4 and all green in this run. TwoPaneLayoutTest 12, NavPaneTest 47, DayViewTest 12, MonthCalendarTest 12, RecentNamesTest 12, LeftPanelSelectionTest 37, PaneLayoutTest 5. `AppRoot.kt:146-162` still wires `railInPanel = showNav` and `NavPaneHost(..., showRail = railInPanel, railSide = thumbSide.opposite())`. **Device:** G-05-1. The panel rail overlaps the Fechas calendar, and `InnerScreenInstrumentedTest.aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine` (still present at line 181, unchanged) failed 3/3 on the Z Fold. Without the user's decision this truth would be FAILED on the device. Override: carried to phase 5.1 by user decision (ADR-220, 05-UAT.md test 4, phase-5.1-request.md). |
+| 2 | Folding or unfolding keeps the current screen, scroll position, selection, active filter and any open sheet. Closing returns to one panel with what was in the right panel. A swipe in progress is cancelled without writing. If the left-panel selection disappears, the app returns to Pendientes without a filter. | ✓ VERIFIED | ContinuityTest 21/21 green in this run. Single `key("content")` site in `AdaptiveRoot`; the vanish rule is covered by LeftPanelSelectionTest. **Physical hinge (SC-06): pass in the user's UAT** (05-UAT.md test 1, ADR-220). |
+| 3 | Left-handed mode moves "+", the rail, the menu side and the ritual buttons to the left on the outer screen. On the inner screen the panels mirror, the rail goes with the panel to the right, and "+" sits at the bottom left of the content pane (ADR-211). | ✓ VERIFIED | LeftHandedTest 20/20 and RitualScreenTest 13/13 green in this run; the positions and 48 dp targets are unchanged. **Thumb reach (SC-07): pass in the user's UAT** (05-UAT.md test 2, ADR-220). |
 
-**Score:** 3/3 roadmap success criteria verified in code and tests. No truth is in PRESENT_BEHAVIOR_UNVERIFIED (every behavior-dependent claim has a passing named test). One non-inferable plan truth abstained as `insufficient_spec`: the 05-09 frame budget on the real file, `verification: backstop`. It is routed to human verification.
+**Score:** 3/3 truths (2 verified, 1 passed by override). No truth is PRESENT_BEHAVIOR_UNVERIFIED. The non-inferable 05-09 frame-budget truth (`verification: backstop`) was abstained before. It is now resolved by explicit human evidence: the user accepted the measured cost (ADR-220, 05-UAT.md test 3).
 
-All plan-level must_haves from 05-01..05-17 were also checked with `verify.artifacts` and `verify.key-links`: **artifacts 42/42, key links 30/30**. The change requests C-01..C-04 are implemented:
-- C-01 calendar: `MonthCalendar.kt`, `DatesCalendar.kt`
-- C-02 names: `RecentNames.recentLabels`, used in both SettingsScreen and NavPane
-- C-03 «Corregir todo»: `FixEdits.fixAll`, `BatchAction`/`FIX_ALL` with an `is BatchAction` branch in ConflictResolver, `FixAllConfirm`, and `AppViewModel.onConfirmFixAll` calling `entryUseCases.fixAll`
-- C-04 rail in the panel: `railInPanel`, `Shell.showRail`, `ThumbSide.opposite`
+### Deferred Items
+
+| # | Item | Addressed In | Evidence |
+|---|------|-------------|----------|
+| 1 | G-05-1: panel rail over the Fechas calendar; device test 5/5 | Phase 5.1 | phase-5.1-request.md «Carried from Phase 5»; ADR-220; 05-UAT.md test 4 |
+| 2 | ADR-221: the format list closes on a discarded fix (decided, not implemented) | Phase 5.1 | phase-5.1-request.md; spec 14 §6 and spec 03 §3.9 marked «Aún no implementado» |
+
+Both items were carried by explicit user decision. **Phase 5.1 does not yet exist in `.planning/ROADMAP.md`**; it lives only in `.planning/phase-5.1-request.md`. The deferral is documented, but it is not tracked by the roadmap until phase 5.1 is inserted. The orchestrator should insert phase 5.1 (for example with `/gsd-phase`) and carry these two items into its success criteria. This is a ⚠️ warning, not a blocker.
+
+### Regression checks (re-verification)
+
+| Check | Command | Result | Status |
+|-------|---------|--------|--------|
+| Plan artifacts | `gsd-tools query verify.artifacts` on 05-01..05-17 | 42/42, every plan exit 0 | ✓ PASS |
+| Plan key links | `gsd-tools query verify.key-links` on 05-01..05-17 | 30/30, every plan exit 0 | ✓ PASS |
+| Full JVM suite (run once, forced) | `./gradlew :core:test --rerun :app:testDebugUnitTest --rerun` | BUILD SUCCESSFUL, exit 0. Fresh JUnit XML (written 2026-12-09T01:26Z): core 338 + app 853 = **1191 tests, 0 failures, 0 errors, 0 skipped** | ✓ PASS |
+| Phase test classes | same run, JUnit XML | ContinuityTest 21, TwoPaneLayoutTest 12, NavPaneTest 47, LeftHandedTest 20, LeftPanelSelectionTest 37, DayViewTest 12, PaneLayoutTest 5, MonthCalendarTest 12, RecentNamesTest 12, FormatFixAllTest 10, FileSwitchRaceTest 3, SettingsScreenTest 23, ArchitectureGuardTest 9, ActiveFileGuardTest 6, RitualScreenTest 13, FixAllTest 12, FixAllActionTest 9; all 0 failures | ✓ PASS |
+| Device suite | `am instrument ... InnerScreenInstrumentedTest` | Not re-run here (no phone over adb, and no code changed). The last device result is 4/5 (G-05-1), from the device re-run below | Carried (override) |
 
 ### Required Artifacts
 
-| Artifact | Expected | Status | Details |
-|----------|----------|--------|---------|
-| `ui/layout/PaneLayout.kt` | pure pane classifier + WindowManager read | ✓ VERIFIED | `paneLayoutFor`, `rememberPaneLayout` via `WindowMetricsCalculator`; used by AppRoot default param |
-| `ui/layout/AdaptiveRoot.kt` | two-pane host, fixed content slot, mirror | ✓ VERIFIED | single `key("content")`, 1/3 and 2/3, alignment by ThumbSide |
-| `ui/layout/NavPane.kt` | glass left panel with 4 sections and the rail | ✓ VERIFIED | 439 lines; sections and rail wired to AppViewModel; inert under overlays, including `contentOverlayOpen` (WR-03) |
-| `ui/layout/DatesCalendar.kt`, `domain/projection/MonthCalendar.kt` | C-01 calendar | ✓ VERIFIED | `DatesCalendar(` called from `datesSection`; `initialMonth`/`monthWeeks` used |
-| `ui/layout/ThumbSide.kt` | handedness, opposite side, origins | ✓ VERIFIED | used by AppRoot, AdaptiveRoot, Shell, ScreensMenu, RitualScreen, Sheets |
-| `domain/projection/Projections.kt` `day()`, `DaysIndex.kt`, `DateLabel.kt` | day view and days index | ✓ VERIFIED | AppViewModel uses `Projections.day(`; `daysIndex` emits `DatesIndex(path, months)` |
-| `domain/RecentNames.kt` | C-02 labels | ✓ VERIFIED | used by SettingsScreen and NavPane |
-| `core/.../writer/FixEdits.kt`, `action/Action.kt`, `Actions.kt`, `ConflictResolver.kt` | C-03 batch | ✓ VERIFIED | FixAllTest 12, FixAllActionTest 9 green |
-| `ui/sheets/FormatFixes.kt` | "Corregir todo" + FixAllConfirm | ✓ VERIFIED | FormatFixAllTest 10 green |
-| `androidTest/.../InnerScreenInstrumentedTest.kt` | device E2E | ✓ VERIFIED (exists, compiled) | `OK (5 tests)` recorded in 05-09 before the review fixes; see the human item about the re-run |
-| `.spec/decisions.md` ADR-181..219 | decisions recorded | ✓ VERIFIED | 39 ADR headings in range 181..219 |
-| `.spec/14-foldable-layout.md` | Estado Implementado, criteria ticked | ✓ VERIFIED | Estado Implementado 2026-12-08; all 8 §7 criteria `[x]` |
+Unchanged since the previous run, and re-confirmed by `verify.artifacts` (42/42): PaneLayout, AdaptiveRoot, NavPane, DatesCalendar/MonthCalendar, ThumbSide, Projections `day()`/DaysIndex/DateLabel, RecentNames, FixEdits/Action/Actions/ConflictResolver, FormatFixes, InnerScreenInstrumentedTest. Spec 14 is "Implementado" (2026-12-08), all its §7 criteria are ticked, and §8 now has no open questions. decisions.md contains ADR-181..221.
 
 ### Key Link Verification
 
-All 30 plan key links are WIRED (`verify.key-links`, exit 0 per plan). I also traced these by hand:
-
-| From | To | Via | Status |
-|------|----|-----|--------|
-| MainActivity | AppRoot | `AppRoot(viewModel)` with default `rememberPaneLayout()` | WIRED |
-| AppRoot | AdaptiveRoot / NavPaneHost | `showNav = paneLayout == TWO && hasFile`, `railInPanel = showNav`, `railSide = thumbSide.opposite()` | WIRED |
-| NavPaneHost | AppViewModel | `navigate`, `openRitual`, `onTagTap`, `onDay`, `onPanelRecent`, `removeRecent`, `openMenu`, `openFilter`, `openSettings` | WIRED |
-| AppViewModel | FileRepository | writes carry `plannedOn` (CR-01); `ActiveFileGuardTest` and `FileSwitchRaceTest` green | WIRED |
+All 30 plan key links are WIRED (`verify.key-links`, exit 0 for every plan). The hand-traced links from the previous run still hold, because no code changed: MainActivity → AppRoot → AdaptiveRoot/NavPaneHost → AppViewModel → FileRepository.
 
 ### Data-Flow Trace (Level 4)
 
-| Artifact | Data Variable | Source | Produces Real Data | Status |
-|----------|---------------|--------|--------------------|--------|
-| NavPane Tags | `panelTags` | `repository.state` mapped to the file's available tags | Yes (`panelTagsListsTheAvailableTagsAlphabeticallyAndFollowsAnExternalEdit`) | ✓ FLOWING |
-| NavPane Fechas | `daysIndex` | `daysWithEntries(model)` in the same transform as `Loaded.path` | Yes (`theDaysIndexIsTheDaysWithEntriesOfTheLoadedFileAndFollowsAnExternalEdit`) | ✓ FLOWING |
-| NavPane Recents | `recentFiles`, `activePath` | repository recents and `activePathOf(state)` | Yes (`theActivePathOfTheAppAndTheSettingsViewModelsAgree...`) | ✓ FLOWING |
-| Day view | `content` for `Screen.Day` | `Projections.day(model, date)` | Yes (`navigatingToADayShowsTheRowsOfTheDayProjectionInFileOrder`) | ✓ FLOWING |
-
-### Behavioral Spot-Checks
-
-| Behavior | Command | Result | Status |
-|----------|---------|--------|--------|
-| Full JVM suite (run once, forced) | `./gradlew :core:test --rerun :app:testDebugUnitTest --rerun` | BUILD SUCCESSFUL; XML totals 338 + 853 = 1191, 0 failures, 0 errors, 0 skipped | ✓ PASS |
-| Phase test classes | JUnit XML of the same run | ContinuityTest 21, TwoPaneLayoutTest 12, NavPaneTest 47, LeftHandedTest 20, LeftPanelSelectionTest 37, DayViewTest 12, PaneLayoutTest 5, MonthCalendarTest 12, RecentNamesTest 12, FormatFixAllTest 10, FileSwitchRaceTest 3, SettingsScreenTest 23, FixAllTest 12, FixAllActionTest 9, ArchitectureGuardTest 9, all 0 failures | ✓ PASS |
-| Device suite on the Z Fold | `am instrument ... InnerScreenInstrumentedTest` | Not run here (needs the phone over adb) | ? SKIP, routed to human |
+Unchanged from the previous run: panelTags, daysIndex, recentFiles/activePath and the `Screen.Day` content all flow from `repository.state`. The tests that prove it are green in this run.
 
 ### Probe Execution
 
-No `scripts/*/tests/probe-*.sh` is declared or present for this phase. `measure-frames.sh` is a device measurement procedure, not a pass/fail probe, and it needs adb, so its result is the human A5 decision.
+No `scripts/*/tests/probe-*.sh` is declared or present for this phase.
 
 ### Requirements Coverage
 
-| Requirement | Source Plans | Description | Status | Evidence |
-|-------------|--------------|-------------|--------|----------|
-| LAY-04 | 01,02,03,04,05,07,09,10,11,12,13,15,17 | Two panels at 1/3 and 2/3, left-panel sections, rail in the panel, vanish rule | ✓ SATISFIED | Truth 1; REQUIREMENTS `[x]` |
-| LAY-05 | 01,02,08,09,10,11 | Continuity across open and close, swipe cancelled, state survives config changes | ✓ SATISFIED (JVM) | Truth 2; ContinuityTest |
-| LAY-06 | 02,06,09,10,11,12 | Left-handed mirror on both screens (ADR-211) | ✓ SATISFIED | Truth 3; LeftHandedTest, RitualScreenTest |
-| SC-06 | 01,08,09,10 | Open and close keep screen, scroll, selection | ? NEEDS HUMAN | JVM contract proven; physical hinge pending (REQUIREMENTS stays Pending, overview criterion unticked, which is correct) |
-| SC-07 | 06,09,10,11 | Main actions within thumb reach for both thumbs | ? NEEDS HUMAN | Positions and 48 dp proven; reach is ergonomic (stays Pending, which is correct) |
-| EDIT-04 (amended) | 10,11,12,14,16 | «Corregir todo»: one confirmed, verified write, only fixed lines change (ADR-210) | ✓ SATISFIED | FixAllTest, FixAllActionTest, EntryUseCasesTest, FormatFixAllTest; spec 03 §7 and testing.md §4.3 ticked |
-| SET-02 (amended) | 10,11,12,13 | Recents show the file name, with the folder on collisions (ADR-209) | ✓ SATISFIED | RecentNamesTest, SettingsScreenTest, NavPaneTest; spec 15 §7 ticked |
+| Requirement | Description | Status | Evidence |
+|-------------|-------------|--------|----------|
+| LAY-04 | Two panels at 1/3 and 2/3, left-panel sections, rail in the panel, vanish rule | ✓ SATISFIED (with G-05-1 carried) | Truth 1; REQUIREMENTS `[x]`. The device calendar tap gap is deferred to 5.1 |
+| LAY-05 | Continuity across open and close, swipe cancelled | ✓ SATISFIED | Truth 2; ContinuityTest; UAT test 1 |
+| LAY-06 | Left-handed mirror on both screens (ADR-211) | ✓ SATISFIED | Truth 3; LeftHandedTest, RitualScreenTest |
+| SC-06 | Open and close keep screen, scroll, selection | ✓ SATISFIED | 05-UAT.md test 1 pass. REQUIREMENTS `[x]`/Complete and 00-overview §5 `[x]`, consistent |
+| SC-07 | Main actions within thumb reach for both thumbs | ✓ SATISFIED | 05-UAT.md test 2 pass. REQUIREMENTS `[x]`/Complete and 00-overview §5 `[x]`, consistent |
+| EDIT-04 (amended) | «Corregir todo»: one confirmed, verified, all-or-nothing write (ADR-210) | ✓ SATISFIED | FixAllTest, FixAllActionTest, FormatFixAllTest green. ADR-221 (closing the list on a discard) is a later decision, deferred to 5.1 |
+| SET-02 (amended) | Recents by file name, with the folder on collisions (ADR-209) | ✓ SATISFIED | RecentNamesTest, SettingsScreenTest, NavPaneTest green |
 
-All 7 IDs appear in plan frontmatter and in REQUIREMENTS.md. No orphaned requirement: REQUIREMENTS maps only LAY-04/05/06 and SC-06/07 to Phase 5, and EDIT-04 and SET-02 are Phase 2 and Phase 4 requirements amended here.
-
-### Decision Coverage
-
-`check.decision-coverage-verify`: **16/16** CONTEXT.md decisions honored by shipped artifacts. The change requests C-01..C-04 are traced above.
-
-### Test Quality Audit
-
-| Test File | Linked Req | Active | Skipped | Circular | Assertion Level | Verdict |
-|-----------|-----------|--------|---------|----------|-----------------|---------|
-| ContinuityTest | LAY-05, SC-06 | 21 | 0 | No | Behavioral (save/restore flip, byte compare) | OK |
-| TwoPaneLayoutTest | LAY-04 | 12 | 0 | No | Value (bounds) + byte compare | OK |
-| LeftHandedTest | LAY-06, SC-07 | 20 | 0 | No | Value (bounds, 48 dp) + behavioral (writes) | OK |
-| NavPaneTest / LeftPanelSelectionTest / DayViewTest | LAY-04 | 47 / 37 / 12 | 0 | No | Behavioral | OK |
-| FixAllTest / FixAllActionTest / FormatFixAllTest | EDIT-04 | 12 / 9 / 10 | 0 | No (expected bytes are hand-written fixtures and one-by-one equivalence) | Value (bytes) | OK |
-| RecentNamesTest / SettingsScreenTest | SET-02 | 12 / 23 | 0 | No | Value | OK |
-
-- **Disabled tests on requirements:** 0. The only `assume*` calls are in Phase 4 androidTest files that this phase touched for a signature change.
-- **Circular patterns:** 0.
-- **Insufficient assertions:** 0.
+There are no orphaned requirements. REQUIREMENTS maps only LAY-04/05/06 and SC-06/07 to Phase 5.
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| (all phase main files) | - | TBD/FIXME/XXX/TODO/HACK/placeholder | none found | - |
-| `app/src/test/.../ui/NavPaneTest.kt` | 386 | literal `/storage/emulated/0/notas/bullet-journal.md` | ℹ️ Info | A fake `RecentFile` path string used for label computation. It is never opened, so it does not touch the live journal. |
-| Device suite | - | last device pass predates the review-fix commits (CR-01 changed `FileRepository.write`) | ⚠️ Warning | Covered by the JVM suite (1191 green, plus ActiveFileGuardTest and FileSwitchRaceTest); re-run on the device is listed under human verification |
+| Spec diffs 88125e4..HEAD | - | TBD/FIXME/XXX/TODO | none found | - |
+| `.planning/ROADMAP.md` | - | Deferral target "Phase 5.1" not inserted yet | ⚠️ Warning | The G-05-1 and ADR-221 deferrals are documented only in phase-5.1-request.md until the phase is inserted |
+| 05-UAT.md / ADR-220 | - | The per-item UAT results are the orchestrator's reading of one sentence | ℹ️ Info | This is disclosed openly in both files. No action unless the user disputes a reading |
+| `.spec/01-design.md:281`, `.spec/02-architecture.md:117` | - | Touch-target and `packageScope` criteria are still unticked | ℹ️ Info | These are cross-phase criteria, not Phase 5 requirements, and ADR-220 explicitly leaves them as they were |
 
 ### Human Verification Required
 
-#### 1. Fold/unfold continuity on the physical hinge (SC-06, HC-1)
-**Test:** Use a journal copy outside Syncthing. Unfolded, do each of these, then fold, check, and unfold: scroll Pendientes and filter by a panel tag; open a day from the calendar; open the composer and type; start the ritual; hold a swipe while folding.
-**Expected:** The same screen, scroll, panel selection, filter and open sheet with its text after each change. Folded, the day view and the sheet fill the width. The ritual shows the same card. The held swipe is cancelled and the copy is byte-unchanged.
-**Why human:** The physical hinge and Activity recreation cannot be driven from the JVM.
-
-#### 2. Thumb reach (SC-07, HC-2)
-**Test:** Right hand with Modo zurdo off, then left hand with Modo zurdo on, on both screens. Tap +, the 3 rail buttons, the screens menu, and Migrar and Cancelar in the ritual, using only the thumb.
-**Expected:** Everything is reachable without changing grip, and the mirrored inner layout matches ADR-211.
-**Why human:** This is an ergonomic judgment.
-
-#### 3. Frame-budget decision (A5, ADR-218, HC-3)
-**Test:** Read the 12-run table in 05-09-SUMMARY: p90 8.9 to 10.9 ms against the ADR-103 baseline of 8.8 ms.
-**Expected:** The user accepts the cost, asks for Perfetto, or decides a change. The glass stays unchanged meanwhile.
-**Why human:** This is a non-inferable (backstop) truth and the user's decision.
-
-#### 4. Device suite re-run on the post-review build
-**Test:** `adb shell am instrument -w -e class dev.tonatiuham.dotmark.ui.InnerScreenInstrumentedTest` on the unfolded Z Fold.
-**Expected:** `OK (5 tests)`.
-**Why human:** The last device pass came before the review fixes, and a device run needs the phone.
-
-#### 5. Pending user confirmations
-**Test:** Confirm or amend:
-- ADR-207 (a)-(e)
-- ADR-212 (R1-R8 and the uncovered parts of d/e/f)
-- ADR-215
-- ADR-216
-- ADR-219, the WR-04 sentence
-
-**Expected:** Each one is confirmed or changed, and its pending mark is updated.
-**Why human:** CLAUDE.md rules 3, 4 and 6.
-
-#### 6. Open UX question, spec 14 §8
-**Test:** Decide whether the «Problemas de formato» list should close when «Corregir todo» or a heading fix is discarded, so the «Ver qué pasó» notice is visible.
-**Expected:** A recorded decision (ADR), or the question kept open.
-**Why human:** CLAUDE.md rule 4.
+None open. The six items from the previous run were closed in 05-UAT.md:
+- Items 1–3 and 5–6 pass.
+- Item 4 (device re-run) is an issue that is carried to 5.1.
 
 ### Gaps Summary
 
-No gaps. Every roadmap success criterion is implemented, wired, and proven by passing behavioral tests in a fresh forced run: 1191 tests, 0 failures. Every plan artifact and key link checks out (42/42 and 30/30). All seven requirement IDs are accounted for. Spec 14 is "Implementado" with all §7 criteria ticked, and ADR-181..219 are present. SC-06 and SC-07 correctly stay Pending in REQUIREMENTS and unticked in 00-overview until the UAT.
+No unaccounted gaps. The one known defect is G-05-1: the panel rail overlaps the Fechas calendar on the device, and 1 of 5 device tests fails. It is not fixed. It is carried to phase 5.1 by explicit user decision, recorded as an override with deferral evidence. ADR-221 is decided but not implemented, and it is also carried to 5.1. The specs mark it «Aún no implementado» in both places.
 
-The status is `human_needed` because the physical hinge, thumb reach, the A5 frame-budget decision, a device re-run on the post-review build, the pending ADR confirmations and the spec 14 §8 question all need a person.
-
-The phase 5.1 redesign of the rail placement (`.planning/phase-5.1-request.md`) is out of scope for this verification.
+`passed` here means «accepted by the user with this known, documented device gap», not «no defects». The one warning is that phase 5.1 still has to be inserted into ROADMAP.md so the deferral is tracked.
 
 ---
 
-_Verified: 2026-12-08T16:50:17Z_
+_Verified: 2026-12-09T01:27:14Z_
 _Verifier: Claude (gsd-verifier)_
 
-## Device re-run after the review fixes (2026-12-08, Z Fold SM-F971B, unfolded portrait)
+## History: device re-run after the review fixes (2026-12-08, Z Fold SM-F971B, unfolded portrait)
 
-- `InnerScreenInstrumentedTest` on the current build: **4/5 pass**. Folded first (window 475 dp): 5/5 failed on the 600 dp precondition, as expected; not a defect.
-- **Fails 3/3:** `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine`. Diagnostic (temporary, not committed): after the tap on the day-1 cell the screen is `Settings`. The panel rail (05-17, C-04, ADR-211 Q3) sits over the "Fechas" calendar, and the tap at the cell's centre lands on "Configuración". It is not a regression of the review fixes; it depends on the rail having reappeared after the panel scroll (ADR-166), which is why 05-09 passed. It matches the user's own report for phase 5.1 ("la cápsula tapa el calendario, los días 1 y 7 quedan ocultos").
-- **Gap:** the panel rail overlaps calendar cells (C-04 placement). Fix pending the user's choice: now in Phase 5, or in phase 5.1, which removes the rail from the panel (request D6/D7, "nada debe quedar encima de ella").
+- `InnerScreenInstrumentedTest` on the current build: **4/5 pass**. When run folded first (window 475 dp), 5/5 failed on the 600 dp precondition, as expected; that is not a defect.
+- **Fails 3/3:** `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine`. A temporary diagnostic (not committed) showed that after the tap on the day-1 cell the screen is `Settings`. The panel rail (05-17, C-04, ADR-211 Q3) sits over the "Fechas" calendar, so the tap at the cell's centre lands on "Configuración". This is not a regression of the review fixes. It depends on the rail having reappeared after the panel scroll (ADR-166), which is why 05-09 passed. It matches the user's own report for phase 5.1 ("la cápsula tapa el calendario, los días 1 y 7 quedan ocultos").
+- **Gap:** the panel rail overlaps calendar cells (C-04 placement). The user chose phase 5.1, which removes the rail from the panel (request D6/D7, "nada debe quedar encima de ella").
 
-## UAT closure (2026-12-08)
+## History: UAT closure (2026-12-08)
 
-The user closed every human item with «Confirmo todo, ya puedes empezar con 5.1» (reading of the orchestrator; see `05-UAT.md` and ADR-220, ADR-221):
+The user closed every human item with «Confirmo todo, ya puedes empezar con 5.1». The per-item results are the orchestrator's reading; see `05-UAT.md`, ADR-220 and ADR-221.
 
-- HC-1 / SC-06 and HC-2 / SC-07: pass. HC-3 (A5 frame budget): accepted as measured. Pending readings of ADR-207, ADR-212, ADR-215, ADR-216, ADR-219: confirmed without changes. Spec 14 §8 open question: answered yes (ADR-221), not implemented, carried to 5.1.
-- Device re-run: 4 of 5 pass. **G-05-1 (the panel rail overlaps the Fechas calendar; `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine` fails 3/3) is NOT fixed.** By user decision it is carried to phase 5.1, which must make that device test pass again. The status `passed` above therefore means «accepted by the user with this known gap», not «no gaps».
+- HC-1 / SC-06 and HC-2 / SC-07: pass.
+- HC-3 (A5 frame budget): accepted as measured.
+- Pending readings of ADR-207, ADR-212, ADR-215, ADR-216 and ADR-219: confirmed without changes.
+- Spec 14 §8 open question: answered yes (ADR-221), not implemented, carried to 5.1.
+- Device re-run: 4 of 5 pass. **G-05-1 is NOT fixed.** By user decision it is carried to phase 5.1, which must make that device test pass again.
 - Still open and not covered by the confirmation: the spec 02 R8 `packageScope` item and the spec 01 touch-target criterion.
+
+## History: initial verification (2026-12-08T16:50:17Z, commit 88125e4)
+
+Status `human_needed` → `passed` after the UAT. 3/3 roadmap criteria were verified in code and tests, with artifacts 42/42, key links 30/30, 1191 tests green and 16/16 CONTEXT decisions honored. Six human items were raised: HC-1 hinge, HC-2 thumb reach, HC-3 A5 frame budget, the device re-run, the pending ADR readings, and the spec 14 §8 question. All six are now closed as described above.
