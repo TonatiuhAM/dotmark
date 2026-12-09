@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 6
 current_phase_name: Widget
 status: executing
-stopped_at: Completed 05.1-03-PLAN.md
-last_updated: "2026-12-09T05:07:19.197Z"
+stopped_at: Completed 05.1-04-PLAN.md
+last_updated: "2026-12-09T05:13:51.763Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 05 complete, transitioned to Phase 6
-state_head: 6412b701d7a396b03fd4aed9c8223737f5695026
+state_head: 2159e893e9eba568ba4cc052c387b8cd9054c624
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 82
-  completed_plans: 70
+  completed_plans: 71
   percent: 56
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 4 of 15
+Plan: 5 of 15
 Status: Ready to execute
 Last activity: 2026-12-09 — 05.1-02 complete (a discarded fix from the format list closes the list, ADR-221/ADR-232)
 
@@ -130,6 +130,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P01 | 22 min | 3 tasks | 7 files |
 | Phase 05.1 P02 | 4 min | 2 tasks | 2 files |
 | Phase 05.1 P03 | 14 min | 2 tasks | 7 files |
+| Phase 05.1 P04 | 5 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -242,6 +243,7 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-01: ContentHost wraps routing in an AnimatedContent keyed 'frame' for every entry screen (settings fade, ritual slides by rank); Loaded and Loading-with-previous share one EntriesScreen call; no test needed a transition wait (1216 tests)
 - [Phase 05.1]: 05.1-02: sheetWrite(closeFormatListOnWarn) closes the format list only on Warn and only for the four list fixes (Corregir todo, heading fix, hoist, child-of-previous); Done keeps the list open; other writes unchanged (ADR-221, ADR-232)
 - [Phase 05.1]: 05.1-03: FilterSelection is the one implementation of the filter's toggling rules; the sheet and the sidebar's InlineFilter share it and the stateless FilterOptions (inline test tags inlineInclude:/inlineExclude:/inlineGroup, row navFilters); InlineFilter is folded and inert while Settings or the ritual are shown (R-7)
+- [Phase 05.1]: 05.1-04: glass.shadow is an opt-in GlassSurface(shadow = true) that chains Modifier.dropShadow (radius GlassTokens.shadowElevation 8 dp, black at 0.25 dark / 0.12 light) before the backend modifier; navigation controls pass MotionTokens.PRESS_SCALE_CONTROL (0.92) to rememberPressFeedback, whose default stays 0.96
 
 ### Pending Todos
 
@@ -272,6 +274,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T05:07:15.428Z
-Stopped at: Completed 05.1-03-PLAN.md
+Last session: 2026-12-09T05:13:51.492Z
+Stopped at: Completed 05.1-04-PLAN.md
 Resume file: None
