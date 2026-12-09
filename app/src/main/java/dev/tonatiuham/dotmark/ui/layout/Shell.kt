@@ -18,10 +18,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -43,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -60,8 +63,12 @@ import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.ProvideRubberBandOverscroll
 import dev.tonatiuham.dotmark.ui.motion.Springs
 import dev.tonatiuham.dotmark.ui.motion.motionSpring
+import dev.tonatiuham.dotmark.ui.nav.ControlsPlacement
+import dev.tonatiuham.dotmark.ui.nav.GlassCircleButton
 import dev.tonatiuham.dotmark.ui.nav.NavForm
 import dev.tonatiuham.dotmark.ui.nav.SectionMotion
+import dev.tonatiuham.dotmark.ui.nav.TITLE_BLOCK_DP
+import dev.tonatiuham.dotmark.ui.nav.controlsPlacement
 import dev.tonatiuham.dotmark.ui.nav.sectionMotion
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
@@ -94,15 +101,24 @@ internal const val SHELL_LIST_TAG = "entryList"
  * transition. Each list composes its own scroll state, a returning section starts at the top, and the outgoing list keeps
  * showing its own snapshot until it has left ([list] and [title] read only the snapshot they are given).
  *
- * The rail and "+" hide when the active list scrolls down and return when it scrolls up or stops (LAY-03). The list's
- * bottom padding is the height of the rail, the gap and the "+", `space.lg` and the navigation-bar inset
- * ([listBottomPadding]), so the last row is never covered by the "+" or the rail. While [backgroundHidden] is true (a sheet,
- * the menu or the discard panel is open) the list, banners, rail and "+" are hidden from accessibility services. With
- * [writesEnabled] false (a read-only file, ADR-148) the "+" is disabled; every other control stays as it is. [thumbSide]
- * puts the rail and the "+" at the bottom end ([ThumbSide.End]) or the bottom start ([ThumbSide.Start], "Modo zurdo"), in
- * the same order and with the same gap, the stack aligned to that side; nothing else in the frame changes side (D-11). With
- * [showRail] false (the inner screen, where the rail is in the navigation panel, C-04, ADR-211, R2) the stack is only the
- * "+" and the list's bottom padding clears only it.
+ * With [showRail] (one pane) the frame also shows the two 52 dp glass circles Configuración ([onSettings]) and Filtros
+ * ([onFilter], with the accent dot and the state "Filtro activo" while [filterActive]), Configuración above Filtros with a
+ * `space.md` gap, 8 dp from the thumb-side edge (spec 17 §3.2, D12, ADR-174). Where they go follows [controlsPlacement] of
+ * the frame's measured height, `listTop` and the navigation-bar inset: under the title block (top edge at
+ * `listTop + 52 dp`, UI-SPEC P-3) in their own group that slides off the top edge; at the top of the bottom column, 12 dp
+ * above the rail, when the window is too short for that (ADR-231); or not at all when even that column does not fit
+ * (ADR-232). The rail keeps only "Pantallas" until the capsule of 05.1-08 replaces it.
+ *
+ * The circles, the rail and "+" hide when the active list scrolls down and return when it scrolls up or stops (LAY-03,
+ * spec 17 §3.4). The list's bottom padding is the height of the rail, the gap and the "+", `space.lg` and the
+ * navigation-bar inset ([listBottomPadding]), so the last row is never covered by the "+" or the rail. While
+ * [backgroundHidden] is true (a sheet, the menu or the discard panel is open) the list, banners, circles, rail and "+" are
+ * hidden from accessibility services. With [writesEnabled] false (a read-only file, ADR-148) the "+" is disabled; every
+ * other control stays as it is. [thumbSide] puts the circles at the top end or start and the rail and the "+" at the
+ * bottom end ([ThumbSide.End]) or the bottom start ([ThumbSide.Start], "Modo zurdo"), in the same order and with the same
+ * gaps, each aligned to that side; nothing else in the frame changes side (D-11). With [showRail] false (the inner screen,
+ * where the sidebar holds these controls, spec 17 §3.3) there are no circles and no rail, the stack is only the "+" and the
+ * list's bottom padding clears only it.
  */
 @Composable
 fun <T> ListFrame(
@@ -151,6 +167,11 @@ fun <T> ListFrame(
     var bannersBottomPx by remember { mutableIntStateOf(0) }
     val bannersBottom = with(LocalDensity.current) { bannersBottomPx.toDp() }
     val listTop = if (bannersBottom > statusBarTop) bannersBottom + Spacing.sm else statusBarTop
+    // Where the Configuración and Filtros circles go, from the frame's measured height (ADR-231, ADR-232). They exist only
+    // with [showRail] (one pane); until the frame is measured the height is 0, so they are HIDDEN for that first frame.
+    var frameHeightPx by remember { mutableIntStateOf(0) }
+    val frameHeight = with(LocalDensity.current) { frameHeightPx.toDp() }
+    val placement = if (showRail) controlsPlacement(frameHeight.value, listTop.value, navigationBarBottom.value) else ControlsPlacement.HIDDEN
     GlassScreen(
         modifier = modifier.fillMaxSize().background(colors.background),
         list = { listModifier ->
@@ -205,7 +226,7 @@ fun <T> ListFrame(
             }
         },
         overlays = {
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().onSizeChanged { frameHeightPx = it.height }) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -217,6 +238,35 @@ fun <T> ListFrame(
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                     content = banners,
                 )
+                // Configuración above Filtros (spec 17 §3.2, D12); the same two circles in either place.
+                val circles: @Composable (Modifier) -> Unit = { circlesModifier ->
+                    Column(circlesModifier, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        GlassCircleButton(
+                            description = DESCRIPTION_SETTINGS,
+                            onClick = onSettings,
+                            icon = DrawScope::drawSettingsIcon,
+                        )
+                        GlassCircleButton(
+                            description = DESCRIPTION_FILTER,
+                            onClick = onFilter,
+                            icon = DrawScope::drawFilterListIcon,
+                            stateDescription = if (filterActive) STATE_FILTER_ACTIVE else null,
+                            dot = filterActive,
+                        )
+                    }
+                }
+                // TOP: under the title, 8 dp from the thumb-side edge, in their own group that slides off the top edge. The
+                // top padding is inside the visibility so the slide of its full height takes the circles off screen.
+                if (placement == ControlsPlacement.TOP) {
+                    AnimatedVisibility(
+                        visible = hide.shown,
+                        modifier = Modifier.align(if (thumbSide == ThumbSide.Start) Alignment.TopStart else Alignment.TopEnd),
+                        enter = circlesEnter(),
+                        exit = circlesExit(),
+                    ) {
+                        circles(Modifier.padding(top = listTop + TITLE_BLOCK_DP.dp).edgePadding(thumbSide, Spacing.sm).then(behind))
+                    }
+                }
                 // The padding is inside the visibility so the slide of its full height takes the stack off screen.
                 AnimatedVisibility(
                     visible = hide.shown,
@@ -225,20 +275,21 @@ fun <T> ListFrame(
                     exit = railExit(),
                 ) {
                     Column(
-                        modifier = Modifier.navigationBarsPadding().padding(Spacing.lg).then(behind),
+                        modifier = Modifier.navigationBarsPadding().padding(vertical = Spacing.lg).then(behind),
                         horizontalAlignment = if (thumbSide == ThumbSide.Start) Alignment.Start else Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(RailStackGap),
                     ) {
+                        // ABOVE_CAPSULE (ADR-231): the circles join the top of the bottom stack, on the 8 dp axis, 12 dp above it,
+                        // so they hide and return with it.
+                        if (placement == ControlsPlacement.ABOVE_CAPSULE) {
+                            circles(Modifier.edgePadding(thumbSide, Spacing.sm))
+                            Spacer(Modifier.height(Spacing.md))
+                        }
                         // On the inner screen the rail lives in the navigation panel (C-04, ADR-211) and only "+" stays here.
                         if (showRail) {
-                            ActionRail(
-                                filterActive = filterActive,
-                                onScreens = onScreens,
-                                onFilter = onFilter,
-                                onSettings = onSettings,
-                            )
+                            ActionRail(onScreens = onScreens, modifier = Modifier.edgePadding(thumbSide, Spacing.lg))
+                            Spacer(Modifier.height(RailStackGap))
                         }
-                        AddButton(onClick = onAdd, enabled = writesEnabled)
+                        AddButton(onClick = onAdd, enabled = writesEnabled, modifier = Modifier.edgePadding(thumbSide, Spacing.lg))
                     }
                 }
                 overlays()
@@ -299,3 +350,28 @@ internal fun railExit() =
     } else {
         slideOutVertically(animationSpec = motionSpring<IntOffset>(Springs.bouncy)) { fullHeight -> fullHeight }
     }
+
+/**
+ * The circles under the title come back sliding down from the top edge with `spring.bouncy` (UI-SPEC P-17, spec 17 §3.4);
+ * with reduce motion, a `motion.fade.reduced` fade.
+ */
+@Composable
+internal fun circlesEnter() =
+    if (LocalReduceMotion.current) {
+        fadeIn(tween(MotionTokens.FADE_REDUCED_MS))
+    } else {
+        slideInVertically(animationSpec = motionSpring<IntOffset>(Springs.bouncy)) { fullHeight -> -fullHeight }
+    }
+
+/** The circles under the title leave sliding off the top edge with `spring.bouncy`; with reduce motion, a fade. */
+@Composable
+internal fun circlesExit() =
+    if (LocalReduceMotion.current) {
+        fadeOut(tween(MotionTokens.FADE_REDUCED_MS))
+    } else {
+        slideOutVertically(animationSpec = motionSpring<IntOffset>(Springs.bouncy)) { fullHeight -> -fullHeight }
+    }
+
+/** [edge] of padding on the thumb side only: the end for [ThumbSide.End], the start for [ThumbSide.Start] (D-11). */
+private fun Modifier.edgePadding(thumbSide: ThumbSide, edge: Dp): Modifier =
+    if (thumbSide == ThumbSide.Start) padding(start = edge) else padding(end = edge)

@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
@@ -36,52 +35,43 @@ import kotlin.math.sin
 /** Touch target of every rail button (spec 01 section 6). */
 internal val RailButtonSize = 48.dp
 
-/** Height of the rail: its three 48 dp buttons plus the `space.sm` padding above and below them. */
-internal val ActionRailHeight = RailButtonSize * 3 + Spacing.sm * 2
+/** Height of the rail: its one 48 dp button ("Pantallas") plus the `space.sm` padding above and below it. */
+internal val ActionRailHeight = RailButtonSize + Spacing.sm * 2
 
 /** Visible size and stroke of the icons drawn in this file and in `AddButton`. */
 internal val IconSize = 24.dp
 internal val IconStroke = 2.dp
 
 internal const val DESCRIPTION_SCREENS = "Pantallas"
-internal const val DESCRIPTION_FILTER = "Filtrar"
+
+/** The name of the filter control: the one-pane circle (spec 17 §3.2, answer 14 b; the rail button was named Filtrar). */
+internal const val DESCRIPTION_FILTER = "Filtros"
 internal const val DESCRIPTION_SETTINGS = "Configuración"
 
-/** The state of the Filtrar button while a filter is active: what the accent dot says to TalkBack (spec 09 section 3.3). */
+/** The state of the Filtros control while a filter is active: what the accent dot says to TalkBack (spec 09 section 3.3). */
 internal const val STATE_FILTER_ACTIVE = "Filtro activo"
 
 /**
- * The vertical glass rail of the closed fold (spec 14 section 3.1): Pantallas, Filtrar and Configuración, top to
- * bottom, in 48 dp pill buttons inside one `glass.blur.rail` surface. A press scales the pressed button to
- * `press.scale` and brightens the rail (`press.brighten`); [filterActive] adds the accent dot on Filtrar.
+ * The vertical glass rail of the closed fold (spec 14 section 3.1), reduced to its "Pantallas" button: Filtros and
+ * Configuración are the glass circles of the frame since 05.1-07 (spec 17 §3.2), and the section capsule of 05.1-08
+ * replaces this rail. The 48 dp pill button sits inside one `glass.blur.rail` surface; a press scales it to `press.scale`
+ * and brightens the rail (`press.brighten`).
  */
 @Composable
 fun ActionRail(
-    filterActive: Boolean,
     onScreens: () -> Unit,
-    onFilter: () -> Unit,
-    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val screensSource = remember { MutableInteractionSource() }
-    val filterSource = remember { MutableInteractionSource() }
-    val settingsSource = remember { MutableInteractionSource() }
     val screensPress = rememberPressFeedback(screensSource)
-    val filterPress = rememberPressFeedback(filterSource)
-    val settingsPress = rememberPressFeedback(settingsSource)
     GlassSurface(
         level = GlassLevel.RAIL,
         shape = RoundedCornerShape(Radii.surface),
         modifier = modifier,
-        brighten = maxOf(screensPress.brighten, filterPress.brighten, settingsPress.brighten),
+        brighten = screensPress.brighten,
     ) {
         Column(Modifier.padding(Spacing.sm)) {
             RailButton(DESCRIPTION_SCREENS, screensSource, screensPress, onScreens, icon = DrawScope::drawMenuIcon)
-            RailButton(
-                DESCRIPTION_FILTER, filterSource, filterPress, onFilter,
-                showDot = filterActive, icon = DrawScope::drawFilterListIcon,
-            )
-            RailButton(DESCRIPTION_SETTINGS, settingsSource, settingsPress, onSettings, icon = DrawScope::drawSettingsIcon)
         }
     }
 }
@@ -93,7 +83,6 @@ private fun RailButton(
     press: PressFeedback,
     onClick: () -> Unit,
     icon: DrawScope.(Color, Float) -> Unit,
-    showDot: Boolean = false,
 ) {
     val colors = LocalDotmarkColors.current
     Box(
@@ -103,23 +92,11 @@ private fun RailButton(
                 scaleX = press.scale
                 scaleY = press.scale
             }
-            .semantics {
-                contentDescription = description
-                if (showDot) stateDescription = STATE_FILTER_ACTIVE
-            }
+            .semantics { contentDescription = description }
             .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(IconSize)) { icon(colors.textPrimary, IconStroke.toPx()) }
-        if (showDot) {
-            // The accent dot of an active filter (UI-SPEC accent list, item 5), at the top end of the button.
-            Canvas(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = Spacing.sm, end = Spacing.sm)
-                    .size(8.dp),
-            ) { drawCircle(colors.accent) }
-        }
     }
 }
 
