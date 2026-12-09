@@ -70,6 +70,7 @@ import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberViewHaptics
 import dev.tonatiuham.dotmark.ui.nav.NavForm
+import dev.tonatiuham.dotmark.ui.nav.SectionIndicatorState
 import dev.tonatiuham.dotmark.ui.nav.rememberSectionIndicatorState
 import dev.tonatiuham.dotmark.ui.nav.sectionMotion
 import dev.tonatiuham.dotmark.ui.permissions.allFilesAccessIntent
@@ -171,6 +172,7 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
                         lastContent = lastContent,
                         thumbSide = thumbSide,
                         form = form,
+                        indicator = indicator,
                     )
                 },
             )
@@ -195,6 +197,7 @@ private fun ContentHost(
     lastContent: ProjectedList?,
     thumbSide: ThumbSide,
     form: NavForm,
+    indicator: SectionIndicatorState,
 ) {
     // A change between entry screens keeps the one frame (key "frame") and its list slides inside it; any other change of
     // screen (the settings, the ritual) changes the key and goes through the same motion: by rank between sections (an
@@ -230,7 +233,7 @@ private fun ContentHost(
                     EntriesScreen(
                         viewModel, shown, shownContent.list, if (loading) null else recentDone, menuOpen,
                         loading = loading, sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
-                        thumbSide = thumbSide, form = form,
+                        thumbSide = thumbSide, form = form, indicator = indicator,
                     )
                 } else if (loading) {
                     LoadingBar(Modifier.statusBarsPadding())
@@ -238,7 +241,7 @@ private fun ContentHost(
             }
             RepositoryState.NoFile, RepositoryState.NoPermission, is RepositoryState.NotFound, is RepositoryState.ReadFailed ->
                 StateScreen(viewModel, state)
-            is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, shown, menuOpen, thumbSide, form)
+            is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, shown, menuOpen, thumbSide, form, indicator)
         }
     }
 }
@@ -286,6 +289,7 @@ private fun ReadOnlyScreen(
     menuOpen: Boolean,
     thumbSide: ThumbSide,
     form: NavForm,
+    indicator: SectionIndicatorState,
 ) {
     val list = (screen as? Screen.Entries)?.list ?: (app.previousScreen as? Screen.Entries)?.list ?: Screen.Home.list
     // The section the frame shows: the day while a day view is shown, else the list (the last one while another screen is).
@@ -306,7 +310,9 @@ private fun ReadOnlyScreen(
             }
         },
         filterActive = false,
-        onScreens = app::openMenu,
+        indicator = indicator,
+        onSection = { app.navigate(Screen.Entries(it)) },
+        onMore = app::openMenu,
         onFilter = app::openFilter,
         onSettings = app::openSettings,
         onAdd = {},
@@ -346,7 +352,8 @@ private fun LoadingBar(modifier: Modifier = Modifier) {
  * [list] is the projection after the screen's filter; [sections], when not null, are its groups (group-by-tag mode) and
  * are shown instead of the flat rows; [filteredEmpty] says the screen has entries but none meets the filter. [loading]
  * adds the progress bar over the rows of [list], which are then the previous content. [recentDone] is null on every
- * screen but Pendientes.
+ * screen but Pendientes. [indicator] is the pill state AppRoot hoists for the capsule; a screen composed on its own (a
+ * test) derives one from [screen].
  */
 @Composable
 internal fun EntriesScreen(
@@ -360,6 +367,7 @@ internal fun EntriesScreen(
     filteredEmpty: Boolean = false,
     thumbSide: ThumbSide = ThumbSide.End,
     form: NavForm = NavForm.ONE_PANE,
+    indicator: SectionIndicatorState = rememberSectionIndicatorState(screen, form),
 ) {
     val conflictFiles by viewModel.conflictFiles.collectAsStateWithLifecycle()
     val formatProblems by viewModel.formatProblems.collectAsStateWithLifecycle()
@@ -387,7 +395,9 @@ internal fun EntriesScreen(
             }
         },
         filterActive = view.filter.isActive,
-        onScreens = viewModel::openMenu,
+        indicator = indicator,
+        onSection = { viewModel.navigate(Screen.Entries(it)) },
+        onMore = viewModel::openMenu,
         onFilter = viewModel::openFilter,
         onSettings = viewModel::openSettings,
         onAdd = viewModel::openComposer,

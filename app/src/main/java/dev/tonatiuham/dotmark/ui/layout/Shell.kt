@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
@@ -66,6 +67,8 @@ import dev.tonatiuham.dotmark.ui.motion.motionSpring
 import dev.tonatiuham.dotmark.ui.nav.ControlsPlacement
 import dev.tonatiuham.dotmark.ui.nav.GlassCircleButton
 import dev.tonatiuham.dotmark.ui.nav.NavForm
+import dev.tonatiuham.dotmark.ui.nav.SectionCapsule
+import dev.tonatiuham.dotmark.ui.nav.SectionIndicatorState
 import dev.tonatiuham.dotmark.ui.nav.SectionMotion
 import dev.tonatiuham.dotmark.ui.nav.TITLE_BLOCK_DP
 import dev.tonatiuham.dotmark.ui.nav.controlsPlacement
@@ -76,15 +79,13 @@ import dev.tonatiuham.dotmark.ui.theme.Spacing
 /** Test tag of the screen title, the first item of the list. */
 internal const val SHELL_TITLE_TAG = "screenTitle"
 
-/** Gap between the rail and the "+" in the bottom-end column (UI-SPEC Spacing, `space.sm`). */
-internal val RailStackGap = Spacing.sm
-
 /**
- * Bottom content padding of the list: the whole bottom-end stack (rail, gap and "+"), `space.lg` and the
- * navigation-bar inset, so neither the "+" nor the rail covers the last row (spec 14 section 4).
+ * Bottom content padding of the list: the "+" (`AddButtonSize`), its `space.lg` margin, a `space.lg` gap above it and the
+ * navigation-bar inset, so the "+" never covers the last row (spec 14 section 4). It clears only the "+": the capsule
+ * floats over the rows' end side like the circles, and there is no stacked rail any more (spec 17 §3.6, ADR-225, which
+ * modifies ADR-170). It is the same on one and two panes.
  */
-internal fun listBottomPadding(navigationBarBottom: Dp, withRail: Boolean = true): Dp =
-    (if (withRail) ActionRailHeight + RailStackGap else 0.dp) + AddButtonSize + Spacing.lg + navigationBarBottom
+internal fun listBottomPadding(navigationBarBottom: Dp): Dp = AddButtonSize + Spacing.lg + Spacing.lg + navigationBarBottom
 
 /** Test tag of the scrolling list. */
 internal const val SHELL_LIST_TAG = "entryList"
@@ -92,33 +93,35 @@ internal const val SHELL_LIST_TAG = "entryList"
 /**
  * The persistent frame of every entry screen (spec 14 section 3.1, spec 17 §4.3, UI-SPEC "Shell"): the full-screen list
  * with the title of the shown [section] as its first item and no bottom bar or top app bar, and, drawn after it as siblings
- * outside the rubber-band node, the [banners] slot at the top (the list's top padding clears it), the rail above the "+" at
- * the bottom corner of the [thumbSide], and [overlays] (scrim, menus, sheets, notices) on top. The frame is composed once
- * and survives a change of section: only the list is animated. [section] is an immutable snapshot of what the rows read;
- * the list slot is one `AnimatedContent` keyed by [sectionScreen], so a change of section slides the list vertically by the
- * order of [form] (or fades, for a screen that is not a section; [sectionMotion]) while the frame, the glass source, the
- * rail, the "+", the banners and the overlays stay still, and a change of rows inside the same section starts no
- * transition. Each list composes its own scroll state, a returning section starts at the top, and the outgoing list keeps
- * showing its own snapshot until it has left ([list] and [title] read only the snapshot they are given).
+ * outside the rubber-band node, the [banners] slot at the top (the list's top padding clears it), the section capsule above
+ * the "+" at the bottom corner of the [thumbSide], and [overlays] (scrim, menus, sheets, notices) on top. The frame is
+ * composed once and survives a change of section: only the list is animated. [section] is an immutable snapshot of what the
+ * rows read; the list slot is one `AnimatedContent` keyed by [sectionScreen], so a change of section slides the list
+ * vertically by the order of [form] (or fades, for a screen that is not a section; [sectionMotion]) while the frame, the
+ * glass source, the capsule, the "+", the banners and the overlays stay still, and a change of rows inside the same section
+ * starts no transition. Each list composes its own scroll state, a returning section starts at the top, and the outgoing
+ * list keeps showing its own snapshot until it has left ([list] and [title] read only the snapshot they are given).
  *
- * With [showRail] (one pane) the frame also shows the two 52 dp glass circles Configuración ([onSettings]) and Filtros
- * ([onFilter], with the accent dot and the state "Filtro activo" while [filterActive]), Configuración above Filtros with a
- * `space.md` gap, 8 dp from the thumb-side edge (spec 17 §3.2, D12, ADR-174). Where they go follows [controlsPlacement] of
- * the frame's measured height, `listTop` and the navigation-bar inset: under the title block (top edge at
- * `listTop + 52 dp`, UI-SPEC P-3) in their own group that slides off the top edge; at the top of the bottom column, 12 dp
- * above the rail, when the window is too short for that (ADR-231); or not at all when even that column does not fit
- * (ADR-232). The rail keeps only "Pantallas" until the capsule of 05.1-08 replaces it.
+ * With [showRail] (one pane) the frame shows the [SectionCapsule] (spec 17 §3.2, D14): 8 dp from the thumb-side edge, its
+ * bottom 12 dp above the "+", which keeps its own 16 dp margin (ADR-230 R-6). Its pill is [indicator], hoisted in AppRoot;
+ * a segment calls [onSection] and "Más" calls [onMore]. The frame also shows the two 52 dp glass circles Configuración
+ * ([onSettings]) and Filtros ([onFilter], with the accent dot and the state "Filtro activo" while [filterActive]),
+ * Configuración above Filtros with a `space.md` gap, on the same 8 dp axis (spec 17 §3.2, D12, ADR-174). Where they go
+ * follows [controlsPlacement] of the frame's measured height, `listTop` and the navigation-bar inset: under the title block
+ * (top edge at `listTop + 52 dp`, UI-SPEC P-3) in their own group that slides off the top edge; at the top of the bottom
+ * column, 12 dp above the capsule, when the window is too short for that (ADR-231); or not at all when even that column
+ * does not fit (ADR-232).
  *
- * The circles, the rail and "+" hide when the active list scrolls down and return when it scrolls up or stops (LAY-03,
- * spec 17 §3.4). The list's bottom padding is the height of the rail, the gap and the "+", `space.lg` and the
- * navigation-bar inset ([listBottomPadding]), so the last row is never covered by the "+" or the rail. While
- * [backgroundHidden] is true (a sheet, the menu or the discard panel is open) the list, banners, circles, rail and "+" are
- * hidden from accessibility services. With [writesEnabled] false (a read-only file, ADR-148) the "+" is disabled; every
- * other control stays as it is. [thumbSide] puts the circles at the top end or start and the rail and the "+" at the
- * bottom end ([ThumbSide.End]) or the bottom start ([ThumbSide.Start], "Modo zurdo"), in the same order and with the same
- * gaps, each aligned to that side; nothing else in the frame changes side (D-11). With [showRail] false (the inner screen,
- * where the sidebar holds these controls, spec 17 §3.3) there are no circles and no rail, the stack is only the "+" and the
- * list's bottom padding clears only it.
+ * The circles, the capsule and "+" hide when the active list scrolls down and return when it scrolls up or stops (LAY-03,
+ * spec 17 §3.4); a list that scrolls only through its bottom padding behaves as any list (ADR-171). The list's bottom
+ * padding clears only the "+" ([listBottomPadding], ADR-225). While [backgroundHidden] is true (a sheet, the menu or the
+ * discard panel is open) the list, banners, circles, capsule and "+" are hidden from accessibility services. With
+ * [writesEnabled] false (a read-only file, ADR-148) the "+" is disabled; every other control stays as it is. [thumbSide]
+ * puts the circles at the top end or start and the capsule and the "+" at the bottom end ([ThumbSide.End]) or the bottom
+ * start ([ThumbSide.Start], "Modo zurdo"), in the same order and with the same gaps, each aligned to that side; the
+ * segments keep their order; nothing else in the frame changes side (D-11, ADR-226). With [showRail] false (the inner
+ * screen, where the sidebar holds these controls, spec 17 §3.3) there are no circles and no capsule and the stack is only
+ * the "+".
  */
 @Composable
 fun <T> ListFrame(
@@ -127,7 +130,9 @@ fun <T> ListFrame(
     form: NavForm,
     title: (T) -> String,
     filterActive: Boolean,
-    onScreens: () -> Unit,
+    indicator: SectionIndicatorState,
+    onSection: (ListScreen) -> Unit,
+    onMore: () -> Unit,
     onFilter: () -> Unit,
     onSettings: () -> Unit,
     onAdd: () -> Unit,
@@ -141,7 +146,7 @@ fun <T> ListFrame(
     showRail: Boolean = true,
 ) {
     val colors = LocalDotmarkColors.current
-    // While a sheet, the screens menu or the "Ver qué pasó" panel is open, the list, the banners, the rail and the "+" are
+    // While a sheet, the screens menu or the "Ver qué pasó" panel is open, the list, the banners, the capsule and the "+" are
     // behind it: a screen reader must not focus or activate them (the overlays are in-window, not separate windows).
     val behind = if (backgroundHidden) Modifier.semantics { hideFromAccessibility() } else Modifier
     // One hide-on-scroll state for the frame; it reads the scroll state of the active list, which that list publishes.
@@ -205,7 +210,7 @@ fun <T> ListFrame(
                             start = Spacing.lg,
                             end = Spacing.lg,
                             top = listTop,
-                            bottom = listBottomPadding(navigationBarBottom, withRail = showRail),
+                            bottom = listBottomPadding(navigationBarBottom),
                         ),
                     ) {
                         item(key = "screen-title", contentType = "screen-title") {
@@ -278,16 +283,23 @@ fun <T> ListFrame(
                         modifier = Modifier.navigationBarsPadding().padding(vertical = Spacing.lg).then(behind),
                         horizontalAlignment = if (thumbSide == ThumbSide.Start) Alignment.Start else Alignment.End,
                     ) {
-                        // ABOVE_CAPSULE (ADR-231): the circles join the top of the bottom stack, on the 8 dp axis, 12 dp above it,
-                        // so they hide and return with it.
+                        // ABOVE_CAPSULE (ADR-231): the circles join the top of the bottom stack, on the 8 dp axis, 12 dp above the
+                        // capsule, so they hide and return with it.
                         if (placement == ControlsPlacement.ABOVE_CAPSULE) {
                             circles(Modifier.edgePadding(thumbSide, Spacing.sm))
                             Spacer(Modifier.height(Spacing.md))
                         }
-                        // On the inner screen the rail lives in the navigation panel (C-04, ADR-211) and only "+" stays here.
+                        // The capsule on the 8 dp axis, 12 dp above the "+", which keeps its 16 dp margin (D14, ADR-230 R-6). On
+                        // the inner screen the sidebar holds the sections (spec 17 §3.3) and only "+" stays here.
                         if (showRail) {
-                            ActionRail(onScreens = onScreens, modifier = Modifier.edgePadding(thumbSide, Spacing.lg))
-                            Spacer(Modifier.height(RailStackGap))
+                            SectionCapsule(
+                                shown = shownScreen,
+                                indicator = indicator,
+                                onSection = onSection,
+                                onMore = onMore,
+                                modifier = Modifier.edgePadding(thumbSide, Spacing.sm),
+                            )
+                            Spacer(Modifier.height(Spacing.md))
                         }
                         AddButton(onClick = onAdd, enabled = writesEnabled, modifier = Modifier.edgePadding(thumbSide, Spacing.lg))
                     }
@@ -333,7 +345,7 @@ private fun sectionContentTransform(motion: SectionMotion, slide: FiniteAnimatio
 /** The slide offset is a quarter of the content height (UI-SPEC P-15). */
 private const val SLIDE_OFFSET_DIVISOR = 4
 
-/** Rail and "+" come back sliding in with `spring.bouncy`; with reduce motion, a `motion.fade.reduced` fade. */
+/** The bottom stack (capsule and "+") comes back sliding in with `spring.bouncy`; with reduce motion, a `motion.fade.reduced` fade. */
 @Composable
 internal fun railEnter() =
     if (LocalReduceMotion.current) {
@@ -342,7 +354,7 @@ internal fun railEnter() =
         slideInVertically(animationSpec = motionSpring<IntOffset>(Springs.bouncy)) { fullHeight -> fullHeight }
     }
 
-/** Rail and "+" leave sliding off the bottom end with `spring.bouncy`; with reduce motion, a fade. */
+/** The bottom stack (capsule and "+") leaves sliding off the bottom edge with `spring.bouncy`; with reduce motion, a fade. */
 @Composable
 internal fun railExit() =
     if (LocalReduceMotion.current) {
