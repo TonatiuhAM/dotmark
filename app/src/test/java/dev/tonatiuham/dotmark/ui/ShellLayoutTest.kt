@@ -42,10 +42,10 @@ import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
-import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.layout.listBottomPadding
+import dev.tonatiuham.dotmark.ui.nav.MORE_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.nav.PillSlot
 import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
@@ -64,8 +64,8 @@ import java.io.File
 import java.time.LocalDate
 
 /**
- * LAY-01..03, VIEW-01/02 and NOTE-01 under Robolectric: the closed-fold shell, the section capsule, the screens menu
- * opened from "Más" (until the popover of 05.1-09), back, and the hide-on-scroll of the controls. The one-pane frame has
+ * LAY-01..03, VIEW-01/02 and NOTE-01 under Robolectric: the closed-fold shell, the section capsule, the "Más" popover
+ * (spec 17 §3.2, D8; its own cases are in MorePopoverTest), back, and the hide-on-scroll of the controls. The one-pane frame has
  * the two glass circles Configuración and Filtros (spec 17 §3.2, D12, ADR-231, ADR-232) and, at the bottom on the thumb
  * side, the section capsule 8 dp from the edge with the "+" 12 dp below it at its own 16 dp margin (D14, ADR-230 R-6). The
  * default Robolectric window is 320 x 470 dp with no system-bar insets, so `listTop` is 0 and the circles are in the TOP
@@ -99,15 +99,16 @@ class ShellLayoutTest {
 
     private fun title(): SemanticsNodeInteraction = rule.onNodeWithTag(SHELL_TITLE_TAG)
 
-    private fun menuEntries() = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG)
+    /** The rows of the "Más" popover: Migradas, Canceladas and "Ritual de migración" (spec 17 §3.2). */
+    private fun popoverRows() = rule.onAllNodesWithTag(MORE_ENTRY_TAG)
 
     private val inCapsule = hasAnyAncestor(hasTestTag(SECTION_CAPSULE_TAG))
 
     /** A segment of the capsule, by its spoken name. */
     private fun segment(name: String): SemanticsNodeInteraction = rule.onNode(hasContentDescription(name) and inCapsule)
 
-    /** "Más" opens the screens menu until the popover of 05.1-09 replaces it. */
-    private fun openMenu() {
+    /** "Más" opens the popover (D8). */
+    private fun openMore() {
         segment("Más").performClick()
         rule.waitForIdle()
     }
@@ -280,15 +281,14 @@ class ShellLayoutTest {
     }
 
     @Test
-    fun tappingMasOpensTheScreensMenuAndWritesNothing() {
-        // The interim surface until the popover of 05.1-09: "Más" calls openMenu.
+    fun tappingMasOpensThePopoverAndWritesNothing() {
         val viewModel = launch()
         val before = file.readBytes()
-        openMenu()
+        openMore()
         assertTrue(viewModel.menuOpen.value)
-        menuEntries().assertCountEquals(6)
+        popoverRows().assertCountEquals(3)
         assertEquals("the section is unchanged", Screen.Home, viewModel.screen.value)
-        assertArrayEquals("opening the menu writes nothing", before, file.readBytes())
+        assertArrayEquals("opening the popover writes nothing", before, file.readBytes())
     }
 
     @Test
@@ -362,8 +362,8 @@ class ShellLayoutTest {
         assertEquals("no capsule in the settings", 0, capsuleCount())
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
-        openMenu()
-        rule.onNode(hasTestTag(SCREENS_MENU_ENTRY_TAG) and hasText("Ritual de migración")).performClick()
+        openMore()
+        rule.onNode(hasTestTag(MORE_ENTRY_TAG) and hasText("Ritual de migración")).performClick()
         rule.waitForIdle()
         circles.forEach { assertEquals("no $it circle in the ritual", 0, descriptionCount(it)) }
         assertEquals("no capsule in the ritual", 0, capsuleCount())
@@ -425,40 +425,46 @@ class ShellLayoutTest {
     }
 
     @Test
-    fun theMenuListsTheFiveScreensAndTheRitualAndChoosingOneClosesItAndShowsThatScreen() {
+    fun thePopoverListsMigradasCanceladasAndTheRitualAndChoosingOneClosesItAndShowsThatScreen() {
         launch()
-        openMenu()
-        menuEntries().assertCountEquals(6)
-        rule.onNode(hasTestTag(SCREENS_MENU_ENTRY_TAG) and hasText("Terminadas")).performClick()
+        openMore()
+        popoverRows().assertCountEquals(3)
+        assertEquals(
+            "Migradas, Canceladas, Ritual de migración",
+            listOf("Migradas", "Canceladas", "Ritual de migración"),
+            popoverRows().fetchSemanticsNodes().sortedBy { it.boundsInRoot.top }
+                .map { it.config.getOrNull(SemanticsProperties.Text)?.first()?.text },
+        )
+        rule.onNode(hasTestTag(MORE_ENTRY_TAG) and hasText("Canceladas")).performClick()
         rule.waitForIdle()
-        menuEntries().assertCountEquals(0)
-        title().assertTextEquals("Terminadas")
+        popoverRows().assertCountEquals(0)
+        title().assertTextEquals("Canceladas")
     }
 
     @Test
-    fun everyMenuEntryIsAtLeast48dpTall() {
+    fun everyPopoverRowIsAtLeast48dpTall() {
         launch()
-        openMenu()
-        val entries = menuEntries()
-        entries.assertCountEquals(6)
-        (0 until 6).forEach { entries[it].assertHeightIsAtLeast(48.dp) }
+        openMore()
+        val rows = popoverRows()
+        rows.assertCountEquals(3)
+        (0 until 3).forEach { rows[it].assertHeightIsAtLeast(48.dp) }
     }
 
     @Test
-    fun backClosesTheMenuFirstAndThenReturnsToPendientes() {
+    fun backClosesThePopoverFirstAndThenReturnsToPendientes() {
         launch()
-        openMenu()
-        menuEntries().assertCountEquals(6)
+        openMore()
+        popoverRows().assertCountEquals(3)
 
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
-        menuEntries().assertCountEquals(0)
+        popoverRows().assertCountEquals(0)
         title().assertTextEquals("Pendientes")
 
-        openMenu()
-        rule.onNode(hasTestTag(SCREENS_MENU_ENTRY_TAG) and hasText("Terminadas")).performClick()
+        openMore()
+        rule.onNode(hasTestTag(MORE_ENTRY_TAG) and hasText("Migradas")).performClick()
         rule.waitForIdle()
-        title().assertTextEquals("Terminadas")
+        title().assertTextEquals("Migradas")
 
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
@@ -466,14 +472,14 @@ class ShellLayoutTest {
     }
 
     @Test
-    fun backAtPendientesWithTheMenuClosedIsNotConsumed() {
+    fun backAtPendientesWithThePopoverClosedIsNotConsumed() {
         val viewModel = launch()
         assertFalse(viewModel.onBack())
         assertEquals(Screen.Home, viewModel.screen.value)
     }
 
     @Test
-    fun theScreenAndTheMenuLiveInTheViewModel() {
+    fun theScreenAndThePopoverLiveInTheViewModel() {
         val viewModel = launch()
         viewModel.openMenu()
         assertTrue(viewModel.menuOpen.value)
@@ -556,7 +562,7 @@ class ShellLayoutTest {
 
     @Test
     @Config(qualifiers = "w411dp-h800dp")
-    fun aReadOnlyFileShowsTheCapsuleAndTheCirclesDisablesThePlusAndMasOpensAMenuWhoseRitualOnlyClosesIt() {
+    fun aReadOnlyFileShowsTheCapsuleAndTheCirclesDisablesThePlusAndMasOpensAPopoverWhoseRitualOnlyClosesIt() {
         // Spec 17 §3.8, ADR-177: "café" in ISO-8859-1 is not valid UTF-8, so the file is read-only. The permanent read-only
         // banner lowers `listTop`, so the window is a phone-height one where the circles still fit under the title.
         val bytes = ("# 2026\n\n" + dayHeading(LocalDate.of(2026, 12, 1)) + "\n- [ ] caf").toByteArray(Charsets.UTF_8) +
@@ -566,12 +572,12 @@ class ShellLayoutTest {
         rule.waitForIdle()
         controls.forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
         rule.onNodeWithContentDescription("Agregar").assertIsNotEnabled()
-        openMenu()
-        menuEntries().assertCountEquals(6)
-        rule.onNode(hasTestTag(SCREENS_MENU_ENTRY_TAG) and hasText("Ritual de migración")).performClick()
+        openMore()
+        popoverRows().assertCountEquals(3)
+        rule.onNode(hasTestTag(MORE_ENTRY_TAG) and hasText("Ritual de migración")).performClick()
         rule.waitForIdle()
-        menuEntries().assertCountEquals(0)
-        assertFalse("the menu is closed", viewModel.menuOpen.value)
+        popoverRows().assertCountEquals(0)
+        assertFalse("the popover is closed", viewModel.menuOpen.value)
         assertEquals("the ritual did not open", Screen.Home, viewModel.screen.value)
         assertArrayEquals("nothing was written", bytes, file.readBytes())
     }

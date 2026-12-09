@@ -12,35 +12,62 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.data.FakeFileWatcher
+import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
+import dev.tonatiuham.dotmark.data.PermissionChecker
+import dev.tonatiuham.dotmark.data.RepositoryState
+import dev.tonatiuham.dotmark.data.testRepository
+import dev.tonatiuham.dotmark.di.AppContainer
+import dev.tonatiuham.dotmark.domain.Clock
+import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.settings.ThemeMode
 import dev.tonatiuham.dotmark.ui.layout.SELECTION_MARKER_TAG
+import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
+import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.nav.MORE_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.nav.MoreIconActive
 import dev.tonatiuham.dotmark.ui.nav.MorePopover
+import dev.tonatiuham.dotmark.ui.nav.PillSlot
+import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
+import java.time.LocalDate
 
 /**
  * The "Más" popover (spec 17 §3.2 "Flujo «Más»", §4.4, §4.5, §6; D8, D9; ADR-167, ADR-177, ADR-223, ADR-226, ADR-230 R-8;
@@ -50,6 +77,11 @@ import org.robolectric.annotation.Config
  * from the thumb-side edge), its bottom at the segment's bottom (the "+" 56 dp at 16 dp, the capsule 12 dp above it), its top
  * never above the status bar + 8 dp (UI-SPEC P-2); the full-window scrim "Cerrar" only dismisses. The default Robolectric
  * window has no system-bar insets.
+ *
+ * The app-level cases run AppRoot on one pane: "Más" opens the popover beside the capsule; a choice navigates, closes it and
+ * puts the pill on "Más"; a tap or a swipe over the scrim reaches no row and no control (T-05.1-02); everything under it is
+ * hidden from accessibility (T-05.1-03); back closes it first; a scroll that hides the capsule closes it; a read-only file's
+ * ritual row only closes it (T-05.1-18). The journal bytes never change.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -259,5 +291,169 @@ class MorePopoverTest {
         rule.onAllNodes(isMorePane).assertCountEquals(0)
         rule.onAllNodes(isCloseScrim).assertCountEquals(0)
         rule.onAllNodesWithTag(MORE_ENTRY_TAG).assertCountEquals(0)
+    }
+
+    // ---- App level: one pane, the popover opened by "Más" of the capsule ----------------------------------------------
+
+    @get:Rule val folder = TemporaryFolder()
+
+    private lateinit var file: File
+
+    private fun launchApp(rows: Int = 3, bytes: ByteArray? = null): AppViewModel {
+        val lines = listOf("# 2026", "", dayHeading(LocalDate.of(2026, 12, 1))) + (1..rows).map { "- [ ] tarea $it" }
+        file = folder.newFile("bujo.md")
+        file.writeBytes(bytes ?: lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8))
+        val preferences = InMemoryPreferencesStore()
+        val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher())
+        runBlocking { repository.setActiveFile(file.absolutePath) }
+        val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { LocalDate.of(2026, 12, 2) })
+        val viewModel = AppViewModel(container)
+        rule.setContent { AppRoot(viewModel) }
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitForIdle()
+        return viewModel
+    }
+
+    private val inCapsule = hasAnyAncestor(hasTestTag(SECTION_CAPSULE_TAG))
+
+    private fun segment(name: String) = rule.onNode(hasContentDescription(name) and inCapsule)
+
+    private fun capsule(): SemanticsNode = rule.onNodeWithTag(SECTION_CAPSULE_TAG).fetchSemanticsNode()
+
+    private fun openMore() {
+        segment("Más").performClick()
+        rule.waitForIdle()
+    }
+
+    private fun back() {
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
+    private fun title() = rule.onNodeWithTag(SHELL_TITLE_TAG)
+
+    private fun paneCount(): Int = rule.onAllNodes(isMorePane).fetchSemanticsNodes().size
+
+    private val hiddenFromAccessibility =
+        hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)) or
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)
+
+    @Test
+    fun tappingMasOpensThePopoverBesideItAndChoosingMigradasShowsItClosesItAndPutsThePillOnMas() {
+        val viewModel = launchApp()
+        val before = file.readBytes()
+        openMore()
+        assertTrue("the popover is open", viewModel.menuOpen.value)
+        assertEquals(1, paneCount())
+        assertEquals(labels, rows().map { texts(it).first() })
+        val more = segment("Más").fetchSemanticsNode().boundsInRoot
+        val pane = pane()
+        assertEquals("the popover ends 8 dp before the capsule", capsule().boundsInRoot.left - dp(8f), pane.right, 0.5f)
+        assertEquals("its bottom is the Más segment's bottom", more.bottom, pane.bottom, 0.5f)
+        row("Migradas").performClick()
+        rule.waitForIdle()
+        title().assertTextEquals("Migradas")
+        assertEquals(Screen.Entries(ListScreen.MIGRADAS), viewModel.screen.value)
+        assertFalse("choosing closes the popover", viewModel.menuOpen.value)
+        assertEquals("no popover is drawn", 0, paneCount())
+        assertEquals("the pill is on Más", 3, capsule().config.getOrNull(PillSlot))
+        assertEquals("Más says the section", "Migradas", segment("Más").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription))
+        assertArrayEquals("navigating writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun aTapOnTheScrimOverARowOnlyClosesThePopover() {
+        val viewModel = launchApp()
+        val before = file.readBytes()
+        openMore()
+        // The first task's "Marcar como hecha" circle and its text, under the scrim.
+        val circle = rule.onAllNodesWithContentDescription("Marcar como hecha", useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
+        rule.onRoot().performTouchInput { click(circle.center) }
+        rule.waitForIdle()
+        assertFalse("the tap closed the popover", viewModel.menuOpen.value)
+        assertEquals(0, paneCount())
+        openMore()
+        val text = rule.onNodeWithText("tarea 1", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        rule.onRoot().performTouchInput { click(text.center) }
+        rule.waitForIdle()
+        assertFalse(viewModel.menuOpen.value)
+        assertFalse("no edit sheet opened", viewModel.sheetOpen.value)
+        assertEquals("the screen is unchanged", Screen.Home, viewModel.screen.value)
+        assertArrayEquals("the tap reached no row: nothing was written", before, file.readBytes())
+    }
+
+    @Test
+    fun aVerticalSwipeOverTheCapsuleAndTheListWithThePopoverOpenChangesNothing() {
+        val viewModel = launchApp(rows = 60)
+        val before = file.readBytes()
+        val titleTop = title().fetchSemanticsNode().boundsInRoot.top
+        openMore()
+        val capsule = capsule().boundsInRoot
+        rule.onRoot().performTouchInput { swipe(capsule.center, capsule.center + Offset(0f, -dp(150f)), durationMillis = 300) }
+        rule.waitForIdle()
+        rule.onRoot().performTouchInput { swipe(Offset(dp(100f), dp(300f)), Offset(dp(100f), dp(60f)), durationMillis = 300) }
+        rule.waitForIdle()
+        assertTrue("drags are consumed: the popover stays open", viewModel.menuOpen.value)
+        assertEquals("the section is unchanged", Screen.Home, viewModel.screen.value)
+        assertEquals("the list did not scroll", titleTop, title().fetchSemanticsNode().boundsInRoot.top, 0.5f)
+        assertArrayEquals("nothing was written", before, file.readBytes())
+    }
+
+    @Test
+    fun whileThePopoverIsOpenTheListTheCapsuleTheCirclesAndThePlusAreHiddenFromAccessibility() {
+        launchApp()
+        rule.onNodeWithTag(SHELL_LIST_TAG).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility))
+        openMore()
+        rule.onNodeWithTag(SHELL_LIST_TAG).assert(hiddenFromAccessibility)
+        rule.onNodeWithTag(SECTION_CAPSULE_TAG).assert(hiddenFromAccessibility)
+        listOf("Configuración", "Filtros", "Agregar").forEach { rule.onNodeWithContentDescription(it).assert(hiddenFromAccessibility) }
+        rule.onNode(isMorePane).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility))
+        rows().forEach { assertEquals(null, it.config.getOrNull(SemanticsProperties.HideFromAccessibility)) }
+    }
+
+    @Test
+    fun backClosesThePopoverFirstAndASecondBackReturnsToPendientes() {
+        val viewModel = launchApp()
+        segment("Notas").performClick()
+        rule.waitForIdle()
+        openMore()
+        assertEquals(1, paneCount())
+        back()
+        assertEquals("back closed the popover", 0, paneCount())
+        assertFalse(viewModel.menuOpen.value)
+        title().assertTextEquals("Notas")
+        back()
+        title().assertTextEquals("Pendientes")
+    }
+
+    @Test
+    fun scrollingTheListDownHidesTheControlsAndClosesThePopover() {
+        // The scrim blocks touch, so the list scrolls through its own scroll action, as from the keyboard (UI-SPEC: the
+        // popover closes with the capsule, D8).
+        val viewModel = launchApp(rows = 60)
+        openMore()
+        assertTrue(viewModel.menuOpen.value)
+        rule.onNodeWithTag(SHELL_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, dp(300f)) }
+        rule.waitForIdle()
+        assertFalse("the popover closed with the capsule", viewModel.menuOpen.value)
+        assertEquals(0, paneCount())
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h800dp")
+    fun aReadOnlyFilesRitualRowOnlyClosesThePopover() {
+        // ADR-177: "café" in ISO-8859-1 is not valid UTF-8, so the file is read-only.
+        val bytes = ("# 2026\n\n" + dayHeading(LocalDate.of(2026, 12, 1)) + "\n- [ ] caf").toByteArray(Charsets.UTF_8) +
+            byteArrayOf(0xE9.toByte(), '\n'.code.toByte())
+        val viewModel = launchApp(bytes = bytes)
+        rule.waitUntil(5_000) { viewModel.repositoryState.value is RepositoryState.ReadOnly }
+        rule.waitForIdle()
+        openMore()
+        assertEquals(1, paneCount())
+        row("Ritual de migración").performClick()
+        rule.waitForIdle()
+        assertFalse("the popover is closed", viewModel.menuOpen.value)
+        assertEquals("the ritual did not open", Screen.Home, viewModel.screen.value)
+        assertArrayEquals("nothing was written", bytes, file.readBytes())
     }
 }
