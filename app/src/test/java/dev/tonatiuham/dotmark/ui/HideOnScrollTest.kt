@@ -89,6 +89,20 @@ class HideOnScrollTest {
     }
 
     @Test
+    fun showMakesItVisibleAndRestartsTheAccumulatedScroll() {
+        // Spec 17 §3.4, RESEARCH Pitfall 3: a section change reveals the controls, and the next run counts from zero.
+        val state = HideOnScrollState(thresholdPx = 8f)
+        state.scroll(-8f)
+        assertFalse(state.visible)
+        state.show()
+        assertTrue(state.visible)
+        state.scroll(-7f)
+        assertTrue("7 px after show() is below the threshold", state.visible)
+        state.scroll(-1f)
+        assertFalse("the next 8 px downward hide it again", state.visible)
+    }
+
+    @Test
     fun aHiddenRailIsShownWhenTheListStopsBeingScrollable() {
         var scrollable = true
         val state = HideOnScrollState(thresholdPx = 8f, canScroll = { scrollable })

@@ -41,6 +41,10 @@ class HideOnScrollState(
     val shown: Boolean
         get() = visible || !canScroll()
 
+    /** Shows the controls and restarts the accumulated scroll. */
+    fun show() {
+    }
+
     val nestedScrollConnection: NestedScrollConnection = object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
             if (!canScroll()) {
