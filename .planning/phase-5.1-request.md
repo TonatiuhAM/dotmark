@@ -93,3 +93,7 @@ En el plan previo (paso 1 de PROCESO), explica también cómo vas a compartir el
 - Source of truth for the section: AppViewModel `screen` (already preserved across fold/unfold). Pill position = an animated float hoisted in AppRoot (`SectionIndicatorState`), read by both forms with different geometry; during a capsule drag it follows the finger, on release it settles with a spring (~400 ms); "gota" stretch proportional to the velocity.
 - Layout chosen by window width (existing PaneLayout), so split-screen works. Capsule ↔ sidebar transition animated if viable.
 - No new dependencies (Compose foundation + Haze 1.7.2 GlassBackend).
+
+## Carried from Phase 5 (user decision 2026-12-08)
+
+- **Gap G-05-1 (must be fixed in 5.1):** on the unfolded Fold the panel rail (C-04, ADR-211 Q3) overlaps the "Fechas" calendar; a tap on day 1 opened Configuración. `InnerScreenInstrumentedTest.aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine` fails 3/3 on device because of it (05-VERIFICATION.md, "Device re-run"). The user chose to fix it in 5.1 rather than patch Phase 5. Phase 5.1 must make this device test pass again (nothing may float over the sidebar).
