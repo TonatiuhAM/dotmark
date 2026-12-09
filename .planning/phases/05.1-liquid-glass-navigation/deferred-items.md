@@ -17,3 +17,6 @@
 - Flaky under load: `LeftPanelSelectionTest#theActivePathOfTheAppAndTheSettingsViewModelsAgreeThroughLoadedReadOnlyAndNotFound` timed out once in its 5 s `waitFor` for `RepositoryState.NotFound` (line 558) in the first full gate of 05.1-11, and in 2 of 7 runs of the class alone (each time on the first run after a rebuild); the rerun gate (`--rerun-tasks`) was 1372/1372 green
   status: open
   **What:** the case deletes the file and emits a null watcher event, then waits 5 s for the not-found state. 05.1-11 changes only the list layout (the inset of the list items), not the repository, the watcher or the read-only and not-found screens.
+- Stale wording: a few KDoc comments outside 05.1-12's files still name the removed rail or screens menu: `ui/Screen.kt` (Settings "opened from the rail's Configuración button"), `ui/layout/HideOnScroll.kt` ("the rail and +"), `ui/nav/MorePopover.kt` (scrim "as the screens menu had"), `ui/nav/GlassCircleButton.kt` and `ui/filter/InlineFilter.kt` (accent dot "as the rail's")
+  status: open
+  **What:** comments only; no code, symbol or spoken label (NavRemovalTest strips comments and is green). 05.1-12 fixed the AppRoot and NavIcons comments its acceptance criteria cover; these other files are outside its file list. For the 05.1-15 close-out to reword if wanted.
