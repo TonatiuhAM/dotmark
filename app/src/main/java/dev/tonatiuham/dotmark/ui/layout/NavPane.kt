@@ -87,6 +87,15 @@ internal const val NAV_RECENT_TAG_PREFIX = "navRecent:"
 /** Test tag prefix of the "Quitar" buttons of the unavailable recent files (followed by the path). */
 internal const val NAV_REMOVE_TAG_PREFIX = "navRemove:"
 
+/** Test tag of the floating glass panel of the sidebar (spec 17 section 3.3). */
+internal const val NAV_SIDEBAR_TAG = "navSidebar"
+
+/** Test tag of the fixed header row of the sidebar: the "Pantallas" title and the gear (ADR-230 R-3). */
+internal const val NAV_HEADER_TAG = "navHeader"
+
+/** Test tag of the gear "Configuración" at the end of the sidebar's header (D6, ADR-193). */
+internal const val NAV_GEAR_TAG = "navGear"
+
 /** The four section headers of the left panel, in order (spec 14 section 3.4; sentence case of the spec's lowercase labels). */
 internal const val NAV_SECTION_SCREENS = "Pantallas"
 internal const val NAV_SECTION_TAGS = "Tags"

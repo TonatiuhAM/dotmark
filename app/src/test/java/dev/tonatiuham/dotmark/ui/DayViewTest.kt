@@ -24,7 +24,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
-import androidx.compose.ui.test.swipeDown
 import dev.tonatiuham.dotmark.data.ByteDiff
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
@@ -40,7 +39,6 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_MONTH_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
-import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.lists.FILTER_EMPTY_CLEAR_TAG
@@ -349,19 +347,26 @@ class DayViewTest {
     }
 
     @Test
-    fun theScreensMenuOpenedFromTheDayHasNoSelectedList() {
+    fun noPantallasRowIsSelectedWhileADayIsShownAndNoMenuOpensOnTwoPanes() {
         launch()
         showDay(d1)
-        // Scrolling the panel to the day hid the panel's rail (Q4 A); a swipe back up brings it back.
-        navList().performTouchInput { swipeDown() }
-        rule.waitForIdle()
+        // On two panes there is no screens menu (spec 17 sections 3.1 and 6): a menu state is closed at once and nothing is drawn.
+        rule.runOnUiThread { viewModel.openMenu() }
+        waitFor { !viewModel.menuOpen.value }
+        assertEquals("no menu pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Pantallas")).fetchSemanticsNodes().size)
 
-        rule.onNodeWithContentDescription("Pantallas").performClick()
-        waitFor { countTag(SCREENS_MENU_ENTRY_TAG) == 6 }
-        val selected = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG).fetchSemanticsNodes()
-            .count { it.config.getOrNull(SemanticsProperties.Selected) == true }
+        // The sidebar's six "Pantallas" rows are the selector there, and none is selected while a day is shown (spec 17 3.5).
+        reveal(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name)
+        val rows = rule.onAllNodes(hasTestTagPrefix(NAV_SCREEN_TAG_PREFIX)).fetchSemanticsNodes()
+        assertEquals("the six rows are shown", 6, rows.size)
+        val selected = rows.count { it.config.getOrNull(SemanticsProperties.Selected) == true }
         assertEquals("no list is selected while a day is shown", 0, selected)
     }
+
+    private fun hasPaneTitle(title: String) =
+        androidx.compose.ui.test.SemanticsMatcher("has the pane title $title") {
+            it.config.getOrNull(SemanticsProperties.PaneTitle) == title
+        }
 
     @Test
     fun aFilterThatMatchesNothingOnTheDayShowsTheFilterEmptyStateAndQuitarFiltroBringsTheRowsBack() {

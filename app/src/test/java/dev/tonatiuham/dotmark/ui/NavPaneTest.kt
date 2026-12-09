@@ -12,6 +12,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
@@ -55,6 +56,8 @@ import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.MonthGroup
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.filter.INLINE_GROUP_TAG
+import dev.tonatiuham.dotmark.ui.filter.NAV_FILTERS_TAG
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_MONTH_TAG_PREFIX
@@ -65,7 +68,9 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_SECTION_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_TAG_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NavPane
-import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
+import dev.tonatiuham.dotmark.ui.layout.NAV_GEAR_TAG
+import dev.tonatiuham.dotmark.ui.layout.NAV_HEADER_TAG
+import dev.tonatiuham.dotmark.ui.layout.NAV_SIDEBAR_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_ACTION_MIGRATE
@@ -207,6 +212,9 @@ class NavPaneTest {
     private fun loadedPath() = (repository.state.value as? RepositoryState.Loaded)?.path
 
     private val hiddenFromAccessibility = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
+
+    private fun hasPaneTitle(title: String) =
+        SemanticsMatcher("has the pane title $title") { it.config.getOrNull(SemanticsProperties.PaneTitle) == title }
 
     @Test
     fun theTagsOfTheFileAreChipsInAlphabeticalOrderBetweenPantallasAndFechas() {
@@ -685,26 +693,19 @@ class NavPaneTest {
     }
 
     @Test
-    fun theOpenScreensMenuMakesThePanelInert() {
+    fun openingTheMenuStateOnTwoPanesClosesItAndThePanelStaysUsable() {
         launch()
         waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
 
-        rule.onNodeWithContentDescription("Pantallas").performClick()
-        waitFor { countTag(SCREENS_MENU_ENTRY_TAG) == 6 }
-
-        // On the inner screen the menu is drawn over the whole window, panel included (ADR-211, Q3 A): a tap on the panel lands
-        // on the menu's scrim, which only closes the menu, and never reaches a row of the panel.
-        val before = file.readBytes()
+        // Spec 17 section 6, NAV-18: on two panes there is no menu; a menu state opened there (by a fold or a stale call) is
+        // closed at once, nothing is drawn for it and the panel never turns inert because of it.
+        rule.runOnUiThread { viewModel.openMenu() }
+        waitFor { !viewModel.menuOpen.value }
+        assertEquals("no menu pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Pantallas")).fetchSemanticsNodes().size)
         val terminadas = rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name)
-        terminadas.assert(hiddenFromAccessibility)
-        rule.onNodeWithTag(NAV_TAG_TAG_PREFIX + "CASA").assert(hiddenFromAccessibility)
+        terminadas.assert(!hiddenFromAccessibility)
         terminadas.performClick()
-        waitFor { countTag(SCREENS_MENU_ENTRY_TAG) == 0 }
-        rule.waitForIdle()
-
-        assertEquals("a panel tap under the menu changes nothing but the menu", Screen.Home, viewModel.screen.value)
-        assertFalse("and sets no filter", pendientesView().filter.isActive)
-        assertArrayEquals(before, file.readBytes())
+        waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
     }
 
     @Test
@@ -729,9 +730,12 @@ class NavPaneTest {
         assertTrue("the panel is still open", count("Qué se intentó") > 0)
     }
 
-    // ---- The rail in the panel (C-04, ADR-211, Q4 A, R1) ------------------------------------------------------------
+    // ---- The floating sidebar (spec 17 sections 3.3 and 3.4, ADR-230 R-1 and R-3, G-05-1) -----------------------------
 
-    private fun railCount() = rule.onAllNodesWithContentDescription("Filtrar").fetchSemanticsNodes().size
+    /** The controls of the old rail; none of them exists on two panes any more (spec 17 section 3.1). */
+    private fun railCount() =
+        rule.onAllNodesWithContentDescription("Filtrar").fetchSemanticsNodes().size +
+            rule.onAllNodesWithContentDescription("Pantallas").fetchSemanticsNodes().size
 
     private fun contentList() = rule.onNode(hasTestTag(SHELL_LIST_TAG))
 
@@ -755,73 +759,166 @@ class NavPaneTest {
 
     private fun plusCount() = rule.onAllNodesWithContentDescription("Agregar").fetchSemanticsNodes().size
 
+    /** The sidebar, its header and its gear, which never move or hide (R-1, R-3). */
+    private fun fixedParts() = listOf(bounds(NAV_SIDEBAR_TAG), bounds(NAV_HEADER_TAG), bounds(NAV_GEAR_TAG))
+
     @Test
-    fun scrollingThePanelDownHidesItsRailAndScrollingUpOrStoppingBringsItBack() {
-        launch(longJournal, waitForCalendar = false)
-        waitFor { countTag(NAV_TAG_TAG_PREFIX + "ETIQUETA01") > 0 }
-        assertEquals("the rail shows at first", 1, railCount())
+    fun theSidebarFloatsInsideTheNavigationPaneWithAnEightDpMarginAndNothingOverIt() {
+        launch()
+        val pane = bounds(NAV_PANE_TAG)
+        val sidebar = bounds(NAV_SIDEBAR_TAG)
+        val margin = 8f * rule.density.density
+        // Robolectric has no system bars, so the margin is the whole inset (P-4).
+        assertEquals("left margin", pane.left + margin, sidebar.left, 1f)
+        assertEquals("top margin", pane.top + margin, sidebar.top, 1f)
+        assertEquals("right margin", pane.right - margin, sidebar.right, 1f)
+        assertEquals("bottom margin", pane.bottom - margin, sidebar.bottom, 1f)
 
-        // Content moves up while the finger moves up: the user scrolls the panel down.
-        dragHeld(navList(), dy = -40f)
-        assertEquals("the panel rail hides while the panel scrolls down", 0, railCount())
-        assertEquals("the + is not part of the panel's scroll", 1, plusCount())
-
-        // Scrolling back up brings it back while the finger is still down.
-        navList().performTouchInput { repeat(10) { moveBy(Offset(0f, 40f), delayMillis = 16) } }
-        rule.waitForIdle()
-        assertEquals("the rail returns when the panel scrolls up", 1, railCount())
-
-        navList().performTouchInput { repeat(10) { moveBy(Offset(0f, -40f), delayMillis = 16) } }
-        rule.waitForIdle()
-        assertEquals(0, railCount())
-        // ADR-091: it comes back when the scroll stops.
-        release(navList())
-        assertEquals("the rail returns when the scroll stops", 1, railCount())
+        // Nothing from outside the sidebar is drawn over it: no rail, no "+", no menu (G-05-1).
+        val foreign = rule.onAllNodes(hasClickAction() and !hasAnyAncestor(hasTestTag(NAV_SIDEBAR_TAG)))
+            .fetchSemanticsNodes()
+            .filter { it.boundsInRoot.overlaps(sidebar) }
+        assertEquals("no control outside the sidebar overlaps it: $foreign", 0, foreign.size)
+        assertEquals("no rail control exists", 0, railCount())
     }
 
     @Test
-    fun scrollingTheContentListHidesThePlusAndLeavesThePanelRailShown() {
+    fun theFixedHeaderHoldsPantallasAndTheGearAndTheListScrollsBelowIt() {
+        launch(longJournal, waitForCalendar = false)
+        waitFor { countTag(NAV_TAG_TAG_PREFIX + "ETIQUETA01") > 0 }
+        val header = bounds(NAV_HEADER_TAG)
+        assertEquals("the header row is 48 dp tall", 48f, dp(header.height), 0.5f)
+
+        val title = rule.onNodeWithTag(NAV_SECTION_TAG_PREFIX + "Pantallas")
+        title.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        title.assert(hasAnyAncestor(hasTestTag(NAV_HEADER_TAG)))
+        val gear = rule.onNodeWithTag(NAV_GEAR_TAG)
+        gear.assertContentDescriptionEquals("Configuración").assertHasClickAction()
+        gear.assert(hasAnyAncestor(hasTestTag(NAV_HEADER_TAG)))
+        val gearBounds = bounds(NAV_GEAR_TAG)
+        assertEquals("the gear is 48 dp wide", 48f, dp(gearBounds.width), 0.5f)
+        assertEquals("the gear is 48 dp tall", 48f, dp(gearBounds.height), 0.5f)
+        assertEquals("the gear is at the end of the header", header.right, gearBounds.right, 1f)
+        assertTrue("the title is before the gear", bounds(NAV_SECTION_TAG_PREFIX + "Pantallas").left < gearBounds.left)
+
+        // The list scrolls below the header to its end: the header never moves and no row goes above its bottom edge.
+        repeat(12) {
+            navList().performTouchInput {
+                down(center)
+                moveBy(Offset(0f, -120f), delayMillis = 16)
+                up()
+            }
+            rule.waitForIdle()
+            assertEquals("the header does not scroll", header, bounds(NAV_HEADER_TAG))
+            assertEquals("the gear does not scroll", gearBounds, bounds(NAV_GEAR_TAG))
+            rule.onAllNodes(hasTestTagPrefix(NAV_SCREEN_TAG_PREFIX)).fetchSemanticsNodes().forEach { row ->
+                assertTrue("a Pantallas row never scrolls under the header", row.boundsInRoot.top >= header.bottom - 1f)
+            }
+        }
+        assertEquals("the list reached its end", 1, countTag(NAV_SECTION_TAG_PREFIX + "Archivos recientes"))
+    }
+
+    @Test
+    fun theGearShowsTheSettingsInTheContentPaneAndWritesNothing() {
+        launch()
+        val before = file.readBytes()
+
+        rule.onNodeWithTag(NAV_GEAR_TAG).performClick()
+        waitFor { countTag(SETTINGS_SCREEN_TAG) > 0 }
+
+        assertEquals(Screen.Settings, viewModel.screen.value)
+        val content = bounds(CONTENT_PANE_TAG)
+        val settings = bounds(SETTINGS_SCREEN_TAG)
+        assertTrue("the settings show in the content pane", settings.left >= content.left - 1f && settings.right <= content.right + 1f)
+        assertEquals("the sidebar stays", 1, countTag(NAV_SIDEBAR_TAG))
+        assertArrayEquals("the gear writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun scrollingTheSidebarHidesNothing() {
+        launch(longJournal, waitForCalendar = false)
+        waitFor { countTag(NAV_TAG_TAG_PREFIX + "ETIQUETA01") > 0 }
+        assertEquals("no rail in the sidebar", 0, railCount())
+        val fixed = fixedParts()
+
+        // Content moves up while the finger moves up: the user scrolls the sidebar down, and nothing hides (R-1).
+        dragHeld(navList(), dy = -10f)
+        assertEquals("the sidebar, its header and its gear stay while it scrolls down", fixed, fixedParts())
+        assertTrue("its rows stay", rule.onAllNodes(hasTestTagPrefix(NAV_TAG_TAG_PREFIX)).fetchSemanticsNodes().isNotEmpty())
+        assertEquals("the + is not part of the sidebar's scroll", 1, plusCount())
+
+        navList().performTouchInput { repeat(10) { moveBy(Offset(0f, 10f), delayMillis = 16) } }
+        rule.waitForIdle()
+        assertEquals("and while it scrolls up", fixed, fixedParts())
+        release(navList())
+        assertEquals("and when the scroll stops", fixed, fixedParts())
+        assertEquals("still no rail", 0, railCount())
+    }
+
+    @Test
+    fun scrollingTheContentListHidesOnlyThePlus() {
         launch(longJournal, waitForCalendar = false)
         waitFor { countTag(NAV_TAG_TAG_PREFIX + "ETIQUETA01") > 0 && count("tarea 1") > 0 }
         assertEquals(1, plusCount())
+        val fixed = fixedParts()
 
         dragHeld(contentList(), dy = -40f)
         assertEquals("the + hides with the content list", 0, plusCount())
-        assertEquals("the panel rail stays", 1, railCount())
+        assertEquals("the sidebar never hides (R-1)", fixed, fixedParts())
         release(contentList())
         assertEquals("the + returns when the scroll stops", 1, plusCount())
-        assertEquals(1, railCount())
+        assertEquals(fixed, fixedParts())
+        assertEquals("no rail anywhere", 0, railCount())
     }
 
     @Test
-    fun theRitualShowsNoRailInThePanel() {
+    fun theHeaderAndGearShowWithTheRitualAndTheSettings() {
         launch()
         waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
-        assertEquals(1, railCount())
 
         rule.runOnUiThread { viewModel.openRitual() }
-        waitFor { viewModel.screen.value == Screen.Ritual }
-        waitFor { railCount() == 0 }
-        assertEquals("the panel stays", 1, countTag(NAV_PANE_TAG))
+        waitFor { viewModel.screen.value == Screen.Ritual && countTag(RITUAL_SCREEN_TAG) > 0 }
+        assertEquals("the header stays with the ritual", 1, countTag(NAV_HEADER_TAG))
+        rule.onNodeWithTag(NAV_SECTION_TAG_PREFIX + "Pantallas").assertExists()
+        rule.onNodeWithTag(NAV_GEAR_TAG).assertHasClickAction()
+        assertEquals("no rail with the ritual", 0, railCount())
+
+        rule.onNodeWithTag(NAV_GEAR_TAG).performClick()
+        waitFor { viewModel.screen.value == Screen.Settings && countTag(SETTINGS_SCREEN_TAG) > 0 }
+        assertEquals("the header stays with the settings", 1, countTag(NAV_HEADER_TAG))
+        rule.onNodeWithTag(NAV_GEAR_TAG).assertHasClickAction()
+        assertEquals("no rail with the settings", 0, railCount())
+    }
+
+    /** The gear and the "Filtros" row are inert and hidden from accessibility: a tap opens neither the settings nor the options. */
+    private fun assertGearAndFiltrosAreInert(screenBefore: Screen) {
+        val gear = rule.onNodeWithTag(NAV_GEAR_TAG)
+        val filtros = rule.onNodeWithTag(NAV_FILTERS_TAG)
+        gear.assert(hiddenFromAccessibility)
+        filtros.assert(hiddenFromAccessibility)
+        gear.performClick()
+        filtros.performClick()
+        rule.waitForIdle()
+        assertEquals("a gear tap under an overlay opens no settings", screenBefore, viewModel.screen.value)
+        assertEquals("a Filtros tap under an overlay does not expand it", 0, countTag(INLINE_GROUP_TAG))
     }
 
     @Test
-    fun theRailOfThePanelIsInertAndHiddenFromAccessibilityUnderASheetAndUnderVerQuePaso() {
+    fun theGearAndTheFiltrosRowAreInertAndHiddenUnderASheetAndUnderVerQuePaso() {
         launch()
         waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
-        rule.onNodeWithContentDescription("Filtrar").assert(!hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_GEAR_TAG).assert(!hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_FILTERS_TAG).assert(!hiddenFromAccessibility)
 
         rule.onNodeWithContentDescription("Agregar").performClick()
         waitFor { countTag(COMPOSER_TEXT_TAG) > 0 }
-        rule.onNodeWithContentDescription("Filtrar").assert(hiddenFromAccessibility)
-        rule.onNodeWithContentDescription("Filtrar").performClick()
-        rule.waitForIdle()
-        assertEquals("a tap on the rail under a sheet opens no filter", null, viewModel.filterSheet.value)
+        assertGearAndFiltrosAreInert(Screen.Home)
         assertTrue("the composer is still open", countTag(COMPOSER_TEXT_TAG) > 0)
 
         rule.runOnUiThread { viewModel.closeSheet() }
         waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
-        rule.onNodeWithContentDescription("Filtrar").assert(!hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_GEAR_TAG).assert(!hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_FILTERS_TAG).assert(!hiddenFromAccessibility)
 
         // An editor outside the app rewrites every entry, so the next action on one of them is discarded.
         file.writeBytes(
@@ -836,22 +933,8 @@ class NavPaneTest {
         waitFor { count("Ver qué pasó") > 0 }
         rule.onNodeWithText("Ver qué pasó").performClick()
         waitFor { count("Qué se intentó") > 0 }
-        rule.onNodeWithContentDescription("Filtrar").assert(hiddenFromAccessibility)
-        rule.onNodeWithContentDescription("Filtrar").performClick()
-        rule.waitForIdle()
-        assertEquals("a tap on the rail under Ver qué pasó opens no filter", null, viewModel.filterSheet.value)
-    }
-
-    @Test
-    fun theRailOfThePanelIsHiddenFromAccessibilityUnderTheOpenMenu() {
-        launch()
-        waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
-
-        rule.onNodeWithContentDescription("Pantallas").performClick()
-        waitFor { countTag(SCREENS_MENU_ENTRY_TAG) == 6 }
-
-        rule.onNodeWithContentDescription("Filtrar").assert(hiddenFromAccessibility)
-        assertEquals("no filter sheet opened", null, viewModel.filterSheet.value)
+        assertGearAndFiltrosAreInert(Screen.Home)
+        assertTrue("the panel is still open", count("Qué se intentó") > 0)
     }
 
     // ---- ReadOnly (Q6, ADR-201) ------------------------------------------------------------------------------------
