@@ -1,5 +1,7 @@
 package dev.tonatiuham.dotmark.ui.glass
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.settings.Accent
 import dev.tonatiuham.dotmark.domain.settings.ThemeMode
@@ -108,6 +111,31 @@ class GlassBackendTest {
         rule.onNodeWithTag("shadowed").assertWidthIsEqualTo(52.dp).assertHeightIsEqualTo(52.dp)
     }
 
+    /**
+     * A surface given a 16 dp start padding by its caller, drawn by [backend]: the padding is applied once, so the content
+     * starts 16 dp in and the surface is 16 dp wider than its 10 dp content. A backend that chains the caller's modifier
+     * twice puts the content 32 dp in (and doubles a caller's scale, semantics and click handling).
+     */
+    private fun assertTheCallersModifierIsAppliedOnce(backend: GlassBackend) {
+        rule.setContent {
+            CompositionLocalProvider(LocalGlassBackend provides backend) {
+                DotmarkTheme(themeMode = ThemeMode.DARK) {
+                    GlassScreen(
+                        list = { modifier -> LazyColumn(modifier) { items((0 until 3).toList()) { Text("fila $it") } } },
+                        overlays = {
+                            GlassSurface(level = GlassLevel.RAIL, modifier = Modifier.padding(start = 16.dp)) {
+                                Box(Modifier.size(10.dp).testTag("inner"))
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        val inner = rule.onNodeWithTag("inner").fetchSemanticsNode().boundsInRoot
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertEquals("the caller's padding is applied once", with(rule.density) { 16.dp.toPx() }, inner.left - root.left, 0.5f)
+    }
+
     /** Whether [modifier] carries a `dropShadow` element, by its inspector name. */
     private fun hasDropShadow(modifier: Modifier): Boolean =
         modifier.foldIn(false) { found, element -> found || (element as? InspectableValue)?.nameFallback == "dropShadow" }
@@ -168,6 +196,15 @@ class GlassBackendTest {
 
     @Test
     fun noBlurBackendComposesAShadowedSurfaceAtItsSize() = assertShadowedSurfaceKeepsItsSize(NoBlurGlassBackend)
+
+    @Test
+    fun nativeBackendAppliesTheCallersModifierOnce() = assertTheCallersModifierIsAppliedOnce(NativeGlassBackend)
+
+    @Test
+    fun hazeBackendAppliesTheCallersModifierOnce() = assertTheCallersModifierIsAppliedOnce(HazeGlassBackend)
+
+    @Test
+    fun noBlurBackendAppliesTheCallersModifierOnce() = assertTheCallersModifierIsAppliedOnce(NoBlurGlassBackend)
 
     @Test
     fun theShadowIsChainedBeforeTheBackendModifier() {
