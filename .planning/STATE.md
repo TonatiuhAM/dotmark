@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 6
 current_phase_name: Widget
 status: executing
-stopped_at: Completed 05.1-08-PLAN.md
-last_updated: "2026-12-09T15:38:18.191Z"
+stopped_at: Completed 05.1-09-PLAN.md
+last_updated: "2026-12-09T15:54:10.500Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 05 complete, transitioned to Phase 6
-state_head: 1a57665f2efd0cb2f733f859e81d73e260db3be0
+state_head: 1276e8bd941f66e4ea743c6b45dc81cd505e930f
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 82
-  completed_plans: 75
+  completed_plans: 76
   percent: 56
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 9 of 15
+Plan: 10 of 15
 Status: Ready to execute
 Last activity: 2026-12-09 — 05.1-02 complete (a discarded fix from the format list closes the list, ADR-221/ADR-232)
 
@@ -135,6 +135,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P06 | 10 min | 3 tasks | 9 files |
 | Phase 05.1 P07 | 15 min | 3 tasks | 15 files |
 | Phase 05.1 P08 | 16 min | 3 tasks | 12 files |
+| Phase 05.1 P09 | 12 min | 3 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -258,6 +259,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-07: the native and no-blur glass backends now chain the caller's modifier once (Modifier.composed); before, every GlassSurface padding, press scale and glass.shadow was applied twice
 - [Phase 05.1]: 05.1-08: every capsule segment tap calls its callback, also on the active section; navigate() to the shown screen changes nothing, so no guard is needed; Más always calls onMore
 - [Phase 05.1]: 05.1-08: EntriesScreen takes indicator with a default of rememberSectionIndicatorState(screen, form) for direct test compositions; AppRoot always passes the hoisted one
+- [Phase 05.1]: 05.1-09: the Más scrim consumes drags with a drag detector inside its clickable, so a swipe over it closes nothing (ADR-230 R-8)
+- [Phase 05.1]: 05.1-09: MorePopover receives the section the capsule shows, so its active row agrees with the Más icon; it is passed only on one pane
 
 ### Pending Todos
 
@@ -288,6 +291,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T15:38:17.917Z
-Stopped at: Completed 05.1-08-PLAN.md
+Last session: 2026-12-09T15:54:10.228Z
+Stopped at: Completed 05.1-09-PLAN.md
 Resume file: None
