@@ -312,3 +312,9 @@ The phase 5.1 redesign of the rail placement (`.planning/phase-5.1-request.md`) 
 
 _Verified: 2026-12-08T16:50:17Z_
 _Verifier: Claude (gsd-verifier)_
+
+## Device re-run after the review fixes (2026-12-08, Z Fold SM-F971B, unfolded portrait)
+
+- `InnerScreenInstrumentedTest` on the current build: **4/5 pass**. Folded first (window 475 dp): 5/5 failed on the 600 dp precondition, as expected; not a defect.
+- **Fails 3/3:** `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine`. Diagnostic (temporary, not committed): after the tap on the day-1 cell the screen is `Settings`. The panel rail (05-17, C-04, ADR-211 Q3) sits over the "Fechas" calendar, and the tap at the cell's centre lands on "Configuración". It is not a regression of the review fixes; it depends on the rail having reappeared after the panel scroll (ADR-166), which is why 05-09 passed. It matches the user's own report for phase 5.1 ("la cápsula tapa el calendario, los días 1 y 7 quedan ocultos").
+- **Gap:** the panel rail overlaps calendar cells (C-04 placement). Fix pending the user's choice: now in Phase 5, or in phase 5.1, which removes the rail from the panel (request D6/D7, "nada debe quedar encima de ella").
