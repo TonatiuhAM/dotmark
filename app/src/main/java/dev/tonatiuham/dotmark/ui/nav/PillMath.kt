@@ -49,8 +49,22 @@ fun rowSpan(position: Float, tops: FloatArray, heights: FloatArray): Pair<Float,
     return top to height
 }
 
-/** RED stub of plan 05.1-10: replaced by the speed estimate. */
-fun emaSpeed(previous: Float, deltaDp: Float, deltaMillis: Long, factor: Float = 0.5f): Float = 0f
+/**
+ * The pill's speed during a capsule drag, in dp per second (UI-SPEC P-13; RESEARCH Pattern 2): an exponential moving
+ * average of the sample `|deltaDp| / deltaMillis`, weighted by [factor], over [previous]. A drag moves the pill with
+ * `snapTo`, which zeroes the animation velocity, so the capsule estimates the speed itself from each delta. A [deltaMillis]
+ * of 0 (two deltas in the same frame) gives no sample and leaves [previous] unchanged.
+ */
+fun emaSpeed(previous: Float, deltaDp: Float, deltaMillis: Long, factor: Float = 0.5f): Float {
+    if (deltaMillis <= 0L) return previous
+    val sample = abs(deltaDp) * 1000f / deltaMillis
+    return previous + factor * (sample - previous)
+}
 
-/** RED stub of plan 05.1-10: replaced by the clamped drag position. */
-fun dragPosition(start: Float, deltaPx: Float, slotPx: Float, lastSlot: Int): Float = start
+/**
+ * The pill's position in slot units during a capsule drag (spec 17 §3.2; UI-SPEC "The capsule: tap and drag"): the
+ * position at the drag's start, [start], plus the finger's total travel [deltaPx] in slots of [slotPx], clamped to
+ * `0..lastSlot` so the pill stays between the centers of the first and the last segment and follows the finger one to one.
+ */
+fun dragPosition(start: Float, deltaPx: Float, slotPx: Float, lastSlot: Int): Float =
+    (start + deltaPx / slotPx).coerceIn(0f, lastSlot.toFloat())
