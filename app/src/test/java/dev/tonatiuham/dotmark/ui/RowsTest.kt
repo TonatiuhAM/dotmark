@@ -26,6 +26,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
@@ -35,6 +36,10 @@ import dev.tonatiuham.dotmark.ui.components.TaskRow
 import dev.tonatiuham.dotmark.ui.components.MalformedBadge
 import dev.tonatiuham.dotmark.ui.components.StateIndicator
 import dev.tonatiuham.dotmark.ui.components.TagChipRow
+import dev.tonatiuham.dotmark.ui.layout.ThumbSide
+import dev.tonatiuham.dotmark.ui.lists.ListInset
+import dev.tonatiuham.dotmark.ui.lists.listInsetFor
+import dev.tonatiuham.dotmark.ui.nav.NavForm
 import dev.tonatiuham.dotmark.ui.motion.HapticMoment
 import dev.tonatiuham.dotmark.ui.motion.Haptics
 import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
@@ -181,6 +186,7 @@ class RowsTest {
         onCircleTap: () -> Unit = {},
         onBodyClick: () -> Unit = {},
         onFix: () -> Unit = {},
+        inset: ListInset = ListInset.None,
     ) {
         Box(Modifier.width(360.dp)) {
             TaskRow(
@@ -191,6 +197,7 @@ class RowsTest {
                 onBodyClick = onBodyClick,
                 onFix = onFix,
                 modifier = modifier,
+                inset = inset,
             )
         }
     }
@@ -365,5 +372,115 @@ class RowsTest {
         assertEquals(Int.MAX_VALUE, layout.layoutInput.maxLines)
         assertNotEquals(TextOverflow.Ellipsis, layout.layoutInput.overflow)
         assertEquals(long.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
+    }
+
+    // ---- 05.1-11: the controls inset of the one-pane list (spec 17 §3.6, ADR-230 R-5, ADR-232 (b), ADR-233) ----
+
+    /** A text long enough to wrap, so its node is as wide as the room the row gives it. */
+    private val longText = "palabra ".repeat(200).trim()
+
+    private fun textBounds(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+    private fun circleBounds() = rule.onNodeWithContentDescription("Marcar como hecha").getUnclippedBoundsInRoot()
+
+    /** The right edge of the window: the 360 dp test box is narrowed to it, so the row's full width ends there. */
+    private fun windowRight() = rule.onRoot().getUnclippedBoundsInRoot().right
+
+    /** Asserts [actual] is [expected] within one pixel. */
+    private fun assertDp(message: String, expected: androidx.compose.ui.unit.Dp, actual: androidx.compose.ui.unit.Dp) {
+        val px = with(rule.density) { (expected - actual).toPx() }
+        assertTrue("$message: expected $expected, was $actual", kotlin.math.abs(px) <= 1f)
+    }
+
+    @Test
+    fun theInsetIsOnTheThumbSideOnOnePaneAndAbsentOnTwoPanes() {
+        assertEquals(ListInset(0.dp, 64.dp), listInsetFor(NavForm.ONE_PANE, ThumbSide.End))
+        assertEquals(ListInset(64.dp, 0.dp), listInsetFor(NavForm.ONE_PANE, ThumbSide.Start))
+        assertEquals(ListInset.None, listInsetFor(NavForm.SIDEBAR, ThumbSide.End))
+        assertEquals(ListInset.None, listInsetFor(NavForm.SIDEBAR, ThumbSide.Start))
+        assertEquals(ListInset(0.dp, 0.dp), ListInset.None)
+    }
+
+    @Test
+    fun anEndInsetMovesOnlyTheTextEndAndTheRowStillSpansTheWidth() {
+        rule.setContent {
+            Themed {
+                TaskRowUnderTest(
+                    entry(RowKind.Task(TaskState.PENDING), text = longText),
+                    modifier = Modifier.testTag("row"),
+                    inset = ListInset(0.dp, 64.dp),
+                )
+            }
+        }
+        val row = rule.onNodeWithTag("row").getUnclippedBoundsInRoot()
+        assertDp("the row (its background) starts at the left edge", 0.dp, row.left)
+        assertDp("the row (its background) spans the full width", windowRight(), row.right)
+        assertDp("the text ends 64 + 12 dp before the row's end", row.right - 76.dp, textBounds(longText).right)
+        assertDp("right-handed the circle stays at the row start", 0.dp, circleBounds().left)
+    }
+
+    @Test
+    fun aStartInsetMovesTheCircleAndTheTextTogetherAndTheRowStillSpansTheWidth() {
+        var inset by mutableStateOf(ListInset.None)
+        var depth by mutableStateOf(0)
+        rule.setContent {
+            Themed {
+                TaskRowUnderTest(
+                    entry(RowKind.Task(TaskState.PENDING), text = longText, depth = depth),
+                    modifier = Modifier.testTag("row"),
+                    inset = inset,
+                )
+            }
+        }
+        val circleBefore = circleBounds()
+        val textBefore = textBounds(longText)
+        rule.runOnIdle { inset = ListInset(64.dp, 0.dp) }
+        val row = rule.onNodeWithTag("row").getUnclippedBoundsInRoot()
+        assertDp("the row (its background) starts at the left edge", 0.dp, row.left)
+        assertDp("the row (its background) spans the full width", windowRight(), row.right)
+        // Left-handed the whole row content moves (ADR-233): the circle is no longer under the controls on the left.
+        assertDp("the circle moves right by 64 dp", circleBefore.left + 64.dp, circleBounds().left)
+        assertDp("the circle keeps its width", circleBefore.right - circleBefore.left, circleBounds().right - circleBounds().left)
+        assertDp("the text starts 64 dp further right", textBefore.left + 64.dp, textBounds(longText).left)
+        assertDp("the text ends 12 dp before the row's end", row.right - 12.dp, textBounds(longText).right)
+        rule.runOnIdle { depth = 2 }
+        assertDp("the inset adds to the indentation", 48.dp + 64.dp, circleBounds().left)
+    }
+
+    @Test
+    fun aNoteRowTakesTheInsetOnEitherSide() {
+        var inset by mutableStateOf(ListInset(64.dp, 0.dp))
+        rule.setContent {
+            Themed {
+                Box(Modifier.width(360.dp)) {
+                    NoteRow(
+                        row = entry(RowKind.Note, text = longText),
+                        dateLabel = "",
+                        tagColor = { Color.Magenta },
+                        onBodyClick = {},
+                        modifier = Modifier.testTag("row"),
+                        inset = inset,
+                    )
+                }
+            }
+        }
+        val end = windowRight()
+        assertDp("left-handed the text starts at 64 + 12 dp", 76.dp, textBounds(longText).left)
+        assertDp("left-handed the text ends at 12 dp from the end", end - 12.dp, textBounds(longText).right)
+        assertDp("the row spans the full width", end, rule.onNodeWithTag("row").getUnclippedBoundsInRoot().right)
+        rule.runOnIdle { inset = ListInset(0.dp, 64.dp) }
+        assertDp("right-handed the text starts at 12 dp", 12.dp, textBounds(longText).left)
+        assertDp("right-handed the text ends 64 + 12 dp before the end", end - 76.dp, textBounds(longText).right)
+        assertDp("the row spans the full width", end, rule.onNodeWithTag("row").getUnclippedBoundsInRoot().right)
+    }
+
+    @Test
+    fun withTheDefaultInsetTheTextKeepsItsOwn12dp() {
+        rule.setContent {
+            Themed { TaskRowUnderTest(entry(RowKind.Task(TaskState.PENDING), text = longText)) }
+        }
+        assertDp("the circle at the row start", 0.dp, circleBounds().left)
+        assertDp("the text starts after the 48 dp circle", 48.dp, textBounds(longText).left)
+        assertDp("the text ends 12 dp before the row's end", windowRight() - 12.dp, textBounds(longText).right)
     }
 }

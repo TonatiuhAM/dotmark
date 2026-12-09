@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.RowKind
+import dev.tonatiuham.dotmark.ui.lists.ListInset
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Radii
 import dev.tonatiuham.dotmark.ui.theme.Spacing
@@ -51,6 +52,7 @@ fun TaskRow(
     onBodyClick: () -> Unit,
     onFix: () -> Unit,
     modifier: Modifier = Modifier,
+    inset: ListInset = ListInset.None,
 ) {
     EntryRowContainer(depth = row.depth, modifier = modifier) {
         StateIndicator(kind = row.kind, onTap = onCircleTap)

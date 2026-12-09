@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
+import dev.tonatiuham.dotmark.ui.lists.ListInset
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 
 /**
@@ -17,6 +18,7 @@ fun NoteRow(
     tagColor: (String) -> Color,
     onBodyClick: () -> Unit,
     modifier: Modifier = Modifier,
+    inset: ListInset = ListInset.None,
 ) {
     EntryRowContainer(depth = row.depth, modifier = modifier) {
         EntryBody(
