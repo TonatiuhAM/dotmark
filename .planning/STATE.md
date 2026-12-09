@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 6
 current_phase_name: Widget
 status: executing
-stopped_at: Completed 05.1-10-PLAN.md
-last_updated: "2026-12-09T16:07:52.479Z"
+stopped_at: Completed 05.1-11-PLAN.md
+last_updated: "2026-12-09T16:30:23.637Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 05 complete, transitioned to Phase 6
-state_head: d0118ff197d19dde6e27afe22e4cf1b3e5c0872f
+state_head: 338edc8ef256ec1bf17785ededa270c2c5ebf4ce
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 82
-  completed_plans: 77
+  completed_plans: 78
   percent: 56
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 11 of 15
+Plan: 12 of 15
 Status: Ready to execute
 Last activity: 2026-12-09 — 05.1-02 complete (a discarded fix from the format list closes the list, ADR-221/ADR-232)
 
@@ -137,6 +137,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P08 | 16 min | 3 tasks | 12 files |
 | Phase 05.1 P09 | 12 min | 3 tasks | 16 files |
 | Phase 05.1 P10 | 11 min | 3 tasks | 5 files |
+| Phase 05.1 P11 | 14 min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -265,6 +266,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-10: the capsule drag speed is sampled once per frame from the pill's position through emaSpeed (draggable deltas carry no time); the loop parks on a snapshotFlow while the finger is still
 - [Phase 05.1]: 05.1-10: during a capsule drag the capsule keeps press.brighten (UI-SPEC D1 table), since the drag cancels the segment press
 - [Phase 05.1]: 05.1-10: RESEARCH A1 holds: a parent Modifier.draggable takes over from selectable segments after touch slop and cancels their press
+- [Phase 05.1]: 05.1-11: ADR-233 (user, 2026-12-09): left-handed on one pane the 64 dp list inset goes on the start and moves the whole row content (done circle and text); right-handed the end inset stays on the text and the other items; two panes no inset
+- [Phase 05.1]: 05.1-11: the row start inset lives in EntryRowContainer (inside the background), the end inset in EntryBody's text padding; non-row items take Modifier.listInset on their outer modifier
 
 ### Pending Todos
 
@@ -295,6 +298,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T16:07:52.190Z
-Stopped at: Completed 05.1-10-PLAN.md
+Last session: 2026-12-09T16:30:23.354Z
+Stopped at: Completed 05.1-11-PLAN.md
 Resume file: None
