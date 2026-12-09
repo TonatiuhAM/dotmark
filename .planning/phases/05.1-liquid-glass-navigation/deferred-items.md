@@ -6,3 +6,9 @@
 - Flaky: `SettingsViewModelTest` (`pickingAValidEmptyMarkdownSwitchesToItAndLoadsAnEmptyModel`, `aResolvedPrimaryDocumentIdMapsToTheStorageRoot`) failed once with "Dispatchers.Main is used concurrently with setting it" in a full-suite run during 05.1-03; the clean rerun (`--rerun-tasks`) was 1237/1237 green
   status: open
   **What:** a coroutine from an earlier Robolectric test can still touch `Dispatchers.Main` when this class calls `Dispatchers.setMain`. Not caused by 05.1-03.
+- Flaky once: `ListSlideTest#changingToAnEmptyCanceladasSlidesInItsEmptyState` read 1 title instead of 2 at 100 ms into the slide in one combined run during 05.1-07; it passed 3 of 3 runs alone (`--rerun-tasks`) and 2 of 2 combined runs, and in the full gate
+  status: open
+  **What:** the case counts both lists mid-slide on a paused clock after `runOnUiThread`; the timing of the first frame can vary under load. Nothing in 05.1-07 touches the list slot or its transition.
+- Left-handed: the Configuración and Filtros circles float over the start of the rows under the title (8 to 60 dp from the left edge, 52 to 168 dp from the list top), where a task row has its "Marcar como hecha" circle, so a row scrolled under them cannot take that tap there
+  status: open
+  **What:** spec 17 §3.6 gives the row text a 64 dp inset on the thumb side (mirrored to the start when left-handed, UI-SPEC) but says nothing about the row's check circle, which sits at the row start. Found in 05.1-07 (`LeftHandedTest#leftHandedUndoNoticeSitsRightOfThePlusStack` now taps a task below the circles). For the list-margin plan (NAV-23) and the device review: decide whether the start inset should also clear the check circle when left-handed, or accept it as the floating-control trade-off (the row can be scrolled). Not decided here (CLAUDE.md rule 6).
