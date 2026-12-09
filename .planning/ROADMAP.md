@@ -282,10 +282,24 @@ Plans:
   3. On the open screen (chosen by window width, so split screen works) no floating capsule is shown; the sidebar is a floating glass panel whose "Pantallas" list carries the same sliding pill (no fixed bar), filters expand inline in the Tags block, Configuración is a gear in the header, "+" stays at the content pane's bottom corner; nothing overlaps the sidebar, so the "Fechas" calendar is fully tappable (gap G-05-1: `InnerScreenInstrumentedTest` passes 5/5 on the device).
   4. The active section and the pill position survive folding and unfolding; all filter, settings and entry-creation behaviour is unchanged and the file-integrity tests stay green.
   5. Any discarded fix from the "Problemas de formato" list ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior") closes the list so "Ver qué pasó" is visible (ADR-221, extended by ADR-232), with a test.
-**Plans:** 0 plans
+**Plans:** 15 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 05.1 to break down)
+- [ ] 05.1-01-PLAN.md — Tracer: ListFrame with the vertical section slide (SectionSlots, one list slot, non-section cross-fade)
+- [ ] 05.1-02-PLAN.md — ADR-221: any discarded fix closes the "Problemas de formato" list
+- [ ] 05.1-03-PLAN.md — Inline filter in the sidebar ("Filtros" with include/exclude, Y/O, group by tag)
+- [ ] 05.1-04-PLAN.md — Tokens: press.scale.control 0.92 and glass.shadow on GlassSurface
+- [ ] 05.1-05-PLAN.md — Floating glass sidebar with fixed header and gear; panel rail removed; G-05-1 JVM half
+- [ ] 05.1-06-PLAN.md — LiquidPill and SectionIndicatorState; sidebar "Pantallas" rows carry the pill
+- [ ] 05.1-07-PLAN.md — Filtros and Configuración glass circles with ControlsPlacement (top, above capsule, hidden)
+- [ ] 05.1-08-PLAN.md — SectionCapsule with project icons replaces the rail; "+" at 0.92 with shadow
+- [ ] 05.1-09-PLAN.md — "Más" popover replaces the screens menu
+- [ ] 05.1-10-PLAN.md — Capsule drag with nearest-segment release and the "gota" stretch
+- [ ] 05.1-11-PLAN.md — Uniform 64 dp list inset on one pane, mirrored left-handed
+- [ ] 05.1-12-PLAN.md — Cross-cutting proofs: removal, no new dependency, accessibility, integrity, continuity
+- [ ] 05.1-13-PLAN.md — Device: the user picks the glass.shadow value on the Fold
+- [ ] 05.1-14-PLAN.md — Device: G-05-1 5/5, device review and frame re-measurement
+- [ ] 05.1-15-PLAN.md — Spec close-out: spec 17 Implementado, ADRs, specs 01/14/03, validation map
 
 ### Phase 6: Widget
 **Goal**: The user can see and tick off their next pending tasks from the home screen and jump into quick entry without opening the app.
