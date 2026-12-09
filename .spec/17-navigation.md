@@ -33,6 +33,7 @@ Todo flota **encima** de la lista; la lista no reserva una columna vacía (§3.6
 - **Arriba a la derecha**, justo debajo del título de la pantalla, dos **círculos de vidrio** independientes de 52 dp, apilados en vertical con un hueco de unos 12 dp (D12):
   1. **Configuración** (arriba): abre la configuración ([15](15-settings.md)) como hoy.
   2. **Filtros**: abre la hoja del filtro ([09](09-tags.md)) como hoy el botón «Filtrar» del riel; el rótulo pasa de «Filtrar» a «Filtros» y el indicador de filtro activo del riel (ADR-174) pasa a este círculo.
+  - **Ventana baja:** si la ventana es demasiado baja para que estos círculos y la pila de abajo (cápsula y «+») quepan sin solaparse, Configuración y Filtros pasan justo encima de la cápsula, en la misma columna, como círculos separados y con los mismos huecos (de arriba abajo: Configuración, Filtros, cápsula, «+»); con una altura normal siguen arriba (ADR-231).
 - **En la mitad inferior**, al alcance del pulgar:
   - La **cápsula de secciones**: una sola cápsula vertical de vidrio, de 52 dp de ancho, con cuatro segmentos de 52 x 52 dp, en este orden de arriba abajo: **Pendientes**, **Notas**, **Terminadas** y **Más**; a 8 dp del borde de la pantalla, centrada en vertical en la mitad inferior y encima del «+» con un hueco de 12 dp (D14).
   - El **«+»** debajo, en su propio círculo, como hoy ([07](07-create-entries.md)): sigue a 16 dp del borde, así que su eje no se alinea con el de la cápsula y los círculos, que van a 8 dp (ADR-230).
@@ -118,6 +119,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 ### 4.3 Movimiento
 - **Píldora:** al cambiar de sección se desliza con `spring.snappy`. Mientras viaja se estira un poco en la dirección del movimiento, en proporción a la velocidad y con un tope, y vuelve a su forma al llegar (efecto «gota»). El tope exacto lo fija la UI-SPEC.
 - **Lista al cambiar de sección:** se desliza en vertical con `spring.snappy` (D5). Al ir a una sección más abajo en la forma mostrada, la lista nueva entra desde abajo; al ir a una más arriba, entra desde arriba. «Más abajo» se lee en el orden de la forma mostrada: en un panel, Pendientes, Notas, Terminadas y luego las opciones de «Más» (Migradas, Canceladas, Ritual); en dos paneles, el orden de las filas de «Pantallas»; el mismo cambio puede deslizarse al revés en la otra forma (ADR-230). Solo se desliza el contenido: en la pantalla interior la barra lateral no se mueve.
+- **Cambio a una pantalla que no es sección o desde ella** (la vista de un día, la configuración o cualquier otra pantalla que no sea sección): no hay deslizamiento; el contenido se funde con `motion.fade` (180 ms). Solo el cambio entre secciones se desliza (ADR-231).
 - **Pulsación** de los segmentos de la cápsula, los círculos, el «+», las opciones de «Más» y, si llevan pulsación, las filas de la barra lateral: escala `press.scale.control` (0,92, ADR-229) con `spring.press` y un brillo sutil (`press.brighten`). El resto de la app sigue con `press.scale` (0,96, ADR-106).
 - **Ocultar al desplazar:** la animación del riel de hoy (`spring.bouncy`).
 - **Plegar o desplegar:** fundido cruzado `motion.fade` (180 ms) entre la forma vieja y la nueva (D11); si la recreación de la actividad lo impide, sin animación (ADR-206).
@@ -138,7 +140,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - No escribe en el archivo.
 - Depende de: [01-design.md](01-design.md) (vidrio, springs, pulsación), [14-foldable-layout.md](14-foldable-layout.md) (paneles, continuidad, modo zurdo), [09-tags.md](09-tags.md) (filtro), [15-settings.md](15-settings.md), [10-migration-ritual.md](10-migration-ritual.md) y [05-views.md](05-views.md) (las pantallas).
 - La usan: todas las pantallas de lista en las dos disposiciones.
-- Decisiones: ADR-222 a ADR-230.
+- Decisiones: ADR-222 a ADR-231.
 
 ## 6. Casos límite y manejo de errores
 | Caso | Comportamiento esperado |
@@ -149,17 +151,21 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 | Plegar o desplegar a mitad de un arrastre en la cápsula | El arrastre se cancela y la sección no cambia, como el swipe de fila (ADR-163; propuesta del agente). |
 | Lista corta sin scroll | Los controles siempre visibles. |
 | Vista de un día (sin sección activa) | Sin píldora en la cápsula ni en «Pantallas» (§3.5). |
+| Ventana de un panel demasiado baja para los círculos de arriba y la pila de abajo | Configuración y Filtros pasan justo encima de la cápsula, con los mismos huecos (§3.2, ADR-231). |
+| Ir a una pantalla que no es sección o volver de ella (vista de un día, configuración) | Fundido `motion.fade`, sin deslizamiento (§4.3, ADR-231). |
 | Configuración abierta en la pantalla interior | Sin píldora en «Pantallas» (§3.5). |
 | Archivo de solo lectura | §3.8. |
 | Primer uso, sin permiso, archivo no encontrado o error de lectura | Como hoy: la tarjeta de estado ocupa la pantalla (ADR-177, ADR-201). |
 
 ## 7. Criterios de aceptación
 - [ ] Pantalla exterior: una cápsula vertical con Pendientes, Notas, Terminadas y Más, sin el botón ≡; Filtros y Configuración en círculos separados de 52 dp arriba a la derecha, debajo del título, con un hueco visible; el «+» separado debajo de la cápsula.
+- [ ] En una ventana de un panel demasiado baja para que quepan sin solaparse, los círculos de Configuración y Filtros van justo encima de la cápsula, en la misma columna y con los mismos huecos; con una altura normal siguen arriba.
 - [ ] El botón del filtro se llama «Filtros» y el indicador de filtro activo está en el círculo Filtros (y, en la barra lateral, en el encabezado «Filtros»).
 - [ ] Un toque en un segmento cambia la sección y la píldora se desliza hasta él con `spring.snappy`, sin desaparecer ni reaparecer.
 - [ ] Arrastrar arriba o abajo sobre la cápsula mueve la píldora con el dedo y, al soltar, deja la sección del segmento más cercano; soltar sobre «Más» abre el menú «Más»; un swipe horizontal sobre una fila sigue migrando o cancelando.
 - [ ] La píldora se estira en la dirección del movimiento mientras viaja y vuelve a su forma al llegar; con reducir movimiento no se estira.
 - [ ] Al cambiar de sección la lista se desliza en vertical: hacia una sección más abajo, la lista nueva entra desde abajo, y al revés; en la pantalla interior la barra lateral no se mueve.
+- [ ] Ir a una pantalla que no es sección o volver de ella (vista de un día, configuración u otra) no desliza la lista: el contenido se funde con `motion.fade` (180 ms).
 - [ ] «Más» abre un menú de vidrio con Migradas, Canceladas y Ritual de migración; elegir una opción la abre y cierra el menú; con el menú abierto hay velo y un toque fuera solo lo cierra, sin llegar a la lista; «atrás» lo cierra; con una de ellas activa, la píldora está sobre «Más» y el segmento muestra su icono.
 - [ ] Sin sección activa (vista de un día; configuración abierta en la pantalla interior) no se muestra la píldora.
 - [ ] El menú de pantallas (`ScreensMenu`) y el riel (`ActionRail`) no existen en ninguna de las dos pantallas.
@@ -207,6 +213,10 @@ Lecturas R-3 a R-8 de la UI-SPEC de la fase 5.1, confirmadas por el usuario el 2
 - **R-6 (ejes):** la cápsula y los círculos a 8 dp del borde y el «+» a 16 dp, sin alinear (§3.2).
 - **R-7 (Filtros sin filtro):** con la configuración o el ritual en el panel de contenido, el encabezado «Filtros» queda atenuado, plegado e inerte (§3.3).
 - **R-8 (alcance del velo):** el velo de «Más» cubre también la cápsula, los círculos y el «+»; solo un toque lo cierra y los arrastres se consumen (§3.2).
+
+Preguntas Q3 y Q4 de la UI-SPEC de la fase 5.1 (consideraciones que la sonda de UI dejó sin resolver), respondidas por el usuario el 2026-12-08 (ADR-231):
+- **Ventana baja:** «Circles join the bottom stack»: Configuración y Filtros pasan justo encima de la cápsula cuando no caben arriba sin solaparse (§3.2).
+- **Cambios que no son entre secciones:** «Crossfade, no slide»: fundido `motion.fade`, sin deslizamiento (§4.3).
 
 ## 9. Estado
 - **Estado:** Aprobado
