@@ -58,6 +58,9 @@ private val CapsulePillInset = Spacing.xs
 /** The three sections with their own segment, top to bottom; the fourth segment is "Más" (spec 17 §3.2). */
 private val CapsuleSections = listOf(ListScreen.PENDIENTES, ListScreen.NOTAS, ListScreen.TERMINADAS)
 
+/** RED stub of plan 05.1-10: test semantics of the segment whose icon is drawn active. */
+internal val ActiveIcon = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("ActiveIcon")
+
 /** The "Más" segment, the last of the four. */
 private const val MORE_SLOT = 3
 

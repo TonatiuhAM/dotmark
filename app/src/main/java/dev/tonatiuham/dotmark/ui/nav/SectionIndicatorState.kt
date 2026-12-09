@@ -44,6 +44,9 @@ class SectionIndicatorState(initialSlot: Int?, val lastSlot: Int) {
     /** True while a finger drags the pill (the capsule of plan 05.1-08); the settle waits for the release. */
     var dragging by mutableStateOf(false)
 
+    /** RED stub of plan 05.1-10: the drag speed. */
+    var dragSpeedDpPerS by mutableStateOf(0f)
+
     /** The slot of the shown screen, or null when it is not a section (a day view, the settings). */
     var targetSlot: Int? by mutableStateOf(initialSlot)
         internal set
