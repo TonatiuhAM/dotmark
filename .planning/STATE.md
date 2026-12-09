@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 6
 current_phase_name: Widget
 status: executing
-stopped_at: Completed 05.1-05-PLAN.md
-last_updated: "2026-12-09T05:32:00.444Z"
+stopped_at: Completed 05.1-06-PLAN.md
+last_updated: "2026-12-09T05:43:51.437Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 05 complete, transitioned to Phase 6
-state_head: d6cf7d03fc72bc5d1970304e340d6ee3fc4328be
+state_head: 08fa03503f60c79275aecef3848d7dfb80ce0f74
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 82
-  completed_plans: 72
+  completed_plans: 73
   percent: 56
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 6 of 15
+Plan: 7 of 15
 Status: Ready to execute
 Last activity: 2026-12-09 — 05.1-02 complete (a discarded fix from the format list closes the list, ADR-221/ADR-232)
 
@@ -132,6 +132,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P03 | 14 min | 2 tasks | 7 files |
 | Phase 05.1 P04 | 5 min | 2 tasks | 6 files |
 | Phase 05.1 P05 | 13 min | 3 tasks | 10 files |
+| Phase 05.1 P06 | 10 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -248,6 +249,9 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-05: the screens menu is closed by LaunchedEffect(showNav, menuOpen) on two panes, so an unfold with it open and a menu state opened on two panes both close it (spec 17 section 6)
 - [Phase 05.1]: 05.1-05: the sidebar header title keeps NavSectionHeader's own 12 dp start inset (UI-SPEC); the header Row adds no second padding
 - [Phase 05.1]: 05.1-05: the gear press highlight is a drawBehind white circle at the animated press.brighten value, scale via rememberPressFeedback(PRESS_SCALE_CONTROL)
+- [Phase 05.1]: 05.1-06: NavPane takes indicator with a default rememberSectionIndicatorState(shown, SIDEBAR) so direct NavPane compositions keep working; AppRoot always passes the hoisted state
+- [Phase 05.1]: 05.1-06: a Pantallas row is selected when pillSlot(shown, SIDEBAR) equals its slot; the pill draws from the indicator; both derive only from the shown screen
+- [Phase 05.1]: 05.1-06: the sidebar pill stretch uses the interpolated row height in dp as the slot height; NAV_SCREEN_ROWS_TAG marks the rows item carrying PillSlot and PillVisible
 
 ### Pending Todos
 
@@ -278,6 +282,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T05:32:00.150Z
-Stopped at: Completed 05.1-05-PLAN.md
+Last session: 2026-12-09T05:43:51.142Z
+Stopped at: Completed 05.1-06-PLAN.md
 Resume file: None
