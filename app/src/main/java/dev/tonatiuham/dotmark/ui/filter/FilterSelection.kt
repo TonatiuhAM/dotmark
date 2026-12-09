@@ -2,25 +2,67 @@ package dev.tonatiuham.dotmark.ui.filter
 
 import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import java.util.Locale
 
-/** Signature-only stub for the RED step of 05.1-03 Task 1; the GREEN commit fills it in. */
+internal fun String.normalized(): String = uppercase(Locale.ROOT)
+
+/**
+ * What the user has chosen in the filter (spec 09 section 3.3): the [included] tags, the [excluded] ones, the [combiner] of
+ * the included ones and the group mode [grouped]. The one implementation of the filter's toggling rules, shared by the
+ * filter sheet and the inline filter of the sidebar (spec 17 section 3.3, ADR-224), so both give the same filter for the
+ * same choices. A tag is in at most one of the two areas: choosing it in one takes it out of the other, and choosing it
+ * again unselects it. Tags are held uppercased (`Locale.ROOT`), the form the chips use.
+ */
 internal data class FilterSelection(
     val included: List<String> = emptyList(),
     val excluded: List<String> = emptyList(),
     val combiner: Combiner = Combiner.AND,
     val grouped: Boolean = false,
 ) {
-    fun toggleInclude(tag: String): FilterSelection = this
+    /** [tag] under "Incluir": added (and taken out of "Excluir") when it was not included, removed when it was. */
+    fun toggleInclude(tag: String): FilterSelection {
+        val name = tag.normalized()
+        return if (name in included) {
+            copy(included = included - name)
+        } else {
+            copy(included = included + name, excluded = excluded - name)
+        }
+    }
 
-    fun toggleExclude(tag: String): FilterSelection = this
+    /** [tag] under "Excluir": the mirror of [toggleInclude]. */
+    fun toggleExclude(tag: String): FilterSelection {
+        val name = tag.normalized()
+        return if (name in excluded) {
+            copy(excluded = excluded - name)
+        } else {
+            copy(excluded = excluded + name, included = included - name)
+        }
+    }
 
-    fun withCombiner(combiner: Combiner): FilterSelection = this
+    fun withCombiner(combiner: Combiner): FilterSelection = copy(combiner = combiner)
 
-    fun withGrouped(grouped: Boolean): FilterSelection = this
+    fun withGrouped(grouped: Boolean): FilterSelection = copy(grouped = grouped)
 
-    fun toFilter(available: List<String>): TagFilter = TagFilter()
+    /**
+     * The filter of this selection over the tags of the file, [available], in their order (ADR-151): a chosen tag that is no
+     * longer in [available] is not applied (spec 09 section 6). The group mode is [grouped].
+     */
+    fun toFilter(available: List<String>): TagFilter {
+        val tags = available.map { it.normalized() }
+        return TagFilter(
+            included = tags.filter { it in included }.toSet(),
+            combiner = combiner,
+            excluded = tags.filter { it in excluded }.toSet(),
+        )
+    }
 
     companion object {
-        fun from(filter: TagFilter, grouped: Boolean): FilterSelection = FilterSelection()
+        /** The selection a filter and a group mode start from, with their tags uppercased as the chips show them. */
+        fun from(filter: TagFilter, grouped: Boolean): FilterSelection = FilterSelection(
+            included = filter.included.map { it.normalized() },
+            excluded = filter.excluded.map { it.normalized() },
+            combiner = filter.combiner,
+            grouped = grouped,
+        )
     }
 }
