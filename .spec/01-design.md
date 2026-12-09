@@ -27,7 +27,7 @@ Define el lenguaje visual y de interacción de dotmark: frosted glass inspirado 
 
 **Tokens de vidrio**
 
-- **Estado del grupo:** Aprobado (ADR-103, 2026-12-02)
+- **Estado del grupo:** Aprobado (ADR-103, 2026-12-02; `glass.shadow` en ADR-229, 2026-12-08)
 
 | Token | Valor | Se aplica a | Motivo y fuente |
 |---|---|---|---|
@@ -42,6 +42,7 @@ Define el lenguaje visual y de interacción de dotmark: frosted glass inspirado 
 | `glass.rim.side` | Alfa 0,10 | Todas las superficies de vidrio | Elegido por el usuario; los laterales se desvanecen. [research](research/glass-motion.md) §7 |
 | `glass.rim.width` | 1 dp | Todas las superficies de vidrio | Elegido por el usuario; trazo fino. [research](research/glass-motion.md) §7 |
 | `glass.backend.default` | nativo (`RenderEffect`) | Todas las superficies de vidrio (`GlassBackend`, ADR-076) | Menor p90 medible en las dos pantallas; la paridad visual con Haze la confirmó el usuario. [research](research/glass-motion.md) §6.5, §7 |
+| `glass.shadow` | Por medir: se elige en el dispositivo durante la fase 5.1 | Sombra suave y difusa de la cápsula, los círculos, el «+», el menú «Más» y la barra lateral ([17](17-navigation.md) §4.2) | Elegido por el usuario el 2026-12-08 (ADR-229); el valor se fija en el Z Fold y se anota aquí y en ADR-229. |
 
 ## 4. Color (ADR-066, ADR-067)
 Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de estilo oficial de Catppuccin** (ver [references.md](references.md)).
@@ -193,12 +194,12 @@ Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
 
 **Tokens de springs y movimiento**
 
-- **Estado del grupo:** Aprobado (ADR-106, 2026-12-02)
+- **Estado del grupo:** Aprobado (ADR-106, 2026-12-02; `press.scale.control` en ADR-229, 2026-12-08)
 
 | Token | Valor | Se aplica a | Motivo y fuente |
 |---|---|---|---|
 | `spring.smooth` | ζ 1,00 · rigidez 157,9 (iOS 0,50 s, bounce 0,00) | Transiciones de pantalla y de menú | Propuesta del agente: preset `.smooth` de Apple, sin rebase. [research](research/glass-motion.md) §4.2 |
-| `spring.snappy` | ζ 0,85 · rigidez 157,9 (iOS 0,50 s, bounce 0,15) | Sin momento asignado en el mapa de spec 01 §8 | Propuesta del agente: preset `.snappy` de Apple; ningún momento lo usa hoy. [research](research/glass-motion.md) §4.2 |
+| `spring.snappy` | ζ 0,85 · rigidez 157,9 (iOS 0,50 s, bounce 0,15) | Píldora y deslizamiento de la lista al cambiar de sección ([17](17-navigation.md) §4.3, ADR-227) | Propuesta del agente: preset `.snappy` de Apple; el usuario lo asignó a la píldora el 2026-12-08 (ADR-229). [research](research/glass-motion.md) §4.2 |
 | `spring.bouncy` | ζ 0,70 · rigidez 157,9 (iOS 0,50 s, bounce 0,30) | Riel y "+" al ocultarse y reaparecer; hojas, menú de pantallas y menús; recolocación de filas | Elegido por el usuario para el riel y las hojas; para recolocar filas eligió ζ 0,75 y rigidez 246,7, que ningún token tiene; el usuario aprobó (ADR-106) mantener esa recolocación en este token. [research](research/glass-motion.md) §4.3, §7 |
 | `spring.press` | ζ 0,90 · rigidez 987,0 (iOS 0,20 s, bounce 0,10) | Respuesta al pulsar | Elegido por el usuario; spring corto y rápido. [research](research/glass-motion.md) §4.8, §7 |
 | `spring.reduced` | ζ 1,00 · rigidez 322,3 (iOS 0,35 s, bounce 0,00) | Todos los springs con movimiento reducido | Elegido por el usuario; críticamente amortiguado y más corto. [research](research/glass-motion.md) §4.6, §7 |
@@ -206,6 +207,7 @@ Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
 | `motion.fade.reduced` | 150 ms | Fundido cruzado con movimiento reducido | Propuesta del agente; sustituye escalas y desplazamientos. [research](research/glass-motion.md) §4.6, §4.7 |
 | `motion.overscroll` | Banda elástica de iOS (`OverscrollEffect` propio, c 0,55) | Listas con scroll | Elegido por el usuario frente al estiramiento de Android; exige un `OverscrollEffect` propio. [research](research/glass-motion.md) §4.5, §7 |
 | `press.scale` | 0,96 | Botones de vidrio | Elegido por el usuario entre 0,94, 0,96 y 0,97. [research](research/glass-motion.md) §4.8, §7 |
+| `press.scale.control` | 0,92 | Solo los controles de navegación de [17](17-navigation.md): segmentos de la cápsula, círculos de Filtros y Configuración, «+», opciones de «Más» y, si llevan pulsación, las filas de la barra lateral | Elegido por el usuario el 2026-12-08 (ADR-229); el resto de la app sigue con `press.scale`. |
 | `press.brighten` | +0,10 de alfa | Borde y tinte de los botones de vidrio | Elegido por el usuario frente a +0,06. [research](research/glass-motion.md) §4.8, §7 |
 
 Springs por momento:
@@ -264,7 +266,7 @@ Springs por momento:
 - **Tarjetas de estado:** los botones de cada tarjeta, el aviso de una selección rechazada y el tamaño de la tarjeta están en ADR-177; el detalle de primer uso y de los estados de acceso, en [04](04-file-sync.md) §3.1.
 
 ## 10. Comportamiento en el plegable (resumen visual)
-Detalle en [14-foldable-layout.md](14-foldable-layout.md). Rediseño de la navegación en **Borrador**: [17-navigation.md](17-navigation.md) (fase 5.1); hasta que se apruebe, rige lo de abajo.
+Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la define [17-navigation.md](17-navigation.md) (fase 5.1, **Aprobado** el 2026-12-08, ADR-222 a ADR-229), que sustituye lo que abajo se dice del riel y del menú de pantallas; el resto rige.
 - **Exterior:** lista a pantalla completa, sin barra inferior; "+" separado y riel (pantallas, filtrar, configuración) abajo a la derecha, que se ocultan al hacer scroll. Modo zurdo a la izquierda.
 - **Interior:** dos paneles (navegación a la izquierda y contenido a la derecha); el riel va en el panel de navegación y el «+» en el de contenido (ADR-211).
 - **Transición** sin saltos entre ambas.
@@ -287,5 +289,5 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). Rediseño de la naveg
 - Ninguna por ahora.
 
 ## 13. Estado
-- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107)
+- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229)
 - **Última actualización:** 2026-12-08

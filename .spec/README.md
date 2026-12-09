@@ -34,7 +34,7 @@ Fuente de verdad del proyecto desde 2026-12-01. El documento original (`../dotma
 | [14-foldable-layout.md](14-foldable-layout.md) | Layout exterior/interior, riel, menú de pantallas (navegación), continuidad y modo zurdo. |
 | [15-settings.md](15-settings.md) | Pantalla de configuración. |
 | [16-dex-keyboard.md](16-dex-keyboard.md) | Samsung DeX: varias ventanas, ratón, menú contextual y atajos vim/convencionales. |
-| [17-navigation.md](17-navigation.md) | Navegación Liquid Glass (fase 5.1, **Borrador**): cápsula de secciones con píldora, «Más», círculos de Filtros y Configuración, y la barra lateral como su forma ancha. |
+| [17-navigation.md](17-navigation.md) | Navegación Liquid Glass (fase 5.1, **Aprobado**; sustituye la parte del riel y del menú de pantallas de 14): cápsula de secciones con píldora, «Más», círculos de Filtros y Configuración, y la barra lateral como su forma ancha. |
 | [testing.md](testing.md) | Estrategia de pruebas y casos críticos (parser, writer, inserción, sync). |
 | [decisions.md](decisions.md) | Registro de decisiones (ADR cortos). |
 | [glossary.md](glossary.md) | Términos del dominio y su nombre en el código. |
@@ -49,7 +49,7 @@ Fuente de verdad del proyecto desde 2026-12-01. El documento original (`../dotma
 
 Todos los specs están en **Aprobado** (2026-12-01, ADR-102).
 
-[17-navigation.md](17-navigation.md) está en **Borrador** (2026-12-08, fase 5.1), pendiente de aprobación del usuario, con sus ADR-222 a ADR-228.
+[17-navigation.md](17-navigation.md) está en **Aprobado** (2026-12-08, fase 5.1), con sus ADR-222 a ADR-229; sustituye el riel, el menú de pantallas y la parte del riel de [14-foldable-layout.md](14-foldable-layout.md) §3.3 y §3.6.
 
 ## Preguntas al usuario
 - [`../PREGUNTAS.md`](../PREGUNTAS.md): primera ronda, **respondida e integrada** en los specs (decisiones ADR-029 a ADR-080).

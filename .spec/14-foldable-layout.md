@@ -1,6 +1,6 @@
 # 14 — Layout para plegable (pantalla exterior e interior) y navegación
 
-> **Borrador en curso:** [17-navigation.md](17-navigation.md) (fase 5.1) propone sustituir el riel, el menú de pantallas y la parte del riel de §3.3 y §3.6. Hasta que se apruebe, rige este spec.
+> **Sustituido en parte por [17-navigation.md](17-navigation.md)** (fase 5.1, **Aprobado** el 2026-12-08, ADR-222 a ADR-229): el riel, el menú de pantallas y la parte del riel de §3.3 y §3.6 los define ahora 17. El resto de este spec sigue rigiendo.
 
 ## 1. Propósito
 Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exterior estrecha todo debe quedar al alcance del pulgar sin perder espacio; en la pantalla interior se aprovecha el ancho con dos paneles. Al abrir o cerrar el teléfono, la transición debe ser continua. Este spec también define cómo se navega entre pantallas.
