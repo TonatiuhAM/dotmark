@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -12,12 +13,14 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -164,7 +167,8 @@ class MorePopoverTest {
         rule.onAllNodes(isCloseScrim).assertCountEquals(1)
         val scrim = rule.onNode(isCloseScrim).fetchSemanticsNode().boundsInRoot
         assertEquals("the scrim covers the whole window", window(), scrim)
-        rule.onNode(isCloseScrim).performClick()
+        // A tap outside the popover: the scrim's center can fall on the popover in a small window, so tap near its top start.
+        rule.onNode(isCloseScrim).performTouchInput { click(Offset(dp(16f), dp(16f))) }
         rule.waitForIdle()
         assertEquals(1, dismisses)
         assertEquals("nothing was chosen", emptyList<ListScreen>(), selects)
