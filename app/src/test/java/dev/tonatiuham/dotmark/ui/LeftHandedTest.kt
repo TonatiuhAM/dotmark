@@ -4,7 +4,6 @@ import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,7 +20,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
@@ -239,10 +237,8 @@ class LeftHandedTest {
     @Test
     fun leftHandedUndoNoticeSitsRightOfThePlusStack() {
         launch(leftHanded = true)
-        // Left-handed, the circles and the capsule float over the start of the rows, where each task's "Marcar como hecha"
-        // circle is, so a touch there reaches the floating control (deferred-items, for 05.1-11). The test is about the
-        // notice, so it activates the first task's circle through its click action, as TalkBack does.
-        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performSemanticsAction(SemanticsActions.OnClick)
+        // Left-handed the list inset moves the whole row content off the controls on the left (ADR-233), so a touch works.
+        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
         waitFor { count("Deshacer") > 0 }
         val plus = described("Agregar")
         val undo = rule.onNodeWithText("Deshacer").fetchSemanticsNode().boundsInRoot

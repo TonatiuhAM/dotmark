@@ -188,6 +188,10 @@ class ListMarginTest {
         val note = text(noteCasa)
         assertPx("the note text left", noteTitle.left + dp(12 + start), note.left)
         assertPx("the note text right", noteTitle.right - dp(12 + end), note.right)
+        // The day view lists the day's entries with the same rows.
+        rule.runOnIdle { viewModel.navigate(Screen.Day(day)) }
+        waitFor { viewModel.screen.value == Screen.Day(day) && rule.onAllNodes(hasText(taskCasa)).fetchSemanticsNodes().isNotEmpty() }
+        assertTask("the day view task", taskCasa, title(), start, end)
     }
 
     // ---- One pane ----
