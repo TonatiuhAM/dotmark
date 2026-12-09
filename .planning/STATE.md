@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 6
 current_phase_name: Widget
 status: planning
-stopped_at: Phase 05.1 planned (15 plans, verified)
-last_updated: "2026-12-09T04:20:47.195Z"
-last_activity: 2026-12-08
+stopped_at: Completed 05.1-01-PLAN.md
+last_updated: "2026-12-09T04:45:45.370Z"
+last_activity: 2026-12-09
 last_activity_desc: Phase 05 complete, transitioned to Phase 6
-state_head: 42d5e8b12ec71dde63dfe4b29bfc98a5396408dc
+state_head: 9c6019226b7703424fac6aa6595d98157e51484f
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 82
-  completed_plans: 67
+  completed_plans: 68
   percent: 56
 ---
 
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 
 ## Current Position
 
-Phase: 6 — Widget
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-08 — Phase 05 complete, transitioned to Phase 6
+Phase: 05.1 — Liquid Glass Navigation (INSERTED)
+Plan: 2 of 15
+Status: Executing
+Last activity: 2026-12-09 — 05.1-01 complete (ListFrame tracer: section slide and non-section cross-fade)
 
 Progress: [██████░░░░] 56%
 
@@ -127,6 +127,7 @@ Progress: [██████░░░░] 56%
 | Phase 05 P17 | resumed run | 3 tasks | 9 files |
 | Phase 05 P09 | not measured | 2 tasks | 2 files |
 | Phase 05 P10 | 5 min | 2 tasks | 9 files |
+| Phase 05.1 P01 | 22 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -235,6 +236,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-17: ADR-197 undo-notice margin (AddButtonSize + space.lg*2) still holds with the rail in the panel; the window-level menu scrim closes the menu on a panel tap while the panel stays inert (ADR-204)
 - [Phase 05]: 05-09: final two-pane screen measured on a release build with R8 over the whole APK (init script outside the repo; spec 02 R8 item stays open): p90 8.9 to 10.9 ms vs the ADR-103 8.8 ms baseline, glass untouched, numbers put to the user (A5)
 - [Phase 05]: 05-10: ADR-213 to ADR-218 record the Phase 5 code names and execution decisions; frame-budget cost (A5) measured, left undecided for the UAT; ADR-207 and ADR-212 readings stay pending — Spec close-out per CLAUDE.md rule 5; SC-06 and SC-07 stay Pending until the UAT hinge and thumb-reach checks
+- [Phase 05.1]: 05.1-01: the list slot animates on the section Screen (updateTransition + AnimatedContent) with a per-screen snapshot map; a snapshot-object target let rows arriving off the main thread cut the slide after one frame
+- [Phase 05.1]: 05.1-01: ContentHost wraps routing in an AnimatedContent keyed 'frame' for every entry screen (settings fade, ritual slides by rank); Loaded and Loading-with-previous share one EntriesScreen call; no test needed a transition wait (1216 tests)
 
 ### Pending Todos
 
@@ -265,6 +268,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T04:20:46.544Z
-Stopped at: Phase 05.1 planned (15 plans, verified)
-Resume file: .planning/phases/05.1-liquid-glass-navigation/05.1-01-PLAN.md
+Last session: 2026-12-09T04:45:44.824Z
+Stopped at: Completed 05.1-01-PLAN.md
+Resume file: .planning/phases/05.1-liquid-glass-navigation/05.1-02-PLAN.md
