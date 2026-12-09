@@ -15,12 +15,12 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,15 +29,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -62,9 +69,20 @@ import dev.tonatiuham.dotmark.ui.filter.InlineFilter
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
+import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.ProvideRubberBandOverscroll
 import dev.tonatiuham.dotmark.ui.motion.rememberPressFeedback
+import dev.tonatiuham.dotmark.ui.nav.NavForm
+import dev.tonatiuham.dotmark.ui.nav.PillSlot
+import dev.tonatiuham.dotmark.ui.nav.PillVisible
+import dev.tonatiuham.dotmark.ui.nav.SectionIndicatorState
+import dev.tonatiuham.dotmark.ui.nav.drawLiquidPill
+import dev.tonatiuham.dotmark.ui.nav.liquidPillColors
+import dev.tonatiuham.dotmark.ui.nav.pillSlot
+import dev.tonatiuham.dotmark.ui.nav.pillVisible
+import dev.tonatiuham.dotmark.ui.nav.rememberSectionIndicatorState
+import dev.tonatiuham.dotmark.ui.nav.rowSpan
 import dev.tonatiuham.dotmark.ui.settings.MAX_LISTED_RECENTS
 import dev.tonatiuham.dotmark.ui.settings.RecentFileRow
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
@@ -126,10 +144,11 @@ private val ScreenRows = listOf(
  * The left panel wired to the app (spec 14 section 3.4, ADR-064): the screen shown, whether the ritual was done today and
  * whether the repository allows it. A tap only changes navigation, through the same entry points as the rest of the app, so
  * it never writes to the file (T-05-01). In a read-only file the ritual row does nothing (ADR-177). The gear opens the
- * settings in the content pane (ADR-193).
+ * settings in the content pane (ADR-193). [indicator] is the pill state hoisted in AppRoot from the shown screen (spec 17
+ * section 3.5); the panel only reads it.
  */
 @Composable
-fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
+fun NavPaneHost(viewModel: AppViewModel, indicator: SectionIndicatorState, modifier: Modifier = Modifier) {
     val screen by viewModel.screen.collectAsStateWithLifecycle()
     val ritualDoneToday by viewModel.ritualDoneToday.collectAsStateWithLifecycle()
     val state by viewModel.repositoryState.collectAsStateWithLifecycle()
@@ -177,6 +196,7 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
         inlineFilter = shownView?.filter ?: TagFilter(),
         inlineGrouped = shownView?.grouped ?: false,
         onInlineFilter = viewModel::applyView,
+        indicator = indicator,
     )
 }
 
@@ -189,7 +209,8 @@ fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
  * edge, so nothing scrolls under the header (ADR-230 R-3). The sidebar never hides on scroll (R-1).
  *
  * The section "Pantallas" lists the five screens and the ritual; the row of the screen [shown] is selected (the ritual row
- * while the ritual is shown, none while another screen such as the settings is). The section "Tags" lists the [tags] of the
+ * while the ritual is shown, none while another screen such as the settings is) and carries the pill of [indicator], which
+ * slides between the rows (R-2); without a hoisted state the panel derives one from [shown]. The section "Tags" lists the [tags] of the
  * file as chips, filled when they are in [selectedTags] (the filter of the screen shown). The section "Fechas" is one month
  * calendar of the [days] (C-01, ADR-208) that selects the day shown; [datesPath] is the file [days] was computed from, which
  * reopens the calendar on a file switch once that file's days are there (review WR-01). The section "Archivos recientes"
@@ -227,6 +248,7 @@ fun NavPane(
     inlineFilter: TagFilter = TagFilter(),
     inlineGrouped: Boolean = false,
     onInlineFilter: (TagFilter, Boolean) -> Unit = { _, _ -> },
+    indicator: SectionIndicatorState = rememberSectionIndicatorState(shown, NavForm.SIDEBAR),
 ) {
     val colors = LocalDotmarkColors.current
     GlassScreen(
@@ -254,7 +276,7 @@ fun NavPane(
                                 modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
                                 contentPadding = PaddingValues(start = Spacing.sm, end = Spacing.sm, top = 0.dp, bottom = Spacing.lg),
                             ) {
-                                screensSection(shown, ritualDoneToday, ritualEnabled, onScreen, onRitual)
+                                screensSection(shown, ritualDoneToday, ritualEnabled, onScreen, onRitual, indicator)
                                 tagsSection(tags, selectedTags, tagColor, onTag) {
                                     InlineFilter(
                                         available = tags,
@@ -356,31 +378,168 @@ internal fun NavSectionHeader(name: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** The "Pantallas" rows: the five lists and the ritual row with "✓ hecho hoy" when it was done today; their title is the fixed header. */
+/**
+ * The "Pantallas" rows (spec 17 section 3.3, R-2): the five lists and the ritual row with "✓ hecho hoy" when it was done today,
+ * as one list item, so the pill that marks the shown section lives in one coordinate space with them and scrolls with them.
+ * Their title is the fixed header.
+ */
 private fun LazyListScope.screensSection(
     shown: Screen,
     ritualDoneToday: Boolean,
     ritualEnabled: Boolean,
     onScreen: (ListScreen) -> Unit,
     onRitual: () -> Unit,
+    indicator: SectionIndicatorState,
 ) {
-    items(ScreenRows, key = { "screen-${it.name}" }, contentType = { "screen-row" }) { list ->
-        MenuEntry(
-            name = list.displayName(),
-            selected = shown == Screen.Entries(list),
-            onClick = { onScreen(list) },
-            tag = NAV_SCREEN_TAG_PREFIX + list.name,
-        )
+    item(key = "screen-rows", contentType = "screen-rows") {
+        PantallasRows(shown, ritualDoneToday, ritualEnabled, onScreen, onRitual, indicator)
     }
-    item(key = "screen-ritual", contentType = "screen-row") {
-        MenuEntry(
+}
+
+/** The number of "Pantallas" rows: the five lists and the ritual. */
+private const val PANTALLAS_ROW_COUNT = 6
+
+/** The inset of the pill from its row on every side (`space.xs`, UI-SPEC P-6). */
+private val PillInset = Spacing.xs
+
+/** The corner radius of the sidebar pill: a full capsule on a one-line 40 dp pill (UI-SPEC P-6). */
+private val PillRadius = 20.dp
+
+/** The minimum height of a "Pantallas" row (spec 01 section 6). */
+private val SectionRowMinHeight = 48.dp
+
+/**
+ * The top and height of each "Pantallas" row inside their column, in px, written when the rows are placed. [revision] changes
+ * with them, so the pill is drawn again when a row moves or changes height (the ritual row gaining "✓ hecho hoy").
+ */
+private class RowBounds(count: Int) {
+    val tops = FloatArray(count)
+    val heights = FloatArray(count)
+    var revision by mutableIntStateOf(0)
+        private set
+
+    fun update(index: Int, top: Float, height: Float) {
+        if (tops[index] == top && heights[index] == height) return
+        tops[index] = top
+        heights[index] = height
+        revision++
+    }
+}
+
+/**
+ * The six "Pantallas" rows in their order of today (Pendientes, Terminadas, Migradas, Canceladas, Notas, Ritual) with the
+ * [LiquidPill][drawLiquidPill] behind them (spec 17 sections 3.1, 3.3, 3.5; R-2). The pill replaces the accent marker on
+ * these rows only: it is drawn at the bounds of the row at [indicator]'s animated position, interpolated between two rows so
+ * it slides and resizes with `spring.snappy`, inset `space.xs` with a 20 dp radius (P-6), stretched along its travel around
+ * its own center (P-13, never with reduce motion) and faded by the indicator's alpha (P-14). The row of the screen [shown]
+ * is selected; with no section none is and the pill is not drawn. The column reports the indicator's target as the test
+ * semantics [PillSlot] and [PillVisible].
+ */
+@Composable
+private fun PantallasRows(
+    shown: Screen,
+    ritualDoneToday: Boolean,
+    ritualEnabled: Boolean,
+    onScreen: (ListScreen) -> Unit,
+    onRitual: () -> Unit,
+    indicator: SectionIndicatorState,
+) {
+    val pill = liquidPillColors()
+    val reduceMotion = LocalReduceMotion.current
+    val bounds = remember { RowBounds(PANTALLAS_ROW_COUNT) }
+    val shownSlot = pillSlot(shown, NavForm.SIDEBAR)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .testTag(NAV_SCREEN_ROWS_TAG)
+            .semantics {
+                pillSlot = indicator.targetSlot
+                pillVisible = indicator.targetSlot != null
+            }
+            .drawBehind {
+                // Read so the pill is drawn again once the rows are placed or change height.
+                bounds.revision
+                val (rowTop, rowHeight) = rowSpan(indicator.position.value, bounds.tops, bounds.heights)
+                val inset = PillInset.toPx()
+                val baseHeight = rowHeight - 2 * inset
+                if (baseHeight <= 0f) return@drawBehind
+                val height = baseHeight * indicator.stretch(rowHeight.toDp().value, reduceMotion)
+                val centerY = rowTop + rowHeight / 2f
+                drawLiquidPill(
+                    topLeft = Offset(inset, centerY - height / 2f),
+                    size = Size(size.width - 2 * inset, height),
+                    cornerRadius = PillRadius.toPx(),
+                    fill = pill.fill,
+                    rimTop = pill.rimTop,
+                    rimSide = pill.rimSide,
+                    alpha = indicator.alpha.value,
+                )
+            },
+    ) {
+        ScreenRows.forEachIndexed { slot, list ->
+            SectionRow(
+                name = list.displayName(),
+                selected = shownSlot == slot,
+                onClick = { onScreen(list) },
+                tag = NAV_SCREEN_TAG_PREFIX + list.name,
+                onPlaced = { top, height -> bounds.update(slot, top, height) },
+            )
+        }
+        SectionRow(
             name = RITUAL_MENU_ENTRY,
-            selected = shown == Screen.Ritual,
+            selected = shownSlot == ScreenRows.size,
             // In a read-only file the ritual cannot run, so its row does nothing (ADR-177).
             onClick = { if (ritualEnabled) onRitual() },
-            trailing = if (ritualDoneToday) RITUAL_DONE_TODAY_MARK else null,
             tag = NAV_SCREEN_TAG_PREFIX + "RITUAL",
+            trailing = if (ritualDoneToday) RITUAL_DONE_TODAY_MARK else null,
+            onPlaced = { top, height -> bounds.update(ScreenRows.size, top, height) },
         )
+    }
+}
+
+/**
+ * One "Pantallas" row: at least 48 dp tall, its text `space.md` inside the row with no marker slot, wrapping instead of being
+ * cut, and the optional [trailing] text at its end. It is a selectable tab (TalkBack reads the active one as selected) with
+ * the list ripple and no press scale (P-16); it has no background of its own, the pill behind the rows marks the active
+ * one. [onPlaced] gets its top and height inside the rows' column, in px.
+ */
+@Composable
+private fun SectionRow(
+    name: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    tag: String,
+    onPlaced: (top: Float, height: Float) -> Unit,
+    trailing: String? = null,
+) {
+    val colors = LocalDotmarkColors.current
+    Row(
+        modifier = Modifier
+            .onGloballyPositioned { coordinates ->
+                onPlaced(coordinates.positionInParent().y, coordinates.size.height.toFloat())
+            }
+            .fillMaxWidth()
+            .heightIn(min = SectionRowMinHeight)
+            .testTag(tag)
+            .clip(RoundedCornerShape(Radii.row))
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.textPrimary,
+            modifier = Modifier.weight(1f).padding(vertical = Spacing.md),
+        )
+        if (trailing != null) {
+            Text(
+                text = trailing,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(start = Spacing.sm),
+            )
+        }
     }
 }
 

@@ -70,6 +70,7 @@ import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberViewHaptics
 import dev.tonatiuham.dotmark.ui.nav.NavForm
+import dev.tonatiuham.dotmark.ui.nav.rememberSectionIndicatorState
 import dev.tonatiuham.dotmark.ui.nav.sectionMotion
 import dev.tonatiuham.dotmark.ui.permissions.allFilesAccessIntent
 import dev.tonatiuham.dotmark.ui.permissions.appNotificationSettingsIntent
@@ -146,6 +147,9 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         // The form of the navigation follows the panes shown, which follow the window size, never a user choice (ADR-195):
         // it decides the order a section change slides by (spec 17 §4.3, R-4).
         val form = if (showNav) NavForm.SIDEBAR else NavForm.ONE_PANE
+        // The one pill state of the form shown, derived only from the shown screen and never written back (spec 17 section 3.5,
+        // section 4.1): created on the active slot, so after a recreation the pill is already there (ADR-232).
+        val indicator = rememberSectionIndicatorState(screen, form)
         // There is no screens menu on two panes (spec 17 sections 3.1 and 6): going to two panes with the menu open closes it,
         // so back on one pane it starts closed, and a menu state opened while on two panes is closed at once.
         LaunchedEffect(showNav, menuOpen) {
@@ -154,7 +158,7 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         Box(Modifier.fillMaxSize()) {
             AdaptiveRoot(
                 showNav = showNav,
-                nav = { NavPaneHost(viewModel) },
+                nav = { NavPaneHost(viewModel, indicator) },
                 thumbSide = thumbSide,
                 content = {
                     ContentHost(

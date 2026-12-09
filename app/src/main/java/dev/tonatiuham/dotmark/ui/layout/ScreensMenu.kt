@@ -219,6 +219,7 @@ internal const val SELECTION_MARKER_TAG = "selectionMarker"
 internal fun SelectionMarker(selected: Boolean) {
     Box(
         Modifier
+            .then(if (selected) Modifier.testTag(SELECTION_MARKER_TAG) else Modifier)
             .size(width = 4.dp, height = 24.dp)
             .clip(RoundedCornerShape(2.dp))
             .background(if (selected) LocalDotmarkColors.current.accent else Color.Transparent),
