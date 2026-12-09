@@ -2,11 +2,14 @@ package dev.tonatiuham.dotmark.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.cancel
 import androidx.compose.ui.test.center
@@ -31,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
 import dev.tonatiuham.dotmark.data.PermissionChecker
+import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
@@ -41,7 +45,9 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
-import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
+import dev.tonatiuham.dotmark.ui.layout.listBottomPadding
+import dev.tonatiuham.dotmark.ui.nav.PillSlot
+import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -58,11 +64,12 @@ import java.io.File
 import java.time.LocalDate
 
 /**
- * LAY-01..03, VIEW-01/02 and NOTE-01 under Robolectric: the closed-fold shell, the screens menu, back, and the
- * hide-on-scroll of the controls. Since 05.1-07 the one-pane frame has the two glass circles Configuración and Filtros
- * (spec 17 §3.2, D12, ADR-231, ADR-232) and the rail keeps only "Pantallas" until the capsule replaces it. The default
- * Robolectric window is 320 x 470 dp with no system-bar insets, so `listTop` is 0 and the circles are in the TOP band
- * (`controlsPlacement`): 470 >= 0 + 168 + 292.
+ * LAY-01..03, VIEW-01/02 and NOTE-01 under Robolectric: the closed-fold shell, the section capsule, the screens menu
+ * opened from "Más" (until the popover of 05.1-09), back, and the hide-on-scroll of the controls. The one-pane frame has
+ * the two glass circles Configuración and Filtros (spec 17 §3.2, D12, ADR-231, ADR-232) and, at the bottom on the thumb
+ * side, the section capsule 8 dp from the edge with the "+" 12 dp below it at its own 16 dp margin (D14, ADR-230 R-6). The
+ * default Robolectric window is 320 x 470 dp with no system-bar insets, so `listTop` is 0 and the circles are in the TOP
+ * band (`controlsPlacement`): 470 >= 0 + 168 + 292.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -73,9 +80,13 @@ class ShellLayoutTest {
     private lateinit var file: File
 
     private fun launch(rows: Int = 3): AppViewModel {
-        file = folder.newFile("bujo.md")
         val lines = listOf("# 2026", "", dayHeading(LocalDate.of(2026, 12, 1))) + (1..rows).map { "- [ ] tarea $it" }
-        file.writeBytes(lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8))
+        return launchBytes(lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8))
+    }
+
+    private fun launchBytes(bytes: ByteArray): AppViewModel {
+        file = folder.newFile("bujo.md")
+        file.writeBytes(bytes)
         val preferences = InMemoryPreferencesStore()
         val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher())
         runBlocking { repository.setActiveFile(file.absolutePath) }
@@ -90,10 +101,27 @@ class ShellLayoutTest {
 
     private fun menuEntries() = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG)
 
+    private val inCapsule = hasAnyAncestor(hasTestTag(SECTION_CAPSULE_TAG))
+
+    /** A segment of the capsule, by its spoken name. */
+    private fun segment(name: String): SemanticsNodeInteraction = rule.onNode(hasContentDescription(name) and inCapsule)
+
+    /** "Más" opens the screens menu until the popover of 05.1-09 replaces it. */
     private fun openMenu() {
-        rule.onNodeWithContentDescription("Pantallas").performClick()
+        segment("Más").performClick()
         rule.waitForIdle()
     }
+
+    private fun tap(name: String) {
+        segment(name).performClick()
+        rule.waitForIdle()
+    }
+
+    private fun capsule(): Rect = rule.onNodeWithTag(SECTION_CAPSULE_TAG).fetchSemanticsNode().boundsInRoot
+
+    private fun capsuleCount(): Int = rule.onAllNodesWithTag(SECTION_CAPSULE_TAG).fetchSemanticsNodes().size
+
+    private fun reportedPillSlot(): Int? = rule.onNodeWithTag(SECTION_CAPSULE_TAG).fetchSemanticsNode().config.getOrNull(PillSlot)
 
     private fun top(description: String): Float = bounds(description).top
 
@@ -107,11 +135,22 @@ class ShellLayoutTest {
 
     private fun dp(value: Float): Float = with(rule.density) { value.dp.toPx() }
 
+    /** The list's furthest scroll offset in px: 0 when it fits the viewport. */
+    private fun listMaxScroll(): Float =
+        rule.onNodeWithTag(SHELL_LIST_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+            ?.maxValue?.invoke() ?: 0f
+
     /** The two circles of the one-pane frame, top to bottom (spec 17 §3.2). */
     private val circles = listOf("Configuración", "Filtros")
 
-    /** The rail keeps only "Pantallas" until the capsule of 05.1-08; the "+" stays below it. */
-    private val bottomStack = listOf("Pantallas", "Agregar")
+    /** The capsule's four segments, top to bottom (D14); none of these names is a control anywhere else on one pane. */
+    private val segments = listOf("Pendientes", "Notas", "Terminadas", "Más")
+
+    /** The bottom stack: the capsule's segments, then the "+". */
+    private val bottomStack = segments + "Agregar"
+
+    /** Every floating control of the one-pane frame. */
+    private val controls = circles + bottomStack
 
     /**
      * The bottom of the screen title's text. The title node's bounds are those of the text, inside the `space.md` padding of
@@ -135,20 +174,27 @@ class ShellLayoutTest {
         rule.waitForIdle()
     }
 
-    @Test
-    fun opensOnPendientesWithTheCirclesUnderTheTitleAndPantallasAboveTheAddButton() {
-        launch()
-        title().assertTextEquals("Pendientes")
-        (circles + bottomStack).forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
-        val tops = (circles + bottomStack).map(::top)
-        assertEquals("Configuración, Filtros, then Pantallas and the + below it", tops.sorted(), tops)
-        assertTrue("all four are at different heights", tops.toSet().size == 4)
+    private fun assertControlsShown() = controls.forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
+
+    private fun assertControlsHidden() {
+        controls.forEach { rule.onNodeWithContentDescription(it).assertDoesNotExist() }
+        assertEquals("the capsule is hidden", 0, capsuleCount())
     }
 
     @Test
-    fun theListFillsTheWindowWithTheCirclesAtTheTopEndAndPantallasAndThePlusAtTheBottomEnd() {
+    fun opensOnPendientesWithTheCirclesUnderTheTitleAndTheCapsuleAboveTheAddButton() {
+        launch()
+        title().assertTextEquals("Pendientes")
+        controls.forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
+        val tops = (circles + listOf("Pendientes", "Agregar")).map(::top)
+        assertEquals("Configuración, Filtros, then the capsule and the + below it", tops.sorted(), tops)
+        assertEquals("the capsule's segments are in their order", segments.map(::top).sorted(), segments.map(::top))
+    }
+
+    @Test
+    fun theListFillsTheWindowWithTheCirclesAtTheTopEndAndTheCapsuleAndThePlusAtTheBottomEnd() {
         // Spec 14 section 3.1 and spec 17 §3.2: the list takes the whole window (no top or bottom bar); the circles sit at
-        // the top end under the title and the rail and the "+" at the bottom end, the "+" below the rail.
+        // the top end under the title and the capsule and the "+" at the bottom end, the "+" below the capsule.
         launch()
         val window = window()
         val list = rule.onNodeWithTag(SHELL_LIST_TAG).fetchSemanticsNode().boundsInRoot
@@ -160,18 +206,32 @@ class ShellLayoutTest {
             assertTrue("$description is in the end half of the window", bounds.left >= window.center.x)
             assertTrue("$description is in the upper half of the window", bounds.bottom <= window.center.y)
         }
-        bottomStack.forEach { description ->
-            val bounds = bounds(description)
-            assertTrue("$description is in the end half of the window", bounds.left >= window.center.x)
-            assertTrue("$description is in the lower half of the window", bounds.top >= window.center.y)
-        }
+        val capsule = capsule()
+        assertTrue("the capsule is in the end half of the window", capsule.left >= window.center.x)
+        assertTrue("the capsule's center is in the lower half of the window", capsule.center.y >= window.center.y)
         val plus = bounds("Agregar")
-        assertTrue("the + is the lowest control", plus.top >= bounds("Pantallas").bottom)
+        assertTrue("the + is the lowest control", plus.top >= capsule.bottom)
         // ADR-222 (d), ADR-230 R-6: the "+" keeps its 56 dp size and its 16 dp margins.
         assertEquals("the + is 56 dp wide", dp(56f), plus.width, 0.5f)
         assertEquals("the + is 56 dp tall", dp(56f), plus.height, 0.5f)
         assertEquals("the + is 16 dp from the end edge", window.right - dp(16f), plus.right, 0.5f)
         assertEquals("the + is 16 dp from the bottom edge", window.bottom - dp(16f), plus.bottom, 0.5f)
+    }
+
+    @Test
+    fun theCapsuleIsEightDpFromTheEndEdgeTwelveDpAboveThePlusAndThereIsNoPantallasButton() {
+        // Spec 17 §3.1, §3.2, D14, ADR-230 R-6: the capsule on the 8 dp axis, its bottom 12 dp above the "+"'s top, the "+"
+        // on its 16 dp margin; the ≡ "Pantallas" button is gone.
+        launch()
+        val window = window()
+        val capsule = capsule()
+        val plus = bounds("Agregar")
+        assertEquals("the capsule is 52 dp wide", dp(52f), capsule.width, 0.5f)
+        assertEquals("the capsule is 208 dp tall", dp(208f), capsule.height, 0.5f)
+        assertEquals("the capsule is 8 dp from the end edge", window.right - dp(8f), capsule.right, 0.5f)
+        assertEquals("the + is 16 dp from the end edge", window.right - dp(16f), plus.right, 0.5f)
+        assertEquals("12 dp between the capsule and the +", dp(12f), plus.top - capsule.bottom, 0.5f)
+        assertEquals("no control is named Pantallas", 0, descriptionCount("Pantallas"))
     }
 
     @Test
@@ -193,10 +253,42 @@ class ShellLayoutTest {
     }
 
     @Test
-    fun theCirclesTheRailAndTheAddButtonShowOnAnEmptyList() {
+    fun theCirclesTheCapsuleAndTheAddButtonShowOnAnEmptyList() {
         launch(rows = 0)
         title().assertTextEquals("Pendientes")
-        (circles + bottomStack).forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
+        controls.forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun tappingTheCapsuleSegmentsChangesTheSectionThePillFollowsAndNothingIsWritten() {
+        // NAV-04, T-05.1-01: a segment only navigates; the pill's target follows the shown section.
+        val viewModel = launch()
+        val before = file.readBytes()
+        assertEquals(0, reportedPillSlot())
+        tap("Notas")
+        title().assertTextEquals("Notas")
+        assertEquals(Screen.Entries(ListScreen.NOTAS), viewModel.screen.value)
+        assertEquals("the pill goes to Notas", 1, reportedPillSlot())
+        assertArrayEquals("tapping Notas writes nothing", before, file.readBytes())
+        tap("Terminadas")
+        title().assertTextEquals("Terminadas")
+        assertEquals(2, reportedPillSlot())
+        tap("Pendientes")
+        title().assertTextEquals("Pendientes")
+        assertEquals(0, reportedPillSlot())
+        assertArrayEquals("the bytes never change", before, file.readBytes())
+    }
+
+    @Test
+    fun tappingMasOpensTheScreensMenuAndWritesNothing() {
+        // The interim surface until the popover of 05.1-09: "Más" calls openMenu.
+        val viewModel = launch()
+        val before = file.readBytes()
+        openMenu()
+        assertTrue(viewModel.menuOpen.value)
+        menuEntries().assertCountEquals(6)
+        assertEquals("the section is unchanged", Screen.Home, viewModel.screen.value)
+        assertArrayEquals("opening the menu writes nothing", before, file.readBytes())
     }
 
     @Test
@@ -234,6 +326,32 @@ class ShellLayoutTest {
     }
 
     @Test
+    fun pressingThePlusScalesItToPressScaleControl() {
+        // NAV-21, ADR-229: the "+" now presses to press.scale.control 0.92, like the circles and the segments.
+        launch()
+        rule.onNodeWithContentDescription("Agregar").performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        assertEquals("the pressed + is 56 dp x 0.92", dp(56f) * 0.92f, bounds("Agregar").width, 0.5f)
+        rule.onNodeWithContentDescription("Agregar").performTouchInput { cancel() }
+        rule.waitForIdle()
+        assertEquals("released, it is 56 dp again", dp(56f), bounds("Agregar").width, 0.5f)
+    }
+
+    @Test
+    fun pressingASegmentScalesItToPressScaleControl() {
+        // NAV-21: a held press on a segment settles it at 52 dp x 0.92.
+        launch()
+        segment("Notas").performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        assertEquals("the pressed segment is 52 dp x 0.92", dp(52f) * 0.92f, segment("Notas").fetchSemanticsNode().boundsInRoot.width, 0.5f)
+        segment("Notas").performTouchInput { cancel() }
+        rule.waitForIdle()
+        assertEquals("released, it is 52 dp again", dp(52f), segment("Notas").fetchSemanticsNode().boundsInRoot.width, 0.5f)
+    }
+
+    @Test
     fun theCirclesAreAbsentInTheSettingsAndInTheRitual() {
         // Spec 17 §3.2: the settings and the ritual show no floating controls. The settings' own "Configuración" is its
         // title text, not a control described "Configuración".
@@ -241,43 +359,48 @@ class ShellLayoutTest {
         rule.onNodeWithContentDescription("Configuración").performClick()
         rule.waitForIdle()
         circles.forEach { assertEquals("no $it circle in the settings", 0, descriptionCount(it)) }
+        assertEquals("no capsule in the settings", 0, capsuleCount())
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
         openMenu()
         rule.onNode(hasTestTag(SCREENS_MENU_ENTRY_TAG) and hasText("Ritual de migración")).performClick()
         rule.waitForIdle()
         circles.forEach { assertEquals("no $it circle in the ritual", 0, descriptionCount(it)) }
+        assertEquals("no capsule in the ritual", 0, capsuleCount())
     }
 
     @Test
     @Config(qualifiers = "w933dp-h704dp")
-    fun onTwoPanesThereAreNoCircles() {
+    fun onTwoPanesThereAreNoCirclesAndNoCapsule() {
         // Spec 17 §3.3: on two panes the sidebar is the form of these controls; its gear is the only "Configuración".
         launch()
         assertEquals("no Filtros circle on two panes", 0, descriptionCount("Filtros"))
+        assertEquals("no capsule on two panes", 0, capsuleCount())
         assertEquals("only the gear is Configuración", 1, descriptionCount("Configuración"))
         rule.onNode(hasContentDescription("Configuración") and hasAnyAncestor(hasTestTag(NAV_PANE_TAG))).assertExists()
     }
 
     @Test
     @Config(qualifiers = "w411dp-h440dp")
-    fun inAShortWindowTheCirclesSitJustAboveTheBottomStackOnTheEightDpAxis() {
+    fun inAShortWindowTheCirclesSitJustAboveTheCapsuleOnTheEightDpAxis() {
         // ADR-231: 440 dp is in the ABOVE_CAPSULE band (420 <= h < 460 with no insets). Top to bottom: Configuración,
-        // Filtros, the rail, the "+"; 12 dp between the circles and 12 dp between Filtros and the top of the bottom stack.
+        // Filtros, the capsule, the "+"; 12 dp between the circles, between Filtros and the capsule and between the capsule
+        // and the "+". The stacked column is 420 dp, so Configuración starts 20 dp down: below the list top (`listTop`, 0
+        // here), which is what `controlsPlacement` guarantees in this band, and over the title block's end.
         launch()
         val window = window()
         val settings = bounds("Configuración")
         val filter = bounds("Filtros")
-        // The top of the bottom stack is the rail's glass, `space.sm` above its "Pantallas" button.
-        val stackTop = bounds("Pantallas").top - dp(8f)
-        assertEquals("Filtros ends 12 dp above the bottom stack", dp(12f), stackTop - filter.bottom, 0.5f)
-        assertEquals("Configuración is 12 dp above Filtros", dp(12f), filter.top - settings.bottom, 0.5f)
-        listOf(settings, filter).forEach {
-            assertEquals("a circle is 52 dp", dp(52f), it.width, 0.5f)
-            assertEquals("a circle is on the 8 dp axis", window.right - dp(8f), it.right, 0.5f)
-        }
-        assertTrue("the circles are below the title block", settings.top >= dp(52f) && settings.top >= titleBottom())
+        val capsule = capsule()
         val plus = bounds("Agregar")
+        assertEquals("Configuración is 12 dp above Filtros", dp(12f), filter.top - settings.bottom, 0.5f)
+        assertEquals("Filtros ends 12 dp above the capsule", dp(12f), capsule.top - filter.bottom, 0.5f)
+        assertEquals("the capsule ends 12 dp above the +", dp(12f), plus.top - capsule.bottom, 0.5f)
+        listOf(settings, filter, capsule).forEach {
+            assertEquals("a circle or the capsule is 52 dp wide", dp(52f), it.width, 0.5f)
+            assertEquals("a circle or the capsule is on the 8 dp axis", window.right - dp(8f), it.right, 0.5f)
+        }
+        assertTrue("the circles start below the list top", settings.top >= window.top)
         assertEquals("the + keeps its 16 dp margin", window.right - dp(16f), plus.right, 0.5f)
         assertEquals("the + keeps its 16 dp bottom margin", window.bottom - dp(16f), plus.bottom, 0.5f)
     }
@@ -287,14 +410,14 @@ class ShellLayoutTest {
     fun inAShortWindowTheCirclesHideAndReturnWithTheBottomStack() {
         launch(rows = 60)
         dragHeld(dy = -40f)
-        (circles + bottomStack).forEach { rule.onNodeWithContentDescription(it).assertDoesNotExist() }
+        assertControlsHidden()
         release()
-        (circles + bottomStack).forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
+        assertControlsShown()
     }
 
     @Test
     @Config(qualifiers = "w411dp-h400dp")
-    fun inAWindowTooShortForTheStackedColumnTheCirclesHideAndTheRailAndThePlusStay() {
+    fun inAWindowTooShortForTheStackedColumnTheCirclesHideAndTheCapsuleAndThePlusStay() {
         // ADR-232: below the stacked column's height (420 dp here) only the bottom stack shows.
         launch()
         circles.forEach { assertEquals("no $it circle", 0, descriptionCount(it)) }
@@ -362,52 +485,94 @@ class ShellLayoutTest {
     }
 
     @Test
-    fun scrollingDownHidesTheCirclesTheRailAndThePlusAndTheScrollStoppingRevealsThem() {
+    fun scrollingDownHidesTheCirclesTheCapsuleAndThePlusAndTheScrollStoppingRevealsThem() {
         launch(rows = 60)
         // Content moves up while the finger moves up: the user scrolls down. The circles slide off the top edge and the
-        // bottom stack off the bottom edge (spec 17 §3.4, UI-SPEC P-17).
+        // bottom stack (capsule and "+") off the bottom edge (spec 17 §3.4, UI-SPEC P-17).
         dragHeld(dy = -40f)
-        (circles + bottomStack).forEach { rule.onNodeWithContentDescription(it).assertDoesNotExist() }
+        assertControlsHidden()
         // ADR-091: they come back when the scroll stops.
         release()
-        (circles + bottomStack).forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
+        assertControlsShown()
     }
 
     @Test
     fun scrollingBackUpRevealsThemWhileTheFingerIsStillDown() {
         launch(rows = 60)
         dragHeld(dy = -40f)
-        rule.onNodeWithContentDescription("Agregar").assertDoesNotExist()
-        circles.forEach { rule.onNodeWithContentDescription(it).assertDoesNotExist() }
+        assertControlsHidden()
         rule.onNodeWithTag(SHELL_LIST_TAG).performTouchInput { repeat(10) { moveBy(Offset(0f, 40f), delayMillis = 16) } }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Agregar").assertIsDisplayed()
-        circles.forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
+        assertControlsShown()
         release()
     }
 
     @Test
-    fun aListThatFitsTheViewportKeepsTheCirclesTheRailAndThePlusVisible() {
-        // The list's bottom padding clears the rail stack, so on the small Robolectric screen only one row still fits.
+    fun aListThatFitsTheViewportKeepsTheCirclesTheCapsuleAndThePlusVisible() {
         launch(rows = 1)
+        assertEquals("precondition: the list fits, bottom padding included", 0f, listMaxScroll(), 0.5f)
         dragHeld(dy = -40f)
-        (circles + bottomStack).forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
+        assertControlsShown()
         release()
-        (circles + bottomStack).forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
+        assertControlsShown()
     }
 
     @Test
-    fun theLastRowEndsAboveTheRailAndThePlusSoNeitherCoversIt() {
-        // Spec 14 section 4 and UI-SPEC Spacing: the bottom padding clears the "+" AND the rail stacked above it.
+    fun aListThatOnlyScrollsThroughItsBottomPaddingHidesTheControlsLikeAnyList() {
+        // ADR-171 (31), kept by ADR-225: the bottom padding is part of the scrollable content, so a short list that scrolls
+        // only through it hides the controls on a scroll down like any list. Four rows end above the viewport's bottom here;
+        // the padding below them makes the list scrollable by less than the padding itself.
+        launch(rows = 4)
+        val maxScroll = listMaxScroll()
+        assertTrue("precondition: the list scrolls ($maxScroll px)", maxScroll > 0f)
+        assertTrue("precondition: only through its bottom padding", maxScroll <= dp(listBottomPadding(0.dp).value))
+        dragHeld(dy = -40f)
+        assertControlsHidden()
+        release()
+        assertControlsShown()
+    }
+
+    @Test
+    fun theBottomPaddingClearsOnlyThePlus() {
+        // ADR-225 (modifies ADR-170): the "+" (56), its `space.lg` margin and a `space.lg` gap, plus the navigation bar.
+        assertEquals(56f + 16f + 16f + 24f, listBottomPadding(24.dp).value, 0.01f)
+        assertEquals(56f + 16f + 16f, listBottomPadding(0.dp).value, 0.01f)
+    }
+
+    @Test
+    fun theLastRowEndsAboveThePlusSoItIsNeverCovered() {
+        // Spec 14 section 4, ADR-225: the bottom padding clears the "+"; the capsule floats over the rows' end side.
         launch(rows = 60)
         // The title is item 0 and the 60 rows follow it, so index 60 is the last row.
         rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToIndex(60)
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Pantallas").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Agregar").assertIsDisplayed()
 
         val lastRowBottom = rule.onNodeWithText("tarea 60").fetchSemanticsNode().boundsInRoot.bottom
-        val railTop = top("Pantallas")
+        val plusTop = top("Agregar")
 
-        assertTrue("last row bottom $lastRowBottom must not pass the rail top $railTop", lastRowBottom <= railTop)
+        assertTrue("last row bottom $lastRowBottom must not pass the + top $plusTop", lastRowBottom <= plusTop)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h800dp")
+    fun aReadOnlyFileShowsTheCapsuleAndTheCirclesDisablesThePlusAndMasOpensAMenuWhoseRitualOnlyClosesIt() {
+        // Spec 17 §3.8, ADR-177: "café" in ISO-8859-1 is not valid UTF-8, so the file is read-only. The permanent read-only
+        // banner lowers `listTop`, so the window is a phone-height one where the circles still fit under the title.
+        val bytes = ("# 2026\n\n" + dayHeading(LocalDate.of(2026, 12, 1)) + "\n- [ ] caf").toByteArray(Charsets.UTF_8) +
+            byteArrayOf(0xE9.toByte(), '\n'.code.toByte())
+        val viewModel = launchBytes(bytes)
+        rule.waitUntil(5_000) { viewModel.repositoryState.value is RepositoryState.ReadOnly }
+        rule.waitForIdle()
+        controls.forEach { rule.onNodeWithContentDescription(it).assertIsDisplayed() }
+        rule.onNodeWithContentDescription("Agregar").assertIsNotEnabled()
+        openMenu()
+        menuEntries().assertCountEquals(6)
+        rule.onNode(hasTestTag(SCREENS_MENU_ENTRY_TAG) and hasText("Ritual de migración")).performClick()
+        rule.waitForIdle()
+        menuEntries().assertCountEquals(0)
+        assertFalse("the menu is closed", viewModel.menuOpen.value)
+        assertEquals("the ritual did not open", Screen.Home, viewModel.screen.value)
+        assertArrayEquals("nothing was written", bytes, file.readBytes())
     }
 }
