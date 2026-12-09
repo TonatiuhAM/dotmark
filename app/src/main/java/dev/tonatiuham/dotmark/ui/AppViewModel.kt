@@ -706,13 +706,13 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun onConfirmHeadingFix() {
         val fix = _headingFix.value ?: return
         if (fix.preview !is HeadingFixPreview.Ready) return
-        sheetWrite(noteTarget = false) { entryUseCases.fixHeading(fix.model, fix.index) }
+        sheetWrite(noteTarget = false, closeFormatListOnWarn = true) { entryUseCases.fixHeading(fix.model, fix.index) }
     }
 
     /** "Corregir todo": the only place the batch is written, the confirmed one and not a recomputed one (T-05-34). */
     fun onConfirmFixAll() {
         val fix = _fixAll.value ?: return
-        sheetWrite(noteTarget = false) { entryUseCases.fixAll(fix.model, fix.batch) }
+        sheetWrite(noteTarget = false, closeFormatListOnWarn = true) { entryUseCases.fixAll(fix.model, fix.batch) }
     }
 
     /**
@@ -720,13 +720,16 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * result writes nothing, T-04-26). The result goes through the same exhaustive mapping as the gestures; then a
      * write that landed (Done) or was discarded (Warn) closes the sheets, and anything else (a rollback, nothing to
      * do) leaves them open with what the user typed. [noteTarget] marks a discard of a note, which has its own copy.
+     * [closeFormatListOnWarn] marks a fix started from the format-problem list: when it is discarded the list closes
+     * too, so the notice with "Ver qué pasó" is visible (ADR-221, ADR-232); a fix that lands keeps the list open.
      */
-    private fun sheetWrite(noteTarget: Boolean, call: suspend () -> UseCaseResult) {
+    private fun sheetWrite(noteTarget: Boolean, closeFormatListOnWarn: Boolean = false, call: suspend () -> UseCaseResult) {
         if (!_busy.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch {
             try {
                 val result = call()
                 handle(result, noteTarget)
+                if (closeFormatListOnWarn && result is UseCaseResult.Warn) _formatListOpen.value = false
                 if (result is UseCaseResult.Done || result is UseCaseResult.Warn) closeSheets()
             } finally {
                 _busy.value = false
