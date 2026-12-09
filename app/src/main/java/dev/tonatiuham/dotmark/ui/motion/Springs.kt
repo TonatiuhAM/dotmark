@@ -25,7 +25,7 @@ object Springs {
     val reduced = SpringToken(dampingRatio = 1.00f, stiffness = 322.3f)
 }
 
-/** `motion.*` and `press.*` tokens of spec 01 section 8 (ADR-106). */
+/** `motion.*` and `press.*` tokens of spec 01 section 8 (ADR-106, ADR-229). */
 object MotionTokens {
     /** `motion.fade`, in milliseconds. */
     const val FADE_MS: Int = 180
@@ -36,8 +36,12 @@ object MotionTokens {
     /** `press.scale`. */
     const val PRESS_SCALE: Float = 0.96f
 
-    /** RED stub of plan 05.1-04: the value is set in the GREEN commit. */
-    const val PRESS_SCALE_CONTROL: Float = PRESS_SCALE
+    /**
+     * `press.scale.control` (ADR-229, spec 17 section 4.3): the press scale of the navigation controls only, that is
+     * the capsule segments, the Filtros and Configuracion circles, the "+", the "Mas" options and the sidebar gear.
+     * Every other glass button keeps [PRESS_SCALE].
+     */
+    const val PRESS_SCALE_CONTROL: Float = 0.92f
 
     /** `press.brighten`, added alpha on the rim and tint. */
     const val PRESS_BRIGHTEN: Float = 0.10f

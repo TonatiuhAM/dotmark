@@ -10,14 +10,15 @@ import androidx.compose.runtime.getValue
 data class PressFeedback(val scale: Float, val brighten: Float)
 
 /**
- * Animates to `press.scale` 0,96 and `press.brighten` +0,10 while pressed and back to 1 and 0 when released,
- * with `spring.press` (or `spring.reduced` under reduce motion).
+ * Animates to [scale] and `press.brighten` +0,10 while pressed and back to 1 and 0 when released, with `spring.press`
+ * (or `spring.reduced` under reduce motion). [scale] is `press.scale` 0,96 by default; the navigation controls pass
+ * `press.scale.control` ([MotionTokens.PRESS_SCALE_CONTROL], ADR-229).
  */
 @Composable
 fun rememberPressFeedback(interactionSource: InteractionSource, scale: Float = MotionTokens.PRESS_SCALE): PressFeedback {
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) MotionTokens.PRESS_SCALE else 1f,
+    val animatedScale by animateFloatAsState(
+        targetValue = if (pressed) scale else 1f,
         animationSpec = motionSpring(Springs.press),
         label = "press.scale",
     )
@@ -26,5 +27,5 @@ fun rememberPressFeedback(interactionSource: InteractionSource, scale: Float = M
         animationSpec = motionSpring(Springs.press),
         label = "press.brighten",
     )
-    return PressFeedback(scale = scale, brighten = brighten)
+    return PressFeedback(scale = animatedScale, brighten = brighten)
 }
