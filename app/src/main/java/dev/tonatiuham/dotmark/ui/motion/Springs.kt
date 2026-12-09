@@ -36,6 +36,9 @@ object MotionTokens {
     /** `press.scale`. */
     const val PRESS_SCALE: Float = 0.96f
 
+    /** RED stub of plan 05.1-04: the value is set in the GREEN commit. */
+    const val PRESS_SCALE_CONTROL: Float = PRESS_SCALE
+
     /** `press.brighten`, added alpha on the rim and tint. */
     const val PRESS_BRIGHTEN: Float = 0.10f
 

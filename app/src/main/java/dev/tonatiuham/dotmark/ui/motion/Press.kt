@@ -14,7 +14,7 @@ data class PressFeedback(val scale: Float, val brighten: Float)
  * with `spring.press` (or `spring.reduced` under reduce motion).
  */
 @Composable
-fun rememberPressFeedback(interactionSource: InteractionSource): PressFeedback {
+fun rememberPressFeedback(interactionSource: InteractionSource, scale: Float = MotionTokens.PRESS_SCALE): PressFeedback {
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) MotionTokens.PRESS_SCALE else 1f,
