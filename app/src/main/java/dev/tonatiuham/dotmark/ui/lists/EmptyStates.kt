@@ -30,11 +30,14 @@ internal fun emptyHeading(screen: ListScreen): String = when (screen) {
 internal fun emptyBody(screen: ListScreen): String? =
     if (screen == ListScreen.PENDIENTES) "Toca + para agregar una." else null
 
+/** Test tag of the empty state. */
+internal const val EMPTY_STATE_TAG = "emptyState"
+
 /** The empty state of a loaded file with nothing to list on [screen]; it is one more item of the list, never a screen. */
 @Composable
 fun EmptyState(screen: ListScreen, modifier: Modifier = Modifier) {
     val colors = LocalDotmarkColors.current
-    Column(modifier = modifier.fillMaxWidth().padding(vertical = Spacing.xxl)) {
+    Column(modifier = modifier.fillMaxWidth().padding(vertical = Spacing.xxl).testTag(EMPTY_STATE_TAG)) {
         Text(
             text = emptyHeading(screen),
             style = MaterialTheme.typography.bodyLarge,
