@@ -41,6 +41,8 @@ import dev.tonatiuham.dotmark.ui.sheets.ACTION_FIX
 import dev.tonatiuham.dotmark.ui.sheets.ACTION_FIX_HEADING
 import dev.tonatiuham.dotmark.ui.sheets.FIX_ALL_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.FIX_ALL_SHEET_TAG
+import dev.tonatiuham.dotmark.ui.sheets.FIX_CHILD
+import dev.tonatiuham.dotmark.ui.sheets.FIX_HOIST
 import dev.tonatiuham.dotmark.ui.sheets.FORMAT_FIX_ALL_TAG
 import dev.tonatiuham.dotmark.ui.sheets.FORMAT_LIST_TAG
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
@@ -279,6 +281,51 @@ class FormatFixAllTest {
         rule.onNodeWithText(ACTION_FIX_HEADING).performClick()
 
         assertTheDiscardClosedTheListAndVerQuePasoNames(ACTION_FIX_HEADING, rewritten)
+    }
+
+    @Test
+    fun aStaleHoistFromTheListClosesTheListAndVerQuePasoIsTappable() {
+        launch()
+        openList()
+        fixInList("huerfana")
+        waitFor { countText(FIX_HOIST) > 0 }
+        val rewritten = rewriteLine(" - [ ] huerfana", " - [ ] huerfana cambiada")
+
+        rule.onNodeWithText(FIX_HOIST).performClick()
+
+        assertTheDiscardClosedTheListAndVerQuePasoNames(FIX_HOIST, rewritten)
+    }
+
+    @Test
+    fun aStaleChildOfPreviousFromTheListClosesTheListAndVerQuePasoIsTappable() {
+        launch()
+        openList()
+        fixInList("torcida")
+        waitFor { countText(FIX_CHILD) > 0 }
+        val rewritten = rewriteLine("  - [ ] torcida", "  - [ ] torcida cambiada")
+
+        rule.onNodeWithText(FIX_CHILD).performClick()
+
+        assertTheDiscardClosedTheListAndVerQuePasoNames(FIX_CHILD, rewritten)
+    }
+
+    @Test
+    fun aStaleHoistFromTheEditSheetWithTheListNeverOpenedClosesTheSheetAndShowsTheNotice() {
+        launch()
+        waitFor { countText("torcida") > 0 }
+        rule.onNodeWithText("torcida").performClick()
+        waitFor { countText(FIX_HOIST) > 0 }
+        val rewritten = rewriteLine("  - [ ] torcida", "  - [ ] torcida cambiada")
+
+        rule.onNodeWithText(FIX_HOIST).performClick()
+
+        waitFor { countText("Ver qué pasó") > 0 }
+        assertArrayEquals("nothing was written", rewritten, file.readBytes())
+        waitFor { countText(FIX_HOIST) == 0 }
+        assertFalse("the list was never opened", viewModel.formatListOpen.value)
+        rule.onNodeWithText("Ver qué pasó").performClick()
+        waitFor { countText("Qué se intentó") > 0 }
+        rule.onNode(hasPaneTitle("Ver qué pasó") and hasText(FIX_HOIST)).assertExists()
     }
 
     @Test
