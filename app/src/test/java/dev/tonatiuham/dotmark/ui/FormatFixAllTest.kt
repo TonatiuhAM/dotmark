@@ -37,6 +37,8 @@ import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.sheets.ACTION_FIX
+import dev.tonatiuham.dotmark.ui.sheets.ACTION_FIX_HEADING
 import dev.tonatiuham.dotmark.ui.sheets.FIX_ALL_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.FIX_ALL_SHEET_TAG
 import dev.tonatiuham.dotmark.ui.sheets.FORMAT_FIX_ALL_TAG
@@ -45,6 +47,7 @@ import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -60,7 +63,8 @@ import java.time.LocalDate
  * "Corregir todo" end to end over real temporary files (C-03, ADR-210, EDIT-04, STATE-01): the action shows only when
  * something can be fixed, the confirmation lists every change, one confirmed write changes only the listed lines and
  * offers no "Deshacer", a file that changed meanwhile writes nothing and "Ver qué pasó" names the action, and the
- * confirmation follows back, the content pane (ADR-194) and a fold like the other sheets.
+ * confirmation follows back, the content pane (ADR-194) and a fold like the other sheets. Any fix started from the list
+ * that is discarded closes the list, so "Ver qué pasó" can be tapped (ADR-221, ADR-232).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w933dp-h704dp")
@@ -218,26 +222,63 @@ class FormatFixAllTest {
         assertTrue("the problem keeps its Corregir", countText("Corregir") > 0)
     }
 
-    @Test
-    fun aBatchLineChangedMeanwhileWritesNothingAndVerQuePasoNamesCorregirTodo() {
-        launch()
-        openFixAll()
-        val rewritten = bytesOf(fourProblems.map { if (it == " - [ ] huerfana") " - [ ] huerfana cambiada" else it })
+    /** The other writer rewrites the line [from] of the file as [to] while the app still shows the old one. */
+    private fun rewriteLine(from: String, to: String): ByteArray {
+        val rewritten = bytesOf(fourProblems.map { if (it == from) to else it })
         file.writeBytes(rewritten)
+        return rewritten
+    }
 
-        rule.onNodeWithTag(FIX_ALL_CONFIRM_TAG).performClick()
+    /** Taps the "Corregir" of the list row whose line contains [line] (each row has its own "Corregir"). */
+    private fun fixInList(line: String) {
+        val row = rule.onNode(hasText(line, substring = true) and hasAnyAncestor(hasTestTag(FORMAT_LIST_TAG)))
+            .fetchSemanticsNode().boundsInRoot
+        val buttons = rule.onAllNodes(hasText(ACTION_FIX) and hasAnyAncestor(hasTestTag(FORMAT_LIST_TAG)))
+        val index = buttons.fetchSemanticsNodes().indexOfFirst { it.boundsInRoot.center.y in row.top..row.bottom }
+        check(index >= 0) { "no Corregir on the row of $line" }
+        buttons[index].performClick()
+    }
 
+    /**
+     * After a fix started from the list was discarded: nothing was written over [otherWriter]'s bytes, no "Deshacer",
+     * the list is closed without back (ADR-221, ADR-232), and "Ver qué pasó" is tapped directly and names [action].
+     */
+    private fun assertTheDiscardClosedTheListAndVerQuePasoNames(action: String, otherWriter: ByteArray) {
         waitFor { countText("Ver qué pasó") > 0 }
-        assertArrayEquals("nothing was written", rewritten, file.readBytes())
-        waitFor { count(FIX_ALL_SHEET_TAG) == 0 }
+        assertArrayEquals("nothing was written", otherWriter, file.readBytes())
         assertEquals(0, countText("Deshacer"))
-        // The list stays open over the banner (ADR-210): closing it with back reaches "Ver qué pasó".
-        assertTrue(rule.runOnUiThread { viewModel.onBack() })
+        // The discard and the closing of the list happen in the same step as the banner, so this is not a race.
+        assertFalse("the discarded fix closed the list (ADR-221)", viewModel.formatListOpen.value)
         waitFor { count(FORMAT_LIST_TAG) == 0 }
         rule.onNodeWithText("Ver qué pasó").performClick()
         waitFor { countText("Qué se intentó") > 0 }
         // The panel merges its texts into its own node, which carries the pane title.
-        rule.onNode(hasPaneTitle("Ver qué pasó") and hasText("Corregir todo")).assertExists()
+        rule.onNode(hasPaneTitle("Ver qué pasó") and hasText(action)).assertExists()
+    }
+
+    @Test
+    fun aBatchLineChangedMeanwhileWritesNothingAndVerQuePasoNamesCorregirTodo() {
+        launch()
+        openFixAll()
+        val rewritten = rewriteLine(" - [ ] huerfana", " - [ ] huerfana cambiada")
+
+        rule.onNodeWithTag(FIX_ALL_CONFIRM_TAG).performClick()
+
+        assertTheDiscardClosedTheListAndVerQuePasoNames("Corregir todo", rewritten)
+        assertEquals("the confirmation closed too", 0, count(FIX_ALL_SHEET_TAG))
+    }
+
+    @Test
+    fun aStaleHeadingFixClosesTheListAndVerQuePasoIsTappable() {
+        launch()
+        openList()
+        fixInList("## 1.dic.mar")
+        waitFor { countText(ACTION_FIX_HEADING) > 0 }
+        val rewritten = rewriteLine("## 1.dic.mar", "## 2.dic.mar")
+
+        rule.onNodeWithText(ACTION_FIX_HEADING).performClick()
+
+        assertTheDiscardClosedTheListAndVerQuePasoNames(ACTION_FIX_HEADING, rewritten)
     }
 
     @Test
