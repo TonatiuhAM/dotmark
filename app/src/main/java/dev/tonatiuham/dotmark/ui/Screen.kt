@@ -29,7 +29,7 @@ sealed interface Screen {
         override val viewKey: ViewKey get() = ViewKey.OfDay
     }
 
-    /** The full-screen migration ritual (spec 10): no rail, no "+". Opened from the screens menu (spec 14 section 3.2). */
+    /** The full-screen migration ritual (spec 10): no rail, no "+". Opened from the "Más" popover (spec 17 §3.2). */
     data object Ritual : Screen
 
     /** The full-screen settings (spec 15): opened from the rail's Configuración button; back returns to where it was opened. */
@@ -51,7 +51,7 @@ sealed interface ViewKey {
     data object OfDay : ViewKey
 }
 
-/** The Spanish name of a list, as shown in the screen title and the screens menu (spec 14 section 3.2). */
+/** The Spanish name of a list, as shown in the screen title, the "Más" popover and "Pantallas" (spec 17 §3.2). */
 fun ListScreen.displayName(): String = when (this) {
     ListScreen.PENDIENTES -> "Pendientes"
     ListScreen.TERMINADAS -> "Terminadas"

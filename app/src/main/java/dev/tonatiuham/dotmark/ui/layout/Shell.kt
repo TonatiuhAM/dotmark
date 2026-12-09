@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,7 +95,8 @@ internal const val SHELL_LIST_TAG = "entryList"
  * The persistent frame of every entry screen (spec 14 section 3.1, spec 17 §4.3, UI-SPEC "Shell"): the full-screen list
  * with the title of the shown [section] as its first item and no bottom bar or top app bar, and, drawn after it as siblings
  * outside the rubber-band node, the [banners] slot at the top (the list's top padding clears it), the section capsule above
- * the "+" at the bottom corner of the [thumbSide], and [overlays] (scrim, menus, sheets, notices) on top. The frame is
+ * the "+" at the bottom corner of the [thumbSide], the [popover] slot ("Más", with its scrim) above them, and [overlays]
+ * (sheets, notices) on top. The frame is
  * composed once and survives a change of section: only the list is animated. [section] is an immutable snapshot of what the
  * rows read; the list slot is one `AnimatedContent` keyed by [sectionScreen], so a change of section slides the list
  * vertically by the order of [form] (or fades, for a screen that is not a section; [sectionMotion]) while the frame, the
@@ -114,8 +116,12 @@ internal const val SHELL_LIST_TAG = "entryList"
  *
  * The circles, the capsule and "+" hide when the active list scrolls down and return when it scrolls up or stops (LAY-03,
  * spec 17 §3.4); a list that scrolls only through its bottom padding behaves as any list (ADR-171). The list's bottom
- * padding clears only the "+" ([listBottomPadding], ADR-225). While [backgroundHidden] is true (a sheet, the menu or the
- * discard panel is open) the list, banners, circles, capsule and "+" are hidden from accessibility services. With
+ * padding clears only the "+" ([listBottomPadding], ADR-225). The [popover] is drawn after the circles and the bottom stack
+ * and before [overlays], so its scrim covers the list, the capsule, the circles and the "+" while the sheets and notices stay
+ * above it (layer order list, banners, circles, bottom stack, scrim, popover, sheets, notices; RESEARCH Pattern 4). While
+ * [menuOpen], the controls hiding on a scroll call [onMenuDismiss]: the popover closes with the capsule (D8, spec 17 §3.4).
+ * While [backgroundHidden] is true (a sheet, the popover or the discard panel is open) the list, banners, circles, capsule
+ * and "+" are hidden from accessibility services. With
  * [writesEnabled] false (a read-only file, ADR-148) the "+" is disabled; every other control stays as it is. [thumbSide]
  * puts the circles at the top end or start and the capsule and the "+" at the bottom end ([ThumbSide.End]) or the bottom
  * start ([ThumbSide.Start], "Modo zurdo"), in the same order and with the same gaps, each aligned to that side; the
@@ -140,13 +146,16 @@ fun <T> ListFrame(
     list: LazyListScope.(T) -> Unit,
     overlays: @Composable BoxScope.() -> Unit,
     modifier: Modifier = Modifier,
+    menuOpen: Boolean = false,
+    onMenuDismiss: () -> Unit = {},
+    popover: @Composable BoxScope.() -> Unit = {},
     writesEnabled: Boolean = true,
     backgroundHidden: Boolean = false,
     thumbSide: ThumbSide = ThumbSide.End,
     showRail: Boolean = true,
 ) {
     val colors = LocalDotmarkColors.current
-    // While a sheet, the screens menu or the "Ver qué pasó" panel is open, the list, the banners, the capsule and the "+" are
+    // While a sheet, the "Más" popover or the "Ver qué pasó" panel is open, the list, the banners, the capsule and the "+" are
     // behind it: a screen reader must not focus or activate them (the overlays are in-window, not separate windows).
     val behind = if (backgroundHidden) Modifier.semantics { hideFromAccessibility() } else Modifier
     // One hide-on-scroll state for the frame; it reads the scroll state of the active list, which that list publishes.
@@ -157,6 +166,12 @@ fun <T> ListFrame(
     }
     // A section change always reveals the controls: the list that hid them is leaving (spec 17 §3.4, Pitfall 3).
     LaunchedEffect(sectionScreen(section)) { hide.show() }
+    // The popover hides with the capsule: when a scroll hides the controls while it is open, it closes (D8, spec 17 §3.4).
+    val dismissMenu by rememberUpdatedState(onMenuDismiss)
+    val controlsShown = hide.shown
+    LaunchedEffect(controlsShown, menuOpen) {
+        if (!controlsShown && menuOpen) dismissMenu()
+    }
     val reduceMotion = LocalReduceMotion.current
     val transform = sectionTransform()
     val shownScreen = sectionScreen(section)
@@ -304,6 +319,8 @@ fun <T> ListFrame(
                         AddButton(onClick = onAdd, enabled = writesEnabled, modifier = Modifier.edgePadding(thumbSide, Spacing.lg))
                     }
                 }
+                // The "Más" popover and its scrim: above the list, the circles, the capsule and the "+", below the sheets.
+                popover()
                 overlays()
             }
         },

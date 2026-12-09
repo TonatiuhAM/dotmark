@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyKey
@@ -123,7 +125,8 @@ private fun moreIcon(list: ListScreen): SectionIcon = when (list) {
  * overlay drawn inside the frame, never a separate window (no Popup, no DropdownMenu), so the native glass keeps its
  * backdrop. While [visible], a black scrim at alpha 0,32 (ADR-167) covers the whole container, the capsule, the circles and
  * the "+" included; it is a button "Cerrar" whose tap calls [onDismiss] and does nothing else, and as the topmost hit it
- * consumes every other gesture over the window (ADR-230 R-8).
+ * takes every touch over the window, so nothing under it is reached; a drag on it is consumed and closes nothing
+ * (ADR-230 R-8).
  *
  * Over it, the popover: a `GlassLevel.RAIL` surface with `radius.surface` and `glass.shadow`, beside the "Más" segment on the
  * content side of the capsule (left of it, or right of it for [ThumbSide.Start], ADR-226), [PopoverEdgeOffset] from the
@@ -170,7 +173,10 @@ fun MorePopover(
                         onClickLabel = ACTION_CLOSE,
                         role = Role.Button,
                         onClick = onDismiss,
-                    ),
+                    )
+                    // A drag over the scrim is consumed and does nothing (ADR-230 R-8). This handler is inside the clickable,
+                    // so it sees the moves first and its consumption cancels the tap: a swipe never closes the popover.
+                    .pointerInput(Unit) { detectDragGestures { change, _ -> change.consume() } },
             )
         }
         val start = thumbSide == ThumbSide.Start

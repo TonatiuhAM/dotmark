@@ -183,7 +183,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _menuOpen = MutableStateFlow(false)
 
-    /** Whether the screens menu is open. */
+    /** Whether the "Más" popover is open (spec 17 §3.2; one pane only). */
     val menuOpen: StateFlow<Boolean> = _menuOpen.asStateFlow()
 
     /**
@@ -509,7 +509,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun currentViewKey(): ViewKey? = (_screen.value as? Screen.Listing)?.viewKey
 
-    /** "Filtrar" of the rail: opens the filter sheet over the current screen. */
+    /** The "Filtros" circle (spec 17 §3.2): opens the filter sheet over the current screen. */
     fun openFilter() {
         val key = currentViewKey() ?: return
         _filterSheet.value = FilterSheetState(++sheetSequence, key)
@@ -758,17 +758,17 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _menuOpen.value = false
     }
 
-    /** Shows [screen] and closes the menu. Opening the ritual or the settings remembers the screen it was opened from. */
+    /** Shows [screen] and closes the "Más" popover. Opening the ritual or the settings remembers the screen it was opened from. */
     fun navigate(screen: Screen) {
         if ((screen == Screen.Ritual || screen == Screen.Settings) && _screen.value != screen) previousScreen = _screen.value
         _screen.value = screen
         _menuOpen.value = false
     }
 
-    /** "Ritual de migración" of the screens menu (spec 14 section 3.2). */
+    /** "Ritual de migración" of the "Más" popover and of the sidebar's "Pantallas" (spec 17 §3.2, §3.3). */
     fun openRitual() = navigate(Screen.Ritual)
 
-    /** "Configuración" of the rail (spec 14 section 3.1, spec 15). */
+    /** The "Configuración" circle or the sidebar's gear (spec 17 §3.2, §3.3, spec 15). */
     fun openSettings() = navigate(Screen.Settings)
 
     /** The factory of the ritual's ViewModel over the same container as this one (ARCH-02). */
@@ -808,7 +808,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     /**
      * Back (UI-SPEC "Back behavior"): the filter sheet closes first, then the heading confirmation, then the "Corregir todo" confirmation, then the fix choice,
-     * then the composer or edit sheet, then the format list, then an open "Ver qué pasó" panel, then an open menu, then
+     * then the composer or edit sheet, then the format list, then an open "Ver qué pasó" panel, then an open popover, then
      * any screen other than Pendientes returns to it. Returns true when the back was consumed here, false when the app
      * should leave.
      */

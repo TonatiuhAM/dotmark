@@ -54,7 +54,6 @@ import dev.tonatiuham.dotmark.ui.layout.AddButtonSize
 import dev.tonatiuham.dotmark.ui.layout.ListFrame
 import dev.tonatiuham.dotmark.ui.layout.NavPaneHost
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
-import dev.tonatiuham.dotmark.ui.layout.ScreensMenu
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.rememberPaneLayout
 import dev.tonatiuham.dotmark.ui.layout.sectionTransform
@@ -69,6 +68,7 @@ import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberViewHaptics
+import dev.tonatiuham.dotmark.ui.nav.MorePopover
 import dev.tonatiuham.dotmark.ui.nav.NavForm
 import dev.tonatiuham.dotmark.ui.nav.SectionIndicatorState
 import dev.tonatiuham.dotmark.ui.nav.rememberSectionIndicatorState
@@ -109,9 +109,9 @@ internal const val NOTE_CHANGED_BANNER_TEXT = "La nota cambió por fuera; se rec
 private val LoadingBarHeight = 2.dp
 
 /**
- * Root screen. A loaded file is shown in the glass [ListFrame] (rail, "+", screens menu). Every other `RepositoryState` has
- * its own screen (STATE-01, spec 01 section 9): the first-use screen, the no-permission, not-found and read/write-error
- * glass cards (no rail, no "+"), and, for a file that is not UTF-8, the shell with its permanent read-only banner, no
+ * Root screen. A loaded file is shown in the glass [ListFrame] (the section capsule, the circles, "+" and the "Más"
+ * popover). Every other `RepositoryState` has its own screen (STATE-01, spec 01 section 9): the first-use screen, the
+ * no-permission, not-found and read/write-error glass cards (no rail, no "+"), and, for a file that is not UTF-8, the shell with its permanent read-only banner, no
  * rows and the "+" disabled (ADR-148). While the file loads, the previous content stays on screen under a 2 dp accent
  * progress bar. The storage permission is read again on every resume, so granting or revoking it in the system screen
  * changes the first-use screen without a restart; the repository re-reads the file on every start.
@@ -136,7 +136,7 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         // thumb controls at once, on both screens, without recreating anything (spec 14 section 3.6, D-08..D-11).
         val settings by viewModel.settings.collectAsStateWithLifecycle()
         val thumbSide = thumbSideOf(settings.leftHanded)
-        // Back closes an open sheet first, then the "Ver qué pasó" panel, then the menu, then returns to Pendientes; at
+        // Back closes an open sheet first, then the "Ver qué pasó" panel, then the "Más" popover, then returns to Pendientes; at
         // Pendientes it is not intercepted (leaves the app).
         BackHandler(enabled = sheetOpen || discardOpen || menuOpen || screen != Screen.Home) { viewModel.onBack() }
         // The left panel exists only with two panes and a file to navigate: loaded, reloading with the previous content on
@@ -151,8 +151,8 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         // The one pill state of the form shown, derived only from the shown screen and never written back (spec 17 section 3.5,
         // section 4.1): created on the active slot, so after a recreation the pill is already there (ADR-232).
         val indicator = rememberSectionIndicatorState(screen, form)
-        // There is no screens menu on two panes (spec 17 sections 3.1 and 6): going to two panes with the menu open closes it,
-        // so back on one pane it starts closed, and a menu state opened while on two panes is closed at once.
+        // There is no "Más" popover on two panes (spec 17 sections 3.3 and 6): going to two panes with it open closes it, so
+        // back on one pane it starts closed, and a menu state opened while on two panes is closed at once.
         LaunchedEffect(showNav, menuOpen) {
             if (showNav && menuOpen) viewModel.closeMenu()
         }
@@ -280,7 +280,7 @@ private fun StateScreen(app: AppViewModel, state: RepositoryState) {
  * A file that is not valid UTF-8 (spec 03 section 3.10, ADR-148): the shell with the permanent read-only banner in the
  * banner slot, the title of the screen being shown and no rows, with the "+" disabled. Nothing is projected from the
  * file, so no entry can be garbled, and nothing can be written: the "+" does nothing and the repository refuses writes
- * anyway. The ritual needs a loaded file, so its entry of the menu only closes the menu here.
+ * anyway. The ritual needs a loaded file, so its row of the "Más" popover only closes the popover here (ADR-177).
  */
 @Composable
 private fun ReadOnlyScreen(
@@ -302,6 +302,11 @@ private fun ReadOnlyScreen(
         thumbSide = thumbSide,
         showRail = form == NavForm.ONE_PANE,
         backgroundHidden = sheetOpen || menuOpen,
+        menuOpen = menuOpen,
+        onMenuDismiss = app::closeMenu,
+        popover = {
+            if (form == NavForm.ONE_PANE) MoreHost(app, shown, readOnly = true, menuOpen = menuOpen, thumbSide = thumbSide)
+        },
         // The title is the shown screen's, a day label while a day view is shown (spec 14 section 6).
         title = { section ->
             when (section) {
@@ -325,7 +330,6 @@ private fun ReadOnlyScreen(
             Notices(app, noticePosition, NoticeLayer.UNDO)
             Sheets(app, thumbSide)
             Notices(app, noticePosition, NoticeLayer.MESSAGE)
-            if (form == NavForm.ONE_PANE) ScreensMenuHost(app, screen, readOnly = true, menuOpen = menuOpen, thumbSide = thumbSide)
         },
     )
 }
@@ -388,6 +392,11 @@ internal fun EntriesScreen(
         thumbSide = thumbSide,
         showRail = form == NavForm.ONE_PANE,
         backgroundHidden = sheetOpen || menuOpen || discardOpen,
+        menuOpen = menuOpen,
+        onMenuDismiss = viewModel::closeMenu,
+        popover = {
+            if (form == NavForm.ONE_PANE) MoreHost(viewModel, screen, readOnly = false, menuOpen = menuOpen, thumbSide = thumbSide)
+        },
         title = { shown ->
             when (val shownScreen = shown.screen) {
                 is Screen.Entries -> shownScreen.list.displayName()
@@ -476,7 +485,6 @@ internal fun EntriesScreen(
             Notices(viewModel, noticePosition, NoticeLayer.UNDO)
             Sheets(viewModel, thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
-            if (form == NavForm.ONE_PANE) ScreensMenuHost(viewModel, screen, readOnly = false, menuOpen = menuOpen, thumbSide = thumbSide)
             val discarded = discard
             if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = viewModel::closeDiscard)
         },
@@ -499,25 +507,24 @@ private class EntriesSection(
 )
 
 /**
- * The screens menu of the one-pane screens with the arguments its hosts share, so the entry and read-only screens cannot
- * drift: the selection is the list shown (none for a day), a list tap navigates, and the ritual entry opens the ritual, which a
- * read-only file cannot run, so there it only closes the menu (ADR-177). [thumbSide] is the side of the corner it grows from.
- * There is no screens menu on two panes (spec 17 section 3.3).
+ * The "Más" popover of the one-pane screens with the arguments its hosts share, so the entry and read-only screens cannot
+ * drift (spec 17 §3.2, D8): [screen] is the section the capsule shows (its row draws its icon active), a list row navigates
+ * (which closes the popover), and the ritual row opens the ritual, which a read-only file cannot run, so there it only closes
+ * the popover (ADR-177). "✓ hecho hoy" follows the view model. [thumbSide] puts it on the content side of the capsule
+ * (ADR-226). There is no popover on two panes (spec 17 §3.3): the frames pass it only on one pane.
  */
 @Composable
-private fun ScreensMenuHost(app: AppViewModel, screen: Screen, readOnly: Boolean, menuOpen: Boolean, thumbSide: ThumbSide) {
+private fun MoreHost(app: AppViewModel, screen: Screen, readOnly: Boolean, menuOpen: Boolean, thumbSide: ThumbSide) {
     val ritualDoneToday by app.ritualDoneToday.collectAsStateWithLifecycle()
-    // A read-only shell keeps showing the last list while the ritual or the settings are shown, so its selection falls back to it.
-    val current = (screen as? Screen.Entries)?.list
-        ?: if (readOnly && screen !is Screen.Day) (app.previousScreen as? Screen.Entries)?.list ?: Screen.Home.list else null
-    ScreensMenu(
+    MorePopover(
         visible = menuOpen,
-        current = current,
+        shown = screen,
+        ritualDoneToday = ritualDoneToday,
+        ritualEnabled = !readOnly,
+        thumbSide = thumbSide,
         onSelect = { app.navigate(Screen.Entries(it)) },
         onRitual = if (readOnly) app::closeMenu else app::openRitual,
-        ritualDoneToday = ritualDoneToday,
         onDismiss = app::closeMenu,
-        thumbSide = thumbSide,
     )
 }
 

@@ -1,13 +1,20 @@
 package dev.tonatiuham.dotmark.ui.layout
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.Screen
@@ -25,8 +32,11 @@ internal val IconStroke = 2.dp
 /** The stroke of an active line icon (Notas, Migradas, Ritual): 3 dp in accent (UI-SPEC "Icons", P-11). */
 internal val ActiveIconStroke = 3.dp
 
-/** The pane title of the screens menu until the "Más" popover of 05.1-09 replaces it. */
-internal const val DESCRIPTION_SCREENS = "Pantallas"
+/** The ritual's row in the "Más" popover and in the sidebar's "Pantallas" (spec 17 §3.2, §3.3). */
+internal const val RITUAL_MENU_ENTRY = "Ritual de migración"
+
+/** The mark beside the ritual row when the ritual was completed today (spec 10 section 3, ADR-093). */
+internal const val RITUAL_DONE_TODAY_MARK = "✓ hecho hoy"
 
 /** The name of the filter control: the one-pane circle (spec 17 §3.2, answer 14 b; the rail button was named Filtrar). */
 internal const val DESCRIPTION_FILTER = "Filtros"
@@ -210,4 +220,22 @@ private fun DrawScope.arrowhead(color: Color, strokeWidth: Float, radius: Float,
     val back = tip - along * length
     drawLine(color, tip, back + radial * (length * 0.8f), strokeWidth, StrokeCap.Round)
     drawLine(color, tip, back - radial * (length * 0.8f), strokeWidth, StrokeCap.Round)
+}
+
+/** Test tag of the [SelectionMarker] of the selected row only; an unselected row's marker space carries no tag. */
+internal const val SELECTION_MARKER_TAG = "selectionMarker"
+
+/**
+ * The 4 x 24 dp accent marker of the selected row (UI-SPEC accent list, item 2): the active file in "Archivos recientes" keeps
+ * it (ADR-203, spec 17 §3.1); the space is kept on the rows that are not selected.
+ */
+@Composable
+internal fun SelectionMarker(selected: Boolean) {
+    Box(
+        Modifier
+            .then(if (selected) Modifier.testTag(SELECTION_MARKER_TAG) else Modifier)
+            .size(width = 4.dp, height = 24.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(if (selected) LocalDotmarkColors.current.accent else Color.Transparent),
+    )
 }
