@@ -275,13 +275,13 @@ Plans:
 **Goal**: Navigation follows the Liquid Glass language on both Z Fold screens: on the closed screen the sections live in one floating vertical capsule with a glass pill that slides to the active section (tap or vertical drag on the capsule), Filtros, Configuración and "+" are separate glass circles, and nothing reserves a column over the list; on the open screen the same controls become the glass sidebar (the "Pantallas" list with the same pill, filters inline in Tags, a gear in the header) and nothing floats over it.
 **Depends on:** Phase 5
 **Spec phase**: request and user decisions D1–D7 in `.planning/phases/05.1-liquid-glass-navigation/05.1-REQUEST.md`; amends `.spec/14-foldable-layout.md`, `.spec/01-design.md` and ADR-065/166/170/188/189/192/211 (new ADRs supersede them, spec first and user-approved before code).
-**Requirements**: TBD (defined by the 5.1 spec)
+**Requirements**: NAV-01, NAV-02, NAV-03, NAV-04, NAV-05, NAV-06, NAV-07, NAV-08, NAV-09, NAV-10, NAV-11, NAV-12, NAV-13, NAV-14, NAV-15, NAV-16, NAV-17, NAV-18, NAV-19, NAV-20, NAV-21, NAV-22, NAV-23, NAV-24, NAV-25, NAV-26, NAV-27
 **Success Criteria** (what must be TRUE):
   1. On the closed screen the sections Pendientes, Notas and Terminadas are always visible in one vertical capsule with a "Más" button for Migradas, Canceladas and Ritual; tapping or dragging vertically on the capsule changes section, the pill slides (spring, ~400 ms, slight stretch) and follows the finger during a drag, and the list slides vertically in the same direction; the ≡ screens menu is gone; row swipes still migrate and cancel.
   2. Filtros and Configuración are separate glass circles at the top, the capsule and "+" at the bottom within thumb reach, all floating over the list (only a small edge padding), all mirrored in left-handed mode, all hiding on scroll down and returning on scroll up or stop, every target 48 dp with a label.
   3. On the open screen (chosen by window width, so split screen works) no floating capsule is shown; the sidebar is a floating glass panel whose "Pantallas" list carries the same sliding pill (no fixed bar), filters expand inline in the Tags block, Configuración is a gear in the header, "+" stays at the content pane's bottom corner; nothing overlaps the sidebar, so the "Fechas" calendar is fully tappable (gap G-05-1: `InnerScreenInstrumentedTest` passes 5/5 on the device).
   4. The active section and the pill position survive folding and unfolding; all filter, settings and entry-creation behaviour is unchanged and the file-integrity tests stay green.
-  5. A discarded "Corregir todo" or heading fix closes the "Problemas de formato" list so "Ver qué pasó" is visible (ADR-221), with a test.
+  5. Any discarded fix from the "Problemas de formato" list ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior") closes the list so "Ver qué pasó" is visible (ADR-221, extended by ADR-232), with a test.
 **Plans:** 0 plans
 
 Plans:

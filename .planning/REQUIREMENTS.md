@@ -126,6 +126,38 @@ Source: `.spec/08-notes.md` (classified SPEC in the ingest; its behavior is carr
 - [x] **SC-06**: On opening or closing the Z Fold, screen, scroll and selection are kept. — `.spec/00-overview.md` §5; `.spec/14-foldable-layout.md` §3.5
 - [x] **SC-07**: The main outer-screen actions ("+", rail with screens, filter and settings, ritual migrate/cancel) are within thumb reach for both the right and the left thumb. — `.spec/00-overview.md` §5; `.spec/14-foldable-layout.md` §3.1, §3.6
 
+### Navigation (Phase 5.1)
+
+One requirement per acceptance criterion of `.spec/17-navigation.md` §7, in the order they appear there (NAV-n = §7 bullet n). Proposed in `05.1-RESEARCH.md`; criteria 2, 9, 18, 23 and 26 carry the user's answers of 2026-12-08 (ADR-232).
+
+- [ ] **NAV-01**: Outer screen (one pane): one vertical glass capsule with Pendientes, Notas, Terminadas and Más, without the ≡ button; Filtros and Configuración are separate 52 dp glass circles at the top end, under the title, with a visible gap; the "+" is separate, below the capsule. — `.spec/17-navigation.md` §3.2, §7; ADR-222
+- [ ] **NAV-02**: In a one-pane window too short for the top circles and the bottom stack to fit without overlapping, the Configuración and Filtros circles sit just above the capsule, in the same column with the same gaps; at a normal height they stay at the top; if even the stacked column cannot fit (below about 470 dp tall), the two circles hide, only the capsule and "+" show, and they reappear when the window grows. — `.spec/17-navigation.md` §3.2, §6, §7; ADR-231, ADR-232
+- [ ] **NAV-03**: The filter button is named "Filtros" and the active-filter indicator sits on the Filtros circle (and, on two panes, on the sidebar "Filtros" header). — `.spec/17-navigation.md` §3.2, §3.3, §7; ADR-174, ADR-222
+- [ ] **NAV-04**: A tap on a segment changes the section and the pill slides to it with `spring.snappy`, never disappearing and reappearing. — `.spec/17-navigation.md` §3.2, §4.3, §7; ADR-227
+- [ ] **NAV-05**: A vertical drag on the capsule moves the pill with the finger and, on release, selects the nearest segment's section; releasing over "Más" opens the "Más" popover; a horizontal swipe on a row still migrates or cancels. — `.spec/17-navigation.md` §3.2, §7; ADR-222
+- [ ] **NAV-06**: The pill stretches along its direction of travel while moving and returns to its shape on arrival; with reduce motion it does not stretch. — `.spec/17-navigation.md` §4.3, §7; ADR-227
+- [ ] **NAV-07**: On a section change the list slides vertically: going to a section lower in the form shown, the new list enters from below, and the reverse; on two panes the sidebar does not move. — `.spec/17-navigation.md` §3.2, §4.3, §7; ADR-227, ADR-230 (R-4)
+- [ ] **NAV-08**: Going to or from a non-section screen (day view, Settings or any other) does not slide the list: the content cross-fades with `motion.fade` (180 ms). — `.spec/17-navigation.md` §4.3, §7; ADR-231
+- [ ] **NAV-09**: "Más" opens a glass popover with Migradas, Canceladas and Ritual de migración; choosing an option opens it and closes the popover; while open there is a scrim and a tap outside only closes it without reaching the list; back closes it; with one of those sections active the pill is on "Más" and the segment shows its icon (on one pane checked with Migradas and Canceladas; the Ritual case by a unit test of the section-to-slot mapping; on two panes the Ritual row carries the pill). — `.spec/17-navigation.md` §3.2, §7; ADR-223, ADR-230 (R-8), ADR-232
+- [ ] **NAV-10**: With no active section (day view; Settings open on two panes) no pill is shown. — `.spec/17-navigation.md` §3.5, §7
+- [ ] **NAV-11**: The screens menu (`ScreensMenu`) and the rail (`ActionRail`) exist in neither pane layout. — `.spec/17-navigation.md` §3.1, §7; ADR-222, ADR-223, ADR-224
+- [ ] **NAV-12**: Inner screen (two panes): no capsule and no Filtros/Configuración circles; the sidebar is a floating glass panel with a margin and rounded corners and nothing is drawn over it. — `.spec/17-navigation.md` §3.3, §7; ADR-224
+- [ ] **NAV-13**: In the sidebar the active "Pantallas" row carries the pill (neutral selection glass), which slides between rows on a section change; no fixed accent bar remains on those rows; the rows keep today's order; the shown day in "Fechas" and the active file in "Archivos recientes" keep their marker (ADR-203). — `.spec/17-navigation.md` §3.1, §3.3, §7; ADR-224
+- [ ] **NAV-14**: The gear to the right of the "Pantallas" title, fixed in the header (it does not scroll with the pane's list), opens Settings in the right pane. — `.spec/17-navigation.md` §3.3, §7; ADR-224, ADR-230 (R-3)
+- [ ] **NAV-15**: "Filtros" in the Tags block expands inline include/exclude, Y/O and group-by-tag above the chips; each change applies at once and the resulting filter is the same the sheet would give. — `.spec/17-navigation.md` §3.3, §7; ADR-224, ADR-230 (R-7)
+- [ ] **NAV-16**: Outer screen: the capsule, the circles and the "+" hide on scrolling down and return on scrolling up or when scrolling stops. Inner screen: the "+" does so with the content list and the sidebar never hides. — `.spec/17-navigation.md` §3.4, §7; ADR-225
+- [ ] **NAV-17**: Left-handed mode: on the outer screen the capsule, the circles and the "+" go left and "Más" opens to the right; on the inner screen the sidebar goes right and the "+" bottom left of the content. — `.spec/17-navigation.md` §3.7, §7; ADR-226
+- [ ] **NAV-18**: Folding or unfolding keeps the active section with the pill already on it; the old form cross-fades into the new with `motion.fade`, or switches with no animation when the activity recreation prevents it (today the switch is instant, ADR-232); going to one pane the "Más" popover is closed; scroll, selection, filter and open sheets are kept (continuity tests stay green). — `.spec/17-navigation.md` §3.5, §6, §7; ADR-206, ADR-214, ADR-228, ADR-232
+- [ ] **NAV-19**: Every segment, circle and option has a spoken label and a touch target of at least 48 dp; TalkBack reads the active segment or row as selected. — `.spec/17-navigation.md` §4.5, §7; ADR-180
+- [ ] **NAV-20**: Every bubble, the "Más" popover and the sidebar use the `GlassBackend` glass with its no-blur fallback, the rim with the top highlight and the `glass.shadow`; `glass.blur.rail` on the bubbles and the popover and `glass.blur.sheet` on the sidebar; cards and calendar carry no glass. — `.spec/17-navigation.md` §4.2, §7; ADR-227, ADR-229
+- [ ] **NAV-21**: Pressing a segment, a circle, the "+" or a "Más" option scales to `press.scale.control` (0.92) with `spring.press` and a subtle brighten; the rest of the app stays at `press.scale` (0.96). — `.spec/17-navigation.md` §4.3, §7; ADR-229
+- [ ] **NAV-22**: No new dependency is added (the icons are project vectors). — `.spec/17-navigation.md` §4.2, §7; D13
+- [ ] **NAV-23**: The list reserves no empty column: only a uniform end inset (about 64 dp) on the text of every one-pane row and on every other list item except the title (active-filter chip row with "Quitar filtro", group headers, "Ver todas", empty states), never on their background or swipe, plus a bottom padding that clears the "+". — `.spec/17-navigation.md` §3.6, §7; ADR-225, ADR-230 (R-5), ADR-232
+- [ ] **NAV-24**: Filters, settings, creation and swipes work as before; no navigation action writes to the file (the integrity tests stay green). — `.spec/17-navigation.md` §3.8, §7; `.spec/03-markdown-format.md`; `.spec/04-file-sync.md`
+- [ ] **NAV-25**: G-05-1: `InnerScreenInstrumentedTest` passes 5 of 5 on the Fold, including `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine`. — `.spec/17-navigation.md` §3.9, §7; ADR-220
+- [ ] **NAV-26**: ADR-221: after any fix from the list is discarded ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior"), the "Problemas de formato" list is closed and the notice with "Ver qué pasó" can be tapped (with a test); "aún no implementado" is then removed from specs 03 §3.9 and 14. — `.spec/17-navigation.md` §3.9, §7; `.spec/03-markdown-format.md` §3.9; `.spec/14-foldable-layout.md` §6; ADR-221, ADR-232
+- [ ] **NAV-27**: Frames are re-measured on the Fold with the 05-09 method (`measure-frames.sh`); a result clearly worse than the one accepted in ADR-220 (about 10 ms p90) is reported to the user and not silently accepted. — `.spec/17-navigation.md` §7; ADR-218, ADR-220, ADR-227
+
 ### Widget
 
 - [ ] **WID-01**: A Jetpack Glance widget, minimum 2x2 and resizable to larger sizes, lists the first-level pending tasks (no subtasks), most recent first, at most 5, with scroll if they do not fit. Translucent background without blur, rounded corners, light or dark theme per the app setting; layout adapts to size from 2x2; no widget configuration for now. — `.spec/12-widget.md` §2, §3, §4, §7; ADR-002, ADR-022, ADR-061, ADR-095
@@ -247,6 +279,33 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | LAY-06 | Phase 5 | Complete |
 | SC-06 | Phase 5 | Complete |
 | SC-07 | Phase 5 | Complete |
+| NAV-01 | Phase 05.1 | Pending |
+| NAV-02 | Phase 05.1 | Pending |
+| NAV-03 | Phase 05.1 | Pending |
+| NAV-04 | Phase 05.1 | Pending |
+| NAV-05 | Phase 05.1 | Pending |
+| NAV-06 | Phase 05.1 | Pending |
+| NAV-07 | Phase 05.1 | Pending |
+| NAV-08 | Phase 05.1 | Pending |
+| NAV-09 | Phase 05.1 | Pending |
+| NAV-10 | Phase 05.1 | Pending |
+| NAV-11 | Phase 05.1 | Pending |
+| NAV-12 | Phase 05.1 | Pending |
+| NAV-13 | Phase 05.1 | Pending |
+| NAV-14 | Phase 05.1 | Pending |
+| NAV-15 | Phase 05.1 | Pending |
+| NAV-16 | Phase 05.1 | Pending |
+| NAV-17 | Phase 05.1 | Pending |
+| NAV-18 | Phase 05.1 | Pending |
+| NAV-19 | Phase 05.1 | Pending |
+| NAV-20 | Phase 05.1 | Pending |
+| NAV-21 | Phase 05.1 | Pending |
+| NAV-22 | Phase 05.1 | Pending |
+| NAV-23 | Phase 05.1 | Pending |
+| NAV-24 | Phase 05.1 | Pending |
+| NAV-25 | Phase 05.1 | Pending |
+| NAV-26 | Phase 05.1 | Pending |
+| NAV-27 | Phase 05.1 | Pending |
 | WID-01 | Phase 6 | Pending |
 | WID-02 | Phase 6 | Pending |
 | WID-03 | Phase 6 | Pending |
@@ -264,10 +323,10 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | DSGN-04 | Phase 8 | Pending |
 
 **Coverage:**
-- v1 requirements: 77 total
-- Mapped to phases: 77
+- v1 requirements: 104 total
+- Mapped to phases: 104
 - Unmapped: 0 ✓
-- Per phase: Phase 1 = 2, Phase 2 = 14, Phase 3 = 13, Phase 4 = 28, Phase 5 = 5, Phase 6 = 3, Phase 7 = 8, Phase 8 = 4
+- Per phase: Phase 1 = 2, Phase 2 = 14, Phase 3 = 13, Phase 4 = 28, Phase 5 = 5, Phase 05.1 = 27, Phase 6 = 3, Phase 7 = 8, Phase 8 = 4
 
 ## Intel Crosswalk
 
@@ -318,4 +377,4 @@ Every requirement ID of `.planning/intel/requirements.md` (39) and the Notes scr
 
 ---
 *Requirements defined: 2026-12-01*
-*Last updated: 2026-12-01 after initial roadmap creation (new-project-from-ingest)*
+*Last updated: 2026-12-08 — NAV-01..NAV-27 added for Phase 05.1 (spec 17 §7, ADR-232)*

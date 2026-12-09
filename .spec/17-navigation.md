@@ -34,6 +34,7 @@ Todo flota **encima** de la lista; la lista no reserva una columna vacía (§3.6
   1. **Configuración** (arriba): abre la configuración ([15](15-settings.md)) como hoy.
   2. **Filtros**: abre la hoja del filtro ([09](09-tags.md)) como hoy el botón «Filtrar» del riel; el rótulo pasa de «Filtrar» a «Filtros» y el indicador de filtro activo del riel (ADR-174) pasa a este círculo.
   - **Ventana baja:** si la ventana es demasiado baja para que estos círculos y la pila de abajo (cápsula y «+») quepan sin solaparse, Configuración y Filtros pasan justo encima de la cápsula, en la misma columna, como círculos separados y con los mismos huecos (de arriba abajo: Configuración, Filtros, cápsula, «+»); con una altura normal siguen arriba (ADR-231).
+  - **Ventana demasiado baja incluso para la columna apilada** (por debajo de unos 470 dp de alto, por ejemplo la mitad de la pantalla exterior en pantalla dividida): los círculos de Configuración y Filtros se ocultan y solo se muestran la cápsula y el «+»; vuelven a aparecer cuando la ventana crece (ADR-232, que modifica ADR-231 (a)).
 - **En la mitad inferior**, al alcance del pulgar:
   - La **cápsula de secciones**: una sola cápsula vertical de vidrio, de 52 dp de ancho, con cuatro segmentos de 52 x 52 dp, en este orden de arriba abajo: **Pendientes**, **Notas**, **Terminadas** y **Más**; a 8 dp del borde de la pantalla, centrada en vertical en la mitad inferior y encima del «+» con un hueco de 12 dp (D14).
   - El **«+»** debajo, en su propio círculo, como hoy ([07](07-create-entries.md)): sigue a 16 dp del borde, así que su eje no se alinea con el de la cápsula y los círculos, que van a 8 dp (ADR-230).
@@ -55,7 +56,7 @@ Todo flota **encima** de la lista; la lista no reserva una columna vacía (§3.6
 1. El usuario toca «Más», el último segmento.
 2. Se abre a su lado, hacia el lado del contenido, un **menú emergente** pequeño de vidrio con **Migradas**, **Canceladas** y **Ritual de migración**, cada uno con icono y rótulo. El ritual muestra «✓ hecho hoy» cuando corresponde ([10](10-migration-ritual.md)), como hoy en el menú de pantallas.
 3. Elegir una opción la abre y cierra el menú; «atrás» lo cierra primero. Con el menú abierto hay un velo (negro con alfa 0,32, como ADR-167) que cubre toda la ventana, también la cápsula, los círculos y el «+»: un toque fuera del menú solo lo cierra, sin cambiar nada y sin llegar a la lista ni a esos controles; los arrastres sobre el velo se consumen sin hacer nada (ADR-230).
-4. Mientras la sección activa es Migradas, Canceladas o el ritual, la píldora está sobre «Más» y ese segmento muestra el icono de la sección activa (D9).
+4. Mientras la sección activa es Migradas, Canceladas o el ritual, la píldora está sobre «Más» y ese segmento muestra el icono de la sección activa (D9). En un panel esto se ve con Migradas y Canceladas: el ritual ocupa toda la pantalla sin controles flotantes (arriba), así que su caso se comprueba con una prueba unitaria del mapeo de la sección a su segmento; en dos paneles la fila del ritual de «Pantallas» lleva la píldora (ADR-232).
 5. El menú se oculta con la cápsula al desplazar la lista (D8).
 
 ### 3.3 Pantalla interior (dos paneles)
@@ -77,10 +78,10 @@ La barra lateral es la forma ancha de los controles de §3.2: con dos paneles **
 - La sección activa es la pantalla mostrada (`AppViewModel.screen`, la única fuente de verdad). La píldora de la cápsula y la de la barra lateral leen la misma sección, cada una con su geometría.
 - Cambiar de pantalla por otra vía (atajo de teclado de [16](16-dex-keyboard.md), salir del ritual, un tag desde la configuración, ADR-187) también mueve la píldora.
 - Sin sección activa no hay píldora, ni en la cápsula ni en «Pantallas»: con la vista de un día y, en la pantalla interior, con la configuración abierta.
-- Al abrir o cerrar el plegable se conserva la sección activa y la píldora ya está sobre ella en la forma nueva. La forma vieja se funde en la nueva con `motion.fade` (180 ms) (D11, ADR-228). Si plegar recrea la actividad y el fundido no es viable, el cambio se hace sin animación (ADR-206). Al pasar de dos paneles a uno, el menú «Más» empieza cerrado. Se mantiene el contrato de continuidad de [14](14-foldable-layout.md) §3.5 (pantalla, scroll, selección, filtro y hojas abiertas) con un solo hueco `key("content")` (ADR-214).
+- Al abrir o cerrar el plegable se conserva la sección activa y la píldora ya está sobre ella en la forma nueva. La forma vieja se funde en la nueva con `motion.fade` (180 ms) (D11, ADR-228). Si plegar recrea la actividad y el fundido no es viable, el cambio se hace sin animación (ADR-206). Es el caso de hoy: la actividad se recrea al cambiar de tamaño (no declara `configChanges`), así que el cambio de forma es instantáneo (ADR-232). Al pasar de dos paneles a uno, el menú «Más» empieza cerrado. Se mantiene el contrato de continuidad de [14](14-foldable-layout.md) §3.5 (pantalla, scroll, selección, filtro y hojas abiertas) con un solo hueco `key("content")` (ADR-214).
 
 ### 3.6 Margen de la lista
-- La lista ocupa todo el ancho y no reserva una columna para los controles. Lleva un margen final de unos 64 dp en el texto de **todas** las filas de las listas de un panel, por igual, para que la cápsula y los círculos no tapen el texto (D14); no depende de si la fila queda detrás de un control, porque un margen que cambiara con la posición haría que el texto se reacomodara al desplazar la lista (ADR-230, que modifica la frase «solo donde el texto importante quedaría tapado»). Ese margen se aplica al texto de las filas, no a su fondo ni a su swipe.
+- La lista ocupa todo el ancho y no reserva una columna para los controles. Lleva un margen final de unos 64 dp en el texto de **todas** las filas de las listas de un panel, por igual, para que la cápsula y los círculos no tapen el texto (D14); no depende de si la fila queda detrás de un control, porque un margen que cambiara con la posición haría que el texto se reacomodara al desplazar la lista (ADR-230, que modifica la frase «solo donde el texto importante quedaría tapado»). Ese margen se aplica al texto de las filas, no a su fondo ni a su swipe. Se aplica también a todos los demás elementos de la lista de un panel salvo el título de la pantalla: la fila de chips del filtro activo con «Quitar filtro», los encabezados de grupo, «Ver todas» y los estados vacíos; los fondos y los swipes siguen llegando al borde (ADR-232, que modifica ADR-230 R-5).
 - El margen inferior deja libre el «+» (y no el riel apilado, que ya no existe): modifica ADR-170 (ADR-225).
 
 ### 3.7 Modo zurdo (D3)
@@ -96,7 +97,7 @@ La barra lateral es la forma ancha de los controles de §3.2: con dos paneles **
 
 ### 3.9 Lo que se arrastra de la fase 5
 - **G-05-1:** en el Fold desplegado el riel del panel tapaba el calendario de «Fechas» y un toque en el día 1 abría la configuración. Como nada flota sobre la barra lateral (§3.3), la prueba del dispositivo `InnerScreenInstrumentedTest.aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine` debe volver a pasar, y la suite `InnerScreenInstrumentedTest` debe pasar 5 de 5 (ADR-220).
-- **ADR-221:** cuando «Corregir todo» o la corrección de un encabezado se descarta y aparece el aviso con «Ver qué pasó», la lista «Problemas de formato» se cierra para que el aviso sea visible ([03](03-markdown-format.md) §3.9, [14](14-foldable-layout.md) §6), con una prueba. Al implementarlo se quita «aún no implementado» de esas dos secciones.
+- **ADR-221 (ampliada por ADR-232):** cuando cualquier corrección de la lista se descarta («Corregir todo», la corrección de un encabezado, «Pasar a nivel superior» o «Hacer subtarea de la anterior») y aparece el aviso con «Ver qué pasó», la lista «Problemas de formato» se cierra para que el aviso sea visible ([03](03-markdown-format.md) §3.9, [14](14-foldable-layout.md) §6), con una prueba. Al implementarlo se quita «aún no implementado» de esas dos secciones.
 
 ## 4. UI e interacción
 Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
@@ -122,7 +123,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - **Cambio a una pantalla que no es sección o desde ella** (la vista de un día, la configuración o cualquier otra pantalla que no sea sección): no hay deslizamiento; el contenido se funde con `motion.fade` (180 ms). Solo el cambio entre secciones se desliza (ADR-231).
 - **Pulsación** de los segmentos de la cápsula, los círculos, el «+», las opciones de «Más» y, si llevan pulsación, las filas de la barra lateral: escala `press.scale.control` (0,92, ADR-229) con `spring.press` y un brillo sutil (`press.brighten`). El resto de la app sigue con `press.scale` (0,96, ADR-106).
 - **Ocultar al desplazar:** la animación del riel de hoy (`spring.bouncy`).
-- **Plegar o desplegar:** fundido cruzado `motion.fade` (180 ms) entre la forma vieja y la nueva (D11); si la recreación de la actividad lo impide, sin animación (ADR-206).
+- **Plegar o desplegar:** fundido cruzado `motion.fade` (180 ms) entre la forma vieja y la nueva (D11); si la recreación de la actividad lo impide, sin animación (ADR-206). Hoy la actividad se recrea al cambiar de tamaño, así que el cambio es instantáneo (ADR-232).
 - Con reducir movimiento: los springs pasan a `spring.reduced`, el estiramiento «gota» no se hace y el deslizamiento de la lista se cambia por `motion.fade.reduced` ([01](01-design.md) §8).
 
 ### 4.4 Iconos y estados (D13)
@@ -140,7 +141,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - No escribe en el archivo.
 - Depende de: [01-design.md](01-design.md) (vidrio, springs, pulsación), [14-foldable-layout.md](14-foldable-layout.md) (paneles, continuidad, modo zurdo), [09-tags.md](09-tags.md) (filtro), [15-settings.md](15-settings.md), [10-migration-ritual.md](10-migration-ritual.md) y [05-views.md](05-views.md) (las pantallas).
 - La usan: todas las pantallas de lista en las dos disposiciones.
-- Decisiones: ADR-222 a ADR-231.
+- Decisiones: ADR-222 a ADR-232.
 
 ## 6. Casos límite y manejo de errores
 | Caso | Comportamiento esperado |
@@ -152,6 +153,10 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 | Lista corta sin scroll | Los controles siempre visibles. |
 | Vista de un día (sin sección activa) | Sin píldora en la cápsula ni en «Pantallas» (§3.5). |
 | Ventana de un panel demasiado baja para los círculos de arriba y la pila de abajo | Configuración y Filtros pasan justo encima de la cápsula, con los mismos huecos (§3.2, ADR-231). |
+| Ventana de un panel tan baja que ni la columna apilada cabe sin solaparse (por debajo de unos 470 dp, p. ej. media pantalla exterior en pantalla dividida) | Los círculos de Configuración y Filtros se ocultan; solo se ven la cápsula y el «+»; vuelven al crecer la ventana (§3.2, ADR-232). |
+| Ritual activo en un panel | Ocupa toda la pantalla sin controles flotantes; la píldora sobre «Más» no se ve y su caso se prueba con el mapeo de la sección a su segmento; en dos paneles la lleva la fila del ritual (§3.2, ADR-232). |
+| Plegar o desplegar (la actividad se recrea) | El cambio de forma es instantáneo, sin fundido (§3.5, ADR-206, ADR-232). |
+| Se descarta cualquier corrección de la lista «Problemas de formato» | La lista se cierra y el aviso con «Ver qué pasó» se ve y se puede tocar (§3.9, ADR-221, ADR-232). |
 | Ir a una pantalla que no es sección o volver de ella (vista de un día, configuración) | Fundido `motion.fade`, sin deslizamiento (§4.3, ADR-231). |
 | Configuración abierta en la pantalla interior | Sin píldora en «Pantallas» (§3.5). |
 | Archivo de solo lectura | §3.8. |
@@ -159,14 +164,14 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 
 ## 7. Criterios de aceptación
 - [ ] Pantalla exterior: una cápsula vertical con Pendientes, Notas, Terminadas y Más, sin el botón ≡; Filtros y Configuración en círculos separados de 52 dp arriba a la derecha, debajo del título, con un hueco visible; el «+» separado debajo de la cápsula.
-- [ ] En una ventana de un panel demasiado baja para que quepan sin solaparse, los círculos de Configuración y Filtros van justo encima de la cápsula, en la misma columna y con los mismos huecos; con una altura normal siguen arriba.
+- [ ] En una ventana de un panel demasiado baja para que quepan sin solaparse, los círculos de Configuración y Filtros van justo encima de la cápsula, en la misma columna y con los mismos huecos; con una altura normal siguen arriba; si ni la columna apilada cabe sin solaparse (por debajo de unos 470 dp), los círculos se ocultan, solo quedan la cápsula y el «+», y vuelven al crecer la ventana (ADR-232).
 - [ ] El botón del filtro se llama «Filtros» y el indicador de filtro activo está en el círculo Filtros (y, en la barra lateral, en el encabezado «Filtros»).
 - [ ] Un toque en un segmento cambia la sección y la píldora se desliza hasta él con `spring.snappy`, sin desaparecer ni reaparecer.
 - [ ] Arrastrar arriba o abajo sobre la cápsula mueve la píldora con el dedo y, al soltar, deja la sección del segmento más cercano; soltar sobre «Más» abre el menú «Más»; un swipe horizontal sobre una fila sigue migrando o cancelando.
 - [ ] La píldora se estira en la dirección del movimiento mientras viaja y vuelve a su forma al llegar; con reducir movimiento no se estira.
 - [ ] Al cambiar de sección la lista se desliza en vertical: hacia una sección más abajo, la lista nueva entra desde abajo, y al revés; en la pantalla interior la barra lateral no se mueve.
 - [ ] Ir a una pantalla que no es sección o volver de ella (vista de un día, configuración u otra) no desliza la lista: el contenido se funde con `motion.fade` (180 ms).
-- [ ] «Más» abre un menú de vidrio con Migradas, Canceladas y Ritual de migración; elegir una opción la abre y cierra el menú; con el menú abierto hay velo y un toque fuera solo lo cierra, sin llegar a la lista; «atrás» lo cierra; con una de ellas activa, la píldora está sobre «Más» y el segmento muestra su icono.
+- [ ] «Más» abre un menú de vidrio con Migradas, Canceladas y Ritual de migración; elegir una opción la abre y cierra el menú; con el menú abierto hay velo y un toque fuera solo lo cierra, sin llegar a la lista; «atrás» lo cierra; con una de ellas activa, la píldora está sobre «Más» y el segmento muestra su icono (en un panel se comprueba con Migradas y Canceladas; el ritual, con una prueba unitaria del mapeo de la sección a su segmento; en dos paneles la fila del ritual lleva la píldora; ADR-232).
 - [ ] Sin sección activa (vista de un día; configuración abierta en la pantalla interior) no se muestra la píldora.
 - [ ] El menú de pantallas (`ScreensMenu`) y el riel (`ActionRail`) no existen en ninguna de las dos pantallas.
 - [ ] Pantalla interior: no hay cápsula ni círculos de Filtros y Configuración; la barra lateral es un panel de vidrio flotante con margen y esquinas redondeadas y nada se dibuja encima de ella.
@@ -175,15 +180,15 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - [ ] «Filtros» en el bloque de Tags despliega en línea incluir y excluir, Y/O y agrupar por tag, encima de los chips; cada cambio se aplica al momento y el filtro resultante es el mismo que daría la hoja.
 - [ ] Pantalla exterior: la cápsula, los círculos y el «+» se ocultan al desplazar hacia abajo y reaparecen al subir o al detenerse. Pantalla interior: el «+» lo hace con la lista de contenido y la barra lateral nunca se oculta.
 - [ ] Modo zurdo: en la pantalla exterior la cápsula, los círculos y el «+» van a la izquierda y «Más» se abre hacia la derecha; en la interior la barra lateral va a la derecha y el «+» abajo a la izquierda del contenido.
-- [ ] Al plegar o desplegar se conserva la sección activa, la píldora ya está sobre ella y la forma vieja se funde en la nueva con `motion.fade` (o sin animación si la recreación de la actividad lo impide, ADR-206); al pasar a un panel el menú «Más» está cerrado; se conservan scroll, selección, filtro y hojas abiertas (las pruebas de continuidad siguen en verde).
+- [ ] Al plegar o desplegar se conserva la sección activa, la píldora ya está sobre ella y la forma vieja se funde en la nueva con `motion.fade` (o sin animación si la recreación de la actividad lo impide, ADR-206; hoy el cambio es instantáneo, ADR-232); al pasar a un panel el menú «Más» está cerrado; se conservan scroll, selección, filtro y hojas abiertas (las pruebas de continuidad siguen en verde).
 - [ ] Cada segmento, círculo y opción tiene etiqueta hablada y área táctil de al menos 48 dp; TalkBack lee como seleccionado el segmento o la fila activos.
 - [ ] Todas las burbujas, el menú «Más» y la barra lateral usan el vidrio de `GlassBackend` con su respaldo sin blur, el borde con brillo arriba y la sombra `glass.shadow`; `glass.blur.rail` en las burbujas y el menú «Más» y `glass.blur.sheet` en la barra lateral; tarjetas y calendario no llevan vidrio.
 - [ ] Pulsar un segmento, un círculo, el «+» o una opción de «Más» escala a `press.scale.control` (0,92) con `spring.press` y da un brillo sutil; el resto de la app sigue en `press.scale` (0,96).
 - [ ] No se añade ninguna dependencia nueva (los iconos son vectores del proyecto).
-- [ ] La lista no reserva una columna vacía: solo un margen final por igual en el texto de todas las filas de un panel (no en su fondo ni en su swipe; ADR-230), y un margen inferior que deja libre el «+».
+- [ ] La lista no reserva una columna vacía: solo un margen final por igual en el texto de todas las filas de un panel y en los demás elementos de la lista salvo el título (fila de chips con «Quitar filtro», encabezados de grupo, «Ver todas», estados vacíos), no en su fondo ni en su swipe (ADR-230, ADR-232), y un margen inferior que deja libre el «+».
 - [ ] Filtros, configuración, creación y swipes funcionan como antes; ninguna acción de navegación escribe en el archivo (las pruebas de integridad siguen en verde).
 - [ ] G-05-1: `InnerScreenInstrumentedTest` pasa 5 de 5 en el Fold, incluida `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine`.
-- [ ] ADR-221: tras descartarse «Corregir todo» o la corrección de un encabezado, la lista «Problemas de formato» está cerrada y el aviso con «Ver qué pasó» se puede tocar (con una prueba).
+- [ ] ADR-221: tras descartarse cualquier corrección de la lista («Corregir todo», la de un encabezado, «Pasar a nivel superior» o «Hacer subtarea de la anterior»; ADR-232), la lista «Problemas de formato» está cerrada y el aviso con «Ver qué pasó» se puede tocar (con una prueba).
 - [ ] Los fotogramas se vuelven a medir en el Fold con el método de 05-09 (`measure-frames.sh`); un resultado claramente peor que el aceptado en ADR-220 (unos 10 ms de p90) se informa al usuario y no se acepta en silencio.
 
 ## 8. Preguntas abiertas
@@ -217,6 +222,13 @@ Lecturas R-3 a R-8 de la UI-SPEC de la fase 5.1, confirmadas por el usuario el 2
 Preguntas Q3 y Q4 de la UI-SPEC de la fase 5.1 (consideraciones que la sonda de UI dejó sin resolver), respondidas por el usuario el 2026-12-08 (ADR-231):
 - **Ventana baja:** «Circles join the bottom stack»: Configuración y Filtros pasan justo encima de la cápsula cuando no caben arriba sin solaparse (§3.2).
 - **Cambios que no son entre secciones:** «Crossfade, no slide»: fundido `motion.fade`, sin deslizamiento (§4.3).
+
+Preguntas abiertas 1 a 4 de la investigación de la fase 5.1 (`05.1-RESEARCH.md`), respondidas por el usuario el 2026-12-08 (ADR-232):
+- **Ventana demasiado baja incluso para la columna apilada (por debajo de unos 470 dp):** los círculos de Configuración y Filtros se ocultan; solo se ven la cápsula y el «+»; vuelven al crecer la ventana (§3.2, §6; modifica ADR-231 (a)).
+- **Qué elementos llevan el margen final de unos 64 dp:** todos los de la lista de un panel salvo el título (filas, fila de chips con «Quitar filtro», encabezados de grupo, «Ver todas», estados vacíos); fondos y swipes llegan al borde (§3.6; modifica ADR-230 R-5).
+- **Alcance de ADR-221:** cualquier corrección de la lista que se descarte la cierra: «Corregir todo», la de un encabezado, «Pasar a nivel superior» y «Hacer subtarea de la anterior» (§3.9).
+- **Píldora sobre «Más» con el ritual:** lectura confirmada: en un panel el criterio se comprueba con Migradas y Canceladas; el ritual, con una prueba unitaria del mapeo; en dos paneles la fila del ritual lleva la píldora (§3.2).
+- **Nota sin pregunta (ya admitida por ADR-206 y ADR-228):** el fundido al plegar no es viable porque la actividad se recrea al cambiar de tamaño; el cambio de forma es instantáneo (§3.5, §4.3).
 
 ## 9. Estado
 - **Estado:** Aprobado
