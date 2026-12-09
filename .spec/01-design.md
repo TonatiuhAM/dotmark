@@ -190,17 +190,19 @@ Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
 - Con reducir movimiento, los springs pasan a `spring.reduced` (amortiguamiento crítico y más cortos) y la escala o el desplazamiento se cambian por un fundido `motion.fade.reduced` donde el movimiento no hace falta.
 - Al tocar una superficie de vidrio: escala `press.scale` con `spring.press` y brillo `press.brighten` en el borde y el tinte. En el riel, el botón pulsado escala y el riel entero aumenta su brillo (ADR-168).
 - Del swipe, solo migrar reproduce un háptico de confirmación (`haptic.migrate`); des-migrar, cancelar, des-cancelar y las acciones de TalkBack no vibran (ADR-164).
-- En la fase 4, el aviso, el banner y el panel «Ver qué pasó» aparecen y desaparecen sin la animación de la tabla, y las hojas usan los valores de movimiento y geometría de ADR-173; es provisional y la fase de pulido visual lo revisa contra esta tabla y §11 (ADR-178). Para las hojas y el panel «Ver qué pasó» lo sustituye [18](18-morph-transitions.md) (Borrador, ADR-235).
+- En la fase 4, el aviso, el banner y el panel «Ver qué pasó» aparecen y desaparecen sin la animación de la tabla, y las hojas usan los valores de movimiento y geometría de ADR-173; es provisional y la fase de pulido visual lo revisa contra esta tabla y §11 (ADR-178). Para las hojas y el panel «Ver qué pasó» lo sustituye [18](18-morph-transitions.md) (ADR-235).
 
 **Tokens de springs y movimiento**
 
-- **Estado del grupo:** Aprobado (ADR-106, 2026-12-02; `press.scale.control` en ADR-229, 2026-12-08)
+- **Estado del grupo:** Aprobado (ADR-106, 2026-12-02; `press.scale.control` en ADR-229, 2026-12-08; `spring.morph.open` y `spring.morph.close` en ADR-236, 2026-12-09)
 
 | Token | Valor | Se aplica a | Motivo y fuente |
 |---|---|---|---|
 | `spring.smooth` | ζ 1,00 · rigidez 157,9 (iOS 0,50 s, bounce 0,00) | Transiciones de pantalla y de menú | Propuesta del agente: preset `.smooth` de Apple, sin rebase. [research](research/glass-motion.md) §4.2 |
-| `spring.snappy` | ζ 0,85 · rigidez 157,9 (iOS 0,50 s, bounce 0,15) | Píldora y deslizamiento de la lista al cambiar de sección ([17](17-navigation.md) §4.3, ADR-227) | Propuesta del agente: preset `.snappy` de Apple; el usuario lo asignó a la píldora el 2026-12-08 (ADR-229). [research](research/glass-motion.md) §4.2 |
-| `spring.bouncy` | ζ 0,70 · rigidez 157,9 (iOS 0,50 s, bounce 0,30) | Riel y "+" al ocultarse y reaparecer; hojas, menú de pantallas y menús; recolocación de filas | Elegido por el usuario para el riel y las hojas; para recolocar filas eligió ζ 0,75 y rigidez 246,7, que ningún token tiene; el usuario aprobó (ADR-106) mantener esa recolocación en este token. [research](research/glass-motion.md) §4.3, §7 |
+| `spring.snappy` | ζ 0,85 · rigidez 157,9 (iOS 0,50 s, bounce 0,15) | Píldora y deslizamiento de la lista al cambiar de sección ([17](17-navigation.md) §4.3, ADR-227); desplegar y plegar «Filtros» en línea (ADR-236) | Propuesta del agente: preset `.snappy` de Apple; el usuario lo asignó a la píldora el 2026-12-08 (ADR-229). [research](research/glass-motion.md) §4.2 |
+| `spring.bouncy` | ζ 0,70 · rigidez 157,9 (iOS 0,50 s, bounce 0,30) | Riel y "+" al ocultarse y reaparecer; recolocación de filas (las hojas y los menús pasan a `spring.morph.*`, ADR-236) | Elegido por el usuario para el riel y las hojas; para recolocar filas eligió ζ 0,75 y rigidez 246,7, que ningún token tiene; el usuario aprobó (ADR-106) mantener esa recolocación en este token. [research](research/glass-motion.md) §4.3, §7 |
+| `spring.morph.open` | ζ 0,80 · rigidez 247 (unos 400 ms, rebote ligero) | Abrir con el morph ([18](18-morph-transitions.md) §4.3) | Elegido por el usuario el 2026-12-09 (ADR-236). |
+| `spring.morph.close` | ζ 1,00 · rigidez 504 (unos 280 ms, sin rebote) | Cerrar con el morph ([18](18-morph-transitions.md) §4.3) | Elegido por el usuario el 2026-12-09 (ADR-236). |
 | `spring.press` | ζ 0,90 · rigidez 987,0 (iOS 0,20 s, bounce 0,10) | Respuesta al pulsar | Elegido por el usuario; spring corto y rápido. [research](research/glass-motion.md) §4.8, §7 |
 | `spring.reduced` | ζ 1,00 · rigidez 322,3 (iOS 0,35 s, bounce 0,00) | Todos los springs con movimiento reducido | Elegido por el usuario; críticamente amortiguado y más corto. [research](research/glass-motion.md) §4.6, §7 |
 | `motion.fade` | 180 ms | Fundidos de opacidad | Propuesta del agente; rango de 150 a 200 ms. [research](research/glass-motion.md) §4.7 |
@@ -215,14 +217,14 @@ Springs por momento:
 | Momento | Token | Con reducir movimiento |
 |---|---|---|
 | Riel al hacer scroll | `spring.bouncy` | `spring.reduced` |
-| Todo lo que se abre, morph desde su origen ([18](18-morph-transitions.md)) | pendiente, ver [18](18-morph-transitions.md) §8 (hasta entonces `spring.bouncy`) | `motion.fade.reduced` |
+| Todo lo que se abre, morph desde su origen ([18](18-morph-transitions.md)) | `spring.morph.open` al abrir y `spring.morph.close` al cerrar | `motion.fade.reduced` |
 | Marcar o desmarcar | `spring.bouncy` | `spring.reduced` |
 | Swipe migrar o cancelar | `spring.bouncy` (al soltar; el arrastre sigue al dedo) | `spring.reduced` |
 | Migrar (confirmado) | `spring.bouncy` | `spring.reduced` |
 | Entrada nueva | `spring.bouncy` | `spring.reduced` |
 | Recarga por cambio externo | `spring.bouncy` | `spring.reduced` |
 | Deshacer (la fila vuelve a su sitio) | `spring.bouncy` | `spring.reduced` |
-| Navegar entre pantallas | `spring.snappy` entre secciones ([17](17-navigation.md) §4.3); el morph de pantalla completa, pendiente, ver [18](18-morph-transitions.md) §8; los demás, `motion.fade` | `motion.fade.reduced` |
+| Navegar entre pantallas | `spring.snappy` entre secciones ([17](17-navigation.md) §4.3); el morph de pantalla completa, `spring.morph.*`; los demás, `motion.fade` | `motion.fade.reduced` |
 | Abrir o cerrar el plegable | `spring.smooth` (propuesta del agente) | `spring.reduced` |
 | Ritual: siguiente tarjeta | `spring.smooth` (propuesta del agente) | `spring.reduced` |
 | Resaltar una tarea (abierta desde el widget) | `motion.fade` | `motion.fade.reduced` |

@@ -121,7 +121,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 ### 4.3 Movimiento
 - **Píldora:** al cambiar de sección se desliza con `spring.snappy`. Mientras viaja se estira un poco en la dirección del movimiento, en proporción a la velocidad y con un tope, y vuelve a su forma al llegar (efecto «gota»). El tope exacto lo fija la UI-SPEC.
 - **Lista al cambiar de sección:** se desliza en vertical con `spring.snappy` (D5). Al ir a una sección más abajo en la forma mostrada, la lista nueva entra desde abajo; al ir a una más arriba, entra desde arriba. «Más abajo» se lee en el orden de la forma mostrada: en un panel, Pendientes, Notas, Terminadas y luego las opciones de «Más» (Migradas, Canceladas, Ritual); en dos paneles, el orden de las filas de «Pantallas»; el mismo cambio puede deslizarse al revés en la otra forma (ADR-230). Solo se desliza el contenido: en la pantalla interior la barra lateral no se mueve.
-- **Cambio a una pantalla que no es sección o desde ella** (la vista de un día, la configuración o cualquier otra pantalla que no sea sección): no hay deslizamiento; el contenido se funde con `motion.fade` (180 ms). Solo el cambio entre secciones se desliza (ADR-231). Abrir la configuración o un día desde su control, y volver, pasa a ser un morph en lugar de este fundido ([18](18-morph-transitions.md), ADR-235).
+- **Cambio a una pantalla que no es sección o desde ella** (la vista de un día, la configuración o cualquier otra pantalla que no sea sección): no hay deslizamiento; el contenido se funde con `motion.fade` (180 ms). Solo el cambio entre secciones se desliza (ADR-231). Abrir la configuración o un día desde su control o, en un panel, el ritual desde «Más», y volver, pasa a ser un morph en lugar de este fundido ([18](18-morph-transitions.md), ADR-235).
 - **Lo que se abre** desde estos controles («Más», Filtros, Configuración, «+») nace de su control y vuelve a él: [18](18-morph-transitions.md) (ADR-235).
 - **Pulsación** de los segmentos de la cápsula, los círculos, el «+», las opciones de «Más» y, si llevan pulsación, las filas de la barra lateral: escala `press.scale.control` (0,92, ADR-229) con `spring.press` y un brillo sutil (`press.brighten`). El resto de la app sigue con `press.scale` (0,96, ADR-106).
 - **Ocultar al desplazar:** la animación del riel de hoy (`spring.bouncy`).
@@ -143,7 +143,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - No escribe en el archivo.
 - Depende de: [01-design.md](01-design.md) (vidrio, springs, pulsación), [14-foldable-layout.md](14-foldable-layout.md) (paneles, continuidad, modo zurdo), [09-tags.md](09-tags.md) (filtro), [15-settings.md](15-settings.md), [10-migration-ritual.md](10-migration-ritual.md) y [05-views.md](05-views.md) (las pantallas).
 - La usan: todas las pantallas de lista en las dos disposiciones.
-- Decisiones: ADR-222 a ADR-235 (ADR-234, alineación con el «+»; ADR-235, propuesta, morph de lo que se abre: [18](18-morph-transitions.md)).
+- Decisiones: ADR-222 a ADR-236 (ADR-234, alineación con el «+»; ADR-235 y ADR-236, morph de lo que se abre: [18](18-morph-transitions.md)).
 
 ## 6. Casos límite y manejo de errores
 | Caso | Comportamiento esperado |
@@ -160,7 +160,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 | Modo zurdo en un panel, con una fila que pasa bajo los círculos o la cápsula | El margen de 76 dp (ADR-234) va en el inicio y desplaza el círculo «Marcar como hecha» y el texto: ningún control flotante tapa el círculo, y tocarlo marca solo esa línea (§3.6, ADR-233). |
 | Plegar o desplegar (la actividad se recrea) | El cambio de forma es instantáneo, sin fundido (§3.5, ADR-206, ADR-232). |
 | Se descarta cualquier corrección de la lista «Problemas de formato» | La lista se cierra y el aviso con «Ver qué pasó» se ve y se puede tocar (§3.9, ADR-221, ADR-232). |
-| Ir a una pantalla que no es sección o volver de ella (vista de un día, configuración) | Sin deslizamiento: abrir la configuración o un día, morph desde su control ([18](18-morph-transitions.md)); el resto, fundido `motion.fade` (§4.3, ADR-231). |
+| Ir a una pantalla que no es sección o volver de ella (vista de un día, configuración) | Sin deslizamiento: abrir la configuración, un día o, en un panel, el ritual, morph desde su control ([18](18-morph-transitions.md)); el resto, fundido `motion.fade` (§4.3, ADR-231). |
 | Configuración abierta en la pantalla interior | Sin píldora en «Pantallas» (§3.5). |
 | Archivo de solo lectura | §3.8. |
 | Primer uso, sin permiso, archivo no encontrado o error de lectura | Como hoy: la tarjeta de estado ocupa la pantalla (ADR-177, ADR-201). |
@@ -173,7 +173,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - [ ] Arrastrar arriba o abajo sobre la cápsula mueve la píldora con el dedo y, al soltar, deja la sección del segmento más cercano; soltar sobre «Más» abre el menú «Más»; un swipe horizontal sobre una fila sigue migrando o cancelando.
 - [ ] La píldora se estira en la dirección del movimiento mientras viaja y vuelve a su forma al llegar; con reducir movimiento no se estira.
 - [ ] Al cambiar de sección la lista se desliza en vertical: hacia una sección más abajo, la lista nueva entra desde abajo, y al revés; en la pantalla interior la barra lateral no se mueve.
-- [ ] Ir a una pantalla que no es sección o volver de ella (vista de un día, configuración u otra) no desliza la lista: el contenido se funde con `motion.fade` (180 ms), salvo abrir la configuración o un día desde su control y volver, que es el morph de [18](18-morph-transitions.md) (ADR-235).
+- [ ] Ir a una pantalla que no es sección o volver de ella (vista de un día, configuración u otra) no desliza la lista: el contenido se funde con `motion.fade` (180 ms), salvo abrir la configuración, un día o, en un panel, el ritual desde su control y volver, que es el morph de [18](18-morph-transitions.md) (ADR-235).
 - [ ] «Más» abre un menú de vidrio, nacido de su segmento ([18](18-morph-transitions.md)), con Migradas, Canceladas y Ritual de migración; elegir una opción la abre y cierra el menú; con el menú abierto hay velo y un toque fuera solo lo cierra, sin llegar a la lista; «atrás» lo cierra; con una de ellas activa, la píldora está sobre «Más» y el segmento muestra su icono (en un panel se comprueba con Migradas y Canceladas; el ritual, con una prueba unitaria del mapeo de la sección a su segmento; en dos paneles la fila del ritual lleva la píldora; ADR-232).
 - [ ] Sin sección activa (vista de un día; configuración abierta en la pantalla interior) no se muestra la píldora.
 - [ ] El menú de pantallas (`ScreensMenu`) y el riel (`ActionRail`) no existen en ninguna de las dos pantallas.
@@ -238,7 +238,7 @@ Punto abierto del modo zurdo de la fase 5.1 (`deferred-items.md`, hallado en 05.
 
 Petición del usuario del 2026-12-09 (`05.1-REQUEST-MORPH.md`):
 - **Alineación con el «+»:** respuesta «1.A»: la cápsula y los círculos a 18 dp del borde y el margen de la lista a 76 dp, donde arriba se lee 64 dp (§3.2, §3.6, ADR-234).
-- **Lo que se abre nace de su origen:** [18](18-morph-transitions.md) (Borrador) y ADR-235.
+- **Lo que se abre nace de su origen:** [18](18-morph-transitions.md) (Aprobado), ADR-235 y ADR-236.
 
 ## 9. Estado
 - **Estado:** Aprobado
