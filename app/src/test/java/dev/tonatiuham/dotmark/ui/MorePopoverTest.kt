@@ -73,7 +73,7 @@ import java.time.LocalDate
  * The "Más" popover (spec 17 §3.2 "Flujo «Más»", §4.4, §4.5, §6; D8, D9; ADR-167, ADR-177, ADR-223, ADR-226, ADR-230 R-8;
  * NAV-09, NAV-16, NAV-17, NAV-19, NAV-21). The component cases compose the popover alone in a full-size box: three rows,
  * Migradas, Canceladas and "Ritual de migración", each a button of at least 48 dp under the pane title "Más"; 200 to 280 dp
- * wide; beside the "Más" segment on the content side (the capsule is 52 dp at 8 dp from the edge, the gap 8 dp, so 68 dp
+ * wide; beside the "Más" segment on the content side (the capsule is 52 dp at 18 dp from the edge, the gap 8 dp, so 78 dp
  * from the thumb-side edge), its bottom at the segment's bottom (the "+" 56 dp at 16 dp, the capsule 12 dp above it), its top
  * never above the status bar + 8 dp (UI-SPEC P-2); the full-window scrim "Cerrar" only dismisses. The default Robolectric
  * window has no system-bar insets.
@@ -165,7 +165,7 @@ class MorePopoverTest {
         launchPopover(thumbSide = ThumbSide.End)
         val window = window()
         val pane = pane()
-        assertEquals("8 dp left of a 52 dp capsule at 8 dp from the edge", window.right - dp(68f), pane.right, 0.5f)
+        assertEquals("8 dp left of a 52 dp capsule at 18 dp from the edge", window.right - dp(78f), pane.right, 0.5f)
         assertEquals("its bottom is the Más segment's: 16 + 56 + 12 dp above the bottom", window.bottom - dp(84f), pane.bottom, 0.5f)
     }
 
@@ -174,7 +174,7 @@ class MorePopoverTest {
         launchPopover(thumbSide = ThumbSide.Start)
         val window = window()
         val pane = pane()
-        assertEquals("8 dp right of a 52 dp capsule at 8 dp from the left edge", window.left + dp(68f), pane.left, 0.5f)
+        assertEquals("8 dp right of a 52 dp capsule at 18 dp from the left edge", window.left + dp(78f), pane.left, 0.5f)
         assertEquals("its bottom is the Más segment's", window.bottom - dp(84f), pane.bottom, 0.5f)
     }
 

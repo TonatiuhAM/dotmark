@@ -52,8 +52,8 @@ import java.time.LocalDate
 private const val INNER_SCREEN = "w933dp-h704dp"
 
 /**
- * NAV-23 under Robolectric (spec 17 §3.6, D14, ADR-225, ADR-230 R-5, ADR-232 (b), ADR-233): on one pane every list item but
- * the screen title keeps 64 dp clear on the thumb side, where the capsule and the circles float. Right-handed it is on the
+ * NAV-23 under Robolectric (spec 17 §3.6, D14, ADR-225, ADR-230 R-5, ADR-232 (b), ADR-233, ADR-234): on one pane every list item but
+ * the screen title keeps 76 dp clear on the thumb side, where the capsule and the circles float. Right-handed it is on the
  * end of the row text and of the other items; left-handed it is on the start and moves the whole row content, the
  * "Marcar como hecha" circle included, so no floating control covers it. Two panes have no inset. The inset never changes
  * with scrolling, and the list's bottom padding clears the "+". Every position is measured against the screen title, which
@@ -197,21 +197,21 @@ class ListMarginTest {
     // ---- One pane ----
 
     @Test
-    fun rightHandedEveryItemButTheTitleKeeps64dpClearOnTheEnd() {
+    fun rightHandedEveryItemButTheTitleKeeps76dpClearOnTheEnd() {
         launch(mixed, leftHanded = false)
         val title = title()
         assertPx("the title is not inset on the left", window().left + dp(16), title.left)
         assertPx("the title is not inset on the right", window().right - dp(16), title.right)
-        assertEveryItem(start = 0, end = 64)
+        assertEveryItem(start = 0, end = 76)
     }
 
     @Test
-    fun leftHandedEveryItemButTheTitleKeeps64dpClearOnTheStartWithTheWholeRowContent() {
+    fun leftHandedEveryItemButTheTitleKeeps76dpClearOnTheStartWithTheWholeRowContent() {
         launch(mixed, leftHanded = true)
         val title = title()
         assertPx("the title is not inset on the left", window().left + dp(16), title.left)
         assertPx("the title is not inset on the right", window().right - dp(16), title.right)
-        assertEveryItem(start = 64, end = 0)
+        assertEveryItem(start = 76, end = 0)
     }
 
     @Test

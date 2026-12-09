@@ -394,8 +394,8 @@ class RowsTest {
 
     @Test
     fun theInsetIsOnTheThumbSideOnOnePaneAndAbsentOnTwoPanes() {
-        assertEquals(ListInset(0.dp, 64.dp), listInsetFor(NavForm.ONE_PANE, ThumbSide.End))
-        assertEquals(ListInset(64.dp, 0.dp), listInsetFor(NavForm.ONE_PANE, ThumbSide.Start))
+        assertEquals(ListInset(0.dp, 76.dp), listInsetFor(NavForm.ONE_PANE, ThumbSide.End))
+        assertEquals(ListInset(76.dp, 0.dp), listInsetFor(NavForm.ONE_PANE, ThumbSide.Start))
         assertEquals(ListInset.None, listInsetFor(NavForm.SIDEBAR, ThumbSide.End))
         assertEquals(ListInset.None, listInsetFor(NavForm.SIDEBAR, ThumbSide.Start))
         assertEquals(ListInset(0.dp, 0.dp), ListInset.None)
@@ -408,14 +408,14 @@ class RowsTest {
                 TaskRowUnderTest(
                     entry(RowKind.Task(TaskState.PENDING), text = longText),
                     modifier = Modifier.testTag("row"),
-                    inset = ListInset(0.dp, 64.dp),
+                    inset = ListInset(0.dp, 76.dp),
                 )
             }
         }
         val row = rule.onNodeWithTag("row").getUnclippedBoundsInRoot()
         assertDp("the row (its background) starts at the left edge", 0.dp, row.left)
         assertDp("the row (its background) spans the full width", windowRight(), row.right)
-        assertDp("the text ends 64 + 12 dp before the row's end", row.right - 76.dp, textBounds(longText).right)
+        assertDp("the text ends 76 + 12 dp before the row's end", row.right - 88.dp, textBounds(longText).right)
         assertDp("right-handed the circle stays at the row start", 0.dp, circleBounds().left)
     }
 
@@ -434,22 +434,22 @@ class RowsTest {
         }
         val circleBefore = circleBounds()
         val textBefore = textBounds(longText)
-        rule.runOnIdle { inset = ListInset(64.dp, 0.dp) }
+        rule.runOnIdle { inset = ListInset(76.dp, 0.dp) }
         val row = rule.onNodeWithTag("row").getUnclippedBoundsInRoot()
         assertDp("the row (its background) starts at the left edge", 0.dp, row.left)
         assertDp("the row (its background) spans the full width", windowRight(), row.right)
         // Left-handed the whole row content moves (ADR-233): the circle is no longer under the controls on the left.
-        assertDp("the circle moves right by 64 dp", circleBefore.left + 64.dp, circleBounds().left)
+        assertDp("the circle moves right by 76 dp", circleBefore.left + 76.dp, circleBounds().left)
         assertDp("the circle keeps its width", circleBefore.right - circleBefore.left, circleBounds().right - circleBounds().left)
-        assertDp("the text starts 64 dp further right", textBefore.left + 64.dp, textBounds(longText).left)
+        assertDp("the text starts 76 dp further right", textBefore.left + 76.dp, textBounds(longText).left)
         assertDp("the text ends 12 dp before the row's end", row.right - 12.dp, textBounds(longText).right)
         rule.runOnIdle { depth = 2 }
-        assertDp("the inset adds to the indentation", 48.dp + 64.dp, circleBounds().left)
+        assertDp("the inset adds to the indentation", 48.dp + 76.dp, circleBounds().left)
     }
 
     @Test
     fun aNoteRowTakesTheInsetOnEitherSide() {
-        var inset by mutableStateOf(ListInset(64.dp, 0.dp))
+        var inset by mutableStateOf(ListInset(76.dp, 0.dp))
         rule.setContent {
             Themed {
                 Box(Modifier.width(360.dp)) {
@@ -465,12 +465,12 @@ class RowsTest {
             }
         }
         val end = windowRight()
-        assertDp("left-handed the text starts at 64 + 12 dp", 76.dp, textBounds(longText).left)
+        assertDp("left-handed the text starts at 76 + 12 dp", 88.dp, textBounds(longText).left)
         assertDp("left-handed the text ends at 12 dp from the end", end - 12.dp, textBounds(longText).right)
         assertDp("the row spans the full width", end, rule.onNodeWithTag("row").getUnclippedBoundsInRoot().right)
-        rule.runOnIdle { inset = ListInset(0.dp, 64.dp) }
+        rule.runOnIdle { inset = ListInset(0.dp, 76.dp) }
         assertDp("right-handed the text starts at 12 dp", 12.dp, textBounds(longText).left)
-        assertDp("right-handed the text ends 64 + 12 dp before the end", end - 76.dp, textBounds(longText).right)
+        assertDp("right-handed the text ends 76 + 12 dp before the end", end - 88.dp, textBounds(longText).right)
         assertDp("the row spans the full width", end, rule.onNodeWithTag("row").getUnclippedBoundsInRoot().right)
     }
 

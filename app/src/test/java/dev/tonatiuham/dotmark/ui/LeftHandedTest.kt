@@ -162,7 +162,7 @@ class LeftHandedTest {
             val b = described(it)
             assertTrue("$it is in the end half", b.left >= window.center.x)
             assertTrue("$it is in the upper half", b.bottom <= window.center.y)
-            assertEquals("$it is Spacing.sm from the end edge", window.right - dp(8), b.right, 1f)
+            assertEquals("$it is 18 dp from the end edge", window.right - dp(18), b.right, 1f)
         }
         bottomStack.forEach {
             val b = described(it)
@@ -172,7 +172,7 @@ class LeftHandedTest {
         // 470 dp window, so the capsule's center is checked, not each segment.
         assertTrue("the capsule is in the lower half", capsule().center.y >= window.center.y)
         assertTrue("the + is in the lower half", described("Agregar").top >= window.center.y)
-        assertEquals("the capsule is Spacing.sm from the end edge", window.right - dp(8), capsule().right, 1f)
+        assertEquals("the capsule is 18 dp from the end edge", window.right - dp(18), capsule().right, 1f)
         assertEquals("the + is Spacing.lg from the end edge", window.right - dp(16), described("Agregar").right, 1f)
     }
 
@@ -186,16 +186,16 @@ class LeftHandedTest {
             assertTrue("$it is at least 48 dp wide", b.width >= dp(48) - 0.5f)
             assertTrue("$it is at least 48 dp tall", b.height >= dp(48) - 0.5f)
         }
-        // ADR-189, ADR-226: the circles mirror to the left edge at the same 8 dp, under the title.
+        // ADR-189, ADR-226: the circles mirror to the left edge at the same 18 dp (ADR-234), under the title.
         circles.forEach {
             val b = described(it)
             assertTrue("$it is in the upper half", b.bottom <= window.center.y)
-            assertEquals("$it is Spacing.sm from the start edge", window.left + dp(8), b.left, 1f)
+            assertEquals("$it is 18 dp from the start edge", window.left + dp(18), b.left, 1f)
         }
         assertTrue("the capsule is in the lower half", capsule().center.y >= window.center.y)
         assertTrue("the + is in the lower half", described("Agregar").top >= window.center.y)
-        // ADR-226, ADR-230 R-6: the capsule mirrors to the left edge at 8 dp and the "+" under it keeps its 16 dp.
-        assertEquals("the capsule is Spacing.sm from the start edge", window.left + dp(8), capsule().left, 1f)
+        // ADR-226, ADR-234: the capsule mirrors to the left edge at 18 dp and the "+" under it keeps its 16 dp.
+        assertEquals("the capsule is 18 dp from the start edge", window.left + dp(18), capsule().left, 1f)
         segments.forEach { assertEquals("$it is a segment of the capsule's width", capsule().left, described(it).left, 1f) }
         assertEquals("the + is Spacing.lg from the start edge", window.left + dp(16), described("Agregar").left, 1f)
         assertTrue("the + is under the capsule", described("Agregar").top >= capsule().bottom)
@@ -208,6 +208,38 @@ class LeftHandedTest {
         assertEquals("Configuración, Filtros, Pendientes, Notas, Terminadas, Más, then the + below them", tops.sorted(), tops)
         assertEquals("the gap between the circles is unchanged", dp(12), described("Filtros").top - described("Configuración").bottom, 1f)
         assertEquals("the gap between the capsule and the + is the same 12 dp", dp(12), described("Agregar").top - capsule().bottom, 1f)
+    }
+
+    /** NAV-28, ADR-234: the capsule, the circles and the "+" share one vertical axis, 44 dp from the thumb-side edge. */
+    private fun assertOneAxis(leftHanded: Boolean) {
+        launch(leftHanded)
+        val axis = if (leftHanded) window().left + dp(44) else window().right - dp(44)
+        (circles.map { it to described(it) } + listOf("the capsule" to capsule(), "the +" to described("Agregar"))).forEach { (name, bounds) ->
+            assertEquals("the center of $name is on the shared axis", axis, bounds.center.x, 0.5f)
+        }
+    }
+
+    @Test
+    fun rightHandedTheCapsuleTheCirclesAndThePlusShareTheirAxis() {
+        assertOneAxis(leftHanded = false)
+    }
+
+    @Test
+    fun leftHandedTheCapsuleTheCirclesAndThePlusShareTheirAxis() {
+        assertOneAxis(leftHanded = true)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h440dp")
+    fun inAShortWindowRightHandedTheCapsuleTheCirclesAndThePlusShareTheirAxis() {
+        // ADR-231: the circles are in the bottom stack, above the capsule.
+        assertOneAxis(leftHanded = false)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h440dp")
+    fun inAShortWindowLeftHandedTheCapsuleTheCirclesAndThePlusShareTheirAxis() {
+        assertOneAxis(leftHanded = true)
     }
 
     @Test
@@ -263,8 +295,8 @@ class LeftHandedTest {
         waitFor { count(SHELL_TITLE_TAG, byTag = true) > 0 }
 
         assertTrue("the + moved to the start", described("Agregar").right <= window().center.x)
-        circles.forEach { assertEquals("$it moved to the start edge at once", window().left + dp(8), described(it).left, 1f) }
-        assertEquals("the capsule moved to the start edge at once", window().left + dp(8), capsule().left, 1f)
+        circles.forEach { assertEquals("$it moved to the start edge at once", window().left + dp(18), described(it).left, 1f) }
+        assertEquals("the capsule moved to the start edge at once", window().left + dp(18), capsule().left, 1f)
         assertEquals("its segments keep their order", segments.map { described(it).top }.sorted(), segments.map { described(it).top })
         assertSame("the activity was not recreated", before, currentActivity())
     }

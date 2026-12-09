@@ -67,8 +67,8 @@ import java.time.LocalDate
  * LAY-01..03, VIEW-01/02 and NOTE-01 under Robolectric: the closed-fold shell, the section capsule, the "Más" popover
  * (spec 17 §3.2, D8; its own cases are in MorePopoverTest), back, and the hide-on-scroll of the controls. The one-pane frame has
  * the two glass circles Configuración and Filtros (spec 17 §3.2, D12, ADR-231, ADR-232) and, at the bottom on the thumb
- * side, the section capsule 8 dp from the edge with the "+" 12 dp below it at its own 16 dp margin (D14, ADR-230 R-6). The
- * default Robolectric window is 320 x 470 dp with no system-bar insets, so `listTop` is 0 and the circles are in the TOP
+ * side, the section capsule 18 dp from the edge with the "+" 12 dp below it at its own 16 dp margin, all on the
+ * same vertical axis (D14, ADR-234). The default Robolectric window is 320 x 470 dp with no system-bar insets, so `listTop` is 0 and the circles are in the TOP
  * band (`controlsPlacement`): 470 >= 0 + 168 + 292.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -212,7 +212,7 @@ class ShellLayoutTest {
         assertTrue("the capsule's center is in the lower half of the window", capsule.center.y >= window.center.y)
         val plus = bounds("Agregar")
         assertTrue("the + is the lowest control", plus.top >= capsule.bottom)
-        // ADR-222 (d), ADR-230 R-6: the "+" keeps its 56 dp size and its 16 dp margins.
+        // ADR-222 (d), ADR-234: the "+" keeps its 56 dp size and its 16 dp margins.
         assertEquals("the + is 56 dp wide", dp(56f), plus.width, 0.5f)
         assertEquals("the + is 56 dp tall", dp(56f), plus.height, 0.5f)
         assertEquals("the + is 16 dp from the end edge", window.right - dp(16f), plus.right, 0.5f)
@@ -220,8 +220,8 @@ class ShellLayoutTest {
     }
 
     @Test
-    fun theCapsuleIsEightDpFromTheEndEdgeTwelveDpAboveThePlusAndThereIsNoPantallasButton() {
-        // Spec 17 §3.1, §3.2, D14, ADR-230 R-6: the capsule on the 8 dp axis, its bottom 12 dp above the "+"'s top, the "+"
+    fun theCapsuleIsEighteenDpFromTheEndEdgeTwelveDpAboveThePlusAndThereIsNoPantallasButton() {
+        // Spec 17 §3.1, §3.2, D14, ADR-234: the capsule 18 dp from the edge, its bottom 12 dp above the "+"'s top, the "+"
         // on its 16 dp margin; the ≡ "Pantallas" button is gone.
         launch()
         val window = window()
@@ -229,15 +229,15 @@ class ShellLayoutTest {
         val plus = bounds("Agregar")
         assertEquals("the capsule is 52 dp wide", dp(52f), capsule.width, 0.5f)
         assertEquals("the capsule is 208 dp tall", dp(208f), capsule.height, 0.5f)
-        assertEquals("the capsule is 8 dp from the end edge", window.right - dp(8f), capsule.right, 0.5f)
+        assertEquals("the capsule is 18 dp from the end edge", window.right - dp(18f), capsule.right, 0.5f)
         assertEquals("the + is 16 dp from the end edge", window.right - dp(16f), plus.right, 0.5f)
         assertEquals("12 dp between the capsule and the +", dp(12f), plus.top - capsule.bottom, 0.5f)
         assertEquals("no control is named Pantallas", 0, descriptionCount("Pantallas"))
     }
 
     @Test
-    fun theCirclesAre52dpTwelveDpApartEightDpFromTheEndEdgeAndStartAtTheTitlesBottom() {
-        // Spec 17 §3.2, D12, UI-SPEC P-3: Configuración above Filtros, 52 x 52 dp each, 12 dp between them, 8 dp from the
+    fun theCirclesAre52dpTwelveDpApartEighteenDpFromTheEndEdgeAndStartAtTheTitlesBottom() {
+        // Spec 17 §3.2, D12, UI-SPEC P-3: Configuración above Filtros, 52 x 52 dp each, 12 dp between them, 18 dp from the
         // thumb-side edge, the top circle's top edge at the bottom of the title block (listTop + 52 dp).
         launch()
         val window = window()
@@ -246,7 +246,7 @@ class ShellLayoutTest {
         listOf(settings, filter).forEach {
             assertEquals("a circle is 52 dp wide", dp(52f), it.width, 0.5f)
             assertEquals("a circle is 52 dp tall", dp(52f), it.height, 0.5f)
-            assertEquals("a circle is 8 dp from the end edge", window.right - dp(8f), it.right, 0.5f)
+            assertEquals("a circle is 18 dp from the end edge", window.right - dp(18f), it.right, 0.5f)
         }
         assertEquals("12 dp between Configuración and Filtros", dp(12f), filter.top - settings.bottom, 0.5f)
         assertEquals("Configuración starts at the title block's bottom, listTop + 52 dp (no insets here)", dp(52f), settings.top, 0.5f)
@@ -382,7 +382,7 @@ class ShellLayoutTest {
 
     @Test
     @Config(qualifiers = "w411dp-h440dp")
-    fun inAShortWindowTheCirclesSitJustAboveTheCapsuleOnTheEightDpAxis() {
+    fun inAShortWindowTheCirclesSitJustAboveTheCapsuleEighteenDpFromTheEndEdge() {
         // ADR-231: 440 dp is in the ABOVE_CAPSULE band (420 <= h < 460 with no insets). Top to bottom: Configuración,
         // Filtros, the capsule, the "+"; 12 dp between the circles, between Filtros and the capsule and between the capsule
         // and the "+". The stacked column is 420 dp, so Configuración starts 20 dp down: below the list top (`listTop`, 0
@@ -398,7 +398,7 @@ class ShellLayoutTest {
         assertEquals("the capsule ends 12 dp above the +", dp(12f), plus.top - capsule.bottom, 0.5f)
         listOf(settings, filter, capsule).forEach {
             assertEquals("a circle or the capsule is 52 dp wide", dp(52f), it.width, 0.5f)
-            assertEquals("a circle or the capsule is on the 8 dp axis", window.right - dp(8f), it.right, 0.5f)
+            assertEquals("a circle or the capsule is 18 dp from the end edge", window.right - dp(18f), it.right, 0.5f)
         }
         assertTrue("the circles start below the list top", settings.top >= window.top)
         assertEquals("the + keeps its 16 dp margin", window.right - dp(16f), plus.right, 0.5f)
