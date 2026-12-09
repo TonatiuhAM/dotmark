@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.Screen
@@ -57,7 +58,15 @@ class SectionIndicatorTest {
     /** Pauses the main clock and shows [to]; the caller advances the clock. */
     private fun showPaused(to: Screen) {
         rule.mainClock.autoAdvance = false
-        rule.runOnUiThread { screen = to }
+        show(to)
+    }
+
+    /** Shows [to]; a state written outside composition reaches it once the global snapshot is applied. */
+    private fun show(to: Screen) {
+        rule.runOnUiThread {
+            screen = to
+            Snapshot.sendApplyNotifications()
+        }
     }
 
     private fun runToIdle() {
@@ -110,7 +119,7 @@ class SectionIndicatorTest {
         rule.mainClock.advanceTimeBy(150)
         val before = state.position.value
         assertTrue("the pill should be travelling, was at $before", before > 0f && before < 3f)
-        rule.runOnUiThread { screen = migradas }
+        show(migradas)
         rule.mainClock.advanceTimeBy(FRAME_MS)
         val after = state.position.value
         assertTrue("the pill jumped back from $before to $after", after >= before - 0.01f && after > 0.05f)
@@ -127,7 +136,7 @@ class SectionIndicatorTest {
         assertEquals(0f, state.position.value)
         assertEquals(null, state.targetSlot)
 
-        rule.runOnUiThread { screen = terminadas }
+        show(terminadas)
         var sawAlpha = false
         repeat(20) {
             rule.mainClock.advanceTimeBy(FRAME_MS)
