@@ -45,6 +45,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Insertion and Atomic File I/O** - Entries land under the right date; every write goes through one atomic, conflict-aware repository (Fase 2) (completed 2026-12-04)
 - [x] **Phase 4: Outer-Screen App** - The full daily workflow on the closed Z Fold: views, actions, creation, notes, tags, ritual, settings (Fase 3) (completed 2026-12-05)
 - [x] **Phase 5: Inner Screen** - Two-panel layout, fold/unfold continuity and left-handed mode (Fase 4) (completed 2026-12-08)
+- [ ] **Phase 05.1: Liquid Glass Navigation**
 - [ ] **Phase 6: Widget** - Interactive Glance widget with pending tasks and quick entry (Fase 5)
 - [ ] **Phase 7: Quick Entry, Notifications and DeX** - Quick Settings tile, "Compartir", daily notifications, DeX mouse, keyboard and multi-window (Fase 6)
 - [ ] **Phase 8: Frosted Glass and Visual Polish** - Real blur behind `GlassBackend`, color roles, animation catalogue and design acceptance (Fase 7)
@@ -268,6 +269,23 @@ Plans:
 
 **Wave 11** *(blocked on Wave 10 and the 05-09 Task 2 re-run)*
 - [x] 05-10-PLAN.md — Close Phase 5 in the specs: ticked criteria (change requests included), code-name ADR, glossary, validation map (wave 11)
+
+### Phase 05.1: Liquid Glass Navigation (INSERTED)
+
+**Goal**: Navigation follows the Liquid Glass language on both Z Fold screens: on the closed screen the sections live in one floating vertical capsule with a glass pill that slides to the active section (tap or vertical drag on the capsule), Filtros, Configuración and "+" are separate glass circles, and nothing reserves a column over the list; on the open screen the same controls become the glass sidebar (the "Pantallas" list with the same pill, filters inline in Tags, a gear in the header) and nothing floats over it.
+**Depends on:** Phase 5
+**Spec phase**: request and user decisions D1–D7 in `.planning/phases/05.1-liquid-glass-navigation/05.1-REQUEST.md`; amends `.spec/14-foldable-layout.md`, `.spec/01-design.md` and ADR-065/166/170/188/189/192/211 (new ADRs supersede them, spec first and user-approved before code).
+**Requirements**: TBD (defined by the 5.1 spec)
+**Success Criteria** (what must be TRUE):
+  1. On the closed screen the sections Pendientes, Notas and Terminadas are always visible in one vertical capsule with a "Más" button for Migradas, Canceladas and Ritual; tapping or dragging vertically on the capsule changes section, the pill slides (spring, ~400 ms, slight stretch) and follows the finger during a drag, and the list slides vertically in the same direction; the ≡ screens menu is gone; row swipes still migrate and cancel.
+  2. Filtros and Configuración are separate glass circles at the top, the capsule and "+" at the bottom within thumb reach, all floating over the list (only a small edge padding), all mirrored in left-handed mode, all hiding on scroll down and returning on scroll up or stop, every target 48 dp with a label.
+  3. On the open screen (chosen by window width, so split screen works) no floating capsule is shown; the sidebar is a floating glass panel whose "Pantallas" list carries the same sliding pill (no fixed bar), filters expand inline in the Tags block, Configuración is a gear in the header, "+" stays at the content pane's bottom corner; nothing overlaps the sidebar, so the "Fechas" calendar is fully tappable (gap G-05-1: `InnerScreenInstrumentedTest` passes 5/5 on the device).
+  4. The active section and the pill position survive folding and unfolding; all filter, settings and entry-creation behaviour is unchanged and the file-integrity tests stay green.
+  5. A discarded "Corregir todo" or heading fix closes the "Problemas de formato" list so "Ver qué pasó" is visible (ADR-221), with a test.
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 05.1 to break down)
 
 ### Phase 6: Widget
 **Goal**: The user can see and tick off their next pending tasks from the home screen and jump into quick entry without opening the app.

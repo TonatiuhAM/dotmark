@@ -4,16 +4,16 @@ current_phase: 6
 current_phase_name: Widget
 status: planning
 stopped_at: Phase 05 complete, ready to plan Phase 6
-last_updated: "2026-12-09T01:29:04.147Z"
+last_updated: "2026-12-09T01:29:31.559Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 05 complete, transitioned to Phase 6
-state_head: 8f348cdf99a53bffcc1061cd0f6ab22a64e79cc5
+state_head: 44384dde3878b126438baa83a0c1af49d17ba3b6
 progress:
-  total_phases: 8
+  total_phases: 9
   completed_phases: 5
   total_plans: 67
   completed_plans: 67
-  percent: 63
+  percent: 56
 ---
 
 # Project State
@@ -32,7 +32,7 @@ Plan: Not started
 Status: Ready to plan
 Last activity: 2026-12-08 — Phase 05 complete, transitioned to Phase 6
 
-Progress: [██████░░░░] 63%
+Progress: [██████░░░░] 56%
 
 ## Performance Metrics
 
@@ -250,6 +250,10 @@ None yet.
 - [Phase 4] Boundary to confirm: functional app states (01 §9) and theme/accent selection are needed before Fase 7 (spec 01); mapped to Phase 4 (STATE-01, SET-01) with glass and tokens kept in Phase 8. First-use screen (04 §3.1) is in Phase 4, repository side in Phase 3.
 - [Spec drift] Glossary "Migrar" (today vs tomorrow), tag inheritance wording (09-tags vs ADR-085 union), "today's notes" (00-overview, 08-notes vs ADR-090), glossary ritual actions (vs ADR-093) and glossary widget "2x2" await user approval before the spec text changes.
 - [Ingest] Cross-reference cycles between mutually linked specs were treated as navigational, not blocking (INGEST-CONFLICTS.md WARNING; approved).
+
+### Roadmap Evolution
+
+- Phase 05.1 inserted after Phase 5: Liquid Glass Navigation: user redesign of the floating controls (2026-12-08); carries G-05-1 and ADR-221 (URGENT)
 
 ## Deferred Items
 
