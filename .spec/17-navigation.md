@@ -82,10 +82,11 @@ La barra lateral es la forma ancha de los controles de §3.2: con dos paneles **
 
 ### 3.6 Margen de la lista
 - La lista ocupa todo el ancho y no reserva una columna para los controles. Lleva un margen final de unos 64 dp en el texto de **todas** las filas de las listas de un panel, por igual, para que la cápsula y los círculos no tapen el texto (D14); no depende de si la fila queda detrás de un control, porque un margen que cambiara con la posición haría que el texto se reacomodara al desplazar la lista (ADR-230, que modifica la frase «solo donde el texto importante quedaría tapado»). Ese margen se aplica al texto de las filas, no a su fondo ni a su swipe. Se aplica también a todos los demás elementos de la lista de un panel salvo el título de la pantalla: la fila de chips del filtro activo con «Quitar filtro», los encabezados de grupo, «Ver todas» y los estados vacíos; los fondos y los swipes siguen llegando al borde (ADR-232, que modifica ADR-230 R-5).
+- **Modo zurdo:** el margen va en el lado del inicio (la izquierda) y en las filas abarca **todo su contenido**, no solo el texto: el círculo «Marcar como hecha» y el texto se desplazan juntos, así que nada que se pueda tocar de la fila queda bajo los controles que flotan a la izquierda (§3.7); los demás elementos de la lista salvo el título llevan el mismo margen en el inicio. Los fondos y los swipes siguen llegando al borde. En modo diestro el margen sigue en el final, en el texto de las filas y en los demás elementos; con dos paneles no hay margen (ADR-233, que modifica ADR-230 R-5 y ADR-232 (b)).
 - El margen inferior deja libre el «+» (y no el riel apilado, que ya no existe): modifica ADR-170 (ADR-225).
 
 ### 3.7 Modo zurdo (D3)
-- **Pantalla exterior:** la cápsula, los dos círculos y el «+» pasan en espejo al lado izquierdo (como ADR-189); el menú «Más» se abre hacia el lado del contenido, a la derecha.
+- **Pantalla exterior:** la cápsula, los dos círculos y el «+» pasan en espejo al lado izquierdo (como ADR-189); el menú «Más» se abre hacia el lado del contenido, a la derecha. El margen de la lista pasa al inicio y desplaza todo el contenido de las filas (§3.6, ADR-233).
 - **Pantalla interior:** la barra lateral va a la derecha como hoy (ADR-188) y el «+» abajo a la izquierda del panel de contenido (ADR-211 Q2).
 - Nada más cambia de lado (ADR-191). El lado se pasa como parámetro, nunca por `CompositionLocal` ni por dirección de layout.
 
@@ -141,7 +142,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - No escribe en el archivo.
 - Depende de: [01-design.md](01-design.md) (vidrio, springs, pulsación), [14-foldable-layout.md](14-foldable-layout.md) (paneles, continuidad, modo zurdo), [09-tags.md](09-tags.md) (filtro), [15-settings.md](15-settings.md), [10-migration-ritual.md](10-migration-ritual.md) y [05-views.md](05-views.md) (las pantallas).
 - La usan: todas las pantallas de lista en las dos disposiciones.
-- Decisiones: ADR-222 a ADR-232.
+- Decisiones: ADR-222 a ADR-233.
 
 ## 6. Casos límite y manejo de errores
 | Caso | Comportamiento esperado |
@@ -155,6 +156,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 | Ventana de un panel demasiado baja para los círculos de arriba y la pila de abajo | Configuración y Filtros pasan justo encima de la cápsula, con los mismos huecos (§3.2, ADR-231). |
 | Ventana de un panel tan baja que ni la columna apilada cabe sin solaparse (por debajo de unos 470 dp, p. ej. media pantalla exterior en pantalla dividida) | Los círculos de Configuración y Filtros se ocultan; solo se ven la cápsula y el «+»; vuelven al crecer la ventana (§3.2, ADR-232). |
 | Ritual activo en un panel | Ocupa toda la pantalla sin controles flotantes; la píldora sobre «Más» no se ve y su caso se prueba con el mapeo de la sección a su segmento; en dos paneles la lleva la fila del ritual (§3.2, ADR-232). |
+| Modo zurdo en un panel, con una fila que pasa bajo los círculos o la cápsula | El margen de unos 64 dp va en el inicio y desplaza el círculo «Marcar como hecha» y el texto: ningún control flotante tapa el círculo, y tocarlo marca solo esa línea (§3.6, ADR-233). |
 | Plegar o desplegar (la actividad se recrea) | El cambio de forma es instantáneo, sin fundido (§3.5, ADR-206, ADR-232). |
 | Se descarta cualquier corrección de la lista «Problemas de formato» | La lista se cierra y el aviso con «Ver qué pasó» se ve y se puede tocar (§3.9, ADR-221, ADR-232). |
 | Ir a una pantalla que no es sección o volver de ella (vista de un día, configuración) | Fundido `motion.fade`, sin deslizamiento (§4.3, ADR-231). |
@@ -185,7 +187,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - [ ] Todas las burbujas, el menú «Más» y la barra lateral usan el vidrio de `GlassBackend` con su respaldo sin blur, el borde con brillo arriba y la sombra `glass.shadow`; `glass.blur.rail` en las burbujas y el menú «Más» y `glass.blur.sheet` en la barra lateral; tarjetas y calendario no llevan vidrio.
 - [ ] Pulsar un segmento, un círculo, el «+» o una opción de «Más» escala a `press.scale.control` (0,92) con `spring.press` y da un brillo sutil; el resto de la app sigue en `press.scale` (0,96).
 - [ ] No se añade ninguna dependencia nueva (los iconos son vectores del proyecto).
-- [ ] La lista no reserva una columna vacía: solo un margen final por igual en el texto de todas las filas de un panel y en los demás elementos de la lista salvo el título (fila de chips con «Quitar filtro», encabezados de grupo, «Ver todas», estados vacíos), no en su fondo ni en su swipe (ADR-230, ADR-232), y un margen inferior que deja libre el «+».
+- [ ] La lista no reserva una columna vacía: solo un margen final por igual en el texto de todas las filas de un panel y en los demás elementos de la lista salvo el título (fila de chips con «Quitar filtro», encabezados de grupo, «Ver todas», estados vacíos), no en su fondo ni en su swipe (ADR-230, ADR-232), y un margen inferior que deja libre el «+»; en modo zurdo ese margen va en el inicio y desplaza todo el contenido de las filas, el círculo «Marcar como hecha» incluido, de modo que ningún control flotante lo tapa (ADR-233).
 - [ ] Filtros, configuración, creación y swipes funcionan como antes; ninguna acción de navegación escribe en el archivo (las pruebas de integridad siguen en verde).
 - [ ] G-05-1: `InnerScreenInstrumentedTest` pasa 5 de 5 en el Fold, incluida `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine`.
 - [ ] ADR-221: tras descartarse cualquier corrección de la lista («Corregir todo», la de un encabezado, «Pasar a nivel superior» o «Hacer subtarea de la anterior»; ADR-232), la lista «Problemas de formato» está cerrada y el aviso con «Ver qué pasó» se puede tocar (con una prueba).
@@ -230,6 +232,9 @@ Preguntas abiertas 1 a 4 de la investigación de la fase 5.1 (`05.1-RESEARCH.md`
 - **Píldora sobre «Más» con el ritual:** lectura confirmada: en un panel el criterio se comprueba con Migradas y Canceladas; el ritual, con una prueba unitaria del mapeo; en dos paneles la fila del ritual lleva la píldora (§3.2).
 - **Nota sin pregunta (ya admitida por ADR-206 y ADR-228):** el fundido al plegar no es viable porque la actividad se recrea al cambiar de tamaño; el cambio de forma es instantáneo (§3.5, §4.3).
 
+Punto abierto del modo zurdo de la fase 5.1 (`deferred-items.md`, hallado en 05.1-07 y 05.1-08), respondido por el usuario el 2026-12-09 (ADR-233):
+- **Margen en modo zurdo:** «option 1 — shift the whole row content»: el margen de unos 64 dp va en el inicio y desplaza todo el contenido de la fila (círculo «Marcar como hecha» y texto), para que nada tocable quede bajo los controles flotantes de la izquierda; en modo diestro no cambia (§3.6; modifica ADR-230 R-5 y ADR-232 (b)).
+
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-08
+- **Última actualización:** 2026-12-09
