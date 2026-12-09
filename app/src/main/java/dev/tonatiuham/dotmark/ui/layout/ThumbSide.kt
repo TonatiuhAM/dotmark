@@ -19,18 +19,3 @@ fun ThumbSide.plusOrigin(): TransformOrigin =
         ThumbSide.End -> TransformOrigin(1f, 1f)
         ThumbSide.Start -> TransformOrigin(0f, 1f)
     }
-
-/** The other side: where the rail of the inner screen sits, across the two panes from the "+" (C-04, ADR-211). */
-fun ThumbSide.opposite(): ThumbSide =
-    when (this) {
-        ThumbSide.End -> ThumbSide.Start
-        ThumbSide.Start -> ThumbSide.End
-    }
-
-/**
- * The corner the filter sheet grows from. On the outer screen the rail is by the "+", so it is the "+" corner. On the inner screen
- * ([railInPanel]) the rail is in the navigation panel, across the content pane from the "+", and the sheet grows from the content
- * pane's corner nearest the rail (R3, ADR-212): the [opposite] side's bottom corner.
- */
-fun ThumbSide.filterOrigin(railInPanel: Boolean): TransformOrigin =
-    (if (railInPanel) opposite() else this).plusOrigin()
