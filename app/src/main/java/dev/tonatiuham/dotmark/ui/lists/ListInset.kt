@@ -25,11 +25,11 @@ data class ListInset(val start: Dp, val end: Dp) {
  */
 fun Modifier.listInset(inset: ListInset): Modifier = padding(start = inset.start, end = inset.end)
 
-/** The inset that keeps list content clear of the floating capsule and circles on one pane (D14, ADR-230 R-5). */
-internal val ControlsTextInset = 64.dp
+/** The inset that keeps list content clear of the floating capsule and circles on one pane (D14, ADR-230 R-5, ADR-234). */
+internal val ControlsTextInset = 76.dp
 
 /**
- * The inset of the list content for [form] and [thumbSide] (spec 17 §3.6): on one pane 64 dp on the thumb side, where the
+ * The inset of the list content for [form] and [thumbSide] (spec 17 §3.6): on one pane 76 dp on the thumb side, where the
  * capsule and the circles float, the end when right-handed and the start when left-handed (ADR-233); on two panes nothing
  * floats over the content list, so no inset (UI-SPEC "Content pane list"). It never depends on a row's position or on
  * scrolling, so the text re-wraps only when the form or the handedness changes (ADR-230 R-5).

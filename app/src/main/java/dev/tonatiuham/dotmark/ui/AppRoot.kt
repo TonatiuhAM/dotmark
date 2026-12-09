@@ -387,7 +387,7 @@ internal fun EntriesScreen(
     val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
     // Everything the rows read, fixed for this section: the list that slides out keeps showing its own snapshot.
     val section = EntriesSection(screen, list, sections, filteredEmpty, view, recentDone)
-    // The controls inset of every list item but the title: 64 dp on the thumb side on one pane, none on two (spec 17 §3.6,
+    // The controls inset of every list item but the title: 76 dp on the thumb side on one pane, none on two (spec 17 §3.6,
     // ADR-232 (b), ADR-233). It follows the form and the hand only, never the scroll (ADR-230 R-5).
     val inset = listInsetFor(form, thumbSide)
     ListFrame(

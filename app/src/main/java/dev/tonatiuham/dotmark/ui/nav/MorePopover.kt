@@ -59,6 +59,7 @@ import dev.tonatiuham.dotmark.ui.displayName
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
 import dev.tonatiuham.dotmark.ui.layout.AddButtonSize
+import dev.tonatiuham.dotmark.ui.layout.ControlsEdge
 import dev.tonatiuham.dotmark.ui.layout.IconSize
 import dev.tonatiuham.dotmark.ui.layout.NavIconColors
 import dev.tonatiuham.dotmark.ui.layout.RITUAL_DONE_TODAY_MARK
@@ -100,10 +101,10 @@ private val PopoverMaxWidth = 280.dp
 private val RowMinHeight = 48.dp
 
 /**
- * From the thumb-side edge to the popover: the capsule's 8 dp edge margin, the 52 dp capsule and the 8 dp gap (UI-SPEC P-2),
+ * From the thumb-side edge to the popover: the capsule's 18 dp edge margin (ADR-234), the 52 dp capsule and the 8 dp gap (UI-SPEC P-2),
  * so the popover opens beside the capsule on the content side.
  */
-internal val PopoverEdgeOffset: Dp = Spacing.sm + CapsuleWidth + Spacing.sm
+internal val PopoverEdgeOffset: Dp = ControlsEdge + CapsuleWidth + Spacing.sm
 
 /**
  * From the navigation-bar inset to the bottom of the "Más" segment: the "+" margin `space.lg`, the 56 dp "+" and the

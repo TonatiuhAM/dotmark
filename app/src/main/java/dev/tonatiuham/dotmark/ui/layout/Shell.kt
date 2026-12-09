@@ -88,6 +88,12 @@ internal const val SHELL_TITLE_TAG = "screenTitle"
  */
 internal fun listBottomPadding(navigationBarBottom: Dp): Dp = AddButtonSize + Spacing.lg + Spacing.lg + navigationBarBottom
 
+/**
+ * From the thumb-side edge to the section capsule and the circles (NAV-28, ADR-234): their axis, 18 + 52 / 2 = 44 dp from
+ * the edge, is that of the 56 dp "+" on its `space.lg` margin (16 + 56 / 2).
+ */
+internal val ControlsEdge = 18.dp
+
 /** Test tag of the scrolling list. */
 internal const val SHELL_LIST_TAG = "entryList"
 
@@ -104,11 +110,11 @@ internal const val SHELL_LIST_TAG = "entryList"
  * starts no transition. Each list composes its own scroll state, a returning section starts at the top, and the outgoing
  * list keeps showing its own snapshot until it has left ([list] and [title] read only the snapshot they are given).
  *
- * With [showRail] (one pane) the frame shows the [SectionCapsule] (spec 17 §3.2, D14): 8 dp from the thumb-side edge, its
- * bottom 12 dp above the "+", which keeps its own 16 dp margin (ADR-230 R-6). Its pill is [indicator], hoisted in AppRoot;
+ * With [showRail] (one pane) the frame shows the [SectionCapsule] (spec 17 §3.2, D14): 18 dp from the thumb-side edge, its
+ * bottom 12 dp above the "+", which keeps its own 16 dp margin, on the same axis (ADR-234). Its pill is [indicator], hoisted in AppRoot;
  * a segment calls [onSection] and "Más" calls [onMore]. The frame also shows the two 52 dp glass circles Configuración
  * ([onSettings]) and Filtros ([onFilter], with the accent dot and the state "Filtro activo" while [filterActive]),
- * Configuración above Filtros with a `space.md` gap, on the same 8 dp axis (spec 17 §3.2, D12, ADR-174). Where they go
+ * Configuración above Filtros with a `space.md` gap, on the same axis (spec 17 §3.2, D12, ADR-174). Where they go
  * follows [controlsPlacement] of the frame's measured height, `listTop` and the navigation-bar inset: under the title block
  * (top edge at `listTop + 52 dp`, UI-SPEC P-3) in their own group that slides off the top edge; at the top of the bottom
  * column, 12 dp above the capsule, when the window is too short for that (ADR-231); or not at all when even that column
@@ -275,7 +281,7 @@ fun <T> ListFrame(
                         )
                     }
                 }
-                // TOP: under the title, 8 dp from the thumb-side edge, in their own group that slides off the top edge. The
+                // TOP: under the title, 18 dp from the thumb-side edge, in their own group that slides off the top edge. The
                 // top padding is inside the visibility so the slide of its full height takes the circles off screen.
                 if (placement == ControlsPlacement.TOP) {
                     AnimatedVisibility(
@@ -284,7 +290,7 @@ fun <T> ListFrame(
                         enter = circlesEnter(),
                         exit = circlesExit(),
                     ) {
-                        circles(Modifier.padding(top = listTop + TITLE_BLOCK_DP.dp).edgePadding(thumbSide, Spacing.sm).then(behind))
+                        circles(Modifier.padding(top = listTop + TITLE_BLOCK_DP.dp).edgePadding(thumbSide, ControlsEdge).then(behind))
                     }
                 }
                 // The padding is inside the visibility so the slide of its full height takes the stack off screen.
@@ -298,13 +304,13 @@ fun <T> ListFrame(
                         modifier = Modifier.navigationBarsPadding().padding(vertical = Spacing.lg).then(behind),
                         horizontalAlignment = if (thumbSide == ThumbSide.Start) Alignment.Start else Alignment.End,
                     ) {
-                        // ABOVE_CAPSULE (ADR-231): the circles join the top of the bottom stack, on the 8 dp axis, 12 dp above the
+                        // ABOVE_CAPSULE (ADR-231): the circles join the top of the bottom stack, 18 dp from the edge, 12 dp above the
                         // capsule, so they hide and return with it.
                         if (placement == ControlsPlacement.ABOVE_CAPSULE) {
-                            circles(Modifier.edgePadding(thumbSide, Spacing.sm))
+                            circles(Modifier.edgePadding(thumbSide, ControlsEdge))
                             Spacer(Modifier.height(Spacing.md))
                         }
-                        // The capsule on the 8 dp axis, 12 dp above the "+", which keeps its 16 dp margin (D14, ADR-230 R-6). On
+                        // The capsule 18 dp from the edge, 12 dp above the "+", which keeps its 16 dp margin: one axis (ADR-234). On
                         // the inner screen the sidebar holds the sections (spec 17 §3.3) and only "+" stays here.
                         if (showRail) {
                             SectionCapsule(
@@ -312,7 +318,7 @@ fun <T> ListFrame(
                                 indicator = indicator,
                                 onSection = onSection,
                                 onMore = onMore,
-                                modifier = Modifier.edgePadding(thumbSide, Spacing.sm),
+                                modifier = Modifier.edgePadding(thumbSide, ControlsEdge),
                             )
                             Spacer(Modifier.height(Spacing.md))
                         }
