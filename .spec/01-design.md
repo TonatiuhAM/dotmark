@@ -177,9 +177,9 @@ Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
 | Swipe migrar o cancelar | El fondo se revela con el arrastre; al pasar el umbral, cambio visual claro; al soltar, la fila sale y las demás se recolocan. | Sí, al pasar el umbral |
 | Migrar (confirmado) | Salida de la fila más aparición de la copia. | Sí |
 | Entrada nueva | La fila entra en su posición. | — |
-| Hojas, menú de pantallas y menús | Escala, opacidad y desplazamiento desde el elemento de origen (botón "+", riel). | — |
+| Todo lo que se abre: hojas, paneles, menús y popovers | Morph desde el elemento que lo abrió y de vuelta a él ([18](18-morph-transitions.md), ADR-235). | — |
 | Riel al hacer scroll | Se oculta y reaparece con un spring **bouncy**. | — |
-| Navegar entre pantallas | Transición compartida o de contenedor. | — |
+| Navegar entre pantallas | Entre secciones, deslizamiento vertical ([17](17-navigation.md) §4.3). Las que se abren desde un control, morph ([18](18-morph-transitions.md) §3.4). Las demás, fundido (ADR-231). | — |
 | Abrir o cerrar el plegable | Cambio de layout sin saltos. | — |
 | Recarga por cambio externo | Inserciones, eliminaciones y movimientos animados, sin parpadeo. | — |
 | Ritual: siguiente tarjeta | Transición de tarjeta. | Sí, al decidir |
@@ -190,7 +190,7 @@ Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
 - Con reducir movimiento, los springs pasan a `spring.reduced` (amortiguamiento crítico y más cortos) y la escala o el desplazamiento se cambian por un fundido `motion.fade.reduced` donde el movimiento no hace falta.
 - Al tocar una superficie de vidrio: escala `press.scale` con `spring.press` y brillo `press.brighten` en el borde y el tinte. En el riel, el botón pulsado escala y el riel entero aumenta su brillo (ADR-168).
 - Del swipe, solo migrar reproduce un háptico de confirmación (`haptic.migrate`); des-migrar, cancelar, des-cancelar y las acciones de TalkBack no vibran (ADR-164).
-- En la fase 4, el aviso, el banner y el panel «Ver qué pasó» aparecen y desaparecen sin la animación de la tabla, y las hojas usan los valores de movimiento y geometría de ADR-173; es provisional y la fase de pulido visual lo revisa contra esta tabla y §11 (ADR-178).
+- En la fase 4, el aviso, el banner y el panel «Ver qué pasó» aparecen y desaparecen sin la animación de la tabla, y las hojas usan los valores de movimiento y geometría de ADR-173; es provisional y la fase de pulido visual lo revisa contra esta tabla y §11 (ADR-178). Para las hojas y el panel «Ver qué pasó» lo sustituye [18](18-morph-transitions.md) (Borrador, ADR-235).
 
 **Tokens de springs y movimiento**
 
@@ -215,14 +215,14 @@ Springs por momento:
 | Momento | Token | Con reducir movimiento |
 |---|---|---|
 | Riel al hacer scroll | `spring.bouncy` | `spring.reduced` |
-| Hojas, menú de pantallas y menús | `spring.bouncy` | `spring.reduced` |
+| Todo lo que se abre, morph desde su origen ([18](18-morph-transitions.md)) | pendiente, ver [18](18-morph-transitions.md) §8 (hasta entonces `spring.bouncy`) | `motion.fade.reduced` |
 | Marcar o desmarcar | `spring.bouncy` | `spring.reduced` |
 | Swipe migrar o cancelar | `spring.bouncy` (al soltar; el arrastre sigue al dedo) | `spring.reduced` |
 | Migrar (confirmado) | `spring.bouncy` | `spring.reduced` |
 | Entrada nueva | `spring.bouncy` | `spring.reduced` |
 | Recarga por cambio externo | `spring.bouncy` | `spring.reduced` |
 | Deshacer (la fila vuelve a su sitio) | `spring.bouncy` | `spring.reduced` |
-| Navegar entre pantallas | `spring.smooth` (propuesta del agente) | `spring.reduced` |
+| Navegar entre pantallas | `spring.snappy` entre secciones ([17](17-navigation.md) §4.3); el morph de pantalla completa, pendiente, ver [18](18-morph-transitions.md) §8; los demás, `motion.fade` | `motion.fade.reduced` |
 | Abrir o cerrar el plegable | `spring.smooth` (propuesta del agente) | `spring.reduced` |
 | Ritual: siguiente tarjeta | `spring.smooth` (propuesta del agente) | `spring.reduced` |
 | Resaltar una tarea (abierta desde el widget) | `motion.fade` | `motion.fade.reduced` |
