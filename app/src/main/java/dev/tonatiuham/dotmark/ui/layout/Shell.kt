@@ -1,6 +1,10 @@
 package dev.tonatiuham.dotmark.ui.layout
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,11 +29,14 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,12 +51,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.ProvideRubberBandOverscroll
 import dev.tonatiuham.dotmark.ui.motion.Springs
 import dev.tonatiuham.dotmark.ui.motion.motionSpring
+import dev.tonatiuham.dotmark.ui.nav.NavForm
+import dev.tonatiuham.dotmark.ui.nav.SectionMotion
+import dev.tonatiuham.dotmark.ui.nav.sectionMotion
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 
@@ -70,31 +81,40 @@ internal fun listBottomPadding(navigationBarBottom: Dp, withRail: Boolean = true
 internal const val SHELL_LIST_TAG = "entryList"
 
 /**
- * The closed-fold shell of every entry screen (spec 14 section 3.1, UI-SPEC "Shell"): the full-screen list with the
- * screen [title] as its first item and no bottom bar or top app bar, and, drawn after it as siblings outside the
- * rubber-band node, the [banners] slot at the top (the list's top padding clears it), the rail above the "+" at the bottom corner of the [thumbSide], and [overlays] (scrim,
- * menus, sheets, notices) on top. The rail and "+" hide when the list scrolls down and return when it scrolls up or
- * stops (LAY-03). The list's bottom padding is the height of the rail, the gap and the "+", `space.lg` and the
- * navigation-bar inset ([listBottomPadding]), so the last row is never covered by the "+" or the rail. While
- * [backgroundHidden] is true (a sheet, the menu or the discard panel is open) the list, banners, rail and "+" are hidden
- * from accessibility services. With
+ * The persistent frame of every entry screen (spec 14 section 3.1, spec 17 §4.3, UI-SPEC "Shell"): the full-screen list
+ * with the title of the shown [section] as its first item and no bottom bar or top app bar, and, drawn after it as siblings
+ * outside the rubber-band node, the [banners] slot at the top (the list's top padding clears it), the rail above the "+" at
+ * the bottom corner of the [thumbSide], and [overlays] (scrim, menus, sheets, notices) on top. The frame is composed once
+ * and survives a change of section: only the list is animated. [section] is an immutable snapshot of what the rows read;
+ * the list slot is one `AnimatedContent` keyed by [sectionScreen], so a change of section slides the list vertically by the
+ * order of [form] (or fades, for a screen that is not a section; [sectionMotion]) while the frame, the glass source, the
+ * rail, the "+", the banners and the overlays stay still, and a change of rows inside the same section starts no
+ * transition. Each list composes its own scroll state, a returning section starts at the top, and the outgoing list keeps
+ * showing its own snapshot until it has left ([list] and [title] read only the snapshot they are given).
+ *
+ * The rail and "+" hide when the active list scrolls down and return when it scrolls up or stops (LAY-03). The list's
+ * bottom padding is the height of the rail, the gap and the "+", `space.lg` and the navigation-bar inset
+ * ([listBottomPadding]), so the last row is never covered by the "+" or the rail. While [backgroundHidden] is true (a sheet,
+ * the menu or the discard panel is open) the list, banners, rail and "+" are hidden from accessibility services. With
  * [writesEnabled] false (a read-only file, ADR-148) the "+" is disabled; every other control stays as it is. [thumbSide]
  * puts the rail and the "+" at the bottom end ([ThumbSide.End]) or the bottom start ([ThumbSide.Start], "Modo zurdo"), in
- * the same order and with the same gap, the stack aligned to that side; nothing else in the shell changes side (D-11). With
- * [showRail] false (the inner screen, where the rail is in the navigation panel, C-04, ADR-211, R2) the stack is only the "+" and
- * the list's bottom padding clears only it.
+ * the same order and with the same gap, the stack aligned to that side; nothing else in the frame changes side (D-11). With
+ * [showRail] false (the inner screen, where the rail is in the navigation panel, C-04, ADR-211, R2) the stack is only the
+ * "+" and the list's bottom padding clears only it.
  */
 @Composable
-fun Shell(
-    title: String,
-    listState: LazyListState,
+fun <T> ListFrame(
+    section: T,
+    sectionScreen: (T) -> Screen,
+    form: NavForm,
+    title: (T) -> String,
     filterActive: Boolean,
     onScreens: () -> Unit,
     onFilter: () -> Unit,
     onSettings: () -> Unit,
     onAdd: () -> Unit,
     banners: @Composable ColumnScope.() -> Unit,
-    list: LazyListScope.() -> Unit,
+    list: LazyListScope.(T) -> Unit,
     overlays: @Composable BoxScope.() -> Unit,
     modifier: Modifier = Modifier,
     writesEnabled: Boolean = true,
@@ -106,7 +126,15 @@ fun Shell(
     // While a sheet, the screens menu or the "Ver qué pasó" panel is open, the list, the banners, the rail and the "+" are
     // behind it: a screen reader must not focus or activate them (the overlays are in-window, not separate windows).
     val behind = if (backgroundHidden) Modifier.semantics { hideFromAccessibility() } else Modifier
-    val hide = rememberHideOnScroll(listState)
+    // One hide-on-scroll state for the frame; it reads the scroll state of the active list, which that list publishes.
+    val activeList = remember { ActiveList() }
+    val thresholdPx = with(LocalDensity.current) { HideScrollThreshold.toPx() }
+    val hide = remember(thresholdPx) {
+        HideOnScrollState(thresholdPx) { activeList.state?.let { it.canScrollForward || it.canScrollBackward } ?: false }
+    }
+    val reduceMotion = LocalReduceMotion.current
+    val transform = sectionTransform()
+    val shownScreen = sectionScreen(section)
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // The banner stack is an overlay, so the list clears it: its top padding is the bottom edge of the banners (which
@@ -117,30 +145,49 @@ fun Shell(
     GlassScreen(
         modifier = modifier.fillMaxSize().background(colors.background),
         list = { listModifier ->
-            ProvideRubberBandOverscroll {
-                LazyColumn(
-                    state = listState,
-                    modifier = listModifier.nestedScroll(hide.nestedScrollConnection).testTag(SHELL_LIST_TAG).then(behind),
-                    contentPadding = PaddingValues(
-                        start = Spacing.lg,
-                        end = Spacing.lg,
-                        top = listTop,
-                        bottom = listBottomPadding(navigationBarBottom, withRail = showRail),
-                    ),
-                ) {
-                    item(key = "screen-title", contentType = "screen-title") {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = colors.textPrimary,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = Spacing.md)
-                                .testTag(SHELL_TITLE_TAG)
-                                .semantics { heading() },
-                        )
+            // The glass source is this container, which does not move, so the floating glass blurs both lists mid-slide.
+            AnimatedContent(
+                targetState = section,
+                modifier = listModifier,
+                transitionSpec = {
+                    transform(sectionMotion(sectionScreen(initialState), sectionScreen(targetState), form, reduceMotion))
+                },
+                contentAlignment = Alignment.TopStart,
+                label = "sectionList",
+                contentKey = { sectionScreen(it) },
+            ) { shown ->
+                // Each list owns its scroll state: a new section starts at the top, a configuration change keeps it.
+                val listState = rememberLazyListState()
+                if (sectionScreen(shown) == shownScreen) SideEffect { activeList.state = listState }
+                ProvideRubberBandOverscroll {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nestedScroll(hide.nestedScrollConnection)
+                            .testTag(SHELL_LIST_TAG)
+                            .then(behind),
+                        contentPadding = PaddingValues(
+                            start = Spacing.lg,
+                            end = Spacing.lg,
+                            top = listTop,
+                            bottom = listBottomPadding(navigationBarBottom, withRail = showRail),
+                        ),
+                    ) {
+                        item(key = "screen-title", contentType = "screen-title") {
+                            Text(
+                                text = title(shown),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = colors.textPrimary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = Spacing.md)
+                                    .testTag(SHELL_TITLE_TAG)
+                                    .semantics { heading() },
+                            )
+                        }
+                        list(shown)
                     }
-                    list()
                 }
             }
         },
@@ -186,6 +233,41 @@ fun Shell(
         },
     )
 }
+
+/** The scroll state of the list the frame shows now; the outgoing list of a change never replaces it. */
+private class ActiveList {
+    var state: LazyListState? by mutableStateOf(null)
+}
+
+/**
+ * The content transform of each [SectionMotion] (spec 17 §4.3, UI-SPEC P-15): a slide with `spring.snappy` by a quarter of
+ * the content height, the new list entering from below ([SectionMotion.SLIDE_FROM_BELOW], the old one leaving upward) or
+ * from above, under a `motion.fade` cross-fade; a `motion.fade` for a change that is not between sections; a
+ * `motion.fade.reduced` with reduce motion. The content is clipped to its pane, so a slide never draws over the sidebar.
+ */
+@Composable
+internal fun sectionTransform(): (SectionMotion) -> ContentTransform {
+    val slide = motionSpring<IntOffset>(Springs.snappy)
+    return { motion -> sectionContentTransform(motion, slide) }
+}
+
+private fun sectionContentTransform(motion: SectionMotion, slide: FiniteAnimationSpec<IntOffset>): ContentTransform {
+    val (enter, exit) = when (motion) {
+        SectionMotion.SLIDE_FROM_BELOW, SectionMotion.SLIDE_FROM_ABOVE -> {
+            val way = if (motion == SectionMotion.SLIDE_FROM_BELOW) 1 else -1
+            Pair(
+                slideInVertically(slide) { height -> way * height / SLIDE_OFFSET_DIVISOR } + fadeIn(tween(MotionTokens.FADE_MS)),
+                slideOutVertically(slide) { height -> -way * height / SLIDE_OFFSET_DIVISOR } + fadeOut(tween(MotionTokens.FADE_MS)),
+            )
+        }
+        SectionMotion.FADE -> Pair(fadeIn(tween(MotionTokens.FADE_MS)), fadeOut(tween(MotionTokens.FADE_MS)))
+        SectionMotion.FADE_REDUCED -> Pair(fadeIn(tween(MotionTokens.FADE_REDUCED_MS)), fadeOut(tween(MotionTokens.FADE_REDUCED_MS)))
+    }
+    return ContentTransform(targetContentEnter = enter, initialContentExit = exit, sizeTransform = SizeTransform(clip = true))
+}
+
+/** The slide offset is a quarter of the content height (UI-SPEC P-15). */
+private const val SLIDE_OFFSET_DIVISOR = 4
 
 /** Rail and "+" come back sliding in with `spring.bouncy`; with reduce motion, a `motion.fade.reduced` fade. */
 @Composable

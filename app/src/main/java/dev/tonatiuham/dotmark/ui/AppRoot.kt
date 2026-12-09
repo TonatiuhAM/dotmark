@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -50,10 +49,10 @@ import dev.tonatiuham.dotmark.ui.filter.ActiveFilterRow
 import dev.tonatiuham.dotmark.ui.filter.TagFilterSheet
 import dev.tonatiuham.dotmark.ui.layout.AdaptiveRoot
 import dev.tonatiuham.dotmark.ui.layout.AddButtonSize
+import dev.tonatiuham.dotmark.ui.layout.ListFrame
 import dev.tonatiuham.dotmark.ui.layout.NavPaneHost
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.ScreensMenu
-import dev.tonatiuham.dotmark.ui.layout.Shell
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.rememberPaneLayout
 import dev.tonatiuham.dotmark.ui.layout.plusOrigin
@@ -69,6 +68,7 @@ import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberViewHaptics
+import dev.tonatiuham.dotmark.ui.nav.NavForm
 import dev.tonatiuham.dotmark.ui.permissions.allFilesAccessIntent
 import dev.tonatiuham.dotmark.ui.permissions.appNotificationSettingsIntent
 import dev.tonatiuham.dotmark.ui.permissions.notificationsBlocked
@@ -105,7 +105,7 @@ internal const val NOTE_CHANGED_BANNER_TEXT = "La nota cambió por fuera; se rec
 private val LoadingBarHeight = 2.dp
 
 /**
- * Root screen. A loaded file is shown in the glass [Shell] (rail, "+", screens menu). Every other `RepositoryState` has
+ * Root screen. A loaded file is shown in the glass [ListFrame] (rail, "+", screens menu). Every other `RepositoryState` has
  * its own screen (STATE-01, spec 01 section 9): the first-use screen, the no-permission, not-found and read/write-error
  * glass cards (no rail, no "+"), and, for a file that is not UTF-8, the shell with its permanent read-only banner, no
  * rows and the "+" disabled (ADR-148). While the file loads, the previous content stays on screen under a 2 dp accent
@@ -141,6 +141,9 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         val hasFile = state is RepositoryState.Loaded || state is RepositoryState.ReadOnly ||
             (state == RepositoryState.Loading && lastContent != null)
         val showNav = paneLayout == PaneLayout.TWO && hasFile
+        // The form of the navigation follows the panes shown, which follow the window size, never a user choice (ADR-195):
+        // it decides the order a section change slides by (spec 17 §4.3, R-4).
+        val form = if (showNav) NavForm.SIDEBAR else NavForm.ONE_PANE
         // On the inner screen the rail (Pantallas, Filtrar, Configuración) is in the navigation panel, at the panel's outer bottom
         // corner, which is the side opposite the "+" (C-04, ADR-211, Q2 A and Q3 A); the content pane keeps only the "+".
         val railInPanel = showNav
@@ -160,6 +163,7 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
                         lastContent = lastContent,
                         thumbSide = thumbSide,
                         railInPanel = railInPanel,
+                        form = form,
                     )
                 },
             )
@@ -195,6 +199,7 @@ private fun ContentHost(
     lastContent: ProjectedList?,
     thumbSide: ThumbSide,
     railInPanel: Boolean,
+    form: NavForm,
 ) {
     // The settings show in every repository state, so a file that went missing can still be replaced from there, and
     // they stay composed while a file switch moves the state through Loading (their scroll position and sheet stay).
@@ -210,7 +215,7 @@ private fun ContentHost(
                 EntriesScreen(
                     viewModel, shown, shownContent.list, recentDone, menuOpen,
                     sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
-                    thumbSide = thumbSide, railInPanel = railInPanel,
+                    thumbSide = thumbSide, railInPanel = railInPanel, form = form,
                 )
             }
         }
@@ -220,14 +225,14 @@ private fun ContentHost(
             if (shown == Screen.Ritual) {
                 RitualHost(viewModel, thumbSide)
             } else if (previous != null && shown is Screen.Listing) {
-                EntriesScreen(viewModel, shown, previous, recentDone = null, menuOpen = menuOpen, loading = true, thumbSide = thumbSide, railInPanel = railInPanel)
+                EntriesScreen(viewModel, shown, previous, recentDone = null, menuOpen = menuOpen, loading = true, thumbSide = thumbSide, railInPanel = railInPanel, form = form)
             } else {
                 LoadingBar(Modifier.statusBarsPadding())
             }
         }
         RepositoryState.NoFile, RepositoryState.NoPermission, is RepositoryState.NotFound, is RepositoryState.ReadFailed ->
             StateScreen(viewModel, state)
-        is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, screen, menuOpen, thumbSide, railInPanel)
+        is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, screen, menuOpen, thumbSide, railInPanel, form)
     }
 }
 
@@ -265,18 +270,32 @@ private fun StateScreen(app: AppViewModel, state: RepositoryState) {
  * anyway. The ritual needs a loaded file, so its entry of the menu only closes the menu here.
  */
 @Composable
-private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean, thumbSide: ThumbSide, railInPanel: Boolean) {
+private fun ReadOnlyScreen(
+    app: AppViewModel,
+    screen: Screen,
+    menuOpen: Boolean,
+    thumbSide: ThumbSide,
+    railInPanel: Boolean,
+    form: NavForm,
+) {
     val list = (screen as? Screen.Entries)?.list ?: (app.previousScreen as? Screen.Entries)?.list ?: Screen.Home.list
-    val day = screen as? Screen.Day
-    val listState = key(day ?: list) { rememberLazyListState() }
+    // The section the frame shows: the day while a day view is shown, else the list (the last one while another screen is).
+    val shown: Screen.Listing = (screen as? Screen.Day) ?: Screen.Entries(list)
     val sheetOpen by app.sheetOpen.collectAsStateWithLifecycle()
-    Shell(
+    ListFrame(
+        section = shown,
+        sectionScreen = { it },
+        form = form,
         thumbSide = thumbSide,
         showRail = !railInPanel,
         backgroundHidden = sheetOpen || menuOpen,
         // The title is the shown screen's, a day label while a day view is shown (spec 14 section 6).
-        title = day?.let { app.dateLabel(it.date) } ?: list.displayName(),
-        listState = listState,
+        title = { section ->
+            when (section) {
+                is Screen.Day -> app.dateLabel(section.date)
+                is Screen.Entries -> section.list.displayName()
+            }
+        },
         filterActive = false,
         onScreens = app::openMenu,
         onFilter = app::openFilter,
@@ -297,7 +316,7 @@ private fun ReadOnlyScreen(app: AppViewModel, screen: Screen, menuOpen: Boolean,
 }
 
 /** No rows at all: the list of a read-only file is the title and nothing else (ADR-148). */
-private val emptyList: LazyListScope.() -> Unit = {}
+private val emptyList: LazyListScope.(Screen.Listing) -> Unit = {}
 
 /** The discreet 2 dp accent progress bar of a loading file; transparent track, no visible text. */
 @Composable
@@ -332,9 +351,8 @@ internal fun EntriesScreen(
     filteredEmpty: Boolean = false,
     thumbSide: ThumbSide = ThumbSide.End,
     railInPanel: Boolean = false,
+    form: NavForm = NavForm.ONE_PANE,
 ) {
-    // One scroll state per screen: a new screen starts at the top, a configuration change keeps the position.
-    val listState = key(screen) { rememberLazyListState() }
     val conflictFiles by viewModel.conflictFiles.collectAsStateWithLifecycle()
     val formatProblems by viewModel.formatProblems.collectAsStateWithLifecycle()
     val discard by viewModel.discard.collectAsStateWithLifecycle()
@@ -345,15 +363,21 @@ internal fun EntriesScreen(
     val views by viewModel.views.collectAsStateWithLifecycle()
     val view = views.getValue(screen.viewKey)
     val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
-    Shell(
+    // Everything the rows read, fixed for this section: the list that slides out keeps showing its own snapshot.
+    val section = EntriesSection(screen, list, sections, filteredEmpty, view, recentDone)
+    ListFrame(
+        section = section,
+        sectionScreen = { it.screen },
+        form = form,
         thumbSide = thumbSide,
         showRail = !railInPanel,
         backgroundHidden = sheetOpen || menuOpen || discardOpen,
-        title = when (screen) {
-            is Screen.Entries -> screen.list.displayName()
-            is Screen.Day -> viewModel.dateLabel(screen.date)
+        title = { shown ->
+            when (val shownScreen = shown.screen) {
+                is Screen.Entries -> shownScreen.list.displayName()
+                is Screen.Day -> viewModel.dateLabel(shownScreen.date)
+            }
         },
-        listState = listState,
         filterActive = view.filter.isActive,
         onScreens = viewModel::openMenu,
         onFilter = viewModel::openFilter,
@@ -371,49 +395,55 @@ internal fun EntriesScreen(
                 )
             }
         },
-        list = {
-            if (view.filter.isActive) {
+        // Reads only the snapshot it is given, never the current state: a tap on a row of the list that is sliding out acts
+        // on the row it shows, with the list it belongs to (T-05.1-06).
+        list = { shown ->
+            val shownList = shown.list
+            if (shown.view.filter.isActive) {
                 item(key = "active-filter", contentType = "active-filter") {
                     ActiveFilterRow(
-                        filter = view.filter,
+                        filter = shown.view.filter,
                         tagColor = tagColor,
-                        onChange = { viewModel.applyView(it, view.grouped) },
+                        onChange = { viewModel.applyView(it, shown.view.grouped) },
                         onClear = viewModel::clearFilter,
                     )
                 }
             }
-            if (filteredEmpty) {
+            val shownSections = shown.sections
+            val shownScreen = shown.screen
+            if (shown.filteredEmpty) {
                 filterEmptyStateItem(onClear = viewModel::clearFilter)
-            } else if (list.rows.isEmpty()) {
+            } else if (shownList.rows.isEmpty()) {
                 // A day is listed in Fechas only while it has a valid entry, so it has no unfiltered empty state (UI-SPEC).
-                if (screen is Screen.Entries) emptyStateItem(screen.list)
-            } else if (sections != null) {
+                if (shownScreen is Screen.Entries) emptyStateItem(shownScreen.list)
+            } else if (shownSections != null) {
                 groupedRows(
-                    sections = sections,
+                    sections = shownSections,
                     dateLabel = viewModel::dateLabel,
                     tagColor = tagColor,
-                    onCircleTap = { row -> viewModel.onCircleTap(list, row) },
-                    onSwipe = { row, action -> viewModel.onSwipe(list, row, action) },
-                    onBodyClick = { row -> viewModel.openEdit(list, row) },
+                    onCircleTap = { row -> viewModel.onCircleTap(shownList, row) },
+                    onSwipe = { row, action -> viewModel.onSwipe(shownList, row, action) },
+                    onBodyClick = { row -> viewModel.openEdit(shownList, row) },
                 )
             } else {
                 entryRows(
-                    list = list,
+                    list = shownList,
                     dateLabel = viewModel::dateLabel,
                     tagColor = tagColor,
-                    onCircleTap = { row -> viewModel.onCircleTap(list, row) },
-                    onSwipe = { row, action -> viewModel.onSwipe(list, row, action) },
-                    onBodyClick = { row -> viewModel.openEdit(list, row) },
+                    onCircleTap = { row -> viewModel.onCircleTap(shownList, row) },
+                    onSwipe = { row, action -> viewModel.onSwipe(shownList, row, action) },
+                    onBodyClick = { row -> viewModel.openEdit(shownList, row) },
                 )
             }
-            if (recentDone != null) {
+            val shownRecentDone = shown.recentDone
+            if (shownRecentDone != null) {
                 recentDoneBlock(
-                    list = recentDone,
+                    list = shownRecentDone,
                     dateLabel = viewModel::dateLabel,
                     tagColor = tagColor,
-                    onCircleTap = { row -> viewModel.onCircleTap(recentDone, row) },
-                    onSwipe = { row, action -> viewModel.onSwipe(recentDone, row, action) },
-                    onBodyClick = { row -> viewModel.openEdit(recentDone, row) },
+                    onCircleTap = { row -> viewModel.onCircleTap(shownRecentDone, row) },
+                    onSwipe = { row, action -> viewModel.onSwipe(shownRecentDone, row, action) },
+                    onBodyClick = { row -> viewModel.openEdit(shownRecentDone, row) },
                     onShowAll = viewModel::showAll,
                 )
             }
@@ -434,6 +464,21 @@ internal fun EntriesScreen(
         },
     )
 }
+
+/**
+ * The immutable snapshot of one entry section that [ListFrame] slides: the [screen], its rows after the filter ([list]),
+ * its groups ([sections]), whether the filter left it empty, its own filter and group mode ([view]) and, on Pendientes,
+ * the recent-done block. Identity equality on purpose: a new snapshot of the same screen re-composes the rows without a
+ * transition, and comparing the projections deeply on every frame would cost for nothing.
+ */
+private class EntriesSection(
+    val screen: Screen.Listing,
+    val list: ProjectedList,
+    val sections: List<TagSection>?,
+    val filteredEmpty: Boolean,
+    val view: ScreenView,
+    val recentDone: ProjectedList?,
+)
 
 /**
  * The screens menu with the arguments every host of it shares, so the content screens and the window-level call of the inner
