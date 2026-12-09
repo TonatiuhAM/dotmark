@@ -31,4 +31,9 @@ object GlassTokens {
     const val rimTopAlpha: Float = 0.35f
     const val rimSideAlpha: Float = 0.10f
     val rimWidth: Dp = 1.dp
+
+    /** RED stubs of plan 05.1-04: the values are set in the GREEN commit. */
+    const val shadowAlphaDark: Float = 0f
+    const val shadowAlphaLight: Float = 0f
+    val shadowElevation: Dp = 0.dp
 }

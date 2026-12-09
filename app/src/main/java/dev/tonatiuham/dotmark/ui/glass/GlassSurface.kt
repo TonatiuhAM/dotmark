@@ -74,6 +74,7 @@ fun GlassSurface(
     modifier: Modifier = Modifier,
     accentTint: Boolean = false,
     brighten: Float = 0f,
+    shadow: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val backend = LocalGlassBackend.current
@@ -92,6 +93,9 @@ internal fun glassTintFor(colors: DotmarkColors, accentTint: Boolean): Color {
     val alpha = if (colors.isDark) GlassTokens.tintDarkAlpha else GlassTokens.tintLightAlpha
     return (if (accentTint) colors.accent else colors.glassUnderlay).copy(alpha = alpha)
 }
+
+/** RED stub of plan 05.1-04: the theme choice is made in the GREEN commit. */
+internal fun glassShadowAlpha(colors: DotmarkColors): Float = 0f
 
 internal fun glassParamsFor(
     level: GlassLevel,
