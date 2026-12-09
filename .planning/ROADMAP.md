@@ -282,7 +282,7 @@ Plans:
   3. On the open screen (chosen by window width, so split screen works) no floating capsule is shown; the sidebar is a floating glass panel whose "Pantallas" list carries the same sliding pill (no fixed bar), filters expand inline in the Tags block, Configuración is a gear in the header, "+" stays at the content pane's bottom corner; nothing overlaps the sidebar, so the "Fechas" calendar is fully tappable (gap G-05-1: `InnerScreenInstrumentedTest` passes 5/5 on the device).
   4. The active section and the pill position survive folding and unfolding; all filter, settings and entry-creation behaviour is unchanged and the file-integrity tests stay green.
   5. Any discarded fix from the "Problemas de formato" list ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior") closes the list so "Ver qué pasó" is visible (ADR-221, extended by ADR-232), with a test.
-**Plans:** 11/15 plans executed
+**Plans:** 12/15 plans executed
 
 Plans:
 - [x] 05.1-01-PLAN.md — Tracer: ListFrame with the vertical section slide (SectionSlots, one list slot, non-section cross-fade)
@@ -296,7 +296,7 @@ Plans:
 - [x] 05.1-09-PLAN.md — "Más" popover replaces the screens menu
 - [x] 05.1-10-PLAN.md — Capsule drag with nearest-segment release and the "gota" stretch
 - [x] 05.1-11-PLAN.md — Uniform 64 dp list inset on one pane, mirrored left-handed
-- [ ] 05.1-12-PLAN.md — Cross-cutting proofs: removal, no new dependency, accessibility, integrity, continuity
+- [x] 05.1-12-PLAN.md — Cross-cutting proofs: removal, no new dependency, accessibility, integrity, continuity
 - [ ] 05.1-13-PLAN.md — Device: the user picks the glass.shadow value on the Fold
 - [ ] 05.1-14-PLAN.md — Device: G-05-1 5/5, device review and frame re-measurement
 - [ ] 05.1-15-PLAN.md — Spec close-out: spec 17 Implementado, ADRs, specs 01/14/03, validation map
