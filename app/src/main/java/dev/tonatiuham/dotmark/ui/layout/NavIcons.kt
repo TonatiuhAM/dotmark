@@ -38,7 +38,7 @@ internal const val RITUAL_MENU_ENTRY = "Ritual de migración"
 /** The mark beside the ritual row when the ritual was completed today (spec 10 section 3, ADR-093). */
 internal const val RITUAL_DONE_TODAY_MARK = "✓ hecho hoy"
 
-/** The name of the filter control: the one-pane circle (spec 17 §3.2, answer 14 b; the rail button was named Filtrar). */
+/** The name of the filter control: the one-pane Filtros circle, which opens the filter sheet (spec 17 §3.2, answer 14 b). */
 internal const val DESCRIPTION_FILTER = "Filtros"
 internal const val DESCRIPTION_SETTINGS = "Configuración"
 

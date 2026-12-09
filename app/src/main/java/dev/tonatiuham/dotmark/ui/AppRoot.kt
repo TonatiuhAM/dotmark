@@ -113,7 +113,7 @@ private val LoadingBarHeight = 2.dp
 /**
  * Root screen. A loaded file is shown in the glass [ListFrame] (the section capsule, the circles, "+" and the "Más"
  * popover). Every other `RepositoryState` has its own screen (STATE-01, spec 01 section 9): the first-use screen, the
- * no-permission, not-found and read/write-error glass cards (no rail, no "+"), and, for a file that is not UTF-8, the shell with its permanent read-only banner, no
+ * no-permission, not-found and read/write-error glass cards (no capsule, no circles, no "+"), and, for a file that is not UTF-8, the shell with its permanent read-only banner, no
  * rows and the "+" disabled (ADR-148). While the file loads, the previous content stays on screen under a 2 dp accent
  * progress bar. The storage permission is read again on every resume, so granting or revoking it in the system screen
  * changes the first-use screen without a restart; the repository re-reads the file on every start.
@@ -487,7 +487,7 @@ internal fun EntriesScreen(
         overlays = {
             if (loading) LoadingBar(Modifier.align(Alignment.TopCenter).statusBarsPadding())
             // The notice stays anchored at the bottom start; its padding on the side of the thumb keeps it clear of the "+" and
-            // the rail stack (Q2), and it clears the keyboard. The undo notice follows the UI-SPEC "Shell" layer order: drawn before the scrim and the
+            // the section capsule stack (Q2), and it clears the keyboard. The undo notice follows the UI-SPEC "Shell" layer order: drawn before the scrim and the
             // sheets, it stays below them while a sheet is open (user decision, point 49). A message is drawn after the
             // sheets, so a failed write is told while the sheet stays open.
             val noticePosition = undoNoticePosition(thumbSide)
@@ -539,7 +539,7 @@ private fun MoreHost(app: AppViewModel, screen: Screen, readOnly: Boolean, menuO
 
 /**
  * Where the notices of an entry screen sit: anchored at the bottom start, clearing the keyboard and the navigation bar. The
- * padding on the side of the thumb clears the "+" and rail stack (`AddButtonSize + space.lg * 2`), so with [ThumbSide.End]
+ * padding on the side of the thumb clears the "+" and capsule stack (`AddButtonSize + space.lg * 2`), so with [ThumbSide.End]
  * the notice stops short of the stack at its end, and with [ThumbSide.Start] ("Modo zurdo") it begins right of it (Q2,
  * ADR-197): the anchor, the wording and "Deshacer" do not change (D-11).
  */
