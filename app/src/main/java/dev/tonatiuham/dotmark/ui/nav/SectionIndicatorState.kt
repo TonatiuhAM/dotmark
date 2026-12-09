@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,11 +42,14 @@ class SectionIndicatorState(initialSlot: Int?, val lastSlot: Int) {
     /** The pill's opacity: 1 on a section, 0 with none. */
     val alpha = Animatable(if (initialSlot == null) 0f else 1f)
 
-    /** True while a finger drags the pill (the capsule of plan 05.1-08); the settle waits for the release. */
+    /** True while a finger drags the pill on the capsule (plan 05.1-10); the settle waits for the release. */
     var dragging by mutableStateOf(false)
 
-    /** RED stub of plan 05.1-10: the drag speed. */
-    var dragSpeedDpPerS by mutableStateOf(0f)
+    /**
+     * The pill's speed during a capsule drag, in dp per second (UI-SPEC P-13). The drag moves [position] with `snapTo`,
+     * which zeroes its velocity, so the capsule estimates this speed itself with [emaSpeed]; 0 when no drag is going on.
+     */
+    var dragSpeedDpPerS by mutableFloatStateOf(0f)
 
     /** The slot of the shown screen, or null when it is not a section (a day view, the settings). */
     var targetSlot: Int? by mutableStateOf(initialSlot)
@@ -55,11 +59,12 @@ class SectionIndicatorState(initialSlot: Int?, val lastSlot: Int) {
     private var hidden = initialSlot == null
 
     /**
-     * The "gota" height factor (UI-SPEC P-13) at the current speed of [position]: its velocity in slots per second times
-     * [slotHeightDp]. 1 at rest and always 1 with [reduceMotion].
+     * The "gota" height factor (UI-SPEC P-13) at the pill's current speed: while [dragging], the drag speed
+     * [dragSpeedDpPerS]; otherwise the velocity of [position] in slots per second times [slotHeightDp], so a tap, a release
+     * or any other travel stretches it too (NAV-06). 1 at rest and always 1 with [reduceMotion].
      */
     fun stretch(slotHeightDp: Float, reduceMotion: Boolean): Float =
-        stretchFactor(abs(position.velocity) * slotHeightDp, reduceMotion)
+        stretchFactor(if (dragging) dragSpeedDpPerS else abs(position.velocity) * slotHeightDp, reduceMotion)
 
     /**
      * Moves the pill to [target]: with no section it fades out and keeps its place; coming back from no section it snaps
