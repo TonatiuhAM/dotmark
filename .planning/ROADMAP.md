@@ -275,14 +275,15 @@ Plans:
 **Goal**: Navigation follows the Liquid Glass language on both Z Fold screens: on the closed screen the sections live in one floating vertical capsule with a glass pill that slides to the active section (tap or vertical drag on the capsule), Filtros, Configuración and "+" are separate glass circles, and nothing reserves a column over the list; on the open screen the same controls become the glass sidebar (the "Pantallas" list with the same pill, filters inline in Tags, a gear in the header) and nothing floats over it.
 **Depends on:** Phase 5
 **Spec phase**: request and user decisions D1–D7 in `.planning/phases/05.1-liquid-glass-navigation/05.1-REQUEST.md`; amends `.spec/14-foldable-layout.md`, `.spec/01-design.md` and ADR-065/166/170/188/189/192/211 (new ADRs supersede them, spec first and user-approved before code).
-**Requirements**: NAV-01, NAV-02, NAV-03, NAV-04, NAV-05, NAV-06, NAV-07, NAV-08, NAV-09, NAV-10, NAV-11, NAV-12, NAV-13, NAV-14, NAV-15, NAV-16, NAV-17, NAV-18, NAV-19, NAV-20, NAV-21, NAV-22, NAV-23, NAV-24, NAV-25, NAV-26, NAV-27
+**Requirements**: NAV-01, NAV-02, NAV-03, NAV-04, NAV-05, NAV-06, NAV-07, NAV-08, NAV-09, NAV-10, NAV-11, NAV-12, NAV-13, NAV-14, NAV-15, NAV-16, NAV-17, NAV-18, NAV-19, NAV-20, NAV-21, NAV-22, NAV-23, NAV-24, NAV-25, NAV-26, NAV-27, NAV-28, MORPH-01, MORPH-02, MORPH-03, MORPH-04, MORPH-05, MORPH-06, MORPH-07, MORPH-08, MORPH-09, MORPH-10, MORPH-11, MORPH-12, MORPH-13, MORPH-14, MORPH-15, MORPH-16, MORPH-17, MORPH-18, MORPH-19, MORPH-20, MORPH-21, MORPH-22, MORPH-23, MORPH-24, MORPH-25, MORPH-26, MORPH-27, MORPH-28
 **Success Criteria** (what must be TRUE):
   1. On the closed screen the sections Pendientes, Notas and Terminadas are always visible in one vertical capsule with a "Más" button for Migradas, Canceladas and Ritual; tapping or dragging vertically on the capsule changes section, the pill slides (spring, ~400 ms, slight stretch) and follows the finger during a drag, and the list slides vertically in the same direction; the ≡ screens menu is gone; row swipes still migrate and cancel.
   2. Filtros and Configuración are separate glass circles at the top, the capsule and "+" at the bottom within thumb reach, all floating over the list (only a small edge padding), all mirrored in left-handed mode, all hiding on scroll down and returning on scroll up or stop, every target 48 dp with a label.
   3. On the open screen (chosen by window width, so split screen works) no floating capsule is shown; the sidebar is a floating glass panel whose "Pantallas" list carries the same sliding pill (no fixed bar), filters expand inline in the Tags block, Configuración is a gear in the header, "+" stays at the content pane's bottom corner; nothing overlaps the sidebar, so the "Fechas" calendar is fully tappable (gap G-05-1: `InnerScreenInstrumentedTest` passes 5/5 on the device).
   4. The active section and the pill position survive folding and unfolding; all filter, settings and entry-creation behaviour is unchanged and the file-integrity tests stay green.
   5. Any discarded fix from the "Problemas de formato" list ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior") closes the list so "Ver qué pasó" is visible (ADR-221, extended by ADR-232), with a test.
-**Plans:** 12/15 plans executed
+  6. Everything that opens is born from the control that opened it and shrinks back into it, as one glass surface and with one mechanism (spec 18): menus, panels and full screens, with the back gesture under the finger, reversible half way, a short fade with reduce motion; section changes keep the slide, no logic changes and nothing is written.
+**Plans:** 12/27 plans executed
 
 Plans:
 - [x] 05.1-01-PLAN.md — Tracer: ListFrame with the vertical section slide (SectionSlots, one list slot, non-section cross-fade)
@@ -297,9 +298,21 @@ Plans:
 - [x] 05.1-10-PLAN.md — Capsule drag with nearest-segment release and the "gota" stretch
 - [x] 05.1-11-PLAN.md — Uniform 64 dp list inset on one pane, mirrored left-handed
 - [x] 05.1-12-PLAN.md — Cross-cutting proofs: removal, no new dependency, accessibility, integrity, continuity
-- [ ] 05.1-13-PLAN.md — Device: the user picks the glass.shadow value on the Fold
-- [ ] 05.1-14-PLAN.md — Device: G-05-1 5/5, device review and frame re-measurement
-- [ ] 05.1-15-PLAN.md — Spec close-out: spec 17 Implementado, ADRs, specs 01/14/03, validation map
+- [ ] 05.1-16-PLAN.md — Morph host with no users, and Gate A: list scroll with and without it on the Fold (needs the Fold; asks only if it is over ADR-220) (wave 8)
+- [ ] 05.1-17-PLAN.md — Tracer: the "+" becomes the composer and comes back; fade and short scale; reduce motion (wave 9)
+- [ ] 05.1-18-PLAN.md — Interruption, the predictive back gesture and a fold in the middle of a flight (wave 10)
+- [ ] 05.1-19-PLAN.md — A card becomes its edit panel, with its text and tags travelling (wave 11)
+- [ ] 05.1-20-PLAN.md — Scrim blur behind one token, and a tap mode for the frame script (wave 12)
+- [ ] 05.1-21-PLAN.md — Fold review of the first two morphs: the user picks the blur and says whether to go on (needs the user; blocks the rest) (wave 13)
+- [ ] 05.1-22-PLAN.md — "Más" and the Filtros popover, anchored; the inline Filtros unfolds (wave 14)
+- [ ] 05.1-23-PLAN.md — The format list and its confirmations, stacked (wave 15)
+- [ ] 05.1-24-PLAN.md — "Ver qué pasó", the time picker and the child composer (wave 16)
+- [ ] 05.1-25-PLAN.md — Full screen: Configuración and, on one pane, the ritual (wave 17)
+- [ ] 05.1-26-PLAN.md — Full screen: a day of "Fechas" (separable) (wave 18)
+- [ ] 05.1-27-PLAN.md — Sweep: no opening keeps its old animation; accessibility, fold, integrity, reduce motion (wave 19)
+- [ ] 05.1-13-PLAN.md — Device: the user picks the glass.shadow value on the Fold, on rebuilt candidates (needs the user) (wave 20)
+- [ ] 05.1-14-PLAN.md — Device: G-05-1 5/5, device review of the navigation and the morph, frame re-measurement (needs the user) (wave 21)
+- [ ] 05.1-15-PLAN.md — Spec close-out: specs 17 and 18 Implementado, ADRs, specs 01/14/03, validation map, requirements (wave 22)
 
 ### Phase 6: Widget
 **Goal**: The user can see and tick off their next pending tasks from the home screen and jump into quick entry without opening the app.
