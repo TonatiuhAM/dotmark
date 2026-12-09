@@ -1,5 +1,7 @@
 package dev.tonatiuham.dotmark.ui.lists
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
@@ -16,6 +18,12 @@ data class ListInset(val start: Dp, val end: Dp) {
         val None = ListInset(0.dp, 0.dp)
     }
 }
+
+/**
+ * The [inset] around the whole content of a list item that is not a row (ADR-232 (b)): the active-filter chip row, a group
+ * header, "Ver todas" and the empty states. None of them draws a background of its own, so nothing reaches the edge less.
+ */
+fun Modifier.listInset(inset: ListInset): Modifier = padding(start = inset.start, end = inset.end)
 
 /** The inset that keeps list content clear of the floating capsule and circles on one pane (D14, ADR-230 R-5). */
 internal val ControlsTextInset = 64.dp

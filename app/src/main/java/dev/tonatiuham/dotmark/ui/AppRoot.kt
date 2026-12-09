@@ -63,6 +63,8 @@ import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.entryRows
 import dev.tonatiuham.dotmark.ui.lists.filterEmptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.groupedRows
+import dev.tonatiuham.dotmark.ui.lists.listInset
+import dev.tonatiuham.dotmark.ui.lists.listInsetFor
 import dev.tonatiuham.dotmark.ui.lists.recentDoneBlock
 import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
@@ -385,6 +387,9 @@ internal fun EntriesScreen(
     val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
     // Everything the rows read, fixed for this section: the list that slides out keeps showing its own snapshot.
     val section = EntriesSection(screen, list, sections, filteredEmpty, view, recentDone)
+    // The controls inset of every list item but the title: 64 dp on the thumb side on one pane, none on two (spec 17 §3.6,
+    // ADR-232 (b), ADR-233). It follows the form and the hand only, never the scroll (ADR-230 R-5).
+    val inset = listInsetFor(form, thumbSide)
     ListFrame(
         section = section,
         sectionScreen = { it.screen },
@@ -433,16 +438,17 @@ internal fun EntriesScreen(
                         tagColor = tagColor,
                         onChange = { viewModel.applyView(it, shown.view.grouped) },
                         onClear = viewModel::clearFilter,
+                        modifier = Modifier.listInset(inset),
                     )
                 }
             }
             val shownSections = shown.sections
             val shownScreen = shown.screen
             if (shown.filteredEmpty) {
-                filterEmptyStateItem(onClear = viewModel::clearFilter)
+                filterEmptyStateItem(onClear = viewModel::clearFilter, inset = inset)
             } else if (shownList.rows.isEmpty()) {
                 // A day is listed in Fechas only while it has a valid entry, so it has no unfiltered empty state (UI-SPEC).
-                if (shownScreen is Screen.Entries) emptyStateItem(shownScreen.list)
+                if (shownScreen is Screen.Entries) emptyStateItem(shownScreen.list, inset)
             } else if (shownSections != null) {
                 groupedRows(
                     sections = shownSections,
@@ -451,6 +457,7 @@ internal fun EntriesScreen(
                     onCircleTap = { row -> viewModel.onCircleTap(shownList, row) },
                     onSwipe = { row, action -> viewModel.onSwipe(shownList, row, action) },
                     onBodyClick = { row -> viewModel.openEdit(shownList, row) },
+                    inset = inset,
                 )
             } else {
                 entryRows(
@@ -460,6 +467,7 @@ internal fun EntriesScreen(
                     onCircleTap = { row -> viewModel.onCircleTap(shownList, row) },
                     onSwipe = { row, action -> viewModel.onSwipe(shownList, row, action) },
                     onBodyClick = { row -> viewModel.openEdit(shownList, row) },
+                    inset = inset,
                 )
             }
             val shownRecentDone = shown.recentDone
@@ -472,6 +480,7 @@ internal fun EntriesScreen(
                     onSwipe = { row, action -> viewModel.onSwipe(shownRecentDone, row, action) },
                     onBodyClick = { row -> viewModel.openEdit(shownRecentDone, row) },
                     onShowAll = viewModel::showAll,
+                    inset = inset,
                 )
             }
         },

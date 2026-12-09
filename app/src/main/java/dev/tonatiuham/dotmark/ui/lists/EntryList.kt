@@ -63,7 +63,7 @@ private const val FILTER_EMPTY_KEY = "filter-empty-state"
  * color, or "sin tag" in `textSecondary`) followed by the rows of the section, keyed by the section-prefixed keys of
  * `groupByTag` so an entry that is in several sections is one distinct item in each. The callbacks receive the row
  * with the key it has in the projection (the section prefix removed), because the optimistic overrides of a gesture
- * are looked up by that key. Every row takes [inset] (spec 17 §3.6).
+ * are looked up by that key. Every header and every row take [inset] (spec 17 §3.6).
  */
 fun LazyListScope.groupedRows(
     sections: List<TagSection>,
@@ -79,7 +79,7 @@ fun LazyListScope.groupedRows(
             SectionHeader(
                 tag = section.tag,
                 color = section.tag?.let(tagColor) ?: LocalDotmarkColors.current.textSecondary,
-                modifier = Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy)),
+                modifier = Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy)).listInset(inset),
             )
         }
         items(section.rows, key = { it.key }) { row ->
@@ -102,7 +102,7 @@ private fun EntryRow.withoutSection(): EntryRow = copy(key = key.substringAfter(
 /**
  * The recent-done block of Pendientes (spec 05 section 3.1): the rows of [list] (the done tasks of
  * `Projections.recentDone`) followed by "Ver todas". An empty [list] emits nothing, so neither the block nor the button
- * shows with N = 0 or without done tasks. Every row takes [inset] (spec 17 §3.6).
+ * shows with N = 0 or without done tasks. Every row and "Ver todas" take [inset] (spec 17 §3.6).
  */
 fun LazyListScope.recentDoneBlock(
     list: ProjectedList,
@@ -116,17 +116,23 @@ fun LazyListScope.recentDoneBlock(
 ) {
     if (list.rows.isEmpty()) return
     entryRows(list, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset)
-    item(key = SHOW_ALL_KEY) { ShowAllButton(onClick = onShowAll) }
+    item(key = SHOW_ALL_KEY) { ShowAllButton(onClick = onShowAll, modifier = Modifier.listInset(inset)) }
 }
 
-/** The empty state as a list item, so the "+" and a recent-done block stay in the same scrolling layout. */
-fun LazyListScope.emptyStateItem(screen: ListScreen) {
-    item(key = EMPTY_KEY) { EmptyState(screen) }
+/**
+ * The empty state as a list item, so the "+" and a recent-done block stay in the same scrolling layout; it takes [inset]
+ * (spec 17 §3.6).
+ */
+fun LazyListScope.emptyStateItem(screen: ListScreen, inset: ListInset = ListInset.None) {
+    item(key = EMPTY_KEY) { EmptyState(screen, modifier = Modifier.listInset(inset)) }
 }
 
-/** The empty-by-filter state as a list item; the chip row above it stays so the filter can also be edited. */
-fun LazyListScope.filterEmptyStateItem(onClear: () -> Unit) {
-    item(key = FILTER_EMPTY_KEY) { FilterEmptyState(onClear) }
+/**
+ * The empty-by-filter state as a list item; the chip row above it stays so the filter can also be edited. It takes [inset]
+ * (spec 17 §3.6).
+ */
+fun LazyListScope.filterEmptyStateItem(onClear: () -> Unit, inset: ListInset = ListInset.None) {
+    item(key = FILTER_EMPTY_KEY) { FilterEmptyState(onClear, modifier = Modifier.listInset(inset)) }
 }
 
 @Composable
