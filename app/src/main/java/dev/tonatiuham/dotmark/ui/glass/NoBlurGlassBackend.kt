@@ -19,7 +19,8 @@ object NoBlurGlassBackend : GlassBackend {
 
     override fun Modifier.glassSurface(source: GlassSource, params: GlassParams): Modifier {
         val self = this
-        return composed {
+        // `Modifier.composed`, not `composed`: the receiver is chained once, inside (a caller's padding or scale applies once).
+        return Modifier.composed {
             val noiseBrush = rememberNoiseBrush()
             self
                 .glassRim(params.shape, params.effectiveRim)

@@ -45,7 +45,8 @@ object NativeGlassBackend : GlassBackend {
     override fun Modifier.glassSurface(source: GlassSource, params: GlassParams): Modifier {
         val sourceLayer = source.layer ?: return with(NoBlurGlassBackend) { glassSurface(source, params) }
         val self = this
-        return composed {
+        // `Modifier.composed`, not `composed`: the receiver is chained once, inside (a caller's padding or scale applies once).
+        return Modifier.composed {
             val blurLayer = rememberGraphicsLayer()
             val noiseBrush = rememberNoiseBrush()
             var pos by remember { mutableStateOf(Offset.Zero) }
