@@ -54,7 +54,8 @@ import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
-import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
+import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.NAV_SIDEBAR_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
@@ -66,6 +67,7 @@ import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -254,73 +256,72 @@ class ContinuityTest {
     }
 
     /**
-     * The rail is above the "+" at the thumb's corner in one pane and in the navigation panel's outer bottom corner in two
-     * panes, in either handedness (C-04, ADR-211, Q2 A, Q3 A); the "+" stays in the content pane.
+     * The "+" stays at the thumb's bottom corner: of the window in one pane, of the content pane in two panes, in either
+     * handedness (ADR-211, spec 17 section 3.7). On two panes no rail control exists and the floating sidebar is shown.
      */
-    private fun assertRailPlace(next: PaneLayout, leftHanded: Boolean) {
+    private fun assertPlusPlace(next: PaneLayout, leftHanded: Boolean) {
         rule.waitForIdle()
-        val rail = rule.onNodeWithContentDescription("Filtrar").fetchSemanticsNode().boundsInRoot
         val plus = plusBounds()
         if (next == PaneLayout.TWO) {
-            val nav = bounds(NAV_PANE_TAG)
-            assertTrue("the rail is inside the navigation panel: $rail in $nav", rail.left >= nav.left - onePx() && rail.right <= nav.right + onePx())
-            assertTrue("the rail is at the bottom of the panel", rail.top >= nav.center.y)
-            val outer = if (leftHanded) rail.center.x > nav.center.x else rail.center.x < nav.center.x
-            assertTrue("the rail is at the panel's outer side", outer)
             assertInsideContentPane("the +", plus)
+            val content = bounds(CONTENT_PANE_TAG)
+            val thumbSide = if (leftHanded) plus.center.x < content.center.x else plus.center.x > content.center.x
+            assertTrue("two panes: the + is at the thumb's side of the content pane", thumbSide)
+            assertTrue("two panes: the + is at the bottom of the content pane", plus.top >= content.center.y)
+            assertEquals("two panes: no Filtrar rail control", 0, rule.onAllNodesWithContentDescription("Filtrar").fetchSemanticsNodes().size)
+            assertEquals("two panes: the floating sidebar is shown", 1, count(NAV_SIDEBAR_TAG))
         } else {
-            assertTrue("one pane: the rail is above the +", rail.bottom <= plus.top + onePx())
-            val sameSide = if (leftHanded) rail.center.x < windowWidth() / 2f else rail.center.x > windowWidth() / 2f
-            assertTrue("one pane: the rail is at the thumb's side", sameSide)
+            val sameSide = if (leftHanded) plus.center.x < windowWidth() / 2f else plus.center.x > windowWidth() / 2f
+            assertTrue("one pane: the + is at the thumb's side", sameSide)
+            assertTrue("one pane: the + is at the bottom", plus.top >= rule.onRoot().fetchSemanticsNode().boundsInRoot.center.y)
+            assertEquals("one pane: no sidebar", 0, count(NAV_SIDEBAR_TAG))
         }
     }
 
-    private fun theOpenMenuStaysOpenAcrossTheFlips(leftHanded: Boolean) {
+    /** The screens menu is absent: closed in the ViewModel and no pane titled "Pantallas" is drawn (spec 17 section 6). */
+    private fun assertMenuClosed(why: String) {
+        rule.waitForIdle()
+        assertFalse(why, viewModel.menuOpen.value)
+        assertEquals("$why: no menu pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Pantallas")).fetchSemanticsNodes().size)
+    }
+
+    private fun theScreenIsKeptAndTheMenuIsClosedAcrossTheFlips(leftHanded: Boolean) {
         launchLines(journal, leftHanded = leftHanded)
         rule.runOnUiThread {
             viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
             viewModel.openMenu()
         }
         rule.waitForIdle()
-        assertEquals(6, count(SCREENS_MENU_ENTRY_TAG))
+        assertTrue("the menu is open on one pane", viewModel.menuOpen.value)
         val before = file.readBytes()
 
         flip(PaneLayout.TWO)
         assertEquals(Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
-        assertTrue("the menu is still open", viewModel.menuOpen.value)
-        assertEquals("the menu entries are still shown", 6, count(SCREENS_MENU_ENTRY_TAG))
+        waitFor { !viewModel.menuOpen.value }
+        assertMenuClosed("unfolding closes the menu: it does not exist on two panes")
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Terminadas")
-        // Two panes: the menu opens from the rail's corner, over the panel and the edge of the content pane (Q3 A).
-        val content = bounds(CONTENT_PANE_TAG)
-        val window = rule.onRoot().fetchSemanticsNode().boundsInRoot
-        rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG).fetchSemanticsNodes().forEach {
-            val b = it.boundsInRoot
-            assertTrue("a menu entry lies inside the window", b.left >= window.left - onePx() && b.right <= window.right + onePx())
-            if (leftHanded) {
-                assertTrue("left-handed: the menu reaches over the panel at the end", b.right > content.right)
-            } else {
-                assertTrue("right-handed: the menu reaches over the panel at the start", b.left < content.left)
-            }
-        }
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).assertIsSelected()
 
         flip(PaneLayout.ONE)
         assertEquals(Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
-        assertTrue("the menu is still open", viewModel.menuOpen.value)
-        assertEquals(6, count(SCREENS_MENU_ENTRY_TAG))
+        assertMenuClosed("back on one pane the menu starts closed")
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Terminadas")
         assertArrayEquals("a layout change writes nothing", before, file.readBytes())
     }
 
     @Test
-    fun theScreenAndTheOpenMenuAreUnchangedAcrossTheFlip() = theOpenMenuStaysOpenAcrossTheFlips(leftHanded = false)
+    fun theScreenIsKeptAndTheMenuIsClosedAfterUnfoldingAndStaysClosedAfterFolding() =
+        theScreenIsKeptAndTheMenuIsClosedAcrossTheFlips(leftHanded = false)
 
     @Test
-    fun theScreenAndTheOpenMenuAreUnchangedAcrossTheFlipLeftHanded() = theOpenMenuStaysOpenAcrossTheFlips(leftHanded = true)
+    fun theScreenIsKeptAndTheMenuIsClosedAfterUnfoldingAndStaysClosedAfterFoldingLeftHanded() =
+        theScreenIsKeptAndTheMenuIsClosedAcrossTheFlips(leftHanded = true)
 
     private fun theOpenFilterSheetStaysOpenAcrossTheFlips(leftHanded: Boolean) {
         launchLines(journal, leftHanded = leftHanded)
         val before = file.readBytes()
-        assertRailPlace(PaneLayout.ONE, leftHanded)
-        rule.onNodeWithContentDescription("Filtrar").performClick()
+        assertPlusPlace(PaneLayout.ONE, leftHanded)
+        rule.runOnUiThread { viewModel.openFilter() }
         waitFor { count(FILTER_APPLY_TAG) > 0 }
         rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").performClick()
 
@@ -328,24 +329,24 @@ class ContinuityTest {
         assertEquals("the filter sheet is still open", 1, count(FILTER_APPLY_TAG))
         rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").assertIsOn()
         assertSheetWidth("Aplicar filtro", PaneLayout.TWO)
-        assertRailPlace(PaneLayout.TWO, leftHanded)
+        assertPlusPlace(PaneLayout.TWO, leftHanded)
 
         flip(PaneLayout.ONE)
         assertEquals(1, count(FILTER_APPLY_TAG))
         rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").assertIsOn()
         assertSheetWidth("Aplicar filtro", PaneLayout.ONE)
-        assertRailPlace(PaneLayout.ONE, leftHanded)
+        assertPlusPlace(PaneLayout.ONE, leftHanded)
         assertArrayEquals("a layout change writes nothing", before, file.readBytes())
     }
 
     @Test
-    fun theOpenFilterSheetAndTheRailPlaceSurviveTheFlip() = theOpenFilterSheetStaysOpenAcrossTheFlips(leftHanded = false)
+    fun theOpenFilterSheetAndThePlusPlaceSurviveTheFlip() = theOpenFilterSheetStaysOpenAcrossTheFlips(leftHanded = false)
 
     @Test
-    fun theOpenFilterSheetAndTheRailPlaceSurviveTheFlipLeftHanded() = theOpenFilterSheetStaysOpenAcrossTheFlips(leftHanded = true)
+    fun theOpenFilterSheetAndThePlusPlaceSurviveTheFlipLeftHanded() = theOpenFilterSheetStaysOpenAcrossTheFlips(leftHanded = true)
 
     @Test
-    fun theContentListKeepsItsScrollAndTheRailMovesIntoThePanelAcrossTheFlip() {
+    fun theContentListKeepsItsScrollAndTheSidebarAppearsAcrossTheFlip() {
         launchLines(listOf("# 2026", "", dayHeading(day1)) + (1..40).map { "- [ ] tarea $it" })
         rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToIndex(30)
         rule.waitForIdle()
@@ -353,11 +354,11 @@ class ContinuityTest {
 
         flip(PaneLayout.TWO)
         assertScrolledToRow30()
-        assertRailPlace(PaneLayout.TWO, leftHanded = false)
+        assertPlusPlace(PaneLayout.TWO, leftHanded = false)
 
         flip(PaneLayout.ONE)
         assertScrolledToRow30()
-        assertRailPlace(PaneLayout.ONE, leftHanded = false)
+        assertPlusPlace(PaneLayout.ONE, leftHanded = false)
     }
 
     @Test

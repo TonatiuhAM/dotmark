@@ -4,6 +4,9 @@ import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -26,7 +29,10 @@ import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
+import dev.tonatiuham.dotmark.ui.layout.NAV_HEADER_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
+import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.NAV_SIDEBAR_TAG
 import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
@@ -52,9 +58,10 @@ import java.time.LocalDate
 private const val INNER_SCREEN = "w933dp-h704dp"
 
 /**
- * LAY-06 and SC-07 under Robolectric (spec 14 section 3.6, D-08 to D-11, Q2): with "Modo zurdo" on, the "+", the rail, the
- * screens menu, the ritual buttons and the inner panes mirror, live and on both screens, and nothing else changes side
- * (swipes keep their directions, D-11). The bounds are those of the semantics nodes in the root; the window has no insets.
+ * LAY-06 and SC-07 under Robolectric (spec 14 section 3.6, D-08 to D-11, Q2): with "Modo zurdo" on, the "+", the rail and
+ * the screens menu of the outer screen, the ritual buttons and the inner panes mirror, live and on both screens; on the inner
+ * screen the floating sidebar goes to the right with nothing inside it changing side, and there is no rail or menu (spec 17
+ * section 3.7). Nothing else changes side (swipes keep their directions, D-11). The bounds are those of the semantics nodes in the root; the window has no insets.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -326,22 +333,35 @@ class LeftHandedTest {
         assertTrue("the navigation pane is on the right", nav.left >= content.right - 1f)
     }
 
-    private val railControls = listOf("Pantallas", "Filtrar", "Configuración")
+    /** The controls of the old rail that do not exist on two panes (spec 17 section 3.1). */
+    private val removedRailControls = listOf("Pantallas", "Filtrar")
+
+    private fun hasPaneTitle(title: String) =
+        SemanticsMatcher("has the pane title $title") { it.config.getOrNull(SemanticsProperties.PaneTitle) == title }
+
+    /** The floating sidebar is 8 dp inside the navigation pane on every side (Robolectric has no system bars, P-4). */
+    private fun assertSidebarFloatsInsideThePane() {
+        val nav = tagged(NAV_PANE_TAG)
+        val sidebar = tagged(NAV_SIDEBAR_TAG)
+        assertEquals("8 dp from the pane's left edge", nav.left + dp(8), sidebar.left, 1f)
+        assertEquals("8 dp from the pane's right edge", nav.right - dp(8), sidebar.right, 1f)
+        assertEquals("8 dp from the pane's top", nav.top + dp(8), sidebar.top, 1f)
+        assertEquals("8 dp from the pane's bottom", nav.bottom - dp(8), sidebar.bottom, 1f)
+    }
 
     @Test
     @Config(qualifiers = INNER_SCREEN)
-    fun leftHandedInnerScreenPutsTheRailAtTheBottomEndOfThePanelAndThePlusAtTheBottomStartOfTheContentPane() {
+    fun leftHandedInnerScreenPutsTheSidebarAtTheRightEdgeInsetEightDpAndThePlusAtTheBottomStartOfTheContentPane() {
         launch(leftHanded = true)
-        val nav = tagged(NAV_PANE_TAG)
         val content = tagged(CONTENT_PANE_TAG)
-        railControls.forEach {
-            val b = described(it)
-            assertTrue("$it is inside the navigation pane", b.left >= nav.left - 1f && b.right <= nav.right + 1f)
-            assertTrue("$it is in the end half of the navigation pane", b.left >= nav.center.x)
-            assertTrue("$it is at the bottom of the navigation pane", b.top >= nav.center.y)
-            assertTrue("$it is at least 48 dp", b.width >= dp(48) - 0.5f && b.height >= dp(48) - 0.5f)
-        }
-        assertEquals("the rail is Spacing.lg from the window's right edge", window().right - dp(16), described("Configuración").right + dp(8), 1f)
+        assertSidebarFloatsInsideThePane()
+        assertEquals("the sidebar is 8 dp from the window's right edge", window().right - dp(8), tagged(NAV_SIDEBAR_TAG).right, 1f)
+        removedRailControls.forEach { assertEquals("no $it control on two panes", 0, rule.onAllNodesWithContentDescription(it).fetchSemanticsNodes().size) }
+        // Nothing inside the sidebar changes side (ADR-191): the gear stays at the end of its header.
+        val gear = described("Configuración")
+        assertEquals("the gear is at the end of the header", tagged(NAV_HEADER_TAG).right, gear.right, 1f)
+        assertTrue("the gear is at the top of the sidebar", gear.top < tagged(NAV_SIDEBAR_TAG).center.y)
+        assertTrue("the gear is at least 48 dp", gear.width >= dp(48) - 0.5f && gear.height >= dp(48) - 0.5f)
         val plus = described("Agregar")
         assertTrue("the + is inside the content pane", plus.left >= content.left - 1f && plus.right <= content.right + 1f)
         assertTrue("the + is in the start half of the content pane", plus.right <= content.center.x)
@@ -352,38 +372,44 @@ class LeftHandedTest {
 
     @Test
     @Config(qualifiers = INNER_SCREEN)
-    fun leftHandedInnerScreenMenuIs320dpAndAnchoredAtTheWindowsBottomEndOverThePanel() {
+    fun leftHandedInnerScreenHasNoRailAndNoMenu() {
         launch(leftHanded = true)
-        val window = window()
-        val content = tagged(CONTENT_PANE_TAG)
-        openMenu()
-        val first = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG)[0].fetchSemanticsNode().boundsInRoot
-        assertEquals("the panel ends at the window's end padding, the rail's corner", window.right - menuEdgeToEntry(), first.right, 1f)
-        assertEquals("the panel is capped at 320 dp", dp(320) - 2 * (menuEdgeToEntry() - dp(16)), first.width, 1f)
-        assertTrue("the panel reaches over the edge of the content pane", first.left < content.right)
+        removedRailControls.forEach { assertEquals("no $it control on two panes", 0, rule.onAllNodesWithContentDescription(it).fetchSemanticsNodes().size) }
+        // A menu state on two panes is closed at once and nothing is drawn for it (spec 17 section 6).
+        rule.runOnUiThread { viewModel.openMenu() }
+        waitFor { !viewModel.menuOpen.value }
+        assertEquals("no menu pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Pantallas")).fetchSemanticsNodes().size)
     }
 
     @Test
     @Config(qualifiers = INNER_SCREEN)
-    fun turningModoZurdoOnWithThePhoneOpenMovesThePanelTheRailTheMenuAndThePlusAtOnce() {
+    fun turningModoZurdoOnWithThePhoneOpenMovesTheSidebarAndThePlusAtOnce() {
         launch(leftHanded = false)
-        assertTrue("the rail starts in the left panel", described("Filtrar").right <= tagged(NAV_PANE_TAG).right + 1f)
+        assertSidebarFloatsInsideThePane()
+        assertEquals("the sidebar starts 8 dp from the window's left edge", window().left + dp(8), tagged(NAV_SIDEBAR_TAG).left, 1f)
         runBlocking { preferences.setLeftHanded(true) }
         waitFor { viewModel.settings.value.leftHanded }
         waitFor { tagged(NAV_PANE_TAG).left >= tagged(CONTENT_PANE_TAG).right - 1f }
-        val nav = tagged(NAV_PANE_TAG)
-        assertTrue("the rail moved with the panel", described("Filtrar").left >= nav.left - 1f && described("Filtrar").right <= nav.right + 1f)
+        assertSidebarFloatsInsideThePane()
+        assertEquals("the sidebar moved to the right edge", window().right - dp(8), tagged(NAV_SIDEBAR_TAG).right, 1f)
+        val sidebar = tagged(NAV_SIDEBAR_TAG)
+        val gear = described("Configuración")
+        assertTrue("the gear moved with the sidebar", gear.left >= sidebar.left - 1f && gear.right <= sidebar.right + 1f)
         assertTrue("the + moved to the start of the content pane", described("Agregar").right <= tagged(CONTENT_PANE_TAG).center.x)
-        openMenu()
-        val first = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG)[0].fetchSemanticsNode().boundsInRoot
-        assertEquals("the menu now opens at the end", window().right - menuEdgeToEntry(), first.right, 1f)
+        removedRailControls.forEach { assertEquals("still no $it control", 0, rule.onAllNodesWithContentDescription(it).fetchSemanticsNodes().size) }
+    }
+
+    /** On two panes the ritual opens from its row in the sidebar's "Pantallas" rows (spec 17 section 3.3). */
+    private fun openRitualFromTheSidebar() {
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + "RITUAL").performClick()
+        waitFor { count(RITUAL_CARD_TAG, byTag = true) > 0 }
     }
 
     @Test
     @Config(qualifiers = INNER_SCREEN)
     fun leftHandedInnerScreenRitualHasItsButtonsAtTheContentPanesBottomStartAndSalirAtItsTopEnd() {
         launch(leftHanded = true)
-        openRitual()
+        openRitualFromTheSidebar()
         val content = tagged(CONTENT_PANE_TAG)
         assertEquals("Migrar is Spacing.lg from the content pane's start edge", content.left + dp(16), button("Migrar").left, 1f)
         assertTrue("Migrar, Cancelar, Hecha from the left", button("Migrar").left < button("Cancelar").left && button("Cancelar").left < button("Hecha").left)
