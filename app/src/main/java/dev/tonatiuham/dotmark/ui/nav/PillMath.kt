@@ -48,3 +48,9 @@ fun rowSpan(position: Float, tops: FloatArray, heights: FloatArray): Pair<Float,
     val height = heights[lower] + (heights[upper] - heights[lower]) * t
     return top to height
 }
+
+/** RED stub of plan 05.1-10: replaced by the speed estimate. */
+fun emaSpeed(previous: Float, deltaDp: Float, deltaMillis: Long, factor: Float = 0.5f): Float = 0f
+
+/** RED stub of plan 05.1-10: replaced by the clamped drag position. */
+fun dragPosition(start: Float, deltaPx: Float, slotPx: Float, lastSlot: Int): Float = start

@@ -4,8 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The pure geometry of the pill (UI-SPEC P-12, P-13, P-6; spec 17 §4.3): the "gota" stretch, the slot a drag settles on
- * and the span of the pill between two "Pantallas" rows of different height.
+ * The pure geometry of the pill (UI-SPEC P-12, P-13, P-6; spec 17 §3.2, §4.3): the "gota" stretch, the slot a drag
+ * settles on, the span of the pill between two "Pantallas" rows of different height, and the capsule drag's speed (an
+ * EMA of dy/dt, because `snapTo` zeroes the animation velocity during a drag) and clamped position.
  */
 class PillMathTest {
     private val eps = 1e-4f
@@ -76,5 +77,50 @@ class PillMathTest {
     fun aPositionOutsideTheRowsClampsToTheFirstOrLastRow() {
         assertEquals(0f to 40f, rowSpan(-0.6f, tops, heights))
         assertEquals(104f to 40f, rowSpan(2.8f, tops, heights))
+    }
+
+    @Test
+    fun theFirstSpeedSampleIsWeightedByTheFactor() {
+        // 6 dp in 10 ms is 600 dp/s; from rest with the factor 0,5 the estimate is half of it.
+        assertEquals(300f, emaSpeed(previous = 0f, deltaDp = 6f, deltaMillis = 10L, factor = 0.5f), eps)
+    }
+
+    @Test
+    fun repeatedSpeedSamplesConvergeWithinTenSteps() {
+        var speed = 0f
+        repeat(10) { speed = emaSpeed(previous = speed, deltaDp = 6f, deltaMillis = 10L) }
+        assertEquals(600f, speed, 1f)
+    }
+
+    @Test
+    fun theSpeedIsAbsoluteSoAnUpwardDragCountsTheSame() {
+        assertEquals(300f, emaSpeed(previous = 0f, deltaDp = -6f, deltaMillis = 10L), eps)
+    }
+
+    @Test
+    fun aZeroTimeDeltaLeavesThePreviousSpeed() {
+        assertEquals(250f, emaSpeed(previous = 250f, deltaDp = 6f, deltaMillis = 0L), eps)
+    }
+
+    @Test
+    fun aDragOfOneAndAHalfSlotsFromSlotOneIsAtTwoAndAHalf() {
+        val slotPx = 52f * 2.625f
+        assertEquals(2.5f, dragPosition(start = 1f, deltaPx = 1.5f * slotPx, slotPx = slotPx, lastSlot = 3), eps)
+        assertEquals(0.25f, dragPosition(start = 1f, deltaPx = -0.75f * slotPx, slotPx = slotPx, lastSlot = 3), eps)
+    }
+
+    @Test
+    fun theDragPositionClampsBetweenTheFirstAndTheLastSegment() {
+        val slotPx = 52f * 2.625f
+        assertEquals(0f, dragPosition(start = 1f, deltaPx = -4f * slotPx, slotPx = slotPx, lastSlot = 3), eps)
+        assertEquals(3f, dragPosition(start = 1f, deltaPx = 9f * slotPx, slotPx = slotPx, lastSlot = 3), eps)
+    }
+
+    @Test
+    fun aOneSegmentHopDragAtThreeHundredDpPerSecondStretchesTwentyPercent() {
+        // 3 dp every 10 ms is 300 dp/s; once the EMA has settled the stretch is that of a one-segment hop (P-13).
+        var speed = 0f
+        repeat(20) { speed = emaSpeed(previous = speed, deltaDp = 3f, deltaMillis = 10L) }
+        assertEquals(1.2f, stretchFactor(speed, reduceMotion = false), 1e-3f)
     }
 }
