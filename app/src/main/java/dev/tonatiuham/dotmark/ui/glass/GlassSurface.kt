@@ -10,8 +10,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.Dp
 import dev.tonatiuham.dotmark.ui.theme.DotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.GlassTokens
@@ -66,6 +68,14 @@ fun GlassScreen(
  * A glass surface in the window (never a separate window). The tint is the theme's glass underlay (Surface0 in dark,
  * Latte Base in light) at `glass.tint.dark` or `glass.tint.light`; with [accentTint] it is the accent at the same alpha
  * (`glass.tint.accent`, the "+" only). [brighten] is the `press.brighten` response of plan 04-04.
+ *
+ * With [shadow] the surface draws `glass.shadow` (ADR-229): a black `dropShadow` in [shape] with the radius
+ * [GlassTokens.shadowElevation] and the alpha of [glassShadowAlpha]. It is chained before the backend's modifier, so
+ * the backend's clip never removes it and its opaque underlay hides it inside the outline: the shadow shows only outside
+ * the shape, the same in the native, Haze and no-blur backends (UI-SPEC "Material", RESEARCH Pattern 8). `dropShadow`
+ * adds no graphics layer. The documented one-edit alternative is
+ * `Modifier.shadow(GlassTokens.shadowElevation, shape, clip = false, ambientColor = black, spotColor = black)` with the
+ * same alpha on both colors (RESEARCH Pattern 8 (A)). Surfaces that leave [shadow] false draw exactly as before.
  */
 @Composable
 fun GlassSurface(
@@ -83,7 +93,15 @@ fun GlassSurface(
     val params = remember(level, shape, colors, accentTint, brighten) {
         glassParamsFor(level, shape, colors, accentTint, brighten)
     }
-    Box(with(backend) { modifier.glassSurface(source, params) }, content = content)
+    val shadowModifier = if (shadow) {
+        Modifier.dropShadow(
+            shape,
+            Shadow(radius = GlassTokens.shadowElevation, color = Color.Black, alpha = glassShadowAlpha(colors)),
+        )
+    } else {
+        Modifier
+    }
+    Box(with(backend) { modifier.then(shadowModifier).glassSurface(source, params) }, content = content)
 }
 
 private fun defaultGlassShape(level: GlassLevel): Shape =
@@ -94,8 +112,9 @@ internal fun glassTintFor(colors: DotmarkColors, accentTint: Boolean): Color {
     return (if (accentTint) colors.accent else colors.glassUnderlay).copy(alpha = alpha)
 }
 
-/** RED stub of plan 05.1-04: the theme choice is made in the GREEN commit. */
-internal fun glassShadowAlpha(colors: DotmarkColors): Float = 0f
+/** The `glass.shadow` alpha of the theme: [GlassTokens.shadowAlphaDark] in dark, [GlassTokens.shadowAlphaLight] in light. */
+internal fun glassShadowAlpha(colors: DotmarkColors): Float =
+    if (colors.isDark) GlassTokens.shadowAlphaDark else GlassTokens.shadowAlphaLight
 
 internal fun glassParamsFor(
     level: GlassLevel,
