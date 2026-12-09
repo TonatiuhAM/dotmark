@@ -2,8 +2,10 @@ package dev.tonatiuham.dotmark.ui.morph
 
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -112,16 +114,20 @@ class MorphHostTest {
     @Composable
     private fun SharedPair(open: Boolean) {
         val host = LocalMorphHost.current ?: return
-        with(host.sharedScope) {
-            Box(Modifier.fillMaxSize()) {
-                AnimatedVisibility(!open, Modifier.align(Alignment.BottomEnd), EnterTransition.None, ExitTransition.None) {
-                    Box(Modifier.sharedBounds(rememberSharedContentState(PAIR_KEY), this).testTag(SOURCE_TAG).size(56.dp))
-                }
-                AnimatedVisibility(open, Modifier.align(Alignment.TopStart), EnterTransition.None, ExitTransition.None) {
-                    Box(Modifier.sharedBounds(rememberSharedContentState(PAIR_KEY), this).testTag(TARGET_TAG).size(320.dp, 200.dp))
-                }
+        Box(Modifier.fillMaxSize()) {
+            AnimatedVisibility(!open, Modifier.align(Alignment.BottomEnd), EnterTransition.None, ExitTransition.None) {
+                Box(Modifier.pairBounds(host.sharedScope, this).testTag(SOURCE_TAG).size(56.dp))
+            }
+            AnimatedVisibility(open, Modifier.align(Alignment.TopStart), EnterTransition.None, ExitTransition.None) {
+                Box(Modifier.pairBounds(host.sharedScope, this).testTag(TARGET_TAG).size(320.dp, 200.dp))
             }
         }
+    }
+
+    /** Remeasured to the animated bounds: scaled to them, the node's own bounds would keep the destination's proportions. */
+    @Composable
+    private fun Modifier.pairBounds(scope: SharedTransitionScope, visibility: AnimatedVisibilityScope): Modifier = with(scope) {
+        sharedBounds(rememberSharedContentState(PAIR_KEY), visibility, resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds)
     }
 
     private fun bounds(tag: String): Rect = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot

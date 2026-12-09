@@ -2,8 +2,6 @@ package dev.tonatiuham.dotmark.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
@@ -66,6 +64,7 @@ import dev.tonatiuham.dotmark.ui.lists.groupedRows
 import dev.tonatiuham.dotmark.ui.lists.listInset
 import dev.tonatiuham.dotmark.ui.lists.listInsetFor
 import dev.tonatiuham.dotmark.ui.lists.recentDoneBlock
+import dev.tonatiuham.dotmark.ui.morph.MorphHost
 import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
@@ -158,7 +157,8 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         LaunchedEffect(showNav, menuOpen) {
             if (showNav && menuOpen) viewModel.closeMenu()
         }
-        Box(Modifier.fillMaxSize()) {
+        // At the root, over both panes and never behind a condition: the lists keep their saved state (spec 18 section 4.1, ADR-214).
+        MorphHost {
             AdaptiveRoot(
                 showNav = showNav,
                 nav = { NavPaneHost(viewModel, indicator) },
