@@ -264,7 +264,7 @@ Springs por momento:
 - **Tarjetas de estado:** los botones de cada tarjeta, el aviso de una selección rechazada y el tamaño de la tarjeta están en ADR-177; el detalle de primer uso y de los estados de acceso, en [04](04-file-sync.md) §3.1.
 
 ## 10. Comportamiento en el plegable (resumen visual)
-Detalle en [14-foldable-layout.md](14-foldable-layout.md).
+Detalle en [14-foldable-layout.md](14-foldable-layout.md). Rediseño de la navegación en **Borrador**: [17-navigation.md](17-navigation.md) (fase 5.1); hasta que se apruebe, rige lo de abajo.
 - **Exterior:** lista a pantalla completa, sin barra inferior; "+" separado y riel (pantallas, filtrar, configuración) abajo a la derecha, que se ocultan al hacer scroll. Modo zurdo a la izquierda.
 - **Interior:** dos paneles (navegación a la izquierda y contenido a la derecha); el riel va en el panel de navegación y el «+» en el de contenido (ADR-211).
 - **Transición** sin saltos entre ambas.

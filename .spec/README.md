@@ -9,7 +9,7 @@ Fuente de verdad del proyecto desde 2026-12-01. El documento original (`../dotma
 4. [02-architecture.md](02-architecture.md): stack, capas y flujo de datos.
 5. [03-markdown-format.md](03-markdown-format.md): formato del archivo, parser e inserción.
 6. [04-file-sync.md](04-file-sync.md): acceso, escritura atómica, cambios externos y conflictos.
-7. El spec de la sección que vayas a tocar (05–16).
+7. El spec de la sección que vayas a tocar (05–17).
 8. [testing.md](testing.md), [decisions.md](decisions.md) y [roadmap.md](roadmap.md).
 
 ## Archivos
@@ -34,6 +34,7 @@ Fuente de verdad del proyecto desde 2026-12-01. El documento original (`../dotma
 | [14-foldable-layout.md](14-foldable-layout.md) | Layout exterior/interior, riel, menú de pantallas (navegación), continuidad y modo zurdo. |
 | [15-settings.md](15-settings.md) | Pantalla de configuración. |
 | [16-dex-keyboard.md](16-dex-keyboard.md) | Samsung DeX: varias ventanas, ratón, menú contextual y atajos vim/convencionales. |
+| [17-navigation.md](17-navigation.md) | Navegación Liquid Glass (fase 5.1, **Borrador**): cápsula de secciones con píldora, «Más», círculos de Filtros y Configuración, y la barra lateral como su forma ancha. |
 | [testing.md](testing.md) | Estrategia de pruebas y casos críticos (parser, writer, inserción, sync). |
 | [decisions.md](decisions.md) | Registro de decisiones (ADR cortos). |
 | [glossary.md](glossary.md) | Términos del dominio y su nombre en el código. |
@@ -47,6 +48,8 @@ Fuente de verdad del proyecto desde 2026-12-01. El documento original (`../dotma
 - **Implementado**: código hecho y criterios de aceptación cumplidos.
 
 Todos los specs están en **Aprobado** (2026-12-01, ADR-102).
+
+[17-navigation.md](17-navigation.md) está en **Borrador** (2026-12-08, fase 5.1), pendiente de aprobación del usuario, con sus ADR-222 a ADR-228.
 
 ## Preguntas al usuario
 - [`../PREGUNTAS.md`](../PREGUNTAS.md): primera ronda, **respondida e integrada** en los specs (decisiones ADR-029 a ADR-080).
