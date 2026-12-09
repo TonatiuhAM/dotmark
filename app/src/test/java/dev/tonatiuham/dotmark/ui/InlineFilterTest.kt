@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.FileRepository
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
@@ -71,7 +72,11 @@ private const val INNER_SCREEN = "w933dp-h704dp"
 /** The inner screen in portrait: the left panel is 234.7 dp wide (ADR-195, ADR-202). */
 private const val INNER_PORTRAIT = "w704dp-h933dp"
 
-/** A window tall enough for the whole panel, the expanded inline filter included, to be composed at once. */
+/**
+ * A window tall enough for the whole panel, the expanded inline filter included, to be composed at once. The tests that tap
+ * the inline chips use it: until plan 05.1-05 removes it, the panel's rail still sits over the bottom corner of the sidebar
+ * (G-05-1), so a chip scrolled just into view at the bottom of a 704 dp window would be under it.
+ */
 private const val TALL_INNER = "w933dp-h1600dp"
 
 /**
@@ -210,6 +215,7 @@ class InlineFilterTest {
     }
 
     @Test
+    @Config(qualifiers = TALL_INNER)
     fun includingATagInlineAppliesAtOnceMarksTheRowAndGivesTheFilterOfTheSheet() {
         launch()
         val before = file.readBytes()
@@ -257,6 +263,7 @@ class InlineFilterTest {
     }
 
     @Test
+    @Config(qualifiers = TALL_INNER)
     fun excludingTheIncludedTagMovesItAndAgruparGroupsTheListAtOnce() {
         launch()
         val before = file.readBytes()
@@ -341,6 +348,11 @@ class InlineFilterTest {
         return results.first()
     }
 
+    /**
+     * No ellipsized line, no line cut at the bottom, a text allowed to wrap and kept inside the pane. The width half of
+     * `hasVisualOverflow` is not asserted: Robolectric lays glyphs out about one pixel wide, so the laid-out width is always
+     * narrower than the paragraph width and `didOverflowWidth` is always true there; the real wrap is checked on the device.
+     */
     private fun assertLabelsWrapAndAreNeverCut(fontScale: Float) {
         launch(fontScale = fontScale)
         assertEquals("the composition uses the font scale", fontScale, seenFontScale, 0.001f)
@@ -348,10 +360,14 @@ class InlineFilterTest {
         for (label in listOf("Y (todos)", "O (alguno)", "Agrupar por tag")) {
             rule.onNodeWithText(label, useUnmergedTree = true).performScrollTo()
             rule.waitForIdle()
-            val layout = layoutOf(rule.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode())
+            val node = rule.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
+            val layout = layoutOf(node)
             for (line in 0 until layout.lineCount) assertFalse("$label line $line is not ellipsized", layout.isLineEllipsized(line))
-            assertFalse("$label does not overflow", layout.hasVisualOverflow)
+            assertFalse("$label has no line cut at the bottom", layout.didOverflowHeight)
             assertEquals("$label may wrap", Int.MAX_VALUE, layout.layoutInput.maxLines)
+            assertTrue("$label wraps instead of being cut", layout.layoutInput.softWrap && layout.layoutInput.overflow != TextOverflow.Ellipsis)
+            val pane = rule.onNodeWithTag(NAV_PANE_TAG).fetchSemanticsNode().boundsInRoot
+            assertTrue("$label stays inside the pane", node.boundsInRoot.left >= pane.left && node.boundsInRoot.right <= pane.right)
         }
     }
 
