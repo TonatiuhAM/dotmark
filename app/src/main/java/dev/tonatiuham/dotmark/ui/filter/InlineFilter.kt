@@ -1,20 +1,66 @@
 package dev.tonatiuham.dotmark.ui.filter
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.layout.IconSize
+import dev.tonatiuham.dotmark.ui.layout.IconStroke
+import dev.tonatiuham.dotmark.ui.layout.STATE_FILTER_ACTIVE
+import dev.tonatiuham.dotmark.ui.layout.drawFilterListIcon
+import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
+import dev.tonatiuham.dotmark.ui.theme.Spacing
 
-/** Signature-only stub for the RED step of 05.1-03 Task 2; the GREEN commit fills it in. */
+/** Test tag of the "Filtros" row of the sidebar's Tags block. */
 internal const val NAV_FILTERS_TAG = "navFilters"
+
+/** Test tags of the inline copy of the filter options; distinct from the sheet's, as both can be on screen (Pattern 6). */
 internal const val INLINE_INCLUDE_TAG_PREFIX = "inlineInclude:"
 internal const val INLINE_EXCLUDE_TAG_PREFIX = "inlineExclude:"
 internal const val INLINE_GROUP_TAG = "inlineGroup"
+
+/** The label of the row (spec 17 section 4.5, UI-SPEC "Copywriting Contract") and its spoken states (P-10). */
 internal const val LABEL_FILTERS = "Filtros"
 internal const val STATE_COLLAPSED = "Plegado"
 internal const val STATE_EXPANDED = "Desplegado"
 
-@Suppress("UNUSED_PARAMETER")
+/** The 48 dp height of the row and size of its icon box (spec 01 section 6). */
+private val RowTarget = 48.dp
+
+/**
+ * The inline filter of the sidebar (spec 17 section 3.3, D7, ADR-224; UI-SPEC "Inline filter in the Tags block"): a 48 dp
+ * "Filtros" row that is one toggle, with the label at the start and the filter_list icon at the end (a round `selection`
+ * fill while expanded, the accent dot while [filterActive]). Collapsed by default; expanded, it shows below it the shared
+ * [FilterOptions] of the filter sheet for [filter] and [grouped], over the [available] tags of the file. Every choice is
+ * reported at once to [onChange] as the filter and group mode [FilterSelection] gives for it, so the result is the one the
+ * sheet would give; there is no "Aplicar filtro". The row is read "Filtros" with the state "Plegado" or "Desplegado", plus
+ * "Filtro activo" while the filter is active. Without [enabled] (the settings or the ritual are shown, screens with no filter)
+ * the row is folded, drawn in `textDim` and ignores taps (R-7, ADR-230). It never writes to the file.
+ */
 @Composable
 internal fun InlineFilter(
     available: List<String>,
@@ -26,4 +72,57 @@ internal fun InlineFilter(
     onChange: (TagFilter, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = LocalDotmarkColors.current
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    // R-7: on a screen with no filter the row folds and stays folded when a list is shown again.
+    LaunchedEffect(enabled) { if (!enabled) expanded = false }
+    val open = expanded && enabled
+    val state = (if (open) STATE_EXPANDED else STATE_COLLAPSED) + if (filterActive) ", $STATE_FILTER_ACTIVE" else ""
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = RowTarget)
+                .testTag(NAV_FILTERS_TAG)
+                .semantics { stateDescription = state }
+                .toggleable(value = open, enabled = enabled, role = Role.Button, onValueChange = { expanded = it }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = LABEL_FILTERS,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (enabled) colors.textPrimary else colors.textDim,
+                modifier = Modifier.weight(1f).padding(start = Spacing.md),
+            )
+            Box(Modifier.size(RowTarget), contentAlignment = Alignment.Center) {
+                if (open) {
+                    Box(Modifier.size(RowTarget - Spacing.xs * 2).background(colors.selection, CircleShape))
+                }
+                Canvas(Modifier.size(IconSize)) {
+                    drawFilterListIcon(if (enabled) colors.textSecondary else colors.textDim, IconStroke.toPx())
+                }
+                if (filterActive) {
+                    // The accent dot of an active filter, as on the rail's button (UI-SPEC accent list, item 5).
+                    Canvas(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = Spacing.sm, end = Spacing.sm)
+                            .size(8.dp),
+                    ) { drawCircle(colors.accent) }
+                }
+            }
+        }
+        if (open) {
+            FilterOptions(
+                available = available,
+                selection = FilterSelection.from(filter, grouped),
+                tagColor = tagColor,
+                onChange = { next -> onChange(next.toFilter(available), next.grouped) },
+                includeTagPrefix = INLINE_INCLUDE_TAG_PREFIX,
+                excludeTagPrefix = INLINE_EXCLUDE_TAG_PREFIX,
+                groupTag = INLINE_GROUP_TAG,
+                modifier = Modifier.padding(horizontal = Spacing.md).padding(bottom = Spacing.sm),
+            )
+        }
+    }
 }

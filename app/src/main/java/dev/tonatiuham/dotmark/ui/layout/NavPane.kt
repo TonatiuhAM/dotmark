@@ -46,12 +46,14 @@ import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.MonthGroup
 import dev.tonatiuham.dotmark.domain.recentLabels
+import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.domain.tags.tagAccent
 import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.components.OutlinedTagChip
 import dev.tonatiuham.dotmark.ui.components.TagChip
 import dev.tonatiuham.dotmark.ui.displayName
+import dev.tonatiuham.dotmark.ui.filter.InlineFilter
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
@@ -132,6 +134,8 @@ fun NavPaneHost(
     // The rail in the panel shows the active-filter dot of the screen shown; a read-only file has no list to filter (ADR-148).
     val filterActive = state !is RepositoryState.ReadOnly &&
         ((screen as? Screen.Listing)?.let { views.getValue(it.viewKey).filter.isActive } ?: false)
+    // The inline filter of the Tags block edits the filter and group mode of the screen shown (spec 17 section 3.3, ADR-224).
+    val shownView = (screen as? Screen.Listing)?.let { views.getValue(it.viewKey) }
     NavPane(
         shown = screen,
         ritualDoneToday = ritualDoneToday,
@@ -158,6 +162,9 @@ fun NavPaneHost(
         onFilter = viewModel::openFilter,
         onSettings = viewModel::openSettings,
         datesPath = dates.path,
+        inlineFilter = shownView?.filter ?: TagFilter(),
+        inlineGrouped = shownView?.grouped ?: false,
+        onInlineFilter = viewModel::applyView,
     )
 }
 
@@ -173,7 +180,10 @@ fun NavPaneHost(
  * [activePath] is selected, an unavailable file is dimmed with "Quitar"); it has no way to pick another file (D-16). Rows wrap
  * their text, never cut it, so "Ritual de migración" and its mark fit a 234 dp pane. With [inert] (a sheet, the menu or "Ver qué
  * pasó" is open over the content pane) the panel stays drawn but ignores every tap and scroll and is hidden from accessibility
- * (Q10, ADR-204).
+ * (Q10, ADR-204). The "Tags" section opens with the inline filter ([InlineFilter], spec 17 section 3.3): it edits
+ * [inlineFilter] and [inlineGrouped], the filter and group mode of the screen [shown], and reports each change at once to
+ * [onInlineFilter]; [filterActive] puts the active-filter state on its row. On a screen with no filter (the settings, the
+ * ritual) the row is folded and inert (R-7).
  */
 @Composable
 fun NavPane(
@@ -202,6 +212,9 @@ fun NavPane(
     onSettings: () -> Unit = {},
     railSide: ThumbSide = ThumbSide.Start,
     datesPath: String? = activePath,
+    inlineFilter: TagFilter = TagFilter(),
+    inlineGrouped: Boolean = false,
+    onInlineFilter: (TagFilter, Boolean) -> Unit = { _, _ -> },
 ) {
     val colors = LocalDotmarkColors.current
     // C-04, ADR-211, R1: the rail goes with the content pane's screens that carry it on the outer screen (lists, a day, the
@@ -235,7 +248,17 @@ fun NavPane(
                         ),
                     ) {
                         screensSection(shown, ritualDoneToday, ritualEnabled, onScreen, onRitual)
-                        tagsSection(tags, selectedTags, tagColor, onTag)
+                        tagsSection(tags, selectedTags, tagColor, onTag) {
+                            InlineFilter(
+                                available = tags,
+                                filter = inlineFilter,
+                                grouped = inlineGrouped,
+                                filterActive = filterActive,
+                                enabled = shown is Screen.Listing,
+                                tagColor = tagColor,
+                                onChange = onInlineFilter,
+                            )
+                        }
                         datesSection(shown, days, datesPath, dateLabel, onDay)
                         recentsSection(recents, activePath, onRecent, onRemoveRecent)
                     }
@@ -325,9 +348,9 @@ private fun LazyListScope.screensSection(
 }
 
 /**
- * The "Tags" section (D-05..D-07): a divider, its header and the [tags] as chips in their own colors, wrapping in a `FlowRow`
- * inset by `space.md`. Each chip sits in a box of at least 48 x 48 dp that is selectable: filled ([TagChip]) when its tag is in
- * [selected], outlined otherwise, never in the accent color. With no tags only the header shows, with no count and no text.
+ * The "Tags" section (D-05..D-07): a divider, its header, the [inlineFilter] row ("Filtros", spec 17 section 3.3) and the
+ * [tags] as chips in their own colors, wrapping in a `FlowRow` inset by `space.md`. Each chip sits in a box of at least 48 x 48 dp that is selectable: filled ([TagChip]) when its tag is in
+ * [selected], outlined otherwise, never in the accent color. With no tags only the header and the "Filtros" row show, with no count and no text.
  */
 @OptIn(ExperimentalLayoutApi::class)
 private fun LazyListScope.tagsSection(
@@ -335,6 +358,7 @@ private fun LazyListScope.tagsSection(
     selected: Set<String>,
     tagColor: (String) -> Color,
     onTag: (String) -> Unit,
+    inlineFilter: @Composable () -> Unit,
 ) {
     item(key = "section-tags-divider", contentType = "section-divider") {
         HorizontalDivider(
@@ -343,6 +367,8 @@ private fun LazyListScope.tagsSection(
         )
     }
     item(key = "section-tags-header", contentType = "section-header") { NavSectionHeader(NAV_SECTION_TAGS) }
+    // Above the chips, and shown with no tags too: then it opens on its labels and switch only (ADR-174).
+    item(key = "section-tags-filters", contentType = "inline-filter") { inlineFilter() }
     if (tags.isEmpty()) return
     item(key = "section-tags-chips", contentType = "tag-chips") {
         FlowRow(
