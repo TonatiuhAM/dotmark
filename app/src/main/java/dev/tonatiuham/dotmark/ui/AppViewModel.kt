@@ -669,13 +669,18 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** "Pasar a nivel superior" of a malformed entry (from its edit sheet or the format list). */
     fun onFixHoist() {
         val target = fixTarget() ?: return
-        sheetWrite(noteTarget = false) { entryUseCases.hoistMalformed(target.model, target.index) }
+        // From the edit sheet the list is not open, so closing it on a discard changes nothing there (ADR-232).
+        sheetWrite(noteTarget = false, closeFormatListOnWarn = true) {
+            entryUseCases.hoistMalformed(target.model, target.index)
+        }
     }
 
     /** "Hacer subtarea de la anterior" of a malformed entry (from its edit sheet or the format list). */
     fun onFixChild() {
         val target = fixTarget() ?: return
-        sheetWrite(noteTarget = false) { entryUseCases.childOfPrevious(target.model, target.index) }
+        sheetWrite(noteTarget = false, closeFormatListOnWarn = true) {
+            entryUseCases.childOfPrevious(target.model, target.index)
+        }
     }
 
     private fun fixTarget(): FixChoice? =
