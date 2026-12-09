@@ -114,10 +114,12 @@ class ShellLayoutTest {
     private val bottomStack = listOf("Pantallas", "Agregar")
 
     /**
-     * The bottom of the screen title block: the title text plus its `space.md` padding below (UI-SPEC P-3, the 52 dp block
-     * at font scale 1.0). The title node's bounds are those of the text, inside that padding.
+     * The bottom of the screen title's text. The title node's bounds are those of the text, inside the `space.md` padding of
+     * the title block; the circles start at `listTop + 52 dp`, the block's height at font scale 1.0 on the device (UI-SPEC
+     * P-3). Robolectric's font metrics make the text taller than the 28 sp line, so the tests check that the circles start
+     * at that fixed value and never cover the title text, not that they touch it.
      */
-    private fun titleBlockBottom(): Float = title().fetchSemanticsNode().boundsInRoot.bottom + dp(12f)
+    private fun titleBottom(): Float = title().fetchSemanticsNode().boundsInRoot.bottom
 
     /** Finger down on the list, then [steps] drags of [dy] px each; the finger stays down. */
     private fun dragHeld(dy: Float, steps: Int = 10) {
@@ -186,8 +188,8 @@ class ShellLayoutTest {
             assertEquals("a circle is 8 dp from the end edge", window.right - dp(8f), it.right, 0.5f)
         }
         assertEquals("12 dp between Configuración and Filtros", dp(12f), filter.top - settings.bottom, 0.5f)
-        assertEquals("Configuración starts at the bottom of the title block", titleBlockBottom(), settings.top, 0.5f)
-        assertEquals("the title block ends at listTop + 52 dp (no insets here)", dp(52f), settings.top, 0.5f)
+        assertEquals("Configuración starts at the title block's bottom, listTop + 52 dp (no insets here)", dp(52f), settings.top, 0.5f)
+        assertTrue("Configuración does not cover the title", settings.top >= titleBottom())
     }
 
     @Test
@@ -274,7 +276,7 @@ class ShellLayoutTest {
             assertEquals("a circle is 52 dp", dp(52f), it.width, 0.5f)
             assertEquals("a circle is on the 8 dp axis", window.right - dp(8f), it.right, 0.5f)
         }
-        assertTrue("the circles are below the title block", settings.top >= titleBlockBottom())
+        assertTrue("the circles are below the title block", settings.top >= dp(52f) && settings.top >= titleBottom())
         val plus = bounds("Agregar")
         assertEquals("the + keeps its 16 dp margin", window.right - dp(16f), plus.right, 0.5f)
         assertEquals("the + keeps its 16 dp bottom margin", window.bottom - dp(16f), plus.bottom, 0.5f)
