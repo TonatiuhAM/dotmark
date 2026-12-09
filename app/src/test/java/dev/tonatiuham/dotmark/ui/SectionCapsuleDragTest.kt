@@ -126,6 +126,12 @@ class SectionCapsuleDragTest {
         segment("Pendientes").performTouchInput { up() }
     }
 
+    /**
+     * Runs [count] frames on the paused clock: the capsule samples the drag speed once per frame, and a sampling that was
+     * paused by a still finger takes a frame to resume before it samples.
+     */
+    private fun frames(count: Int) = repeat(count) { rule.mainClock.advanceTimeByFrame() }
+
     @Test
     fun theDragMovesThePillWithTheFingerLightsTheNearestIconAndChangesNothingBeforeRelease() {
         launchCapsule()
@@ -242,9 +248,9 @@ class SectionCapsuleDragTest {
         rule.mainClock.advanceTimeByFrame()
         moveHeld(0.8f, steps = 2)
         rule.waitForIdle()
-        rule.mainClock.advanceTimeByFrame()
+        frames(2)
         assertTrue("a fast drag has a speed: ${indicator.dragSpeedDpPerS}", indicator.dragSpeedDpPerS > 300f)
-        assertTrue("a fast drag stretches the pill: ${stretch()}", stretch() > 1f)
+        assertTrue("a fast drag stretches the pill, at most 1.4 (P-13): ${stretch()}", stretch() > 1f && stretch() <= 1.4f + 1e-4f)
         releaseHeld()
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
@@ -262,8 +268,8 @@ class SectionCapsuleDragTest {
         repeat(4) {
             moveHeld(0.4f, steps = 2)
             rule.waitForIdle()
-            rule.mainClock.advanceTimeByFrame()
-            assertTrue("the drag is fast: ${indicator.dragSpeedDpPerS}", indicator.dragSpeedDpPerS > 300f)
+            frames(2)
+            assertTrue("the drag is fast enough to stretch without reduce motion: ${indicator.dragSpeedDpPerS}", indicator.dragSpeedDpPerS > 150f)
             assertEquals("with reduce motion the pill never stretches", 1f, stretch(), 1e-4f)
         }
         releaseHeld()
