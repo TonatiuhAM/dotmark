@@ -815,8 +815,11 @@ class NavPaneTest {
             rule.waitForIdle()
             assertEquals("the header does not scroll", header, bounds(NAV_HEADER_TAG))
             assertEquals("the gear does not scroll", gearBounds, bounds(NAV_GEAR_TAG))
+            // The six rows are one list item (R-2), so a row scrolled wholly out of the list stays composed while a sibling
+            // is still on screen; the list clips it to nothing (empty bounds). Every row that shows is below the header.
             rule.onAllNodes(hasTestTagPrefix(NAV_SCREEN_TAG_PREFIX)).fetchSemanticsNodes().forEach { row ->
-                assertTrue("a Pantallas row never scrolls under the header", row.boundsInRoot.top >= header.bottom - 1f)
+                val shown = row.boundsInRoot
+                assertTrue("a Pantallas row never scrolls under the header ($shown)", shown.isEmpty || shown.top >= header.bottom - 1f)
             }
         }
         assertEquals("the list reached its end", 1, countTag(NAV_SECTION_TAG_PREFIX + "Archivos recientes"))
@@ -1302,12 +1305,11 @@ class NavPaneTest {
     /** The semantics of the one item that holds the six rows and draws the pill. */
     private fun pantallasItem() = rule.onNodeWithTag(NAV_SCREEN_ROWS_TAG).fetchSemanticsNode().config
 
-    /** The slot the pill is on, as the rows item reports it (the target, not the animated value). */
-    private fun reportedPillSlot(): Int? {
-        val config = pantallasItem()
-        assertTrue("the Pantallas rows report the pill's slot", PillSlot in config)
-        return config[PillSlot]
-    }
+    /**
+     * The slot the pill is on, as the rows item reports it (the target, not the animated value); null with no section, which
+     * the tests pair with [reportedPillVisible] false, so a missing report never passes for "no pill".
+     */
+    private fun reportedPillSlot(): Int? = pantallasItem().getOrNull(PillSlot)
 
     private fun reportedPillVisible(): Boolean? = pantallasItem().getOrNull(PillVisible)
 
