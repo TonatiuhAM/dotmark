@@ -282,7 +282,7 @@ Plans:
   3. On the open screen (chosen by window width, so split screen works) no floating capsule is shown; the sidebar is a floating glass panel whose "Pantallas" list carries the same sliding pill (no fixed bar), filters expand inline in the Tags block, Configuración is a gear in the header, "+" stays at the content pane's bottom corner; nothing overlaps the sidebar, so the "Fechas" calendar is fully tappable (gap G-05-1: `InnerScreenInstrumentedTest` passes 5/5 on the device).
   4. The active section and the pill position survive folding and unfolding; all filter, settings and entry-creation behaviour is unchanged and the file-integrity tests stay green.
   5. Any discarded fix from the "Problemas de formato" list ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior") closes the list so "Ver qué pasó" is visible (ADR-221, extended by ADR-232), with a test.
-**Plans:** 6/15 plans executed
+**Plans:** 7/15 plans executed
 
 Plans:
 - [x] 05.1-01-PLAN.md — Tracer: ListFrame with the vertical section slide (SectionSlots, one list slot, non-section cross-fade)
@@ -291,7 +291,7 @@ Plans:
 - [x] 05.1-04-PLAN.md — Tokens: press.scale.control 0.92 and glass.shadow on GlassSurface
 - [x] 05.1-05-PLAN.md — Floating glass sidebar with fixed header and gear; panel rail removed; G-05-1 JVM half
 - [x] 05.1-06-PLAN.md — LiquidPill and SectionIndicatorState; sidebar "Pantallas" rows carry the pill
-- [ ] 05.1-07-PLAN.md — Filtros and Configuración glass circles with ControlsPlacement (top, above capsule, hidden)
+- [x] 05.1-07-PLAN.md — Filtros and Configuración glass circles with ControlsPlacement (top, above capsule, hidden)
 - [ ] 05.1-08-PLAN.md — SectionCapsule with project icons replaces the rail; "+" at 0.92 with shadow
 - [ ] 05.1-09-PLAN.md — "Más" popover replaces the screens menu
 - [ ] 05.1-10-PLAN.md — Capsule drag with nearest-segment release and the "gota" stretch

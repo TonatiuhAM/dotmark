@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 6
 current_phase_name: Widget
 status: executing
-stopped_at: Completed 05.1-06-PLAN.md
-last_updated: "2026-12-09T05:43:51.437Z"
+stopped_at: Completed 05.1-07-PLAN.md
+last_updated: "2026-12-09T06:04:00.624Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 05 complete, transitioned to Phase 6
-state_head: 08fa03503f60c79275aecef3848d7dfb80ce0f74
+state_head: feb2def25c9b26d0c748246a5757050a23c32cd6
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 82
-  completed_plans: 73
+  completed_plans: 74
   percent: 56
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 7 of 15
+Plan: 8 of 15
 Status: Ready to execute
 Last activity: 2026-12-09 — 05.1-02 complete (a discarded fix from the format list closes the list, ADR-221/ADR-232)
 
@@ -133,6 +133,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P04 | 5 min | 2 tasks | 6 files |
 | Phase 05.1 P05 | 13 min | 3 tasks | 10 files |
 | Phase 05.1 P06 | 10 min | 3 tasks | 9 files |
+| Phase 05.1 P07 | 15 min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -252,6 +253,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-06: NavPane takes indicator with a default rememberSectionIndicatorState(shown, SIDEBAR) so direct NavPane compositions keep working; AppRoot always passes the hoisted state
 - [Phase 05.1]: 05.1-06: a Pantallas row is selected when pillSlot(shown, SIDEBAR) equals its slot; the pill draws from the indicator; both derive only from the shown screen
 - [Phase 05.1]: 05.1-06: the sidebar pill stretch uses the interpolated row height in dp as the slot height; NAV_SCREEN_ROWS_TAG marks the rows item carrying PillSlot and PillVisible
+- [Phase 05.1]: 05.1-07: ListFrame measures its height with onSizeChanged and places the Configuración and Filtros circles by the pure controlsPlacement (TOP, ABOVE_CAPSULE, HIDDEN; ADR-231, ADR-232); HIDDEN until measured
+- [Phase 05.1]: 05.1-07: the native and no-blur glass backends now chain the caller's modifier once (Modifier.composed); before, every GlassSurface padding, press scale and glass.shadow was applied twice
 
 ### Pending Todos
 
@@ -282,6 +285,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T05:43:51.142Z
-Stopped at: Completed 05.1-06-PLAN.md
+Last session: 2026-12-09T06:04:00.300Z
+Stopped at: Completed 05.1-07-PLAN.md
 Resume file: None
