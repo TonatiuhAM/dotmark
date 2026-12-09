@@ -1,41 +1,46 @@
 package dev.tonatiuham.dotmark.ui.layout
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -57,10 +62,13 @@ import dev.tonatiuham.dotmark.ui.filter.InlineFilter
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
+import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.ProvideRubberBandOverscroll
+import dev.tonatiuham.dotmark.ui.motion.rememberPressFeedback
 import dev.tonatiuham.dotmark.ui.settings.MAX_LISTED_RECENTS
 import dev.tonatiuham.dotmark.ui.settings.RecentFileRow
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
+import dev.tonatiuham.dotmark.ui.theme.Radii
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import dev.tonatiuham.dotmark.ui.theme.color
 import java.time.LocalDate
@@ -113,16 +121,12 @@ private val ScreenRows = listOf(
 
 /**
  * The left panel wired to the app (spec 14 section 3.4, ADR-064): the screen shown, whether the ritual was done today and
- * whether the repository allows it. A tap only changes navigation, through the same entry points as the screens menu, so
- * it never writes to the file (T-05-01). In a read-only file the ritual row does nothing (ADR-177).
+ * whether the repository allows it. A tap only changes navigation, through the same entry points as the rest of the app, so
+ * it never writes to the file (T-05-01). In a read-only file the ritual row does nothing (ADR-177). The gear opens the
+ * settings in the content pane (ADR-193).
  */
 @Composable
-fun NavPaneHost(
-    viewModel: AppViewModel,
-    modifier: Modifier = Modifier,
-    showRail: Boolean = false,
-    railSide: ThumbSide = ThumbSide.Start,
-) {
+fun NavPaneHost(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     val screen by viewModel.screen.collectAsStateWithLifecycle()
     val ritualDoneToday by viewModel.ritualDoneToday.collectAsStateWithLifecycle()
     val state by viewModel.repositoryState.collectAsStateWithLifecycle()
@@ -131,16 +135,16 @@ fun NavPaneHost(
     val views by viewModel.views.collectAsStateWithLifecycle()
     val recents by viewModel.recentFiles.collectAsStateWithLifecycle()
     val activePath by viewModel.activePath.collectAsStateWithLifecycle()
-    // While a sheet, the screens menu or "Ver qué pasó" is open over the content pane the panel stays drawn but inert (Q10).
+    // While a sheet or "Ver qué pasó" is open over the content pane the panel stays drawn but inert (Q10, ADR-204); the screens
+    // menu does not exist on two panes (spec 17 section 3.3).
     val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
-    val menuOpen by viewModel.menuOpen.collectAsStateWithLifecycle()
     val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
     // A sheet the content pane draws on its own, such as the settings' time sheet (review WR-03).
     val contentOverlayOpen by viewModel.contentOverlayOpen.collectAsStateWithLifecycle()
     // The tags included in the filter of the screen shown in the content pane; the ritual and the settings have no filter (D-06).
     val selectedTags = (screen as? Screen.Listing)?.let { views.getValue(it.viewKey).filter.included.mapTo(HashSet()) { tag -> tag.uppercase(Locale.ROOT) } }
         ?: emptySet()
-    // The rail in the panel shows the active-filter dot of the screen shown; a read-only file has no list to filter (ADR-148).
+    // The "Filtros" row shows the active-filter state of the screen shown; a read-only file has no list to filter (ADR-148).
     val filterActive = state !is RepositoryState.ReadOnly &&
         ((screen as? Screen.Listing)?.let { views.getValue(it.viewKey).filter.isActive } ?: false)
     // The inline filter of the Tags block edits the filter and group mode of the screen shown (spec 17 section 3.3, ADR-224).
@@ -162,13 +166,9 @@ fun NavPaneHost(
         activePath = activePath,
         onRecent = viewModel::onPanelRecent,
         onRemoveRecent = viewModel::removeRecent,
-        inert = sheetOpen || menuOpen || discardOpen || contentOverlayOpen,
+        inert = sheetOpen || discardOpen || contentOverlayOpen,
         modifier = modifier,
-        showRail = showRail,
-        railSide = railSide,
         filterActive = filterActive,
-        onScreens = viewModel::openMenu,
-        onFilter = viewModel::openFilter,
         onSettings = viewModel::openSettings,
         datesPath = dates.path,
         inlineFilter = shownView?.filter ?: TagFilter(),
@@ -178,21 +178,25 @@ fun NavPaneHost(
 }
 
 /**
- * The glass left panel of the two-pane layout (UI-SPEC "NavPane"): the `backgroundSecondary` fill that is the glass source,
- * one full-pane `GlassSurface(SHEET)` over it (as the settings screen does), and in it one scrolling column with rubber-band
- * overscroll and the system-bar insets. It has no title, no top or bottom bar and no rail. The section "Pantallas" lists the
- * five screens and the ritual; the row of the screen [shown] is selected (the ritual row while the ritual is shown, none
- * while another screen such as the settings is). The section "Tags" lists the [tags] of the file as chips, filled when they are
- * in [selectedTags] (the filter of the screen shown). The section "Fechas" is one month calendar of the [days] (C-01,
- * ADR-208) that selects the day shown; [datesPath] is the file [days] was computed from, which reopens the calendar on a file
- * switch once that file's days are there (review WR-01). The section "Archivos recientes" lists at most five of the [recents] like the settings do (the
- * [activePath] is selected, an unavailable file is dimmed with "Quitar"); it has no way to pick another file (D-16). Rows wrap
- * their text, never cut it, so "Ritual de migración" and its mark fit a 234 dp pane. With [inert] (a sheet, the menu or "Ver qué
- * pasó" is open over the content pane) the panel stays drawn but ignores every tap and scroll and is hidden from accessibility
- * (Q10, ADR-204). The "Tags" section opens with the inline filter ([InlineFilter], spec 17 section 3.3): it edits
- * [inlineFilter] and [inlineGrouped], the filter and group mode of the screen [shown], and reports each change at once to
- * [onInlineFilter]; [filterActive] puts the active-filter state on its row. On a screen with no filter (the settings, the
- * ritual) the row is folded and inert (R-7).
+ * The floating sidebar of the two-pane layout (spec 17 section 3.3, UI-SPEC "Two panes: the floating sidebar"): over the
+ * `backgroundSecondary` fill that is the glass source, one `GlassSurface(SHEET)` panel with `radius.sheet` corners and
+ * `glass.shadow`, [SidebarMargin] inside the pane beyond the system-bar insets (P-4, P-5). Nothing is drawn over it: no
+ * rail, no "+", no menu (G-05-1). In it a fixed 48 dp header row holds the "Pantallas" title and the gear "Configuración"
+ * ([onSettings], ADR-193), and below it one scrolling column with rubber-band overscroll, clipped at the header's bottom
+ * edge, so nothing scrolls under the header (ADR-230 R-3). The sidebar never hides on scroll (R-1).
+ *
+ * The section "Pantallas" lists the five screens and the ritual; the row of the screen [shown] is selected (the ritual row
+ * while the ritual is shown, none while another screen such as the settings is). The section "Tags" lists the [tags] of the
+ * file as chips, filled when they are in [selectedTags] (the filter of the screen shown). The section "Fechas" is one month
+ * calendar of the [days] (C-01, ADR-208) that selects the day shown; [datesPath] is the file [days] was computed from, which
+ * reopens the calendar on a file switch once that file's days are there (review WR-01). The section "Archivos recientes"
+ * lists at most five of the [recents] like the settings do (the [activePath] is selected, an unavailable file is dimmed with
+ * "Quitar"); it has no way to pick another file (D-16). Rows wrap their text, never cut it, so "Ritual de migración" and its
+ * mark fit a 234 dp pane. With [inert] (a sheet or "Ver qué pasó" is open over the content pane) the whole panel, header
+ * included, stays drawn but ignores every tap and scroll and is hidden from accessibility (Q10, ADR-204). The "Tags" section
+ * opens with the inline filter ([InlineFilter], spec 17 section 3.3): it edits [inlineFilter] and [inlineGrouped], the filter
+ * and group mode of the screen [shown], and reports each change at once to [onInlineFilter]; [filterActive] puts the
+ * active-filter state on its row. On a screen with no filter (the settings, the ritual) the row is folded and inert (R-7).
  */
 @Composable
 fun NavPane(
@@ -214,101 +218,123 @@ fun NavPane(
     onRemoveRecent: (String) -> Unit,
     modifier: Modifier = Modifier,
     inert: Boolean = false,
-    showRail: Boolean = false,
     filterActive: Boolean = false,
-    onScreens: () -> Unit = {},
-    onFilter: () -> Unit = {},
     onSettings: () -> Unit = {},
-    railSide: ThumbSide = ThumbSide.Start,
     datesPath: String? = activePath,
     inlineFilter: TagFilter = TagFilter(),
     inlineGrouped: Boolean = false,
     onInlineFilter: (TagFilter, Boolean) -> Unit = { _, _ -> },
 ) {
     val colors = LocalDotmarkColors.current
-    // C-04, ADR-211, R1: the rail goes with the content pane's screens that carry it on the outer screen (lists, a day, the
-    // read-only shell), not with the settings or the ritual (ADR-193).
-    val railShown = showRail && shown != Screen.Settings && shown != Screen.Ritual
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    // The panel's rail hides when the panel's own list scrolls down, not when the content list does (Q4 A).
-    val listState = rememberLazyListState()
-    val hide = rememberHideOnScroll(listState)
     GlassScreen(
         modifier = modifier
             .fillMaxSize()
             .background(colors.backgroundSecondary)
-            // Behind a sheet, the menu or the discard panel a screen reader must not focus or activate the panel (Q10).
+            // Behind a sheet or the discard panel a screen reader must not focus or activate the panel (Q10).
             .then(if (inert) Modifier.semantics { hideFromAccessibility() } else Modifier),
         // Nothing scrolls behind the glass of the panel: the flat background is the glass source, as in the settings.
         list = { source -> Box(source) },
         overlays = {
-            GlassSurface(level = GlassLevel.SHEET, shape = RectangleShape, modifier = Modifier.fillMaxSize()) {
-                ProvideRubberBandOverscroll {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize().nestedScroll(hide.nestedScrollConnection),
-                        contentPadding = PaddingValues(
-                            start = Spacing.sm,
-                            end = Spacing.sm,
-                            top = statusBarTop + Spacing.sm,
-                            // The last rows scroll clear of the rail when it shows (R2 mirrored for the panel).
-                            bottom = navigationBarBottom + Spacing.lg + if (railShown) ActionRailHeight + Spacing.lg else 0.dp,
-                        ),
-                    ) {
-                        screensSection(shown, ritualDoneToday, ritualEnabled, onScreen, onRitual)
-                        tagsSection(tags, selectedTags, tagColor, onTag) {
-                            InlineFilter(
-                                available = tags,
-                                filter = inlineFilter,
-                                grouped = inlineGrouped,
-                                filterActive = filterActive,
-                                enabled = shown is Screen.Listing,
-                                tagColor = tagColor,
-                                onChange = onInlineFilter,
-                            )
-                        }
-                        datesSection(shown, days, datesPath, dateLabel, onDay)
-                        recentsSection(recents, activePath, onRecent, onRemoveRecent)
-                    }
-                }
-                // The rail at the panel's outer bottom corner (Q3 A): below the inert overlay, so it is covered by it (ADR-204).
-                if (railShown) {
-                    // It hides with the panel's own list and comes back like the rail of the outer screen (Q4 A, ADR-065, ADR-091); the
-                    // padding is inside the visibility so the slide takes the whole stack off screen.
-                    AnimatedVisibility(
-                        visible = hide.shown,
-                        modifier = Modifier.align(if (railSide == ThumbSide.Start) Alignment.BottomStart else Alignment.BottomEnd),
-                        enter = railEnter(),
-                        exit = railExit(),
-                    ) {
-                        Box(Modifier.navigationBarsPadding().padding(Spacing.lg)) {
-                            ActionRail(
-                                filterActive = filterActive,
-                                onScreens = onScreens,
-                                onFilter = onFilter,
-                                onSettings = onSettings,
-                            )
-                        }
-                    }
-                }
-                // Above the list, so a tap or a scroll never reaches a row: the panel is inert while an overlay is open (Q10).
-                if (inert) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .pointerInput(Unit) {
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                                    }
+            // The margin is on this Box, never in the surface's modifier: the glass modifier chain would apply it twice (05-17).
+            Box(Modifier.fillMaxSize().systemBarsPadding().padding(SidebarMargin)) {
+                GlassSurface(
+                    level = GlassLevel.SHEET,
+                    shape = RoundedCornerShape(Radii.sheet),
+                    shadow = true,
+                    modifier = Modifier.fillMaxSize().testTag(NAV_SIDEBAR_TAG),
+                ) {
+                    ProvideRubberBandOverscroll {
+                        Column(Modifier.fillMaxSize()) {
+                            SidebarHeader(onSettings)
+                            LazyColumn(
+                                // Clipped at the header's bottom edge: a row never scrolls under the header (R-3).
+                                modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
+                                contentPadding = PaddingValues(start = Spacing.sm, end = Spacing.sm, top = 0.dp, bottom = Spacing.lg),
+                            ) {
+                                screensSection(shown, ritualDoneToday, ritualEnabled, onScreen, onRitual)
+                                tagsSection(tags, selectedTags, tagColor, onTag) {
+                                    InlineFilter(
+                                        available = tags,
+                                        filter = inlineFilter,
+                                        grouped = inlineGrouped,
+                                        filterActive = filterActive,
+                                        enabled = shown is Screen.Listing,
+                                        tagColor = tagColor,
+                                        onChange = onInlineFilter,
+                                    )
                                 }
-                            },
-                    )
+                                datesSection(shown, days, datesPath, dateLabel, onDay)
+                                recentsSection(recents, activePath, onRecent, onRemoveRecent)
+                            }
+                        }
+                    }
+                    // Over the header and the list, so a tap or a scroll never reaches them: the panel is inert while an
+                    // overlay is open (Q10, ADR-204).
+                    if (inert) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .pointerInput(Unit) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                        }
+                                    }
+                                },
+                        )
+                    }
                 }
             }
         },
     )
+}
+
+/** The margin of the floating sidebar inside the navigation pane, beyond the system-bar insets (`space.sm`, P-4). */
+private val SidebarMargin = Spacing.sm
+
+/** The height of the sidebar's fixed header row, and the touch box of its gear (spec 01 section 6). */
+private val SidebarHeaderHeight = 48.dp
+
+/**
+ * The fixed header of the sidebar (spec 17 section 3.3, D6, ADR-230 R-3): one 48 dp row with the "Pantallas" title (a heading,
+ * its own `space.md` start inset) and, at its end, the gear "Configuración". It is outside the scrolling list, so it never moves.
+ */
+@Composable
+private fun SidebarHeader(onSettings: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(SidebarHeaderHeight).testTag(NAV_HEADER_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NavSectionHeader(NAV_SECTION_SCREENS, Modifier.weight(1f))
+        SidebarGear(onSettings)
+    }
+}
+
+/**
+ * The gear of the sidebar's header (UI-SPEC "Gear"): a flat 24 dp settings icon in `textPrimary` in a 48 x 48 dp button
+ * named "Configuración", no glass of its own (no glass on glass). A press scales it to `press.scale.control` 0,92 with
+ * `spring.press` and shows a round white highlight at `press.brighten` behind the icon (ADR-229).
+ */
+@Composable
+private fun SidebarGear(onClick: () -> Unit) {
+    val colors = LocalDotmarkColors.current
+    val source = remember { MutableInteractionSource() }
+    val press = rememberPressFeedback(source, MotionTokens.PRESS_SCALE_CONTROL)
+    Box(
+        modifier = Modifier
+            .size(SidebarHeaderHeight)
+            .testTag(NAV_GEAR_TAG)
+            .graphicsLayer {
+                scaleX = press.scale
+                scaleY = press.scale
+            }
+            .drawBehind { drawCircle(Color.White.copy(alpha = press.brighten)) }
+            .semantics { contentDescription = DESCRIPTION_SETTINGS }
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(IconSize)) { drawSettingsIcon(colors.textPrimary, IconStroke.toPx()) }
+    }
 }
 
 /** A section header: `labelLarge`, `textSecondary`, with heading semantics (UI-SPEC "Typography"). */
@@ -327,7 +353,7 @@ internal fun NavSectionHeader(name: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** The "Pantallas" section: its header, the five lists and the ritual row with "✓ hecho hoy" when it was done today. */
+/** The "Pantallas" rows: the five lists and the ritual row with "✓ hecho hoy" when it was done today; their title is the fixed header. */
 private fun LazyListScope.screensSection(
     shown: Screen,
     ritualDoneToday: Boolean,
@@ -335,7 +361,6 @@ private fun LazyListScope.screensSection(
     onScreen: (ListScreen) -> Unit,
     onRitual: () -> Unit,
 ) {
-    item(key = "section-screens-header", contentType = "section-header") { NavSectionHeader(NAV_SECTION_SCREENS) }
     items(ScreenRows, key = { "screen-${it.name}" }, contentType = { "screen-row" }) { list ->
         MenuEntry(
             name = list.displayName(),

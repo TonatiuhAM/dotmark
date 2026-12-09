@@ -73,9 +73,9 @@ private const val INNER_SCREEN = "w933dp-h704dp"
 private const val INNER_PORTRAIT = "w704dp-h933dp"
 
 /**
- * A window tall enough for the whole panel, the expanded inline filter included, to be composed at once. The tests that tap
- * the inline chips use it: until plan 05.1-05 removes it, the panel's rail still sits over the bottom corner of the sidebar
- * (G-05-1), so a chip scrolled just into view at the bottom of a 704 dp window would be under it.
+ * A window tall enough for the whole panel, the expanded inline filter included, to be composed at once, so the order of the
+ * options and the chips can be read in one frame. The tests that tap inline chips run in the 704 dp window: nothing is drawn
+ * over the sidebar (spec 17 section 3.3, G-05-1), so a chip scrolled into view at its bottom edge takes the tap.
  */
 private const val TALL_INNER = "w933dp-h1600dp"
 
@@ -215,7 +215,6 @@ class InlineFilterTest {
     }
 
     @Test
-    @Config(qualifiers = TALL_INNER)
     fun includingATagInlineAppliesAtOnceMarksTheRowAndGivesTheFilterOfTheSheet() {
         launch()
         val before = file.readBytes()
@@ -263,7 +262,6 @@ class InlineFilterTest {
     }
 
     @Test
-    @Config(qualifiers = TALL_INNER)
     fun excludingTheIncludedTagMovesItAndAgruparGroupsTheListAtOnce() {
         launch()
         val before = file.readBytes()

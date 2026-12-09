@@ -16,6 +16,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -58,8 +59,6 @@ import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.rememberPaneLayout
 import dev.tonatiuham.dotmark.ui.layout.sectionTransform
 import dev.tonatiuham.dotmark.ui.layout.plusOrigin
-import dev.tonatiuham.dotmark.ui.layout.filterOrigin
-import dev.tonatiuham.dotmark.ui.layout.opposite
 import dev.tonatiuham.dotmark.ui.layout.thumbSideOf
 import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.entryRows
@@ -147,13 +146,15 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         // The form of the navigation follows the panes shown, which follow the window size, never a user choice (ADR-195):
         // it decides the order a section change slides by (spec 17 §4.3, R-4).
         val form = if (showNav) NavForm.SIDEBAR else NavForm.ONE_PANE
-        // On the inner screen the rail (Pantallas, Filtrar, Configuración) is in the navigation panel, at the panel's outer bottom
-        // corner, which is the side opposite the "+" (C-04, ADR-211, Q2 A and Q3 A); the content pane keeps only the "+".
-        val railInPanel = showNav
+        // There is no screens menu on two panes (spec 17 sections 3.1 and 6): going to two panes with the menu open closes it,
+        // so back on one pane it starts closed, and a menu state opened while on two panes is closed at once.
+        LaunchedEffect(showNav, menuOpen) {
+            if (showNav && menuOpen) viewModel.closeMenu()
+        }
         Box(Modifier.fillMaxSize()) {
             AdaptiveRoot(
                 showNav = showNav,
-                nav = { NavPaneHost(viewModel, showRail = railInPanel, railSide = thumbSide.opposite()) },
+                nav = { NavPaneHost(viewModel) },
                 thumbSide = thumbSide,
                 content = {
                     ContentHost(
@@ -165,22 +166,10 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
                         recentDone = recentDone,
                         lastContent = lastContent,
                         thumbSide = thumbSide,
-                        railInPanel = railInPanel,
                         form = form,
                     )
                 },
             )
-            // The screens menu opens from the rail's corner, over the panel and the edge of the content pane, so on the inner screen
-            // it is drawn at the window, not in the content pane (ADR-211, Q3 A).
-            if (railInPanel) {
-                ScreensMenuHost(
-                    app = viewModel,
-                    screen = screen,
-                    readOnly = state is RepositoryState.ReadOnly,
-                    menuOpen = menuOpen,
-                    thumbSide = thumbSide.opposite(),
-                )
-            }
         }
     }
 }
@@ -201,7 +190,6 @@ private fun ContentHost(
     recentDone: ProjectedList?,
     lastContent: ProjectedList?,
     thumbSide: ThumbSide,
-    railInPanel: Boolean,
     form: NavForm,
 ) {
     // A change between entry screens keeps the one frame (key "frame") and its list slides inside it; any other change of
@@ -238,7 +226,7 @@ private fun ContentHost(
                     EntriesScreen(
                         viewModel, shown, shownContent.list, if (loading) null else recentDone, menuOpen,
                         loading = loading, sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
-                        thumbSide = thumbSide, railInPanel = railInPanel, form = form,
+                        thumbSide = thumbSide, form = form,
                     )
                 } else if (loading) {
                     LoadingBar(Modifier.statusBarsPadding())
@@ -246,7 +234,7 @@ private fun ContentHost(
             }
             RepositoryState.NoFile, RepositoryState.NoPermission, is RepositoryState.NotFound, is RepositoryState.ReadFailed ->
                 StateScreen(viewModel, state)
-            is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, shown, menuOpen, thumbSide, railInPanel, form)
+            is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, shown, menuOpen, thumbSide, form)
         }
     }
 }
@@ -293,7 +281,6 @@ private fun ReadOnlyScreen(
     screen: Screen,
     menuOpen: Boolean,
     thumbSide: ThumbSide,
-    railInPanel: Boolean,
     form: NavForm,
 ) {
     val list = (screen as? Screen.Entries)?.list ?: (app.previousScreen as? Screen.Entries)?.list ?: Screen.Home.list
@@ -305,7 +292,7 @@ private fun ReadOnlyScreen(
         sectionScreen = { it },
         form = form,
         thumbSide = thumbSide,
-        showRail = !railInPanel,
+        showRail = form == NavForm.ONE_PANE,
         backgroundHidden = sheetOpen || menuOpen,
         // The title is the shown screen's, a day label while a day view is shown (spec 14 section 6).
         title = { section ->
@@ -326,9 +313,9 @@ private fun ReadOnlyScreen(
             val noticePosition = undoNoticePosition(thumbSide)
             // UI-SPEC "Shell" layer order: the undo notice is drawn before the scrim and the sheets, so it stays below them.
             Notices(app, noticePosition, NoticeLayer.UNDO)
-            Sheets(app, thumbSide, railInPanel)
+            Sheets(app, thumbSide)
             Notices(app, noticePosition, NoticeLayer.MESSAGE)
-            if (!railInPanel) ScreensMenuHost(app, screen, readOnly = true, menuOpen = menuOpen, thumbSide = thumbSide)
+            if (form == NavForm.ONE_PANE) ScreensMenuHost(app, screen, readOnly = true, menuOpen = menuOpen, thumbSide = thumbSide)
         },
     )
 }
@@ -368,7 +355,6 @@ internal fun EntriesScreen(
     sections: List<TagSection>? = null,
     filteredEmpty: Boolean = false,
     thumbSide: ThumbSide = ThumbSide.End,
-    railInPanel: Boolean = false,
     form: NavForm = NavForm.ONE_PANE,
 ) {
     val conflictFiles by viewModel.conflictFiles.collectAsStateWithLifecycle()
@@ -388,7 +374,7 @@ internal fun EntriesScreen(
         sectionScreen = { it.screen },
         form = form,
         thumbSide = thumbSide,
-        showRail = !railInPanel,
+        showRail = form == NavForm.ONE_PANE,
         backgroundHidden = sheetOpen || menuOpen || discardOpen,
         title = { shown ->
             when (val shownScreen = shown.screen) {
@@ -474,9 +460,9 @@ internal fun EntriesScreen(
             // sheets, so a failed write is told while the sheet stays open.
             val noticePosition = undoNoticePosition(thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.UNDO)
-            Sheets(viewModel, thumbSide, railInPanel)
+            Sheets(viewModel, thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
-            if (!railInPanel) ScreensMenuHost(viewModel, screen, readOnly = false, menuOpen = menuOpen, thumbSide = thumbSide)
+            if (form == NavForm.ONE_PANE) ScreensMenuHost(viewModel, screen, readOnly = false, menuOpen = menuOpen, thumbSide = thumbSide)
             val discarded = discard
             if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = viewModel::closeDiscard)
         },
@@ -499,10 +485,10 @@ private class EntriesSection(
 )
 
 /**
- * The screens menu with the arguments every host of it shares, so the content screens and the window-level call of the inner
- * screen cannot drift: the selection is the list shown (none for a day), a list tap navigates, and the ritual entry opens the
- * ritual, which a read-only file cannot run, so there it only closes the menu (ADR-177). [thumbSide] is the side of the corner it
- * grows from: the thumb side on the outer screen, the rail's side (the panel's outer corner) on the inner one (ADR-211).
+ * The screens menu of the one-pane screens with the arguments its hosts share, so the entry and read-only screens cannot
+ * drift: the selection is the list shown (none for a day), a list tap navigates, and the ritual entry opens the ritual, which a
+ * read-only file cannot run, so there it only closes the menu (ADR-177). [thumbSide] is the side of the corner it grows from.
+ * There is no screens menu on two panes (spec 17 section 3.3).
  */
 @Composable
 private fun ScreensMenuHost(app: AppViewModel, screen: Screen, readOnly: Boolean, menuOpen: Boolean, thumbSide: ThumbSide) {
@@ -721,11 +707,11 @@ private fun <T : Any> Held(value: T?, content: @Composable (held: T, visible: Bo
  * The in-window sheets of the entry screens (specs 03, 06, 07, 08, 09): the filter sheet, the format-problem list, the
  * edit sheet, the composer and the two format confirmations. Each is a sibling overlay with its own scrim, drawn in this
  * order, so the confirmations sit over the list and the edit sheet gives way to the child composer. The composer and the
- * filter sheet grow from the bottom corner of the [thumbSide], where the "+" and the rail are; their position and size do
+ * filter sheet grow from the bottom corner of the [thumbSide], where the "+" is, in both layouts; their position and size do
  * not change in left-handed mode (D-11).
  */
 @Composable
-private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, railInPanel: Boolean) {
+private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
     val filterSheet by viewModel.filterSheet.collectAsStateWithLifecycle()
     val views by viewModel.views.collectAsStateWithLifecycle()
     val formatListOpen by viewModel.formatListOpen.collectAsStateWithLifecycle()
@@ -751,7 +737,7 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, railInPanel: B
                 onApply = viewModel::applyView,
                 onDismiss = viewModel::closeFilter,
                 visible = visible,
-                origin = thumbSide.filterOrigin(railInPanel),
+                origin = thumbSide.plusOrigin(),
             )
         }
     }

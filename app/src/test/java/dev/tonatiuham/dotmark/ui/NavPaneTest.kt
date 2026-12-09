@@ -109,7 +109,7 @@ private const val TALL_INNER = "w933dp-h1600dp"
  * LAY-04, the left panel on the inner screen: the Tags section (D-05..D-07) as chips between Pantallas and Fechas, a tap that
  * filters the screen shown (and a second tap that clears it), a tap from the settings that opens Pendientes, the empty sections
  * that show their header and nothing else, "Archivos recientes" (D-16, Q7), the panel around the ritual and the settings (D-13),
- * its inert state under a sheet, the menu or "Ver qué pasó" (Q10), its read-only form (Q6) and its legibility at 234 dp (Q8).
+ * its inert state under a sheet or "Ver qué pasó" (Q10), its read-only form (Q6) and its legibility at 234 dp (Q8).
  * Real temp files; synthetic text only.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -1057,6 +1057,8 @@ class NavPaneTest {
         val box = bounds(NAV_TAG_TAG_PREFIX + tag)
         assertTrue("the chip is inside the pane", box.left >= nav.left && box.right <= nav.right)
         assertTrue("the chip is not wider than the pane", box.width <= nav.width)
+        val sidebar = bounds(NAV_SIDEBAR_TAG)
+        assertTrue("the chip is inside the floating sidebar", box.left >= sidebar.left && box.right <= sidebar.right)
     }
 
     // ---- Fechas as one month calendar (C-01, ADR-208) ---------------------------------------------------------------
@@ -1262,7 +1264,10 @@ class NavPaneTest {
         val tuesday = bounds(NAV_DAY_TAG_PREFIX + d1)
         assertTrue("the last column is inside the pane", sunday.right <= nav.right && tuesday.left >= nav.left)
         assertEquals("the cells are square (ADR-208, Q5)", sunday.width, sunday.height, 1f)
-        assertEquals("a cell is a seventh of the pane less its padding", (dp(nav.width) - 16f) / 7f, dp(sunday.width), 1f)
+        // The floating sidebar is 8 dp inside the pane on each side, and its list pads 8 dp on each side: about 29 dp (UI-SPEC).
+        assertEquals("a cell is a seventh of the sidebar less its padding", (dp(nav.width) - 16f - 16f) / 7f, dp(sunday.width), 1f)
+        val sidebar = bounds(NAV_SIDEBAR_TAG)
+        assertTrue("the last column is inside the sidebar", sunday.right <= sidebar.right && tuesday.left >= sidebar.left)
         rule.onNodeWithContentDescription("Mes anterior").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         rule.onNodeWithContentDescription("Mes siguiente").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
     }
