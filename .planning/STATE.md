@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 6
 current_phase_name: Widget
 status: executing
-stopped_at: Completed 05.1-02-PLAN.md
-last_updated: "2026-12-09T04:51:59.341Z"
+stopped_at: Completed 05.1-03-PLAN.md
+last_updated: "2026-12-09T05:07:19.197Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 05 complete, transitioned to Phase 6
-state_head: cea057ee273fbc3765ab04272b8c6f3d2697ecbc
+state_head: 6412b701d7a396b03fd4aed9c8223737f5695026
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 82
-  completed_plans: 69
+  completed_plans: 70
   percent: 56
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 3 of 15
+Plan: 4 of 15
 Status: Ready to execute
 Last activity: 2026-12-09 — 05.1-02 complete (a discarded fix from the format list closes the list, ADR-221/ADR-232)
 
@@ -129,6 +129,7 @@ Progress: [██████░░░░] 56%
 | Phase 05 P10 | 5 min | 2 tasks | 9 files |
 | Phase 05.1 P01 | 22 min | 3 tasks | 7 files |
 | Phase 05.1 P02 | 4 min | 2 tasks | 2 files |
+| Phase 05.1 P03 | 14 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -240,6 +241,7 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-01: the list slot animates on the section Screen (updateTransition + AnimatedContent) with a per-screen snapshot map; a snapshot-object target let rows arriving off the main thread cut the slide after one frame
 - [Phase 05.1]: 05.1-01: ContentHost wraps routing in an AnimatedContent keyed 'frame' for every entry screen (settings fade, ritual slides by rank); Loaded and Loading-with-previous share one EntriesScreen call; no test needed a transition wait (1216 tests)
 - [Phase 05.1]: 05.1-02: sheetWrite(closeFormatListOnWarn) closes the format list only on Warn and only for the four list fixes (Corregir todo, heading fix, hoist, child-of-previous); Done keeps the list open; other writes unchanged (ADR-221, ADR-232)
+- [Phase 05.1]: 05.1-03: FilterSelection is the one implementation of the filter's toggling rules; the sheet and the sidebar's InlineFilter share it and the stateless FilterOptions (inline test tags inlineInclude:/inlineExclude:/inlineGroup, row navFilters); InlineFilter is folded and inert while Settings or the ritual are shown (R-7)
 
 ### Pending Todos
 
@@ -270,6 +272,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T04:51:58.085Z
-Stopped at: Completed 05.1-02-PLAN.md
-Resume file: .planning/phases/05.1-liquid-glass-navigation/05.1-03-PLAN.md
+Last session: 2026-12-09T05:07:15.428Z
+Stopped at: Completed 05.1-03-PLAN.md
+Resume file: None
