@@ -208,6 +208,9 @@ internal fun MenuEntry(
     }
 }
 
+/** Test tag of the [SelectionMarker] of the selected row only; an unselected row's marker space carries no tag. */
+internal const val SELECTION_MARKER_TAG = "selectionMarker"
+
 /**
  * The 4 x 24 dp accent marker of the selected row (UI-SPEC accent list, item 2, extended to the rows of the left panel by
  * Q9); the space is kept on the rows that are not selected.

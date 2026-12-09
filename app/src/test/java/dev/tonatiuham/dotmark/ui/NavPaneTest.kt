@@ -64,6 +64,7 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_MONTH_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_RECENT_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_REMOVE_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_ROWS_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_SECTION_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_TAG_TAG_PREFIX
@@ -71,8 +72,11 @@ import dev.tonatiuham.dotmark.ui.layout.NavPane
 import dev.tonatiuham.dotmark.ui.layout.NAV_GEAR_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_HEADER_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_SIDEBAR_TAG
+import dev.tonatiuham.dotmark.ui.layout.SELECTION_MARKER_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.nav.PillSlot
+import dev.tonatiuham.dotmark.ui.nav.PillVisible
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_ACTION_MIGRATE
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_TIME_TAG_PREFIX
@@ -1286,5 +1290,135 @@ class NavPaneTest {
 
         assertEquals("a calendar tap under a sheet changes nothing", Screen.Home, viewModel.screen.value)
         assertArrayEquals(before, file.readBytes())
+    }
+
+    // ---- The pill on the Pantallas rows (spec 17 §3.1, §3.3, §3.5; R-2, P-6, P-14, P-16; NAV-13, NAV-04, NAV-10) ------
+
+    /** The six "Pantallas" rows in their order (spec 17 §3.3): the five lists and the ritual. */
+    private val pantallasRows = listOf("PENDIENTES", "TERMINADAS", "MIGRADAS", "CANCELADAS", "NOTAS", "RITUAL")
+
+    private fun pantallasRow(name: String) = rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + name)
+
+    /** The semantics of the one item that holds the six rows and draws the pill. */
+    private fun pantallasItem() = rule.onNodeWithTag(NAV_SCREEN_ROWS_TAG).fetchSemanticsNode().config
+
+    /** The slot the pill is on, as the rows item reports it (the target, not the animated value). */
+    private fun reportedPillSlot(): Int? {
+        val config = pantallasItem()
+        assertTrue("the Pantallas rows report the pill's slot", PillSlot in config)
+        return config[PillSlot]
+    }
+
+    private fun reportedPillVisible(): Boolean? = pantallasItem().getOrNull(PillVisible)
+
+    private fun assertOnlySelected(selected: String?) {
+        for (name in pantallasRows) {
+            if (name == selected) pantallasRow(name).assertIsSelected() else pantallasRow(name).assertIsNotSelected()
+        }
+    }
+
+    private fun show(screen: Screen) {
+        rule.runOnUiThread { viewModel.navigate(screen) }
+        waitFor { viewModel.screen.value == screen }
+    }
+
+    @Test
+    fun thePillIsOnTheShownSectionsRowAndFollowsANavigation() {
+        launch()
+
+        assertEquals(0, reportedPillSlot())
+        assertEquals(true, reportedPillVisible())
+        assertOnlySelected("PENDIENTES")
+
+        show(Screen.Entries(ListScreen.CANCELADAS))
+
+        assertEquals(3, reportedPillSlot())
+        assertEquals(true, reportedPillVisible())
+        assertOnlySelected("CANCELADAS")
+    }
+
+    @Test
+    fun noPantallasRowHasTheAccentMarkerWhileTheActiveRecentFileKeepsIt() {
+        launch(withSecondFile = true)
+        val pantallasMarkers = rule.onAllNodes(
+            hasTestTag(SELECTION_MARKER_TAG) and hasAnyAncestor(hasTestTagPrefix(NAV_SCREEN_TAG_PREFIX)),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().size
+        assertEquals("the pill replaces the marker on the Pantallas rows (spec 17 §3.1)", 0, pantallasMarkers)
+
+        reveal(NAV_RECENT_TAG_PREFIX + file.absolutePath)
+        val recentMarkers = rule.onAllNodes(
+            hasTestTag(SELECTION_MARKER_TAG) and hasAnyAncestor(hasTestTag(NAV_RECENT_TAG_PREFIX + file.absolutePath)),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().size
+        assertEquals("the active recent file keeps its marker (ADR-203)", 1, recentMarkers)
+        val otherMarkers = rule.onAllNodes(
+            hasTestTag(SELECTION_MARKER_TAG) and hasAnyAncestor(hasTestTag(NAV_RECENT_TAG_PREFIX + second.absolutePath)),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().size
+        assertEquals("only the selected marker is tagged", 0, otherMarkers)
+    }
+
+    @Test
+    fun withADayOrTheSettingsThereIsNoPillAndNoSelectedRowAndTheRitualRowCarriesIt() {
+        launch()
+
+        show(Screen.Day(d1))
+        assertEquals(null, reportedPillSlot())
+        assertEquals(false, reportedPillVisible())
+        assertOnlySelected(null)
+
+        show(Screen.Settings)
+        assertEquals(null, reportedPillSlot())
+        assertEquals(false, reportedPillVisible())
+        assertOnlySelected(null)
+
+        pantallasRow("RITUAL").performClick()
+        waitFor { viewModel.screen.value == Screen.Ritual }
+        assertEquals(5, reportedPillSlot())
+        assertEquals(true, reportedPillVisible())
+        assertOnlySelected("RITUAL")
+    }
+
+    @Test
+    @Config(qualifiers = INNER_PORTRAIT)
+    fun thePantallasRowsKeepTheirOrderWrapAreAtLeast48DpAndTheirTextStartsTwelveDpIn() {
+        launch(ritualDone = true)
+
+        val tops = pantallasRows.map { top(NAV_SCREEN_TAG_PREFIX + it) }
+        assertEquals("Pendientes, Terminadas, Migradas, Canceladas, Notas, Ritual", tops.sorted(), tops)
+        for (name in pantallasRows) pantallasRow(name).assertHeightIsAtLeast(48.dp)
+
+        val row = bounds(NAV_SCREEN_TAG_PREFIX + "RITUAL")
+        val nameNode = rule.onNodeWithText("Ritual de migración", useUnmergedTree = true).fetchSemanticsNode()
+        val markNode = rule.onNodeWithText("✓ hecho hoy", useUnmergedTree = true).fetchSemanticsNode()
+        for (node in listOf(nameNode, markNode)) {
+            val input = layoutInputOf(node)
+            assertEquals("the text is never cut", Int.MAX_VALUE, input.maxLines)
+            assertTrue("the text wraps", input.softWrap && input.overflow != androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        assertTrue("both texts are inside the row", nameNode.boundsInRoot.left >= row.left && markNode.boundsInRoot.right <= row.right)
+        // No marker slot any more: the text starts space.md inside the row (UI-SPEC "Pantallas rows and the pill").
+        val pendientes = bounds(NAV_SCREEN_TAG_PREFIX + "PENDIENTES")
+        val pendientesText = rule.onNode(
+            hasText("Pendientes") and hasAnyAncestor(hasTestTag(NAV_SCREEN_TAG_PREFIX + "PENDIENTES")),
+            useUnmergedTree = true,
+        ).fetchSemanticsNode().boundsInRoot
+        assertEquals(12f, dp(pendientesText.left - pendientes.left), 1f)
+    }
+
+    @Test
+    fun aTapOnAPantallasRowNavigatesAndWritesNothing() {
+        launch()
+        val before = file.readBytes()
+
+        pantallasRow("TERMINADAS").performClick()
+        waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
+        pantallasRow("NOTAS").performClick()
+        waitFor { viewModel.screen.value == Screen.Entries(ListScreen.NOTAS) }
+
+        assertEquals(4, reportedPillSlot())
+        assertOnlySelected("NOTAS")
+        assertArrayEquals("navigation never writes (T-05.1-01)", before, file.readBytes())
     }
 }

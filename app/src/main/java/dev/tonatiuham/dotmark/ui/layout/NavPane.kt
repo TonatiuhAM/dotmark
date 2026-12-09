@@ -80,6 +80,9 @@ internal const val NAV_SECTION_TAG_PREFIX = "navSection:"
 /** Test tag prefix of the screen rows of the left panel ("Pantallas" section); the ritual row ends in "RITUAL". */
 internal const val NAV_SCREEN_TAG_PREFIX = "navScreen:"
 
+/** Test tag of the one list item that holds the six "Pantallas" rows and draws the pill behind them (spec 17 section 3.3, R-2). */
+internal const val NAV_SCREEN_ROWS_TAG = "navScreenRows"
+
 /** Test tag prefix of the tag boxes of the "Tags" section (followed by the uppercase tag name). */
 internal const val NAV_TAG_TAG_PREFIX = "navTag:"
 
