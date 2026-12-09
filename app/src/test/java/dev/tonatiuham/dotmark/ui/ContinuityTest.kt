@@ -60,6 +60,8 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_SIDEBAR_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.nav.MORE_ENTRY_TAG
+import dev.tonatiuham.dotmark.ui.nav.PillSlot
 import dev.tonatiuham.dotmark.ui.nav.PillVisible
 import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
@@ -285,34 +287,41 @@ class ContinuityTest {
         }
     }
 
-    /** The screens menu is absent: closed in the ViewModel and no pane titled "Pantallas" is drawn (spec 17 section 6). */
+    /** The "Más" popover is absent: closed in the ViewModel and no pane titled "Más" is drawn (spec 17 section 6). */
     private fun assertMenuClosed(why: String) {
         rule.waitForIdle()
         assertFalse(why, viewModel.menuOpen.value)
-        assertEquals("$why: no menu pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Pantallas")).fetchSemanticsNodes().size)
+        assertEquals("$why: no popover pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Más")).fetchSemanticsNodes().size)
+        assertEquals("$why: no popover row is drawn", 0, count(MORE_ENTRY_TAG))
     }
+
+    /** The pill slot the capsule reports (one pane). */
+    private fun capsulePillSlot(): Int? = rule.onNodeWithTag(SECTION_CAPSULE_TAG).fetchSemanticsNode().config.getOrNull(PillSlot)
 
     private fun theScreenIsKeptAndTheMenuIsClosedAcrossTheFlips(leftHanded: Boolean) {
         launchLines(journal, leftHanded = leftHanded)
         rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS)) }
         rule.waitForIdle()
-        // The menu opens from "Más" of the section capsule (until the popover of 05.1-09).
+        assertEquals("the pill is on Terminadas", 2, capsulePillSlot())
+        // The popover opens from "Más" of the section capsule (spec 17 §3.2, D8).
         rule.onNode(hasContentDescription("Más") and hasAnyAncestor(hasTestTag(SECTION_CAPSULE_TAG))).performClick()
         rule.waitForIdle()
-        assertTrue("the menu is open on one pane", viewModel.menuOpen.value)
+        assertTrue("the popover is open on one pane", viewModel.menuOpen.value)
+        assertEquals("the popover is drawn", 1, rule.onAllNodes(hasPaneTitle("Más")).fetchSemanticsNodes().size)
         val before = file.readBytes()
 
         flip(PaneLayout.TWO)
         assertEquals(Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
         waitFor { !viewModel.menuOpen.value }
-        assertMenuClosed("unfolding closes the menu: it does not exist on two panes")
+        assertMenuClosed("unfolding closes the popover: it does not exist on two panes")
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Terminadas")
         rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).assertIsSelected()
 
         flip(PaneLayout.ONE)
         assertEquals(Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
-        assertMenuClosed("back on one pane the menu starts closed")
+        assertMenuClosed("back on one pane the popover starts closed")
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("Terminadas")
+        assertEquals("the pill is still on Terminadas", 2, capsulePillSlot())
         assertArrayEquals("a layout change writes nothing", before, file.readBytes())
     }
 

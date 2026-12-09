@@ -34,8 +34,8 @@ import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.UseCaseResult
 import dev.tonatiuham.dotmark.domain.dayHeading
-import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.nav.MORE_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CHILD_TAG
@@ -122,8 +122,8 @@ class RitualScreenTest {
 
     private val inCapsule = hasAnyAncestor(hasTestTag(SECTION_CAPSULE_TAG))
 
-    /** "Más" of the section capsule opens the screens menu (until the popover of 05.1-09). */
-    private fun openMenu() {
+    /** "Más" of the section capsule opens the popover (spec 17 §3.2, D8). */
+    private fun openMore() {
         rule.onNode(hasContentDescription("Más") and inCapsule).performClick()
         rule.waitForIdle()
     }
@@ -134,14 +134,14 @@ class RitualScreenTest {
         rule.waitForIdle()
     }
 
-    private fun chooseInMenu(name: String) {
-        rule.onNode(hasTestTag(SCREENS_MENU_ENTRY_TAG) and hasText(name)).performClick()
+    private fun chooseInPopover(name: String) {
+        rule.onNode(hasTestTag(MORE_ENTRY_TAG) and hasText(name)).performClick()
         rule.waitForIdle()
     }
 
     private fun openRitual() {
-        openMenu()
-        chooseInMenu("Ritual de migración")
+        openMore()
+        chooseInPopover("Ritual de migración")
         waitFor { count(RITUAL_CARD_TAG, byTag = true) + count(RITUAL_EMPTY_TAG, byTag = true) > 0 }
     }
 
@@ -155,27 +155,27 @@ class RitualScreenTest {
     }
 
     @Test
-    fun theMenuEndsWithTheRitualEntryAndMarksItDoneOnlyWhenTheStoredDateIsToday() {
+    fun thePopoverEndsWithTheRitualRowAndMarksItDoneOnlyWhenTheStoredDateIsToday() {
         launch()
-        openMenu()
-        val entries = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG)
-        entries.assertCountEquals(6)
-        entries[5].assertTextEquals("Ritual de migración")
+        openMore()
+        val entries = rule.onAllNodesWithTag(MORE_ENTRY_TAG)
+        entries.assertCountEquals(3)
+        entries[2].assertTextEquals("Ritual de migración")
         assertEquals("a fresh install has no ritual date", 0, count("✓ hecho hoy"))
         viewModel.closeMenu()
         rule.waitForIdle()
 
         runBlocking { preferences.setLastRitualDate(today) }
         waitFor { viewModel.settings.value.lastRitualDate == today }
-        openMenu()
+        openMore()
         waitForText("✓ hecho hoy")
-        entries[5].assertTextEquals("Ritual de migración", "✓ hecho hoy")
+        entries[2].assertTextEquals("Ritual de migración", "✓ hecho hoy")
         viewModel.closeMenu()
         rule.waitForIdle()
 
         runBlocking { preferences.setLastRitualDate(today.minusDays(1)) }
         waitFor { viewModel.settings.value.lastRitualDate == today.minusDays(1) }
-        openMenu()
+        openMore()
         assertEquals("yesterday's ritual is not done today", 0, count("✓ hecho hoy"))
     }
 
@@ -219,7 +219,7 @@ class RitualScreenTest {
         assertEquals(today, lastRitualDate())
         assertEquals("the ritual is gone", 0, count(RITUAL_CARD_TAG, byTag = true))
         assertTrue("the date is not in the markdown file", !fileText().contains("2026-12-04"))
-        openMenu()
+        openMore()
         waitForText("✓ hecho hoy")
     }
 
@@ -351,7 +351,7 @@ class RitualScreenTest {
         rule.onNodeWithText("Salir").performClick()
         rule.waitForIdle()
         assertEquals("Pendientes", title())
-        openMenu()
+        openMore()
         waitForText("✓ hecho hoy")
     }
 

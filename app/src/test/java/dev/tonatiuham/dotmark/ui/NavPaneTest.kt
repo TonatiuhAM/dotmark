@@ -705,7 +705,7 @@ class NavPaneTest {
         // closed at once, nothing is drawn for it and the panel never turns inert because of it.
         rule.runOnUiThread { viewModel.openMenu() }
         waitFor { !viewModel.menuOpen.value }
-        assertEquals("no menu pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Pantallas")).fetchSemanticsNodes().size)
+        assertEquals("no popover pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Más")).fetchSemanticsNodes().size)
         val terminadas = rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name)
         terminadas.assert(!hiddenFromAccessibility)
         terminadas.performClick()

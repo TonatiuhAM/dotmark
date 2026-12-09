@@ -37,12 +37,12 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_HEADER_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_SIDEBAR_TAG
-import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.plusOrigin
 import dev.tonatiuham.dotmark.ui.layout.thumbSideOf
+import dev.tonatiuham.dotmark.ui.nav.MORE_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_LEFT_HANDED_TAG
@@ -64,10 +64,10 @@ private const val INNER_SCREEN = "w933dp-h704dp"
 
 /**
  * LAY-06 and SC-07 under Robolectric (spec 14 section 3.6, D-08 to D-11, Q2): with "Modo zurdo" on, the "+", the section
- * capsule, the Configuración and Filtros circles (spec 17 §3.7, NAV-17, ADR-226) and the screens menu of the outer screen
- * (opened from "Más" until the popover of 05.1-09), the ritual buttons and
+ * capsule, the Configuración and Filtros circles (spec 17 §3.7, NAV-17, ADR-226) and the "Más" popover of the outer screen
+ * (which opens on the content side of the capsule: to its right when left-handed), the ritual buttons and
  * the inner panes mirror, live and on both screens; on the inner
- * screen the floating sidebar goes to the right with nothing inside it changing side, and there is no rail or menu (spec 17
+ * screen the floating sidebar goes to the right with nothing inside it changing side, and there is no rail or popover (spec 17
  * section 3.7). Nothing else changes side (swipes keep their directions, D-11). The bounds are those of the semantics nodes in the root; the window has no insets.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -140,22 +140,21 @@ class LeftHandedTest {
 
     private fun capsule(): Rect = tagged(SECTION_CAPSULE_TAG)
 
-    /** "Más" of the capsule opens the screens menu until the popover of 05.1-09 replaces it. */
-    private fun openMenu() {
+    /** "Más" of the capsule opens the popover (spec 17 §3.2, D8). */
+    private fun openMore() {
         rule.onNode(hasContentDescription("Más") and inCapsule).performClick()
         rule.waitForIdle()
     }
 
     private fun fileText() = file.readText()
 
-    /**
-     * From the window edge on the thumb side to the near edge of a menu entry: the panel's Spacing.lg margin plus its inner
-     * `space.sm` padding. (The 24 dp once measured here was the glass backends chaining the panel's Spacing.lg twice, fixed
-     * in 05.1-07; this test class pins both handednesses to the same value.)
-     */
-    private fun menuEdgeToEntry(): Float = dp(16 + 8)
+    /** The popover's glass surface, by its pane title "Más" (spec 17 §4.5). */
+    private fun popover(): Rect = rule.onNode(hasPaneTitle("Más")).fetchSemanticsNode().boundsInRoot
 
-    // ---- Outer screen: "+", capsule, screens menu, undo notice (D-09, Q2) ----
+    /** The "Más" segment of the capsule. */
+    private fun moreSegment(): Rect = rule.onNode(hasContentDescription("Más") and inCapsule).fetchSemanticsNode().boundsInRoot
+
+    // ---- Outer screen: "+", capsule, "Más" popover, undo notice (D-09, Q2) ----
 
     @Test
     fun rightHandedKeepsTheCirclesAtTheTopEndAndTheCapsuleAndThePlusAtTheBottomEnd() {
@@ -214,26 +213,27 @@ class LeftHandedTest {
     }
 
     @Test
-    fun leftHandedMenuOpensFromTheStartEdgeAndKeepsItsWidth() {
+    fun leftHandedPopoverOpensToTheRightOfTheCapsule() {
+        // Spec 17 §3.7, ADR-226: left-handed, the popover opens on the content side, to the right of the capsule, 8 dp away,
+        // its bottom at the "Más" segment's bottom; its width is 200 to 280 dp (UI-SPEC P-2).
         launch(leftHanded = true)
-        val window = window()
-        openMenu()
-        val entries = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG)
-        assertEquals("the menu has its six entries", 6, entries.fetchSemanticsNodes().size)
-        val first = entries[0].fetchSemanticsNode().boundsInRoot
-        assertEquals("the panel's left bound is the start padding", window.left + menuEdgeToEntry(), first.left, 1f)
-        assertTrue("the panel is not at the end", first.right < window.right - menuEdgeToEntry() - 1f)
-        val expectedWidth = minOf(window.width * 0.8f, dp(320)) - 2 * (menuEdgeToEntry() - dp(16))
-        assertEquals("the panel is 80% of the window, at most 320 dp", expectedWidth, first.width, 1f)
+        openMore()
+        assertEquals("the popover has its three rows", 3, count(MORE_ENTRY_TAG, byTag = true))
+        val popover = popover()
+        assertEquals("8 dp right of the capsule", capsule().right + dp(8), popover.left, 1f)
+        assertEquals("its bottom is the Más segment's", moreSegment().bottom, popover.bottom, 1f)
+        assertTrue("it is 200 to 280 dp wide", popover.width >= dp(200) - 1f && popover.width <= dp(280) + 1f)
+        assertTrue("it is left of the window's right edge", popover.right <= window().right)
     }
 
     @Test
-    fun rightHandedMenuStillOpensFromTheEndEdge() {
+    fun rightHandedPopoverOpensToTheLeftOfTheCapsule() {
         launch(leftHanded = false)
-        val window = window()
-        openMenu()
-        val first = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG)[0].fetchSemanticsNode().boundsInRoot
-        assertEquals("the panel's right bound is the end padding", window.right - menuEdgeToEntry(), first.right, 1f)
+        openMore()
+        val popover = popover()
+        assertEquals("8 dp left of the capsule", capsule().left - dp(8), popover.right, 1f)
+        assertEquals("its bottom is the Más segment's", moreSegment().bottom, popover.bottom, 1f)
+        assertTrue("it is right of the window's left edge", popover.left >= window().left)
     }
 
     @Test
@@ -305,8 +305,8 @@ class LeftHandedTest {
     // ---- The ritual (D-10) ----
 
     private fun openRitual() {
-        openMenu()
-        rule.onNode(hasTestTag(SCREENS_MENU_ENTRY_TAG) and hasText("Ritual de migración")).performClick()
+        openMore()
+        rule.onNode(hasTestTag(MORE_ENTRY_TAG) and hasText("Ritual de migración")).performClick()
         waitFor { count(RITUAL_CARD_TAG, byTag = true) > 0 }
     }
 
@@ -426,10 +426,10 @@ class LeftHandedTest {
     fun leftHandedInnerScreenHasNoRailAndNoMenu() {
         launch(leftHanded = true)
         removedRailControls.forEach { assertEquals("no $it control on two panes", 0, rule.onAllNodesWithContentDescription(it).fetchSemanticsNodes().size) }
-        // A menu state on two panes is closed at once and nothing is drawn for it (spec 17 section 6).
+        // A menu state on two panes is closed at once and no popover is drawn for it (spec 17 section 6).
         rule.runOnUiThread { viewModel.openMenu() }
         waitFor { !viewModel.menuOpen.value }
-        assertEquals("no menu pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Pantallas")).fetchSemanticsNodes().size)
+        assertEquals("no popover pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Más")).fetchSemanticsNodes().size)
     }
 
     @Test

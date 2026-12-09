@@ -27,7 +27,8 @@ import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.components.DiscardPanel
 import dev.tonatiuham.dotmark.ui.filter.TagFilterSheet
-import dev.tonatiuham.dotmark.ui.layout.ScreensMenu
+import dev.tonatiuham.dotmark.ui.layout.ThumbSide
+import dev.tonatiuham.dotmark.ui.nav.MorePopover
 import dev.tonatiuham.dotmark.ui.settings.TimePickerSheet
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
 import dev.tonatiuham.dotmark.ui.sheets.EditSheet
@@ -45,7 +46,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * WR-08, ADR-180: each sheet, the screens menu and the "Ver qué pasó" panel announce themselves with the visible name
+ * WR-08, ADR-180: each sheet, the "Más" popover and the "Ver qué pasó" panel announce themselves with the visible name
  * the UI-SPEC already gives them (`paneTitle`), so a screen reader says what opened.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -172,20 +173,23 @@ class PaneTitlesTest {
     }
 
     @Test
-    fun theScreensMenuIsAnnouncedAsPantallas() {
+    fun theMorePopoverIsAnnouncedAsMas() {
+        // Spec 17 §4.5: the popover's spoken title is the name of the button that opens it.
         rule.setContent {
             DotmarkTheme {
-                ScreensMenu(
+                MorePopover(
                     visible = true,
-                    current = ListScreen.PENDIENTES,
+                    shown = Screen.Entries(ListScreen.PENDIENTES),
+                    ritualDoneToday = false,
+                    ritualEnabled = true,
+                    thumbSide = ThumbSide.End,
                     onSelect = {},
                     onRitual = {},
-                    ritualDoneToday = false,
                     onDismiss = {},
                 )
             }
         }
-        assertOnePane("Pantallas")
+        assertOnePane("Más")
         rule.onAllNodes(isCloseScrim).assertCountEquals(1)
     }
 

@@ -42,10 +42,11 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_MONTH_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
-import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.lists.FILTER_EMPTY_CLEAR_TAG
+import dev.tonatiuham.dotmark.ui.nav.MORE_ENTRY_TAG
+import dev.tonatiuham.dotmark.ui.nav.MoreIconActive
 import dev.tonatiuham.dotmark.ui.nav.PillSlot
 import dev.tonatiuham.dotmark.ui.nav.PillVisible
 import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
@@ -364,10 +365,10 @@ class DayViewTest {
     fun noPantallasRowIsSelectedWhileADayIsShownAndNoMenuOpensOnTwoPanes() {
         launch()
         showDay(d1)
-        // On two panes there is no screens menu (spec 17 sections 3.1 and 6): a menu state is closed at once and nothing is drawn.
+        // On two panes there is no "Más" popover (spec 17 sections 3.3 and 6): a menu state is closed at once and nothing is drawn.
         rule.runOnUiThread { viewModel.openMenu() }
         waitFor { !viewModel.menuOpen.value }
-        assertEquals("no menu pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Pantallas")).fetchSemanticsNodes().size)
+        assertEquals("no popover pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Más")).fetchSemanticsNodes().size)
 
         // The sidebar's six "Pantallas" rows are the selector there, and none is selected while a day is shown (spec 17 3.5).
         reveal(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name)
@@ -379,7 +380,7 @@ class DayViewTest {
 
     @Test
     @Config(qualifiers = ONE_PANE)
-    fun onOnePaneTheDayShowsTheCapsuleWithNoSelectedSegmentAndNoPillAndMasOpensAMenuWithNoSelectedList() {
+    fun thePopoverOpenedFromTheDayHasNoActiveRowAndNoPill() {
         // Spec 17 §3.5, UI-SPEC "Day view (no active section)": the capsule shows, all four segments inactive, no pill.
         launch(onePane = true)
         rule.runOnUiThread { viewModel.navigate(Screen.Day(d1)) }
@@ -395,13 +396,17 @@ class DayViewTest {
         val more = rule.onNode(hasContentDescription("Más") and inCapsule)
         assertEquals("Más has no section to name", null, more.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription))
 
-        // The screens menu opened from the day with "Más" has no selected list (until the popover of 05.1-09).
+        // The "Más" popover opened from the day has no active row (UI-SPEC "Icons", popover rows) and the pill stays hidden.
         more.performClick()
         rule.waitForIdle()
-        assertTrue("the menu is open", viewModel.menuOpen.value)
-        val entries = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG).fetchSemanticsNodes()
-        assertEquals("the menu lists the five screens and the ritual", 6, entries.size)
-        assertEquals("no list is selected while a day is shown", 0, entries.count { it.config.getOrNull(SemanticsProperties.Selected) == true })
+        assertTrue("the popover is open", viewModel.menuOpen.value)
+        assertEquals("one popover pane", 1, rule.onAllNodes(hasPaneTitle("Más")).fetchSemanticsNodes().size)
+        val rows = rule.onAllNodesWithTag(MORE_ENTRY_TAG).fetchSemanticsNodes()
+        assertEquals("the popover has its three rows", 3, rows.size)
+        assertEquals("no row's icon is active while a day is shown", 0, rows.count { it.config.getOrNull(MoreIconActive) == true })
+        assertEquals("no row is selected", 0, rows.count { it.config.getOrNull(SemanticsProperties.Selected) == true })
+        val open = rule.onNodeWithTag(SECTION_CAPSULE_TAG).fetchSemanticsNode()
+        assertEquals("the pill stays hidden with the popover open", false, open.config.getOrNull(PillVisible))
         assertEquals("the day is still shown", Screen.Day(d1), viewModel.screen.value)
     }
 
