@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -53,11 +54,14 @@ import dev.tonatiuham.dotmark.ui.filter.FILTER_INCLUDE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
+import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_ROWS_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_SIDEBAR_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.nav.PillVisible
+import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_TIME_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
@@ -155,6 +159,9 @@ class ContinuityTest {
     }
 
     private fun count(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    /** Whether the pill of the form tagged [tag] (the capsule or the sidebar's "Pantallas" rows) reports a visible pill. */
+    private fun pillVisible(tag: String): Boolean? = rule.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(PillVisible)
 
     private fun countText(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().size
 
@@ -287,10 +294,10 @@ class ContinuityTest {
 
     private fun theScreenIsKeptAndTheMenuIsClosedAcrossTheFlips(leftHanded: Boolean) {
         launchLines(journal, leftHanded = leftHanded)
-        rule.runOnUiThread {
-            viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
-            viewModel.openMenu()
-        }
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS)) }
+        rule.waitForIdle()
+        // The menu opens from "Más" of the section capsule (until the popover of 05.1-09).
+        rule.onNode(hasContentDescription("Más") and hasAnyAncestor(hasTestTag(SECTION_CAPSULE_TAG))).performClick()
         rule.waitForIdle()
         assertTrue("the menu is open on one pane", viewModel.menuOpen.value)
         val before = file.readBytes()
@@ -499,15 +506,20 @@ class ContinuityTest {
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals(label)
         rule.onNodeWithText("limpiar").assertIsDisplayed()
 
+        assertEquals("no pill in the sidebar on a day", false, pillVisible(NAV_SCREEN_ROWS_TAG))
+
         flip(PaneLayout.ONE)
         assertEquals(Screen.Day(day1), viewModel.screen.value)
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals(label)
         rule.onNodeWithText("limpiar").assertIsDisplayed()
         rule.onNodeWithText("suelta").assertIsDisplayed()
+        // A fold on the day view shows no pill in the capsule either (spec 17 §3.5).
+        assertEquals("no pill in the capsule on a day", false, pillVisible(SECTION_CAPSULE_TAG))
 
         flip(PaneLayout.TWO)
         assertEquals(Screen.Day(day1), viewModel.screen.value)
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals(label)
+        assertEquals("still no pill in the sidebar", false, pillVisible(NAV_SCREEN_ROWS_TAG))
         navList().performScrollToNode(hasTestTag(NAV_DAY_TAG_PREFIX + day1))
         rule.waitForIdle()
         rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + day1).assertIsSelected()

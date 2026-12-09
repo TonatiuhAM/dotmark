@@ -2,13 +2,16 @@ package dev.tonatiuham.dotmark.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
@@ -39,9 +42,13 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_MONTH_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.lists.FILTER_EMPTY_CLEAR_TAG
+import dev.tonatiuham.dotmark.ui.nav.PillSlot
+import dev.tonatiuham.dotmark.ui.nav.PillVisible
+import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.lists.FILTER_EMPTY_TEXT
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import kotlinx.coroutines.runBlocking
@@ -59,6 +66,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 private const val INNER_SCREEN = "w933dp-h704dp"
+
+/** A one-pane window (Robolectric's default size): the capsule's form of the navigation. */
+private const val ONE_PANE = "w320dp-h470dp"
 
 /**
  * LAY-04, the day view and the Fechas section (D-01..D-04) on the inner screen: Fechas is one month calendar with arrows
@@ -92,7 +102,7 @@ class DayViewTest {
         dayHeading(future), "- [ ] futura",
     )
 
-    private fun launch(lines: List<String> = journal) {
+    private fun launch(lines: List<String> = journal, onePane: Boolean = false) {
         file = folder.newFile("bujo.md")
         file.writeBytes(bytesOf(lines))
         val preferences = InMemoryPreferencesStore()
@@ -102,6 +112,10 @@ class DayViewTest {
         val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
         rule.setContent { AppRoot(viewModel) }
+        if (onePane) {
+            waitFor { countTag(SHELL_TITLE_TAG) > 0 }
+            return
+        }
         // The Tags section sits above Fechas, so the lower days are below the fold of the 704 dp window (a lazy panel
         // does not compose them): the panel scrolls to the day the tests use.
         waitFor { countTag(SHELL_TITLE_TAG) > 0 && countTag("navSection:Fechas") > 0 }
@@ -361,6 +375,34 @@ class DayViewTest {
         assertEquals("the six rows are shown", 6, rows.size)
         val selected = rows.count { it.config.getOrNull(SemanticsProperties.Selected) == true }
         assertEquals("no list is selected while a day is shown", 0, selected)
+    }
+
+    @Test
+    @Config(qualifiers = ONE_PANE)
+    fun onOnePaneTheDayShowsTheCapsuleWithNoSelectedSegmentAndNoPillAndMasOpensAMenuWithNoSelectedList() {
+        // Spec 17 §3.5, UI-SPEC "Day view (no active section)": the capsule shows, all four segments inactive, no pill.
+        launch(onePane = true)
+        rule.runOnUiThread { viewModel.navigate(Screen.Day(d1)) }
+        waitFor { viewModel.screen.value == Screen.Day(d1) && viewModel.content.value != null }
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals(viewModel.dateLabel(d1))
+        val capsule = rule.onNodeWithTag(SECTION_CAPSULE_TAG).fetchSemanticsNode()
+        assertEquals("the capsule reports no pill", false, capsule.config.getOrNull(PillVisible))
+        assertEquals("and no slot", null, capsule.config.getOrNull(PillSlot))
+        val inCapsule = hasAnyAncestor(hasTestTag(SECTION_CAPSULE_TAG))
+        val segments = rule.onAllNodes(inCapsule and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNodes()
+        assertEquals("the four segments are shown", 4, segments.size)
+        assertEquals("no segment is selected on a day", 0, segments.count { it.config.getOrNull(SemanticsProperties.Selected) == true })
+        val more = rule.onNode(hasContentDescription("Más") and inCapsule)
+        assertEquals("Más has no section to name", null, more.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription))
+
+        // The screens menu opened from the day with "Más" has no selected list (until the popover of 05.1-09).
+        more.performClick()
+        rule.waitForIdle()
+        assertTrue("the menu is open", viewModel.menuOpen.value)
+        val entries = rule.onAllNodesWithTag(SCREENS_MENU_ENTRY_TAG).fetchSemanticsNodes()
+        assertEquals("the menu lists the five screens and the ritual", 6, entries.size)
+        assertEquals("no list is selected while a day is shown", 0, entries.count { it.config.getOrNull(SemanticsProperties.Selected) == true })
+        assertEquals("the day is still shown", Screen.Day(d1), viewModel.screen.value)
     }
 
     private fun hasPaneTitle(title: String) =

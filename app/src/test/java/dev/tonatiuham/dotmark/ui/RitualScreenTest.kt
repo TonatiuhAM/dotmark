@@ -7,6 +7,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -34,6 +36,7 @@ import dev.tonatiuham.dotmark.domain.UseCaseResult
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.ui.layout.SCREENS_MENU_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CHILD_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_EMPTY_TAG
@@ -117,8 +120,17 @@ class RitualScreenTest {
 
     private fun lastRitualDate(): LocalDate? = runBlocking { preferences.settings().first().lastRitualDate }
 
+    private val inCapsule = hasAnyAncestor(hasTestTag(SECTION_CAPSULE_TAG))
+
+    /** "Más" of the section capsule opens the screens menu (until the popover of 05.1-09). */
     private fun openMenu() {
-        rule.onNodeWithContentDescription("Pantallas").performClick()
+        rule.onNode(hasContentDescription("Más") and inCapsule).performClick()
+        rule.waitForIdle()
+    }
+
+    /** Pendientes, Notas and Terminadas have their own segment in the capsule (spec 17 §3.2). */
+    private fun tapSegment(name: String) {
+        rule.onNode(hasContentDescription(name) and inCapsule).performClick()
         rule.waitForIdle()
     }
 
@@ -168,7 +180,7 @@ class RitualScreenTest {
     }
 
     @Test
-    fun theRitualIsFullScreenWithTheDecisionsAndNoRailPlusOrSkipControl() {
+    fun theRitualIsFullScreenWithTheDecisionsAndNoCapsulePlusOrSkipControl() {
         launch()
         openRitual()
 
@@ -176,9 +188,11 @@ class RitualScreenTest {
         assertEquals("the newest task is the first card", 1, count("reciente"))
         assertEquals("only the first card shows", 0, count("vieja"))
         listOf("Migrar", "Cancelar", "Hecha", "Salir").forEach { rule.onNodeWithText(it).assertIsDisplayed() }
-        listOf("Agregar", "Pantallas", "Filtros", "Configuración").forEach {
+        // The ritual has none of the floating controls (spec 17 §3.2): no "+", no capsule segment, no circle.
+        listOf("Agregar", "Pendientes", "Más", "Filtros", "Configuración").forEach {
             rule.onAllNodesWithContentDescription(it).assertCountEquals(0)
         }
+        rule.onAllNodesWithTag(SECTION_CAPSULE_TAG).assertCountEquals(0)
         listOf("Saltar", "Omitir").forEach {
             rule.onAllNodesWithText(it, substring = true, ignoreCase = true).assertCountEquals(0)
             rule.onAllNodesWithContentDescription(it, substring = true, ignoreCase = true).assertCountEquals(0)
@@ -279,8 +293,7 @@ class RitualScreenTest {
     @Test
     fun backFromTheRitualReturnsToTheScreenItWasOpenedFrom() {
         launch()
-        openMenu()
-        chooseInMenu("Terminadas")
+        tapSegment("Terminadas")
         assertEquals("Terminadas", title())
         val original = file.readBytes()
         openRitual()

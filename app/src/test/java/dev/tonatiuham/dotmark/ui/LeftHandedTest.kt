@@ -4,9 +4,12 @@ import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
@@ -39,6 +43,7 @@ import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.plusOrigin
 import dev.tonatiuham.dotmark.ui.layout.thumbSideOf
+import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_LEFT_HANDED_TAG
 import kotlinx.coroutines.runBlocking
@@ -58,8 +63,9 @@ import java.time.LocalDate
 private const val INNER_SCREEN = "w933dp-h704dp"
 
 /**
- * LAY-06 and SC-07 under Robolectric (spec 14 section 3.6, D-08 to D-11, Q2): with "Modo zurdo" on, the "+", the rail, the
- * Configuración and Filtros circles (spec 17 §3.7, NAV-17) and the screens menu of the outer screen, the ritual buttons and
+ * LAY-06 and SC-07 under Robolectric (spec 14 section 3.6, D-08 to D-11, Q2): with "Modo zurdo" on, the "+", the section
+ * capsule, the Configuración and Filtros circles (spec 17 §3.7, NAV-17, ADR-226) and the screens menu of the outer screen
+ * (opened from "Más" until the popover of 05.1-09), the ritual buttons and
  * the inner panes mirror, live and on both screens; on the inner
  * screen the floating sidebar goes to the right with nothing inside it changing side, and there is no rail or menu (spec 17
  * section 3.7). Nothing else changes side (swipes keep their directions, D-11). The bounds are those of the semantics nodes in the root; the window has no insets.
@@ -122,13 +128,21 @@ class LeftHandedTest {
     /** The one-pane circles under the title, top to bottom (spec 17 §3.2). */
     private val circles = listOf("Configuración", "Filtros")
 
-    /** The rail, now only "Pantallas" until the capsule of 05.1-08, and the "+" below it. */
-    private val bottomStack = listOf("Pantallas", "Agregar")
+    /** The capsule's four segments, top to bottom; the order is vertical and never mirrored (ADR-226). */
+    private val segments = listOf("Pendientes", "Notas", "Terminadas", "Más")
+
+    /** The capsule's segments and the "+" below it. */
+    private val bottomStack = segments + "Agregar"
 
     private val controls = circles + bottomStack
 
+    private val inCapsule = hasAnyAncestor(hasTestTag(SECTION_CAPSULE_TAG))
+
+    private fun capsule(): Rect = tagged(SECTION_CAPSULE_TAG)
+
+    /** "Más" of the capsule opens the screens menu until the popover of 05.1-09 replaces it. */
     private fun openMenu() {
-        rule.onNodeWithContentDescription("Pantallas").performClick()
+        rule.onNode(hasContentDescription("Más") and inCapsule).performClick()
         rule.waitForIdle()
     }
 
@@ -141,10 +155,10 @@ class LeftHandedTest {
      */
     private fun menuEdgeToEntry(): Float = dp(16 + 8)
 
-    // ---- Outer screen: "+", rail, screens menu, undo notice (D-09, Q2) ----
+    // ---- Outer screen: "+", capsule, screens menu, undo notice (D-09, Q2) ----
 
     @Test
-    fun rightHandedKeepsTheCirclesAtTheTopEndAndThePlusAndTheRailAtTheBottomEnd() {
+    fun rightHandedKeepsTheCirclesAtTheTopEndAndTheCapsuleAndThePlusAtTheBottomEnd() {
         launch(leftHanded = false)
         val window = window()
         circles.forEach {
@@ -156,13 +170,17 @@ class LeftHandedTest {
         bottomStack.forEach {
             val b = described(it)
             assertTrue("$it is in the end half", b.left >= window.center.x)
-            assertTrue("$it is in the lower half", b.top >= window.center.y)
         }
+        // The capsule is centered in the lower part (spec 17 §3.2); its top segment may reach above the middle of this
+        // 470 dp window, so the capsule's center is checked, not each segment.
+        assertTrue("the capsule is in the lower half", capsule().center.y >= window.center.y)
+        assertTrue("the + is in the lower half", described("Agregar").top >= window.center.y)
+        assertEquals("the capsule is Spacing.sm from the end edge", window.right - dp(8), capsule().right, 1f)
         assertEquals("the + is Spacing.lg from the end edge", window.right - dp(16), described("Agregar").right, 1f)
     }
 
     @Test
-    fun leftHandedPlacesTheCirclesAtTheTopStartAndThePlusAndTheRailAtTheBottomStartWithTargetsOf48dp() {
+    fun leftHandedPlacesTheCirclesAtTheTopStartAndTheCapsuleAndThePlusAtTheBottomStartWithTargetsOf48dp() {
         launch(leftHanded = true)
         val window = window()
         controls.forEach {
@@ -177,20 +195,22 @@ class LeftHandedTest {
             assertTrue("$it is in the upper half", b.bottom <= window.center.y)
             assertEquals("$it is Spacing.sm from the start edge", window.left + dp(8), b.left, 1f)
         }
-        bottomStack.forEach { assertTrue("$it is in the lower half", described(it).top >= window.center.y) }
+        assertTrue("the capsule is in the lower half", capsule().center.y >= window.center.y)
+        assertTrue("the + is in the lower half", described("Agregar").top >= window.center.y)
+        // ADR-226, ADR-230 R-6: the capsule mirrors to the left edge at 8 dp and the "+" under it keeps its 16 dp.
+        assertEquals("the capsule is Spacing.sm from the start edge", window.left + dp(8), capsule().left, 1f)
+        segments.forEach { assertEquals("$it is a segment of the capsule's width", capsule().left, described(it).left, 1f) }
         assertEquals("the + is Spacing.lg from the start edge", window.left + dp(16), described("Agregar").left, 1f)
-        // The rail's button sits inside the rail's own padding, which starts at the same Spacing.lg.
-        assertEquals("Pantallas is left-aligned in the stack", window.left + dp(16 + 8), described("Pantallas").left, 1f)
+        assertTrue("the + is under the capsule", described("Agregar").top >= capsule().bottom)
     }
 
     @Test
     fun leftHandedKeepsTheSameOrderAndGapAsRightHanded() {
         launch(leftHanded = true)
         val tops = controls.map { described(it).top }
-        assertEquals("Configuración, Filtros, the rail, then the + below it", tops.sorted(), tops)
+        assertEquals("Configuración, Filtros, Pendientes, Notas, Terminadas, Más, then the + below them", tops.sorted(), tops)
         assertEquals("the gap between the circles is unchanged", dp(12), described("Filtros").top - described("Configuración").bottom, 1f)
-        // The rail's 8 dp inner padding plus the 8 dp stack gap, as right-handed.
-        assertEquals("the gap between the rail and the + is unchanged", dp(16), described("Agregar").top - described("Pantallas").bottom, 1f)
+        assertEquals("the gap between the capsule and the + is the same 12 dp", dp(12), described("Agregar").top - capsule().bottom, 1f)
     }
 
     @Test
@@ -219,13 +239,10 @@ class LeftHandedTest {
     @Test
     fun leftHandedUndoNoticeSitsRightOfThePlusStack() {
         launch(leftHanded = true)
-        // Left-handed, the Configuración and Filtros circles float at the top start, over the start of the first rows; tap
-        // the circle of the first task below them (the circles take a tap above them, as any floating control does).
-        val circlesBottom = described("Filtros").bottom
-        val tasks = rule.onAllNodesWithContentDescription("Marcar como hecha")
-        val below = tasks.fetchSemanticsNodes().indexOfFirst { it.boundsInRoot.top >= circlesBottom }
-        assertTrue("a task circle shows below the circles", below >= 0)
-        tasks[below].performClick()
+        // Left-handed, the circles and the capsule float over the start of the rows, where each task's "Marcar como hecha"
+        // circle is, so a touch there reaches the floating control (deferred-items, for 05.1-11). The test is about the
+        // notice, so it activates the first task's circle through its click action, as TalkBack does.
+        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performSemanticsAction(SemanticsActions.OnClick)
         waitFor { count("Deshacer") > 0 }
         val plus = described("Agregar")
         val undo = rule.onNodeWithText("Deshacer").fetchSemanticsNode().boundsInRoot
@@ -240,6 +257,7 @@ class LeftHandedTest {
         val before = currentActivity()
         assertTrue("the + starts at the end", described("Agregar").left >= window().center.x)
         circles.forEach { assertTrue("$it starts at the end", described(it).left >= window().center.x) }
+        assertTrue("the capsule starts at the end", capsule().left >= window().center.x)
 
         rule.onNodeWithContentDescription("Configuración").performClick()
         waitFor { count(SETTINGS_LEFT_HANDED_TAG, byTag = true) > 0 }
@@ -250,6 +268,8 @@ class LeftHandedTest {
 
         assertTrue("the + moved to the start", described("Agregar").right <= window().center.x)
         circles.forEach { assertEquals("$it moved to the start edge at once", window().left + dp(8), described(it).left, 1f) }
+        assertEquals("the capsule moved to the start edge at once", window().left + dp(8), capsule().left, 1f)
+        assertEquals("its segments keep their order", segments.map { described(it).top }.sorted(), segments.map { described(it).top })
         assertSame("the activity was not recreated", before, currentActivity())
     }
 
@@ -361,8 +381,11 @@ class LeftHandedTest {
         assertTrue("the navigation pane is on the right", nav.left >= content.right - 1f)
     }
 
-    /** "Pantallas" of the old rail and the one-pane Filtros circle: neither exists on two panes (spec 17 §3.1, §3.3). */
-    private val removedRailControls = listOf("Pantallas", "Filtros")
+    /**
+     * "Pantallas" of the old rail, the one-pane Filtros circle and the capsule's "Más": none exists on two panes (spec 17
+     * §3.1, §3.3).
+     */
+    private val removedRailControls = listOf("Pantallas", "Filtros", "Más")
 
     private fun hasPaneTitle(title: String) =
         SemanticsMatcher("has the pane title $title") { it.config.getOrNull(SemanticsProperties.PaneTitle) == title }
