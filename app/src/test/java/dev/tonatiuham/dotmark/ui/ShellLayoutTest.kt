@@ -135,7 +135,7 @@ class ShellLayoutTest {
 
     private fun dp(value: Float): Float = with(rule.density) { value.dp.toPx() }
 
-    /** The list's furthest scroll offset in px: 0 when it fits the viewport. */
+    /** The list's scroll range as its semantics report it: 0 when it cannot scroll, above 0 when it can (an estimate). */
     private fun listMaxScroll(): Float =
         rule.onNodeWithTag(SHELL_LIST_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
             ?.maxValue?.invoke() ?: 0f
@@ -523,9 +523,9 @@ class ShellLayoutTest {
         // only through it hides the controls on a scroll down like any list. Four rows end above the viewport's bottom here;
         // the padding below them makes the list scrollable by less than the padding itself.
         launch(rows = 4)
-        val maxScroll = listMaxScroll()
-        assertTrue("precondition: the list scrolls ($maxScroll px)", maxScroll > 0f)
-        assertTrue("precondition: only through its bottom padding", maxScroll <= dp(listBottomPadding(0.dp).value))
+        assertTrue("precondition: the list can scroll", listMaxScroll() > 0f)
+        val lastRowBottom = rule.onNodeWithText("tarea 4").fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue("precondition: every row is inside the viewport, so only the padding scrolls", lastRowBottom <= window().bottom)
         dragHeld(dy = -40f)
         assertControlsHidden()
         release()
