@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -37,6 +38,7 @@ import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.lists.FILTER_EMPTY_CLEAR_TAG
 import dev.tonatiuham.dotmark.ui.lists.FILTER_EMPTY_TEXT
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.states.STATE_CARD_TAG
@@ -122,7 +124,11 @@ class ListSlideTest {
     /** Pauses the main clock, runs [change] on the main thread and then the first [millis] of what it starts. */
     private fun pausedChange(millis: Long = 100, change: () -> Unit) {
         rule.mainClock.autoAdvance = false
-        rule.runOnUiThread { change() }
+        rule.runOnUiThread {
+            change()
+            // A state written outside composition reaches it once the global snapshot is applied.
+            Snapshot.sendApplyNotifications()
+        }
         rule.mainClock.advanceTimeBy(millis)
     }
 
@@ -304,7 +310,8 @@ class ListSlideTest {
         runToIdle()
         assertEquals(listOf("Terminadas"), titles())
         rule.waitUntil(5_000) { count(FILTER_EMPTY_TEXT) == 1 }
-        assertEquals(1, count("Quitar filtro"))
+        // "Quitar filtro" of the empty state itself (the chip row of the active filter carries another one).
+        rule.onNodeWithTag(FILTER_EMPTY_CLEAR_TAG).assertExists()
     }
 
     @Test

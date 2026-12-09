@@ -6,6 +6,7 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -33,6 +34,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -132,9 +134,16 @@ fun <T> ListFrame(
     val hide = remember(thresholdPx) {
         HideOnScrollState(thresholdPx) { activeList.state?.let { it.canScrollForward || it.canScrollBackward } ?: false }
     }
+    // A section change always reveals the controls: the list that hid them is leaving (spec 17 §3.4, Pitfall 3).
+    LaunchedEffect(sectionScreen(section)) { hide.show() }
     val reduceMotion = LocalReduceMotion.current
     val transform = sectionTransform()
     val shownScreen = sectionScreen(section)
+    // The last snapshot each screen showed, so a list that slides out keeps its own rows (RESEARCH Pitfall 2). A plain map
+    // written during composition on purpose: it is read only by the composition of the list that is leaving, which never
+    // needs to be invalidated by it. Screens that are no longer on screen are dropped once the change has ended.
+    val snapshots = remember { HashMap<Screen, T>() }
+    snapshots[shownScreen] = section
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // The banner stack is an overlay, so the list clears it: its top padding is the bottom edge of the banners (which
@@ -146,19 +155,23 @@ fun <T> ListFrame(
         modifier = modifier.fillMaxSize().background(colors.background),
         list = { listModifier ->
             // The glass source is this container, which does not move, so the floating glass blurs both lists mid-slide.
-            AnimatedContent(
-                targetState = section,
+            // The transition runs on the screen, not on the snapshot: new rows of the same screen (they are projected off
+            // the main thread and arrive a few frames after the screen changed) must neither start a transition nor cut
+            // the one that is running.
+            val transition = updateTransition(shownScreen, label = "sectionList")
+            if (transition.currentState == transition.targetState && !transition.isRunning) {
+                SideEffect { snapshots.keys.retainAll { it == shownScreen } }
+            }
+            transition.AnimatedContent(
                 modifier = listModifier,
-                transitionSpec = {
-                    transform(sectionMotion(sectionScreen(initialState), sectionScreen(targetState), form, reduceMotion))
-                },
+                transitionSpec = { transform(sectionMotion(initialState, targetState, form, reduceMotion)) },
                 contentAlignment = Alignment.TopStart,
-                label = "sectionList",
-                contentKey = { sectionScreen(it) },
-            ) { shown ->
+            ) { listScreen ->
+                // The shown section reads the current snapshot; a list that is leaving keeps the last one it showed.
+                val shown = if (listScreen == shownScreen) section else snapshots[listScreen] ?: section
                 // Each list owns its scroll state: a new section starts at the top, a configuration change keeps it.
                 val listState = rememberLazyListState()
-                if (sectionScreen(shown) == shownScreen) SideEffect { activeList.state = listState }
+                if (listScreen == shownScreen) SideEffect { activeList.state = listState }
                 ProvideRubberBandOverscroll {
                     LazyColumn(
                         state = listState,

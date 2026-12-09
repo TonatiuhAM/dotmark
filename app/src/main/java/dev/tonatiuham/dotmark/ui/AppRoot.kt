@@ -1,6 +1,7 @@
 package dev.tonatiuham.dotmark.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +56,7 @@ import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.ScreensMenu
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.rememberPaneLayout
+import dev.tonatiuham.dotmark.ui.layout.sectionTransform
 import dev.tonatiuham.dotmark.ui.layout.plusOrigin
 import dev.tonatiuham.dotmark.ui.layout.filterOrigin
 import dev.tonatiuham.dotmark.ui.layout.opposite
@@ -69,6 +71,7 @@ import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberViewHaptics
 import dev.tonatiuham.dotmark.ui.nav.NavForm
+import dev.tonatiuham.dotmark.ui.nav.sectionMotion
 import dev.tonatiuham.dotmark.ui.permissions.allFilesAccessIntent
 import dev.tonatiuham.dotmark.ui.permissions.appNotificationSettingsIntent
 import dev.tonatiuham.dotmark.ui.permissions.notificationsBlocked
@@ -201,40 +204,55 @@ private fun ContentHost(
     railInPanel: Boolean,
     form: NavForm,
 ) {
-    // The settings show in every repository state, so a file that went missing can still be replaced from there, and
-    // they stay composed while a file switch moves the state through Loading (their scroll position and sheet stay).
-    if (screen == Screen.Settings) {
-        SettingsHost(viewModel)
-    } else when (state) {
-        is RepositoryState.Loaded -> {
-            val shownContent = content
-            val shown = screen
-            if (shown == Screen.Ritual) {
-                RitualHost(viewModel, thumbSide)
-            } else if (shownContent != null && shown is Screen.Listing) {
-                EntriesScreen(
-                    viewModel, shown, shownContent.list, recentDone, menuOpen,
-                    sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
-                    thumbSide = thumbSide, railInPanel = railInPanel, form = form,
-                )
+    // A change between entry screens keeps the one frame (key "frame") and its list slides inside it; any other change of
+    // screen (the settings, the ritual) changes the key and goes through the same motion: by rank between sections (an
+    // entry list and the ritual), a fade for a screen that is not a section (ADR-231, NAV-08). The routing below reads only
+    // the lambda parameter for the screen; the repository state and the content are the current ones.
+    val reduceMotion = LocalReduceMotion.current
+    val transform = sectionTransform()
+    // The last content that was not null: while the settings fade out into a list, the projection of the list is still
+    // being computed off the main thread, and the frame shows the last rows it had instead of nothing.
+    val heldContent = remember { Last<ScreenContent>() }
+    if (content != null) heldContent.value = content
+    AnimatedContent(
+        targetState = screen,
+        transitionSpec = { transform(sectionMotion(initialState, targetState, form, reduceMotion)) },
+        contentAlignment = Alignment.TopStart,
+        label = "content",
+        contentKey = { if (it is Screen.Listing) FRAME_KEY else it },
+    ) { shown ->
+        // The settings show in every repository state, so a file that went missing can still be replaced from there, and
+        // they stay composed while a file switch moves the state through Loading (their scroll position and sheet stay).
+        if (shown == Screen.Settings) {
+            SettingsHost(viewModel)
+        } else when (state) {
+            is RepositoryState.Loaded, RepositoryState.Loading -> {
+                // Loaded and reloading reach the one entry frame below, so a reload never re-creates it and the loading
+                // bar stays in the frame's overlay, never inside the sliding list.
+                val loading = state == RepositoryState.Loading
+                val previous = lastContent
+                val shownContent = if (loading) previous?.let { ScreenContent(it, null, filteredEmpty = false) } else content ?: heldContent.value
+                if (shown == Screen.Ritual) {
+                    RitualHost(viewModel, thumbSide)
+                } else if (shownContent != null && shown is Screen.Listing) {
+                    EntriesScreen(
+                        viewModel, shown, shownContent.list, if (loading) null else recentDone, menuOpen,
+                        loading = loading, sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
+                        thumbSide = thumbSide, railInPanel = railInPanel, form = form,
+                    )
+                } else if (loading) {
+                    LoadingBar(Modifier.statusBarsPadding())
+                }
             }
+            RepositoryState.NoFile, RepositoryState.NoPermission, is RepositoryState.NotFound, is RepositoryState.ReadFailed ->
+                StateScreen(viewModel, state)
+            is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, shown, menuOpen, thumbSide, railInPanel, form)
         }
-        RepositoryState.Loading -> {
-            val previous = lastContent
-            val shown = screen
-            if (shown == Screen.Ritual) {
-                RitualHost(viewModel, thumbSide)
-            } else if (previous != null && shown is Screen.Listing) {
-                EntriesScreen(viewModel, shown, previous, recentDone = null, menuOpen = menuOpen, loading = true, thumbSide = thumbSide, railInPanel = railInPanel, form = form)
-            } else {
-                LoadingBar(Modifier.statusBarsPadding())
-            }
-        }
-        RepositoryState.NoFile, RepositoryState.NoPermission, is RepositoryState.NotFound, is RepositoryState.ReadFailed ->
-            StateScreen(viewModel, state)
-        is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, screen, menuOpen, thumbSide, railInPanel, form)
     }
 }
+
+/** The key of every entry screen in the content's transition: they share one frame, whose list slides inside it. */
+private const val FRAME_KEY = "frame"
 
 /**
  * The glass card of a state without a file to list: first use, no permission, file not found and read/write error. They

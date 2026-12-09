@@ -41,8 +41,13 @@ class HideOnScrollState(
     val shown: Boolean
         get() = visible || !canScroll()
 
-    /** Shows the controls and restarts the accumulated scroll. */
+    /**
+     * Shows the controls and restarts the accumulated scroll, so the next run of [thresholdPx] in either direction counts
+     * from zero. A section change calls it: the list that hid the controls has left (spec 17 §3.4, RESEARCH Pitfall 3).
+     */
     fun show() {
+        visible = true
+        accumulated = 0f
     }
 
     val nestedScrollConnection: NestedScrollConnection = object : NestedScrollConnection {
