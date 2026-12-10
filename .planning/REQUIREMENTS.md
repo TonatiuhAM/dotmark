@@ -181,7 +181,7 @@ One requirement per acceptance criterion of `.spec/18-morph-transitions.md` §7,
 - [ ] **MORPH-16**: Sections (capsule, "Pantallas", Migradas and Canceladas from "Más", "Ver todas") still change with the vertical slide of spec 17 §4.3. — `.spec/18-morph-transitions.md` §2, §7; ADR-227, ADR-235
 - [ ] **MORPH-17**: The sidebar "Filtros" still expands inline, with a short animation on expanding and collapsing and no scrim. — `.spec/18-morph-transitions.md` §3.4, §4.3, §7; ADR-235, ADR-236
 - [ ] **MORPH-18**: Every transition uses springs, no linear curves: `spring.morph.open` on opening (about 350–450 ms, light bounce) and `spring.morph.close` on closing (about 250–300 ms). — `.spec/18-morph-transitions.md` §4.3, §7; `.spec/01-design.md` §8; ADR-236
-- [ ] **MORPH-19**: While something is open there is a dimmed, slightly blurred scrim, which leaves together with the close. — `.spec/18-morph-transitions.md` §4.2, §7; ADR-235, ADR-236
+- [ ] **MORPH-19**: While something is open there is a dimmed scrim, with no blur, which leaves together with the close. — `.spec/18-morph-transitions.md` §4.2, §7; ADR-235, ADR-238
 - [ ] **MORPH-20**: The surface keeps the glass during the whole flight, and the edit panel ends as glass. — `.spec/18-morph-transitions.md` §4.2, §7; ADR-236
 - [ ] **MORPH-21**: With the predictive back gesture the open surface shrinks towards its origin following the finger; on release it completes or reverts; with reduce motion nothing moves until release. — `.spec/18-morph-transitions.md` §3.5, §7; ADR-235, ADR-236
 - [ ] **MORPH-22**: A tap halfway through opening or closing reverses the transition from where it is, with no jumps. — `.spec/18-morph-transitions.md` §3.5, §7; ADR-235

@@ -11,7 +11,7 @@ Hoy los menús, hojas, paneles y pantallas aparecen deslizándose desde abajo o 
 - Los 14 puntos de apertura del inventario y el compositor de hijas (§3.4), en un panel y en dos paneles, con su tipo de destino: **anclado**, **panel** o **pantalla completa** (§3.2).
 - El caso especial de la tarjeta de tarea o nota que se convierte en el panel de edición, con elementos compartidos (§3.3).
 - El «Filtros» en línea de la barra lateral: se queda como expansión en línea, con una animación corta de desplegar y plegar (decisión 3).
-- El velo atenuado y algo desenfocado, el material durante el vuelo, el atrás predictivo, la interrupción, reducir movimiento y la accesibilidad (§4).
+- El velo atenuado, el material durante el vuelo, el atrás predictivo, la interrupción, reducir movimiento y la accesibilidad (§4).
 - **Un solo sistema reutilizable** para todas estas transiciones (§4.1).
 
 ### No incluye
@@ -71,7 +71,7 @@ El tipo y el destino vienen del inventario del 2026-12-09 y de las decisiones de
 - **Atrás predictivo de Android:** con el gesto atrás, lo abierto se va **encogiendo hacia su origen siguiendo el dedo**. Si se suelta pasado el punto de confirmación del sistema, el cierre se completa; si no, se **revierte** y lo abierto vuelve a su tamaño.
 - En las versiones de Android sin atrás predictivo, «atrás» cierra con la transición normal.
 - **Interrumpible:** si se toca (velo, origen u otro control que cierre) mientras algo se abre o se cierra, la transición **se revierte desde donde va**, sin saltos de posición, tamaño, radio ni opacidad.
-- **Origen no visible** al cerrar (o al abrir por una vía sin origen a la vista): en **todos** los casos, el mismo **fundido y escala corta** que la tarjeta (§3.3).
+- **Origen no visible** al cerrar (o al abrir por una vía sin origen a la vista): en **todos** los casos, el mismo **fundido y escala corta** (0,92, ADR-238) que la tarjeta (§3.3).
 - **Abrir algo mientras otro se cierra:** los dos se animan **a la vez**, cada uno hacia o desde su origen.
 - **Reducir movimiento con el gesto atrás:** mientras se arrastra no se mueve nada; al soltar, el fundido de §4.3.
 - El orden de cierre con «atrás» no cambia: primero lo de más arriba (§3.6).
@@ -101,7 +101,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 
 ### 4.2 Material y velo
 - La superficie **conserva el material Liquid Glass** (`GlassSurface`, [01](01-design.md) §3.1) durante toda la transformación. El panel de edición (filas 6 y 7) **termina en vidrio**, como la hoja de hoy; la petición permitía que terminara sólido y el usuario no lo usa (ADR-236). Los destinos a pantalla completa acaban con su aspecto de hoy.
-- Mientras algo está abierto, el fondo lleva un **velo atenuado y algo desenfocado**, que se va junto con el cierre (con el mismo avance, también en el atrás predictivo). La atenuación es la de hoy (negro con alfa 0,32, ADR-167, ADR-223); el desenfoque es nuevo y **su radio lo elige el usuario en el Fold** (§8). Su alcance (qué cubre) es el de hoy para cada superficie, y sigue siendo un botón «Cerrar» (ADR-180).
+- Mientras algo está abierto, el fondo lleva un **velo atenuado, sin desenfoque** (ADR-238), que se va junto con el cierre (con el mismo avance, también en el atrás predictivo). La atenuación es la de hoy (negro con alfa 0,32, ADR-167, ADR-223). Su alcance (qué cubre) es el de hoy para cada superficie, y sigue siendo un botón «Cerrar» (ADR-180).
 - La expansión en línea de «Filtros» (fila 14) no lleva velo.
 
 ### 4.3 Movimiento
@@ -170,7 +170,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - [ ] 16. Las secciones (cápsula, «Pantallas», Migradas y Canceladas desde «Más», «Ver todas») siguen cambiando con el deslizamiento vertical de [17](17-navigation.md) §4.3.
 - [ ] 17. «Filtros» de la barra lateral sigue desplegándose en línea, con una animación corta al desplegar y plegar, sin velo.
 - [ ] 18. Todas las transiciones usan springs, sin curvas lineales: `spring.morph.open` al abrir (unos 350–450 ms, rebote ligero) y `spring.morph.close` al cerrar (unos 250–300 ms).
-- [ ] 19. Mientras algo está abierto hay un velo atenuado y algo desenfocado, que se va junto con el cierre.
+- [ ] 19. Mientras algo está abierto hay un velo atenuado, sin desenfoque (ADR-238), que se va junto con el cierre.
 - [ ] 20. La superficie conserva el vidrio durante todo el vuelo, y el panel de edición termina en vidrio (§4.2).
 - [ ] 21. Con el gesto atrás predictivo lo abierto se encoge hacia su origen siguiendo el dedo; al soltar se completa o se revierte; con reducir animaciones no se mueve nada hasta soltar.
 - [ ] 22. Un toque a mitad de abrir o cerrar revierte la transición desde donde va, sin saltos.
@@ -182,10 +182,12 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - [ ] 28. Antes de construir ningún morph se mide en el Fold el costo del desplazamiento de la lista, y después los fotogramas del vuelo, con `measure-frames.sh`; un resultado más de 1 ms peor (media de p90) que la versión anterior al cambio, medida en la misma sesión (ADR-237), se informa al usuario antes de cambiar el material del vuelo.
 
 ## 8. Preguntas abiertas
-- [ ] **Valores que se eligen en el Fold (no bloquean):** el radio del desenfoque del velo, que elige el usuario (§4.2), y cuánto escala el «fundido y escala corta» (§3.5), que la petición no fija.
+Ninguna.
 
 ### Resueltas
 Respondidas por el usuario el 2026-12-09 (ADR-236), ya integradas arriba: elementos que viajan (§3.3), springs (§4.3), escalonado y fundido del contenido (§3.2), «Filtros» en línea y su popover (§3.4, §4.3), reducir movimiento y gesto atrás (§3.5), velo y material (§4.2), orígenes de las filas 3 a 5, 7, 11 a 13 y 15 (§3.4), origen no visible, aperturas simultáneas y fundidos restantes (§3.5, §3.6). Las aperturas por teclado y el `ContextMenu` quedan para [16](16-dex-keyboard.md) (§2).
+
+Los valores que se elegían en el Fold los fijó el usuario el 2026-12-09 (ADR-238): el velo no lleva desenfoque (§4.2) y la escala corta es 0,92 (§3.5).
 
 ## 9. Estado
 - **Estado:** Aprobado
