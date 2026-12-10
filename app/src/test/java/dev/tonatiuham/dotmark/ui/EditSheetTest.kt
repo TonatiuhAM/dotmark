@@ -355,16 +355,34 @@ class EditSheetTest {
     }
 
     @Test
-    fun aTagCoreRejectsBlocksSavingWithAnInlineErrorAndTheSheetStaysOpen() {
-        showSheet(row())
+    fun aTagCoreRejectsShowsTheInlineErrorWhenItIsTriedAndSavingDropsIt() {
+        showSheet(row(tags = listOf("CASA")))
 
         rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("año")
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput(" ")
 
         rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
-        rule.onNodeWithTag(EDIT_SAVE_TAG).assertIsNotEnabled()
-        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
-        assertEquals(0, calls.saved.size)
-        rule.onNodeWithTag(EDIT_TEXT_TAG).assertExists()
+        rule.onNodeWithTag(TAG_FIELD_TAG).assertTextContains("año")
+        rule.onNodeWithTag(EDIT_SAVE_TAG).assertIsEnabled()
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performScrollTo().performClick()
+        assertEquals(listOf("llamar" to listOf("CASA")), calls.saved)
+    }
+
+    @Test
+    fun whatIsLeftTypedInTheTagFieldIsNotSavedNorConverted() {
+        forBothConversions(tags = listOf("CASA")) { button ->
+            calls.saved.clear()
+            for (left in listOf("psico", "año")) {
+                rule.onNodeWithTag(TAG_FIELD_TAG).performTextReplacement(left)
+                rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertDoesNotExist()
+                rule.onNodeWithText(button).assertIsEnabled().performScrollTo().performClick()
+                rule.onNodeWithTag(EDIT_SAVE_TAG).assertIsEnabled().performScrollTo().performClick()
+            }
+            val only = "idea" to listOf("CASA")
+            assertEquals("saved", listOf(only, only), calls.saved)
+            assertEquals("converted", listOf(only, only), calls.converted)
+        }
     }
 
     @Test

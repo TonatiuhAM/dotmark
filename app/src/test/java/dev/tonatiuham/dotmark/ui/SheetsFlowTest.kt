@@ -174,20 +174,46 @@ class SheetsFlowTest {
     }
 
     @Test
-    fun aTagCoreRejectsKeepsTheSheetOpenShowsTheErrorAndWritesNothing() {
+    fun aTagCoreRejectsShowsTheErrorAndTheEntryIsCreatedWithoutIt() {
         launch("- [ ] a")
         val original = file.readBytes()
 
         openComposer()
         rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
-        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("año")
-        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
-        rule.waitForIdle()
-
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("psico ")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("año ")
         rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
-        assertEquals(1, countTag(COMPOSER_TEXT_TAG))
-        assertTrue("nothing was written", file.readBytes().contentEquals(original))
-        assertEquals("no failure notice either: this is not a write failure", 0, count("No se pudo guardar el cambio. El archivo no se modificó."))
+        assertTrue("nothing is written yet", file.readBytes().contentEquals(original))
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        waitForBytes(original)
+
+        val diff = ByteDiff.diff(original, file.readBytes())
+        assertEquals("nothing is removed", emptyList<Int>(), diff.removed)
+        assertEquals("- [ ] \$PSICO: llamar", ByteDiff.lines(file.readBytes())[diff.added.single()].trimEnd('\n'))
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+    }
+
+    /** A search left in "Tags" is not a tag (ADR-243): neither the entry that is made nor the one that is edited has it. */
+    @Test
+    fun aSearchLeftInTheTagFieldIsWrittenNowhere() {
+        launch("- [ ] a", "- [ ] \$CASA: b")
+        val original = file.readBytes()
+        openComposer()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("c")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("ca")
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        waitForBytes(original)
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+        assertEquals(listOf("# 2026", "", dayHeading(today), "- [ ] a", "- [ ] \$CASA: b", "- [ ] c"), fileLines())
+
+        val created = file.readBytes()
+        rule.onNodeWithText("a").performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) > 0 }
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("otra")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("ca")
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+        waitForBytes(created)
+        assertEquals(listOf("# 2026", "", dayHeading(today), "- [ ] otra", "- [ ] \$CASA: b", "- [ ] c"), fileLines())
     }
 
     @Test

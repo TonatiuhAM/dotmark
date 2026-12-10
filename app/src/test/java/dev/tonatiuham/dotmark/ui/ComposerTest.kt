@@ -1,10 +1,14 @@
 package dev.tonatiuham.dotmark.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
@@ -13,14 +17,17 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
@@ -53,27 +60,31 @@ class ComposerTest {
     private val confirmed = mutableListOf<Confirmed>()
     private var busy by mutableStateOf(false)
 
+    @Composable
+    private fun Composer(
+        mode: ComposerMode = ComposerMode.NEW,
+        startKind: NewEntryKind = NewEntryKind.TASK,
+        busyOnConfirm: Boolean = false,
+    ) {
+        EntryComposer(
+            mode = mode,
+            startKind = startKind,
+            suggestions = listOf("CASA", "PSICO"),
+            busy = busy,
+            onConfirm = { kind, text, tags ->
+                confirmed += Confirmed(kind, text, tags)
+                if (busyOnConfirm) busy = true
+            },
+            onDismiss = {},
+        )
+    }
+
     private fun showComposer(
         mode: ComposerMode = ComposerMode.NEW,
         startKind: NewEntryKind = NewEntryKind.TASK,
-        suggestions: List<String> = listOf("CASA", "PSICO"),
         busyOnConfirm: Boolean = false,
     ) {
-        rule.setContent {
-            DotmarkTheme {
-                EntryComposer(
-                    mode = mode,
-                    startKind = startKind,
-                    suggestions = suggestions,
-                    busy = busy,
-                    onConfirm = { kind, text, tags ->
-                        confirmed += Confirmed(kind, text, tags)
-                        if (busyOnConfirm) busy = true
-                    },
-                    onDismiss = {},
-                )
-            }
-        }
+        rule.setContent { DotmarkTheme { Composer(mode, startKind, busyOnConfirm) } }
     }
 
     @Test
@@ -162,15 +173,34 @@ class ComposerTest {
     }
 
     @Test
-    fun aTagTypedButNotCommittedIsPartOfTheConfirmedTags() {
+    fun whatIsLeftTypedInTheTagFieldIsNotATagAndBlocksNothing() {
         showComposer()
         rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
         rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("casa ")
-        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("psico")
 
-        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        for (left in listOf("psico", "año")) {
+            rule.onNodeWithTag(TAG_FIELD_TAG).performTextReplacement(left)
+            rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertDoesNotExist()
+            rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).assertIsEnabled()
+            rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+            assertEquals(Confirmed(NewEntryKind.TASK, "llamar", listOf("CASA")), confirmed.last())
+        }
+        assertEquals(2, confirmed.size)
+    }
 
-        assertEquals(listOf(Confirmed(NewEntryKind.TASK, "llamar", listOf("CASA", "PSICO"))), confirmed)
+    @Test
+    fun whatIsLeftTypedInTheTagFieldOfTheChildComposerIsNotATagEither() {
+        showComposer(mode = ComposerMode.CHILD)
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("hija")
+
+        for (left in listOf("psico", "año")) {
+            rule.onNodeWithTag(TAG_FIELD_TAG).performTextReplacement(left)
+            rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertDoesNotExist()
+            rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).assertIsEnabled()
+            rule.onNodeWithTag(COMPOSER_TEXT_TAG).performKeyInput { pressKey(Key.Enter) }
+            assertEquals(Confirmed(NewEntryKind.TASK, "hija", emptyList()), confirmed.last())
+        }
+        assertEquals(2, confirmed.size)
     }
 
     @Test
@@ -185,26 +215,68 @@ class ComposerTest {
         assertEquals(listOf(Confirmed(NewEntryKind.NOTE, "hija", emptyList())), confirmed)
     }
 
-    // --- ADR-160: tags core does not accept block the confirmation ------------------------------------------------
+    // --- ADR-160, ADR-243: a tag core does not accept is not added; a text that is only a prefix blocks -----------
 
     @Test
-    fun aTagWithAnAccentShowsTheInlineErrorNamingTheAllowedCharactersAndBlocksTheConfirmation() {
+    fun aTagWithAnAccentShowsTheInlineErrorNamingTheAllowedCharactersWhenItIsTriedAndBlocksNothing() {
         showComposer()
         rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
 
-        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("año")
+        val field = rule.onNodeWithTag(TAG_FIELD_TAG)
+        field.performTextInput("año")
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertDoesNotExist()
 
-        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
-        rule.onNodeWithText(TAG_ERROR_TEXT, useUnmergedTree = true).assertExists()
+        val tries = listOf<() -> Unit>(
+            { field.performTextInput(" ") },
+            { field.performKeyInput { pressKey(Key.Enter) } },
+            { field.performImeAction() },
+        )
+        for (trying in tries) {
+            field.performTextReplacement("año")
+            trying()
+            rule.onNodeWithText(TAG_ERROR_TEXT, useUnmergedTree = true).assertExists()
+            rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
+            field.assertTextContains("año")
+            rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).assertIsEnabled()
+            field.performTextReplacement("añ")
+            rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertDoesNotExist()
+        }
         assertTrue("the error names the allowed characters", TAG_ERROR_TEXT.contains("A-Z") && TAG_ERROR_TEXT.contains("_"))
-        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).assertIsNotEnabled()
-        rule.onNodeWithTag(TAG_FIELD_TAG).assertTextContains("año")
+
+        field.performTextReplacement("año")
+        field.performKeyInput { pressKey(Key.Enter) }
         rule.onNodeWithTag(COMPOSER_TEXT_TAG).performKeyInput { pressKey(Key.Enter) }
-        assertEquals("a hardware Enter does not confirm either", emptyList<Confirmed>(), confirmed)
+        assertEquals("it is dropped", listOf(Confirmed(NewEntryKind.TASK, "llamar", emptyList())), confirmed)
+    }
+
+    /** The error is about what is typed: it does not come back by typing the same again. */
+    @Test
+    fun theErrorOfATriedTagGoesForGoodWhenWhatIsTypedChanges() {
+        showComposer()
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("año ")
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
+
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("s")
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextReplacement("año")
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
-    fun anInvalidTagIsNeverCommittedAsAChipNorStrippedInSilence() {
+    fun theErrorOfATriedTagSurvivesAFold() {
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent { DotmarkTheme { Composer() } }
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("año ")
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        rule.onNodeWithTag(TAG_FIELD_TAG).assertTextContains("año")
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun anInvalidTagIsNeverCommittedAsAChipNorStrippedInSilenceAndBlocksNothing() {
         showComposer()
         rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
 
@@ -215,15 +287,15 @@ class ComposerTest {
         rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
         rule.onNodeWithTag(TAG_FIELD_TAG).performKeyInput { pressKey(Key.Enter) }
         rule.onAllNodesWithText("AÑO").assertCountEquals(0)
-        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).assertIsNotEnabled()
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).assertIsEnabled()
     }
 
     @Test
-    fun correctingTheTagClearsTheErrorAndEnablesTheConfirmation() {
+    fun correctingTheTagClearsTheError() {
         showComposer()
         rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
-        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("año")
-        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).assertIsNotEnabled()
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("año ")
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
 
         rule.onNodeWithTag(TAG_FIELD_TAG).performTextClearance()
         rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("ano")
@@ -255,6 +327,83 @@ class ComposerTest {
 
         rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithText("PSICO_2").assertExists()
+    }
+
+    // --- "Listo" of the keyboard ----------------------------------------------------------------------------------
+
+    /** Counts how many times the keyboard is told to hide. */
+    private class Keyboard : SoftwareKeyboardController {
+        var hidden = 0
+
+        override fun hide() {
+            hidden++
+        }
+
+        override fun show() = Unit
+    }
+
+    private fun showComposerWithAKeyboard(): Keyboard {
+        val keyboard = Keyboard()
+        rule.setContent {
+            CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) { DotmarkTheme { Composer() } }
+        }
+        return keyboard
+    }
+
+    @Test
+    fun listoInTheTagFieldAddsWhatIsTypedAndHidesTheKeyboard() {
+        val keyboard = showComposerWithAKeyboard()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("nuevo")
+
+        rule.onNodeWithTag(TAG_FIELD_TAG).performImeAction()
+
+        rule.onNodeWithText("NUEVO").assertExists()
+        rule.onNodeWithTag(TAG_FIELD_TAG).assertTextContains("")
+        assertEquals("the keyboard hides", 1, keyboard.hidden)
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        assertEquals(listOf(Confirmed(NewEntryKind.TASK, "llamar", listOf("NUEVO"))), confirmed)
+    }
+
+    @Test
+    fun listoInTheTagFieldWithAnInvalidNameShowsTheErrorAndWithNoneOnlyHidesTheKeyboard() {
+        val keyboard = showComposerWithAKeyboard()
+        rule.onNodeWithTag(TAG_FIELD_TAG).performImeAction()
+        assertEquals("with nothing typed", 1, keyboard.hidden)
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertDoesNotExist()
+
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("año")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performImeAction()
+        assertEquals("with an invalid name", 2, keyboard.hidden)
+        rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag(TAG_FIELD_TAG).assertTextContains("año")
+    }
+
+    @Test
+    fun listoInTheTextFieldOnlyHidesTheKeyboard() {
+        val keyboard = showComposerWithAKeyboard()
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("nuevo")
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
+
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performImeAction()
+
+        assertEquals(1, keyboard.hidden)
+        rule.onNodeWithTag(TAG_FIELD_TAG).assertTextContains("nuevo")
+        rule.onAllNodesWithText("NUEVO").assertCountEquals(0)
+        assertEquals(emptyList<Confirmed>(), confirmed)
+    }
+
+    @Test
+    fun aHardwareEnterInTheTagFieldAddsWhatIsTypedOnceAndLeavesTheKeyboard() {
+        val keyboard = showComposerWithAKeyboard()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("nuevo")
+
+        rule.onNodeWithTag(TAG_FIELD_TAG).performKeyInput { pressKey(Key.Enter) }
+
+        rule.onAllNodesWithText("NUEVO").assertCountEquals(1)
+        assertEquals(0, keyboard.hidden)
+        assertEquals("it does not confirm", emptyList<Confirmed>(), confirmed)
     }
 
     // --- TagField on its own --------------------------------------------------------------------------------------
