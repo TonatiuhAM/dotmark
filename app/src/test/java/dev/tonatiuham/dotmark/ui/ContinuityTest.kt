@@ -2,11 +2,14 @@ package dev.tonatiuham.dotmark.ui
 
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
@@ -67,6 +70,8 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_SIDEBAR_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.morph.eachFrame
+import dev.tonatiuham.dotmark.ui.morph.surfaceBounds
 import dev.tonatiuham.dotmark.ui.nav.MORE_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.nav.PillSlot
 import dev.tonatiuham.dotmark.ui.nav.PillVisible
@@ -77,6 +82,7 @@ import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.settings.TIME_PICKER_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import dev.tonatiuham.dotmark.ui.states.STATE_CARD_TAG
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -127,10 +133,54 @@ class ContinuityTest {
         "- [ ] \$CASA: limpiar", "- [ ] \$TRABAJO: informe", "- [x] \$CASA: lavar", "- [x] \$TRABAJO: enviar", "- [ ] suelta", "- nota",
     )
 
+    /** Whether the composition of the Activity is there; with [launchRecreatable] a case takes it away and back. */
+    private var composed by mutableStateOf(true)
+
+    /** The saved state of the composition of [launchRecreatable]. */
+    private var savedState by mutableStateOf(SaveableStateRegistry(null) { true })
+
+    /**
+     * As [launchLines], with a recreation that can be read frame by frame ([recreateOneFrame]): `StateRestorationTester`
+     * composes nothing while the clock is paused.
+     */
+    private fun launchRecreatable(lines: List<String>) = launchLines(lines) { content ->
+        rule.setContent {
+            if (composed) CompositionLocalProvider(LocalSaveableStateRegistry provides savedState) { content() }
+        }
+    }
+
+    /** The Activity is recreated with the panes of [next], and composes the first frame of the new one. The clock is paused. */
+    private fun recreateOneFrame(next: PaneLayout) {
+        rule.waitForIdle()
+        val values = rule.runOnUiThread { savedState.performSave() }
+        composed = false
+        oneFrame()
+        assertEquals("the composition is gone", 0, count(CONTENT_PANE_TAG))
+        savedState = SaveableStateRegistry(values) { true }
+        layout = next
+        composed = true
+        oneFrame()
+    }
+
+    /** One frame of the paused clock, with what was pending before it. */
+    private fun oneFrame() {
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+    }
+
     private fun launch(rows: Int) =
         launchLines(listOf("# 2026", "", dayHeading(day1)) + (1..rows).map { "- [ ] tarea $it" })
 
-    private fun launchLines(lines: List<String>, leftHanded: Boolean = false, ops: FileOps = NioFileOps()) {
+    private fun launchLines(
+        lines: List<String>,
+        leftHanded: Boolean = false,
+        ops: FileOps = NioFileOps(),
+        show: (@Composable () -> Unit) -> Unit = { content ->
+            restoration = StateRestorationTester(rule)
+            restoration.setContent(content)
+        },
+    ) {
         file = folder.newFile("bujo.md")
         file.writeBytes(lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8))
         val preferences = InMemoryPreferencesStore()
@@ -139,8 +189,7 @@ class ContinuityTest {
         runBlocking { repository.setActiveFile(file.absolutePath) }
         container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
-        restoration = StateRestorationTester(rule)
-        restoration.setContent {
+        show {
             val base = LocalConfiguration.current
             val width = configWidthDp
             val config = remember(base, width) { Configuration(base).apply { if (width > 0) screenWidthDp = width } }
@@ -272,6 +321,79 @@ class ContinuityTest {
         assertEquals("the composer is still open", 1, count(COMPOSER_TEXT_TAG))
         rule.onNodeWithTag(COMPOSER_TEXT_TAG).assertTextContains("llamar al banco")
         assertArrayEquals("a layout change writes nothing", before, file.readBytes())
+    }
+
+    private fun tapScrim() {
+        rule.onNodeWithTag(SHEET_SCRIM_TAG).performTouchInput {
+            down(topCenter)
+            up()
+        }
+    }
+
+    /** Frames until the composer is at least half way between the "+" and the window's width; the clock is paused. */
+    private fun untilHalfWay(open: Boolean): Rect {
+        val half = windowWidth() / 2f
+        repeat(60) {
+            oneFrame()
+            val now = rule.surfaceBounds("Agregar tarea")
+            if (now != null && (if (open) now.width >= half else now.width <= half)) return now
+        }
+        error("the composer is never half way")
+    }
+
+    @Test
+    fun aFoldMidOpeningLeavesTheComposerOpenAndSettled() {
+        launchRecreatable(journal)
+        val before = file.readBytes()
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithContentDescription("Agregar").performClick()
+        val cut = untilHalfWay(open = true)
+        assertTrue("it is still opening: $cut", cut.width < windowWidth() - 1f)
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar al banco")
+
+        recreateOneFrame(PaneLayout.TWO)
+        val frames = List(30) { rule.surfaceBounds("Agregar tarea").also { oneFrame() } }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+
+        assertPanes(PaneLayout.TWO)
+        assertSheetWidth("Agregar tarea", PaneLayout.TWO)
+        val rest = paneBounds("Agregar tarea")
+        frames.forEachIndexed { i, frame -> assertEquals("it does not move after the fold (frame $i)", rest, frame) }
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).assertTextContains("llamar al banco")
+
+        val closing = rule.eachFrame(change = ::tapScrim) { rule.surfaceBounds("Agregar tarea") }.filterNotNull()
+        assertEquals("the composer closes", 0, count(COMPOSER_TEXT_TAG))
+        val plus = plusBounds()
+        assertEquals("into the + of the new form", plus.center.x, closing.last().center.x, 2f)
+        assertEquals("into the + of the new form", plus.center.y, closing.last().center.y, 2f)
+        assertTrue("with the morph", closing.any { it.width < rest.width * 0.75f && it.width > plus.width + 1f })
+        assertArrayEquals("nothing was written", before, file.readBytes())
+    }
+
+    @Test
+    fun aFoldMidClosingLeavesItClosed() {
+        launchRecreatable(journal)
+        val before = file.readBytes()
+        rule.onNodeWithContentDescription("Agregar").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar al banco")
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        tapScrim()
+        untilHalfWay(open = false)
+
+        recreateOneFrame(PaneLayout.TWO)
+        repeat(30) { i ->
+            assertEquals("the composer is not there (frame $i)", null, rule.surfaceBounds("Agregar tarea"))
+            assertEquals("nor its scrim (frame $i)", 0, count(SHEET_SCRIM_TAG))
+            oneFrame()
+        }
+        rule.mainClock.autoAdvance = true
+        assertPanes(PaneLayout.TWO)
+        assertEquals(null, viewModel.composer.value)
+        assertArrayEquals("nothing was written", before, file.readBytes())
     }
 
     /**
