@@ -284,7 +284,7 @@ Plans:
   5. Any discarded fix from the "Problemas de formato" list ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior") closes the list so "Ver qué pasó" is visible (ADR-221, extended by ADR-232), with a test.
   6. Everything that opens is born from the control that opened it and shrinks back into it, as one glass surface and with one mechanism (spec 18): menus, panels and full screens, with the back gesture under the finger, reversible half way, a short fade with reduce motion; section changes keep the slide, no logic changes and nothing is written.
   7. The create and edit panel follows the user's mockup (spec 06 §3.4): the tags are one scrolling row of coloured pills that can be assigned, removed, searched and created, the actions are buttons in two columns, a pending task can become a note (and a note a task) with "Deshacer" and only its own line changed, and "Borrar" asks for confirmation in a panel born from the button.
-**Plans:** 22/32 plans executed
+**Plans:** 23/32 plans executed
 
 Plans:
 - [x] 05.1-01-PLAN.md — Tracer: ListFrame with the vertical section slide (SectionSlots, one list slot, non-section cross-fade)
@@ -309,7 +309,7 @@ Plans:
 - [x] 05.1-29-PLAN.md — Panel: the tags as one row of pills; only what is committed is a tag (wave 15)
 - [x] 05.1-30-PLAN.md — Panel: the buttons in two columns, their icons and the foot (wave 16)
 - [x] 05.1-31-PLAN.md — Panel: "Borrar" asks for confirmation, the first stacked surface (wave 17)
-- [ ] 05.1-32-PLAN.md — Device: the user reviews the panel on the Fold against their mockup (needs the user) (wave 18)
+- [x] 05.1-32-PLAN.md — Device: the user reviews the panel on the Fold against their mockup (needs the user) (wave 18)
 - [ ] 05.1-22-PLAN.md — "Más" and the Filtros popover, anchored; the inline Filtros unfolds (wave 19)
 - [ ] 05.1-23-PLAN.md — The format list and its confirmations, stacked (wave 20)
 - [ ] 05.1-24-PLAN.md — "Ver qué pasó", the time picker and the child composer (asks only if the last cannot be built) (wave 21)

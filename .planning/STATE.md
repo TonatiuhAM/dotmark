@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-31-PLAN.md
-last_updated: "2026-12-10T04:59:23.554Z"
+stopped_at: Completed 05.1-32-PLAN.md
+last_updated: "2026-12-10T05:23:05.000Z"
 last_activity: 2026-12-09
-last_activity_desc: 05.1-31 complete ("Borrar" of the panel asks for confirmation, the first surface over another, ADR-241)
-state_head: 23abec62a7980316674c458cdd1740e1f2140cbe
+last_activity_desc: 05.1-32 complete (the user accepted the create and edit panel on the Fold as built, ADR-242)
+state_head: 03b129e01ac19381e5eff01b5b2433f2909091fc
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 99
-  completed_plans: 89
+  completed_plans: 90
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 32, the last of the create and edit panel: the user reviews it on the Fold (32 in all; order: 28 to 32, then 22 to 27, then 13, 14 and 15)
+Plan: 22, the first of the rest of the morph (32 in all; order: 22 to 27, then 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-09 — 05.1-31 complete ("Borrar" of the panel asks for confirmation, the first surface over another; 1619 tests)
+Last activity: 2026-12-09 — 05.1-32 complete (the user accepted the create and edit panel on the Fold as built; 1628 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -148,6 +148,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P29 | 23 min | 3 tasks | 12 files |
 | Phase 05.1 P30 | 15 min | 2 tasks | 12 files |
 | Phase 05.1 P31 | 20 min | 2 tasks | 13 files |
+| Phase 05.1 P32 | about 20 min, with the review | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -298,6 +299,7 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-29: a pill is as wide assigned as available (its sign changes side), so a tap moves the others only by the change of order (to review on the Fold in 05.1-32)
 - [Phase 05.1]: 05.1-29: a pill flies only if the whole of it is in sight; one cut by the edge of the row fades like those out of it (to review on the Fold in 05.1-32)
 - [Phase 05.1]: 05.1-30: 16 dp between the rows and columns of buttons (ADR-242 (d) and the mockup), and between the title and the Tags field (the mockup; to review on the Fold in 05.1-32)
+- [Phase 05.1]: 05.1-32: the user accepted the create and edit panel on the Fold as built («esta bien y continua», 2026-12-09), with what ADR-242 proposes; plan 05.1-15 turns it to Aprobada. Undoing a conversion was not shown on the phone: plan 05.1-14 checks it
 
 ### Pending Todos
 
@@ -328,6 +330,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T04:59:23.180Z
-Stopped at: Completed 05.1-31-PLAN.md
+Last session: 2026-12-10T05:23:05.000Z
+Stopped at: Completed 05.1-32-PLAN.md
 Resume file: None
