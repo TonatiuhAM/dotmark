@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-16-PLAN.md
-last_updated: "2026-12-10T00:32:13.645Z"
+stopped_at: Completed 05.1-17-PLAN.md
+last_updated: "2026-12-10T01:03:24.247Z"
 last_activity: 2026-12-09
-last_activity_desc: 05.1-16 complete (morph host at the root; Gate A measured and accepted, ADR-237)
-state_head: 357a34cd16d575c202874df8f781b6b369f75804
+last_activity_desc: 05.1-17 complete (the + becomes the composer and comes back; fade with a short scale; reduce motion)
+state_head: 684132657021afc26af82093ee83e11e78e1c1b8
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 94
-  completed_plans: 80
+  completed_plans: 81
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 17 of 27 (order: 17 to 27, then 13, 14 and 15)
+Plan: 18 of 27 (order: 17 to 27, then 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-09 — 05.1-16 complete (morph host at the root with no users; Gate A measured on the Fold and accepted by the user, ADR-237)
+Last activity: 2026-12-09 — 05.1-17 complete (the + becomes the composer and comes back, through morphSource and MorphSurface; 1426 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -140,6 +140,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P11 | 14 min | 2 tasks | 13 files |
 | Phase 05.1 P12 | 17 min | 3 tasks | 7 files |
 | Phase 05.1 P16 | 5 min code + device | 3 tasks | 13 files |
+| Phase 05.1 P17 | 26 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -274,6 +275,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-12: a right swipe's 'only its line' is checked as spec 06's migrate action: only the swiped row is removed; the added lines are the row as [>], its copy and tomorrow's heading
 - [Phase 05.1]: 05.1-16: MorphHost (SharedTransitionLayout) is at the root of the app with no users; on the Fold it costs 0.1 to 0.2 ms of p90 while the list scrolls
 - [Phase 05.1]: 05.1-16: ADR-237 (user, 2026-12-09): the measured scroll speed is accepted; each change is measured against the version before it in the same session and the user is asked if the mean p90 is more than 1 ms worse; no fixed figure from another day
+- [Phase 05.1]: 05.1-17: on closing, the keyboard does not count as covering the origin and is hidden when the close starts; by the letter of the plan nearly every close of the composer would fade (to review on the Fold in 05.1-21)
+- [Phase 05.1]: 05.1-17: the icon and the accent of the + are gone by half the expansion, where the content starts; the icon turns its 45 degrees in that half (to review on the Fold in 05.1-21)
 
 ### Pending Todos
 
@@ -304,6 +307,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T00:32:13.351Z
-Stopped at: Completed 05.1-16-PLAN.md
+Last session: 2026-12-10T01:03:23.906Z
+Stopped at: Completed 05.1-17-PLAN.md
 Resume file: None
