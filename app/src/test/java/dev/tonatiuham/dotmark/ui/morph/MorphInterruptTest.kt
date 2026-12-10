@@ -133,6 +133,13 @@ class MorphInterruptTest {
 
     private fun set(change: () -> Unit) = rule.runOnUiThread(change)
 
+    /** One frame of the paused clock. The wait sends it the changes of state before and composes what the frame brings. */
+    private fun oneFrame() {
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+    }
+
     private fun openAtRest(): Rect {
         set { open = true }
         rule.waitForIdle()
@@ -248,7 +255,7 @@ class MorphInterruptTest {
         openAtRest()
         rule.mainClock.autoAdvance = false
         set { open = false }
-        repeat(2) { rule.mainClock.advanceTimeByFrame() }
+        repeat(2) { oneFrame() }
         val control = bounds(WRITE_TAG)
         assertTrue("the control is in sight", checkNotNull(rule.surfaceBounds(PANEL)).contains(control.center))
 
@@ -270,7 +277,7 @@ class MorphInterruptTest {
         rule.mainClock.autoAdvance = false
         down(control.center)
         set { open = false }
-        rule.mainClock.advanceTimeByFrame()
+        repeat(2) { oneFrame() }
 
         up()
         settle()
@@ -285,10 +292,7 @@ class MorphInterruptTest {
         val spot = Offset(source.right - 10f, source.bottom - 16f)
         rule.mainClock.autoAdvance = false
         set { open = true }
-        repeat(8) {
-            rule.mainClock.advanceTimeByFrame()
-            rule.surfaceBounds(PANEL)
-        }
+        repeat(8) { oneFrame() }
         assertTrue("it covers its origin", checkNotNull(rule.surfaceBounds(PANEL)).contains(spot))
 
         tap(spot)
@@ -453,7 +457,7 @@ class MorphInterruptTest {
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
         tapScrim()
-        repeat(4) { rule.mainClock.advanceTimeByFrame() }
+        repeat(4) { oneFrame() }
 
         tap(row)
         settle()
@@ -492,10 +496,10 @@ class MorphInterruptTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun aComposerReopenedAfterItsWriteIsANewOne() {
         launch()
-        val opening = rule.eachFrame(change = ::tapPlus) { frame() }.filterNotNull()
-        val rest = checkNotNull(rule.surfaceBounds(COMPOSER))
-        tapScrim()
+        tapPlus()
         rule.waitForIdle()
+        val rest = checkNotNull(rule.surfaceBounds(COMPOSER))
+        val closing = rule.eachFrame(change = ::tapScrim) { frame() }.filterNotNull()
         type()
         val id = checkNotNull(app.viewModel.composer.value).id
         rule.mainClock.autoAdvance = false
@@ -506,7 +510,7 @@ class MorphInterruptTest {
 
         val state = checkNotNull(app.viewModel.composer.value) { "it did not open again" }
         assertNotEquals("a new composer", id, state.id)
-        assertTurnsWithNoJump("the composer", flight, opening)
+        assertTurnsWithNoJump("the composer", flight, closing)
         assertBounds("it is open", rest, checkNotNull(rule.surfaceBounds(COMPOSER)))
         val text = rule.onNodeWithTag(COMPOSER_TEXT_TAG).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
         assertEquals("with no text", "", text)
@@ -525,7 +529,7 @@ class MorphInterruptTest {
         tap(confirm)
         tap(confirm)
         waitForTheWrite()
-        rule.mainClock.advanceTimeByFrame()
+        oneFrame()
         tap(confirm)
         settle()
         waitFor { !app.viewModel.busy.value }

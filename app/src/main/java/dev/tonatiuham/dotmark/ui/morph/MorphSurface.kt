@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -154,6 +155,10 @@ private class MorphShape(private val sizes: MorphSize) : Shape {
  * that calls [onDismiss]. [title] is its spoken title (`paneTitle`, ADR-180). As a [MorphKind.Panel] it is glass at the sheet
  * level, docked at the bottom of [modifier]'s box and lifted by the keyboard; it swallows the taps on itself.
  *
+ * A flight can be turned round at any moment (spec 18 section 3.5). A surface that closes is inert: it and its scrim take
+ * every tap, and one on the scrim, in the place of the origin or on a control that only closes it ([morphClose]) calls
+ * [onReopen], which has to make [open] true again with what the surface had, or with something new if it has written.
+ *
  * It comes out of its origin and goes back into it when that is in sight, and otherwise fades at its place with a short
  * scale ([MorphFlight], decided once for each opening and each close). In a morph the surface is remeasured to the animated
  * bounds while its content is laid out once, at the size it rests at, and appears from half the expansion. Without a
@@ -175,13 +180,15 @@ internal fun MorphSurface(
     // Not an `AnimatedVisibility`: it keeps its content two frames after the transition ends, and with the flight over the
     // shared bounds would give it those at its full size.
     val seen = if (host == null) shown.currentState || shown.targetState else host.isShown(key)
+    val taps = remember(host, key) { MorphTaps(origin = { host?.origin(key) }, isFlying = { host?.isFlying(key) == true }) }
+    SideEffect { taps.update(open, onDismiss, onReopen) }
     HideKeyboardOnClose(open)
     Box(modifier.fillMaxSize()) {
-        if (open || seen) MorphScrim(shown, springs = host != null && !LocalReduceMotion.current, onDismiss)
+        if (open || seen) MorphScrim(shown, springs = host != null && !LocalReduceMotion.current, onClick = taps::turn)
         if (seen) {
             when (kind) {
                 MorphKind.Panel -> PlacedWhile({ host?.isShown(key) != false }, Modifier.align(Alignment.BottomCenter).imePadding()) {
-                    MorphPanel(key, title, host, shown, content)
+                    CompositionLocalProvider(LocalMorphTaps provides taps) { MorphPanel(key, title, host, shown, taps, content) }
                 }
             }
         }
@@ -199,9 +206,6 @@ private fun PlacedWhile(shown: () -> Boolean, modifier: Modifier, content: @Comp
         layout(placeable.width, placeable.height) { if (shown()) placeable.place(0, 0) }
     }
 }
-
-/** Marks a control of a [MorphSurface] that only closes it: a tap on it while the surface closes opens it again. */
-internal fun Modifier.morphClose(): Modifier = this
 
 /** Keeps [key] in the host's list while [open], and follows the host's one transition. */
 @OptIn(ExperimentalTransitionApi::class)
@@ -243,7 +247,7 @@ private fun fadeMillis(): Int = if (LocalReduceMotion.current) MotionTokens.FADE
  * T-05.1-25) until its close has ended, as dark as the flight has got.
  */
 @Composable
-private fun MorphScrim(shown: Transition<Boolean>, springs: Boolean, onDismiss: () -> Unit) {
+private fun MorphScrim(shown: Transition<Boolean>, springs: Boolean, onClick: () -> Unit) {
     val fade = fadeMillis()
     val opening = motionSpring<Float>(Springs.morphOpen)
     val closing = motionSpring<Float>(Springs.morphClose)
@@ -260,7 +264,7 @@ private fun MorphScrim(shown: Transition<Boolean>, springs: Boolean, onDismiss: 
                 indication = null,
                 onClickLabel = ACTION_CLOSE,
                 role = Role.Button,
-                onClick = onDismiss,
+                onClick = onClick,
             )
             .testTag(SHEET_SCRIM_TAG),
     )
@@ -273,6 +277,7 @@ private fun MorphPanel(
     title: String,
     host: MorphHostState?,
     shown: Transition<Boolean>,
+    taps: MorphTaps,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val morphs = host?.flightOf(key) == MorphFlight.Morph
@@ -286,7 +291,7 @@ private fun MorphPanel(
     GlassPanel(
         title = title,
         shape = shape,
-        modifier = flight.then(remember(sizes) { sizes.reader() }),
+        modifier = flight.then(remember(sizes) { sizes.reader() }).flightTaps(taps),
         contentModifier = atRestSize.then(late),
         behind = { if (morphs) OriginFace(sizes) },
     ) {

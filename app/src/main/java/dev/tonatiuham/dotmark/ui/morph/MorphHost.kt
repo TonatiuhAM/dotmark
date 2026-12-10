@@ -3,6 +3,7 @@ package dev.tonatiuham.dotmark.ui.morph
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.VisibilityThreshold
@@ -35,6 +36,7 @@ import dev.tonatiuham.dotmark.domain.settings.NotificationKind
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.Springs
 import java.time.LocalDate
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -121,11 +123,27 @@ internal class MorphHostState(
     /** The flight each key was given the last time it opened or closed. */
     private var flights by mutableStateOf(emptyMap<MorphKey, MorphFlight>())
 
+    /** The list the transition was last sent to, a frame or two before the transition itself. */
+    private var heading = state.targetState
+
+    /**
+     * The keys that are opening or closing. The transition knows only the lists of its last change, so a key that another
+     * opening or close cut in on stays here until everything is at rest: both fly at once (spec 18 section 3.5).
+     */
+    private var flying by mutableStateOf(emptySet<MorphKey>())
+
+    /** Whether the flight under way began with everything at rest, so going back the way it came ends at rest too. */
+    private var direct = true
+
+    /** What moves the transition now. */
+    private var flight: Job? = null
+
+    private val isMoving: Boolean get() = transition.currentState != transition.targetState
+
     private val origins = HashMap<MorphKey, MorphOrigin>()
 
     /**
-     * The spring of a flight: [Springs.morphOpen] when the key enters, [Springs.morphClose] when it leaves. The API reads it
-     * only when the animation starts, so an opening reversed half way keeps the opening spring (and its small bounce).
+     * The spring of a flight: [Springs.morphOpen] when the key enters, [Springs.morphClose] when it leaves.
      */
     fun boundsTransform(key: MorphKey) = BoundsTransform { _, _ ->
         val token = if (key in transition.targetState) Springs.morphOpen else Springs.morphClose
@@ -143,10 +161,10 @@ internal class MorphHostState(
     }
 
     /** Whether the surface of [key] is open, opening or closing: its origin is then not drawn. */
-    fun isShown(key: MorphKey): Boolean = key in transition.currentState || key in transition.targetState
+    fun isShown(key: MorphKey): Boolean = key in transition.currentState || key in transition.targetState || isFlying(key)
 
     /** Whether [key] is opening or closing now. */
-    private fun isFlying(key: MorphKey): Boolean = (key in transition.currentState) != (key in transition.targetState)
+    fun isFlying(key: MorphKey): Boolean = isMoving && key in flying
 
     /**
      * Whether the origin of [key] carries the shared bounds: only in flight, or about to be. An origin that kept them while
@@ -182,12 +200,14 @@ internal class MorphHostState(
     suspend fun fly() = coroutineScope {
         snapshotFlow { asked }.collectLatest { next ->
             armed = emptySet()
-            val from = state.targetState
+            val from = heading
             if (next == from) return@collectLatest
             val opening = next - from.toSet()
             val closing = from - next.toSet()
+            val atRest = !isMoving && state.targetState == from
+            val inFlight = if (atRest) emptySet() else flying
             // A key in flight is being reversed: it goes back the way it came.
-            val decided = (opening + closing).filterNot { isFlying(it) }.associateWith { key ->
+            val decided = (opening + closing).filterNot { it in inFlight }.associateWith { key ->
                 // Of several that close at once only the lowest morphs: the origins of the others go with it (section 3.6).
                 if (key in closing && key != closing.first()) MorphFlight.Fade else decide(key, closing = key in closing)
             }
@@ -199,13 +219,40 @@ internal class MorphHostState(
                 withFrameNanos {}
                 withFrameNanos {}
             }
-            // Outside this block, so a flight goes on while the next one is being armed; the state cancels the old one itself.
-            this@coroutineScope.launch {
-                withContext(if (reduceMotion()) FullSpeed else coroutineContext) { state.animateTo(next) }
+            val turnsRound = !atRest && direct && next == state.currentState && !reduceMotion()
+            if (atRest) direct = true else if (!turnsRound && next != state.targetState) direct = false
+            heading = next
+            flying = inFlight + opening + closing
+            // Outside this block, so a flight goes on while the next one is being armed.
+            flight?.cancel()
+            flight = this@coroutineScope.launch {
+                when {
+                    turnsRound -> rewind(next)
+                    reduceMotion() -> withContext(FullSpeed) { state.animateTo(next) }
+                    else -> state.animateTo(next)
+                }
             }
-            snapshotFlow { state.targetState }.first { it == next }
+            if (!turnsRound) snapshotFlow { state.targetState }.first { it == next }
             armed = emptySet()
         }
+    }
+
+    /**
+     * Takes the flight under way back to [start], where it began, by the way it came and from the speed it has. Nothing can
+     * jump on it. `animateTo(start)` would also turn it round, but Compose then adds the speed of the new flight to that of
+     * the old one, which goes on underneath, and the surface lurches forward before it turns.
+     */
+    private suspend fun rewind(start: List<MorphKey>) {
+        val target = state.targetState
+        val lasts = transition.totalDurationNanos / 1_000_000_000f
+        coroutineScope {
+            val fraction = Animatable(state.fraction, visibilityThreshold = 0.001f)
+            val follow = launch { snapshotFlow { fraction.value }.collect { state.seekTo(it.coerceIn(0f, 1f), target) } }
+            val spring = spring<Float>(Springs.morphClose.dampingRatio, Springs.morphClose.stiffness)
+            fraction.animateTo(0f, spring, initialVelocity = if (lasts > 0f) 1f / lasts else 0f)
+            follow.cancel()
+        }
+        state.snapTo(start)
     }
 }
 

@@ -726,7 +726,8 @@ private class Last<T : Any> {
 
 /**
  * Composes [content] for the last non-null [value]; `visible` is false once [value] is null, which plays the sheet's exit.
- * Each sheet keys its own state to what opened it, so opening it again never shows what was typed the time before.
+ * Each sheet keys its own state to what opened it, so opening it again never shows what was typed the time before, unless
+ * a tap turned its close round ([AppViewModel.reopen]).
  */
 @Composable
 private fun <T : Any> Held(value: T?, content: @Composable (held: T, visible: Boolean) -> Unit) {
@@ -805,7 +806,10 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
         }
     }
     Held(composer) { state, visible ->
-        key(state.id) {
+        // The composer of a child opens from the edit panel, not from the "+" (spec 18 section 3.4 row 15).
+        val morphKey = if (state.mode == ComposerMode.CHILD) MorphKey.Child else MorphKey.Plus
+        // One surface for every opening from the same origin, so a new one turns the close of the last one round.
+        key(morphKey) {
             EntryComposer(
                 mode = state.mode,
                 startKind = state.kind,
@@ -814,8 +818,10 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
                 onConfirm = viewModel::onCompose,
                 onDismiss = viewModel::closeSheet,
                 visible = visible,
-                // The composer of a child opens from the edit panel, not from the "+" (spec 18 section 3.4 row 15).
-                morphKey = if (state.mode == ComposerMode.CHILD) MorphKey.Child else MorphKey.Plus,
+                morphKey = morphKey,
+                id = state.id,
+                // After a write there is nothing to put back: the "+" opens a new composer.
+                onReopen = { if (!viewModel.reopen() && morphKey == MorphKey.Plus) viewModel.openComposer() },
             )
         }
     }

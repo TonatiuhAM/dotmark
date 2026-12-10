@@ -512,11 +512,32 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** The "Filtros" circle (spec 17 §3.2): opens the filter sheet over the current screen. */
     fun openFilter() {
         val key = currentViewKey() ?: return
+        dismissed = null
         _filterSheet.value = FilterSheetState(++sheetSequence, key)
     }
 
-    fun closeFilter() {
-        _filterSheet.value = null
+    fun closeFilter() = dismiss(_filterSheet, closed = null)
+
+    /** What puts back the sheet or panel the user dismissed last ([reopen]); null once something else opened or was written. */
+    private var dismissed: (() -> Unit)? = null
+
+    /** Closes what [state] holds because the user dismissed it, and keeps it for [reopen]. With nothing open it does nothing. */
+    private fun <T> dismiss(state: MutableStateFlow<T>, closed: T) {
+        val dropped = state.value
+        if (dropped == closed) return
+        state.value = closed
+        dismissed = { state.value = dropped }
+    }
+
+    /**
+     * Opens the sheet or panel that was dismissed last again, exactly as it was: the same state, so what was typed in it is
+     * still there (spec 18 section 3.5). False when there is none, because it wrote something or something else came after.
+     */
+    fun reopen(): Boolean {
+        val putBack = dismissed ?: return false
+        dismissed = null
+        putBack()
+        return true
     }
 
     /**
@@ -530,6 +551,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         val kept = if (available != null) filter.prunedTo(available) else filter
         _views.update { it + (key to ScreenView(kept, grouped)) }
         forgetPanelTag(key)
+        dismissed = null
         _filterSheet.value = null
     }
 
@@ -567,18 +589,18 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun openFormatList() {
+        dismissed = null
         _formatListOpen.value = true
     }
 
-    fun closeFormatList() {
-        _formatListOpen.value = false
-    }
+    fun closeFormatList() = dismiss(_formatListOpen, closed = false)
 
     /**
      * Tap on the body of [row] of [list]: opens its edit sheet. The target keeps the model [list] was projected from
      * (every write is built from it, Pitfall 3) and the entry's own tags, which the sheet prefills.
      */
     fun openEdit(list: ProjectedList, row: EntryRow) {
+        dismissed = null
         _editTarget.value = EditTarget(++sheetSequence, list.model, row, ownTagsOf(list.model, row.index))
     }
 
@@ -588,30 +610,28 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun openComposer() {
         val path = (container.repository.state.value as? RepositoryState.Loaded)?.path
+        dismissed = null
         _composer.value = ComposerState(++sheetSequence, ComposerMode.NEW, path = path)
     }
 
     /** "Añadir subtarea" or "Añadir subnota" of the open edit sheet: the sheet gives way to the child composer. */
     fun openChildComposer(kind: NewEntryKind) {
         val parent = _editTarget.value ?: return
+        dismissed = null
         _editTarget.value = null
         _composer.value = ComposerState(++sheetSequence, ComposerMode.CHILD, parent, kind)
     }
 
     /** Closes the composer and the edit sheet without writing. */
     fun closeSheet() {
-        _composer.value = null
-        _editTarget.value = null
+        dismiss(_composer, closed = null)
+        dismiss(_editTarget, closed = null)
     }
 
-    fun closeFixChoice() {
-        _fixChoice.value = null
-    }
+    fun closeFixChoice() = dismiss(_fixChoice, closed = null)
 
     /** "Dejar como está": the heading fix is dropped and nothing is written. */
-    fun onCancelHeadingFix() {
-        _headingFix.value = null
-    }
+    fun onCancelHeadingFix() = dismiss(_headingFix, closed = null)
 
     /**
      * "Corregir todo" of the format list (C-03, ADR-210): opens the confirmation with every change of [problems], the list
@@ -620,13 +640,12 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun onFixAll(problems: FormatProblemList) {
         if (problems.fixAll.items.isEmpty()) return
+        dismissed = null
         _fixAll.value = FixAll(problems.model, problems.fixAll)
     }
 
     /** "Dejar como está" of the "Corregir todo" confirmation: the batch is dropped and nothing is written. */
-    fun onCancelFixAll() {
-        _fixAll.value = null
-    }
+    fun onCancelFixAll() = dismiss(_fixAll, closed = null)
 
     /** Whether "Hacer subtarea de la anterior" is offered for the entry of [target] (ADR-117). */
     fun canMakeChild(target: EditTarget): Boolean = entryUseCases.canMakeChildOfPrevious(target.model, target.row.index)
@@ -700,6 +719,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun onFixProblem(problem: FormatProblem) {
         val model = formatProblems.value?.model ?: return
+        dismissed = null
         when (problem.kind) {
             ProblemKind.HEADING ->
                 _headingFix.value = HeadingFix(model, problem.index, entryUseCases.fixHeadingPreview(model, problem.index))
@@ -742,7 +762,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Closes every sheet that writes, after one wrote or with the file it was planned on: none of them can be put back. */
     private fun closeSheets() {
+        dismissed = null
         _composer.value = null
         _editTarget.value = null
         _fixChoice.value = null
@@ -761,6 +783,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** Shows [screen] and closes the "Más" popover. Opening the ritual or the settings remembers the screen it was opened from. */
     fun navigate(screen: Screen) {
         if ((screen == Screen.Ritual || screen == Screen.Settings) && _screen.value != screen) previousScreen = _screen.value
+        dismissed = null
         _screen.value = screen
         _menuOpen.value = false
     }
@@ -814,19 +837,19 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun onBack(): Boolean = when {
         _filterSheet.value != null -> {
-            _filterSheet.value = null
+            closeFilter()
             true
         }
         _headingFix.value != null -> {
-            _headingFix.value = null
+            onCancelHeadingFix()
             true
         }
         _fixAll.value != null -> {
-            _fixAll.value = null
+            onCancelFixAll()
             true
         }
         _fixChoice.value != null -> {
-            _fixChoice.value = null
+            closeFixChoice()
             true
         }
         _composer.value != null || _editTarget.value != null -> {
@@ -834,11 +857,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             true
         }
         _formatListOpen.value -> {
-            _formatListOpen.value = false
+            closeFormatList()
             true
         }
         _discardOpen.value -> {
-            _discardOpen.value = false
+            closeDiscard()
             true
         }
         _menuOpen.value -> {
@@ -856,7 +879,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             true
         }
         _screen.value != Screen.Home -> {
-            _screen.value = Screen.Home
+            navigate(Screen.Home)
             true
         }
         else -> false
@@ -948,16 +971,17 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     /** "Ver qué pasó": opens the panel over the last discarded write. */
     fun openDiscard() {
-        if (_discard.value != null) _discardOpen.value = true
+        if (_discard.value == null) return
+        dismissed = null
+        _discardOpen.value = true
     }
 
     /** Closes the panel; the banner stays (no spec says when it goes away). */
-    fun closeDiscard() {
-        _discardOpen.value = false
-    }
+    fun closeDiscard() = dismiss(_discardOpen, closed = false)
 
     /** Removes the banner and closes the panel. */
     fun dismissDiscard() {
+        dismissed = null
         _discard.value = null
         _discardIsNote.value = false
         _discardOpen.value = false
@@ -986,6 +1010,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun handle(result: UseCaseResult, noteTarget: Boolean = false) {
         when (result) {
             is UseCaseResult.Done -> {
+                dismissed = null
                 result.offerUndo?.let { _notice.value = Notice.Undo(it, ++noticeSequence) }
                 if (ActionWarning.COPY_KEPT in result.warnings) showMessage(COPY_KEPT_TEXT)
             }

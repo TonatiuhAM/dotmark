@@ -18,7 +18,9 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,6 +35,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -87,7 +90,9 @@ internal fun flattenLineBreaks(text: String): String = text.replace("\r\n", " ")
  * tarea" or "Agregar nota"), is disabled for blank text and while [busy], and a hardware Enter confirms. There is no date control: the date is the day of confirming (ADR-056). A tag typed but not committed
  * is part of the tags passed to [onConfirm].
  *
- * The typed values survive a configuration change (fold, unfold), so a half-written entry is not lost.
+ * The typed values survive a configuration change (fold, unfold), so a half-written entry is not lost. They belong to [id],
+ * the opening: the panel is the same one for another [id], even in the middle of its close, and only what is in it starts
+ * again. [onReopen] is what a tap that turns its close round does ([MorphSurface]).
  */
 @Composable
 fun EntryComposer(
@@ -100,13 +105,14 @@ fun EntryComposer(
     startKind: NewEntryKind = NewEntryKind.TASK,
     visible: Boolean = true,
     morphKey: MorphKey = MorphKey.Plus,
+    id: Any = Unit,
+    onReopen: () -> Unit = {},
 ) {
-    val colors = LocalDotmarkColors.current
-    var text by rememberSaveable { mutableStateOf("") }
-    var isNote by rememberSaveable { mutableStateOf(mode == ComposerMode.CHILD && startKind == NewEntryKind.NOTE) }
-    var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    var pending by rememberSaveable { mutableStateOf("") }
-    val focus = remember { FocusRequester() }
+    val draft = key(id) { rememberComposerDraft(isNote = mode == ComposerMode.CHILD && startKind == NewEntryKind.NOTE) }
+    var text by draft.text
+    var isNote by draft.isNote
+    var chosen by draft.chosen
+    var pending by draft.pending
 
     val kind = if (isNote) NewEntryKind.NOTE else NewEntryKind.TASK
     val tags = withPending(chosen, pending)
@@ -124,12 +130,18 @@ fun EntryComposer(
         title = if (isNote) CONFIRM_NOTE else CONFIRM_TASK,
         onDismiss = onDismiss,
         modifier = modifier,
+        onReopen = onReopen,
     ) {
         val progress = LocalMorphProgress.current
-        LaunchedEffect(Unit) {
+        val focus = remember { FocusRequester() }
+        val keyboard = LocalSoftwareKeyboardController.current
+        LaunchedEffect(id, visible) {
+            if (!visible) return@LaunchedEffect
             // The keyboard moves the composer, so it waits until most of the flight is over.
             snapshotFlow { progress() }.first { it >= MorphTokens.FOCUS_FROM }
             focus.requestFocus()
+            // The field of a composer that opens again never lost the focus, but its keyboard left with the close.
+            keyboard?.show()
         }
         if (mode == ComposerMode.NEW) {
             KindSwitch(isNote = isNote, onChange = { isNote = it })
@@ -175,6 +187,23 @@ fun EntryComposer(
             buttonModifier = Modifier.testTag(COMPOSER_CONFIRM_TAG),
         )
     }
+}
+
+/** What is typed in a composer. */
+private class ComposerDraft(
+    val text: MutableState<String>,
+    val isNote: MutableState<Boolean>,
+    val chosen: MutableState<List<String>>,
+    val pending: MutableState<String>,
+)
+
+@Composable
+private fun rememberComposerDraft(isNote: Boolean): ComposerDraft {
+    val text = rememberSaveable { mutableStateOf("") }
+    val note = rememberSaveable { mutableStateOf(isNote) }
+    val chosen = rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val pending = rememberSaveable { mutableStateOf("") }
+    return remember { ComposerDraft(text, note, chosen, pending) }
 }
 
 /** The Tarea/Nota switch as one 48 dp toggle: the labels name the two sides and the switch is on for a note. */
