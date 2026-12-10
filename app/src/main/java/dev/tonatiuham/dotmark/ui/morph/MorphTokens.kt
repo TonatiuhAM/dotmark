@@ -7,4 +7,7 @@ internal object MorphTokens {
      * to. A proposal: spec 18 section 8 leaves the amount to the user, who confirms it on the Fold in plan 05.1-21.
      */
     const val FADE_SCALE: Float = 0.92f
+
+    /** The alpha of the content of a surface at [progress] of its expansion (0 at its origin's size, 1 at its own). */
+    fun contentAlpha(progress: Float): Float = 1f
 }

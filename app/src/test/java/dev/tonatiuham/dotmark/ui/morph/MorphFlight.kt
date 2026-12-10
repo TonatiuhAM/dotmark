@@ -3,6 +3,7 @@ package dev.tonatiuham.dotmark.ui.morph
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -18,6 +19,8 @@ import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.ui.AppRoot
 import dev.tonatiuham.dotmark.ui.AppViewModel
+import dev.tonatiuham.dotmark.ui.glass.GlassBackend
+import dev.tonatiuham.dotmark.ui.glass.LocalGlassBackend
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import java.time.LocalDate
@@ -85,7 +88,12 @@ internal fun windowPixels(activity: Activity): Bitmap {
 }
 
 /** The real app over a file in [folder] with one day of thirty tasks, on [layout] and for the given hand. */
-internal fun ComposeContentTestRule.launchApp(folder: TemporaryFolder, layout: PaneLayout = PaneLayout.ONE, leftHanded: Boolean = false) {
+internal fun ComposeContentTestRule.launchApp(
+    folder: TemporaryFolder,
+    layout: PaneLayout = PaneLayout.ONE,
+    leftHanded: Boolean = false,
+    glass: GlassBackend? = null,
+) {
     val today = LocalDate.of(2026, 12, 2)
     val lines = listOf("# 2026", "", dayHeading(today)) + (1..30).map { "- [ ] tarea $it" }
     val file = folder.newFile("bujo.md").also { it.writeText(lines.joinToString("\n", postfix = "\n")) }
@@ -94,7 +102,10 @@ internal fun ComposeContentTestRule.launchApp(folder: TemporaryFolder, layout: P
     val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher())
     runBlocking { repository.setActiveFile(file.absolutePath) }
     val viewModel = AppViewModel(AppContainer(repository, preferences, PermissionChecker { true }, Clock { today }))
-    setContent { AppRoot(viewModel, paneLayout = layout) }
+    setContent {
+        val backend = glass ?: LocalGlassBackend.current
+        CompositionLocalProvider(LocalGlassBackend provides backend) { AppRoot(viewModel, paneLayout = layout) }
+    }
     waitUntil(5_000) {
         onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().size == 1 && viewModel.settings.value.leftHanded == leftHanded
     }
