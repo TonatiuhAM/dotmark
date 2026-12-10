@@ -57,7 +57,7 @@ private class MorphVisibility(override val transition: Transition<EnterExitState
 @Composable
 internal fun MorphHostState.rememberVisibility(key: MorphKey, seenWhenOpen: Boolean): AnimatedVisibilityScope {
     val transition = transition.createChildTransition(label = "visibility") { open ->
-        if ((key in open) == seenWhenOpen) EnterExitState.Visible else EnterExitState.PostExit
+        if (isIn(open, key) == seenWhenOpen) EnterExitState.Visible else EnterExitState.PostExit
     }
     return remember(transition) { MorphVisibility(transition) }
 }

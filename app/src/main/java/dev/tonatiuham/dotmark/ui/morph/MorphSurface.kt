@@ -217,7 +217,8 @@ private fun MorphHostState.rememberTransitionOf(key: MorphKey, open: Boolean, on
         if (open) open(key) { dismiss() }
         onDispose { if (open) close(key) }
     }
-    return transition.createChildTransition(label = "surface") { key in it }
+    if (open) seed(key)
+    return transition.createChildTransition(label = "surface") { isIn(it, key) }
 }
 
 /**

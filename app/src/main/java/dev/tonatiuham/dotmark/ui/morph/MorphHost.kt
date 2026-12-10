@@ -125,6 +125,15 @@ internal class MorphHostState(
     /** What the surfaces ask for: the keys open now. The transition follows it, a few frames later. */
     private var asked by mutableStateOf(emptyList<MorphKey>())
 
+    /**
+     * The surfaces that were already open when the host was first composed, as after a fold, which recreates the activity:
+     * they are at rest from the first frame, and nothing plays again (spec 18 section 6). [fly] hands them to the transition.
+     */
+    private var seeded by mutableStateOf(emptySet<MorphKey>())
+
+    /** Whether the host is still in its first composition. */
+    private var isNew = true
+
     /** The keys about to enter or leave, whose origins already carry the shared bounds. */
     private var armed by mutableStateOf(emptySet<MorphKey>())
 
@@ -164,6 +173,14 @@ internal class MorphHostState(
         spring(token.dampingRatio, token.stiffness, Rect.VisibilityThreshold)
     }
 
+    /** The surface of [key] is composed, and open. Called before it reads the transition. */
+    fun seed(key: MorphKey) {
+        if (isNew) seeded = seeded + key
+    }
+
+    /** Whether [key] is in the list [open] of the transition, or is on its way to it with no flight. */
+    fun isIn(open: List<MorphKey>, key: MorphKey): Boolean = key in open || key in seeded
+
     /** The surface of [key] opens: it goes on top of the open ones. [onDismiss] is what "Atrás" does to it. */
     fun open(key: MorphKey, onDismiss: () -> Unit) {
         dismissals[key] = onDismiss
@@ -177,7 +194,8 @@ internal class MorphHostState(
     }
 
     /** Whether the surface of [key] is open, opening or closing: its origin is then not drawn. */
-    fun isShown(key: MorphKey): Boolean = key in transition.currentState || key in transition.targetState || isFlying(key)
+    fun isShown(key: MorphKey): Boolean =
+        isIn(transition.currentState, key) || key in transition.targetState || isFlying(key)
 
     /** Whether [key] is opening or closing now. */
     fun isFlying(key: MorphKey): Boolean = isMoving && key in flying
@@ -214,6 +232,12 @@ internal class MorphHostState(
 
     /** Moves the transition to what the surfaces ask for, for as long as the host is composed. */
     suspend fun fly() = coroutineScope {
+        isNew = false
+        if (seeded.isNotEmpty()) {
+            heading = asked.filter { it in seeded }
+            state.snapTo(heading)
+            seeded = emptySet()
+        }
         snapshotFlow { asked }.collectLatest { next ->
             armed = emptySet()
             val from = heading
