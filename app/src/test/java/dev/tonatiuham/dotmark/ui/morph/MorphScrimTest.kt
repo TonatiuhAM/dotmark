@@ -31,12 +31,24 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.core.action.ActionKind
+import dev.tonatiuham.dotmark.core.action.AttemptedAction
+import dev.tonatiuham.dotmark.core.action.DiscardInfo
+import dev.tonatiuham.dotmark.core.action.DiscardReason
+import dev.tonatiuham.dotmark.domain.UseCaseResult
+import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.ui.components.ACTION_WHAT_HAPPENED
+import dev.tonatiuham.dotmark.ui.components.DISCARD_BANNER_TEXT
 import dev.tonatiuham.dotmark.ui.glass.NoBlurGlassBackend
+import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.DESCRIPTION_FILTER
 import dev.tonatiuham.dotmark.ui.layout.DESCRIPTION_SETTINGS
 import dev.tonatiuham.dotmark.ui.layout.NAV_SIDEBAR_TAG
@@ -45,6 +57,11 @@ import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
+import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_ACCENT_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_TIME_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
+import java.time.LocalDate
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -110,8 +127,13 @@ class MorphScrimTest {
 
     /** Every pixel of [place] is the one it was, [light] as light: the same picture, so nothing in it is blurred. */
     private fun assertOnlyDimmed(what: String, place: Rect, before: Bitmap, after: Bitmap, light: Float) {
-        val (was, now) = before.inside(place) to after.inside(place)
+        val was = before.inside(place)
         assertTrue("there is something to see in $what", was.maxOf { it.green } - was.minOf { it.green } > 0.2f)
+        assertDimmed(what, place, before, after, light)
+    }
+
+    private fun assertDimmed(what: String, place: Rect, before: Bitmap, after: Bitmap, light: Float) {
+        val (was, now) = before.inside(place) to after.inside(place)
         val farthest = was.zip(now).maxOf { (a, b) ->
             maxOf(abs(a.red * light - b.red), abs(a.green * light - b.green), abs(a.blue * light - b.blue))
         }
@@ -172,6 +194,80 @@ class MorphScrimTest {
         val edit = pixels()
         assertOnlyDimmed("the title under the edit panel", title, before, edit, LIGHT)
         assertOnlyDimmed("the sidebar beside it", sidebar, before, edit, 1f)
+    }
+
+    /** Something in [place] is as light as the text is, so no scrim is over it. */
+    private fun assertNotDimmed(what: String, place: Rect, shown: Bitmap) {
+        val lightest = shown.inside(place).maxOf { it.green }
+        assertTrue("$what is not dimmed: $lightest", lightest > 0.75f)
+    }
+
+    private fun sidebar(): Rect = bounds(rule.onAllNodes(hasAnyAncestor(hasTestTag(NAV_SIDEBAR_TAG)) and hasText("Terminadas")).onFirst())
+
+    @Test
+    @Config(qualifiers = "w933dp-h1000dp")
+    fun theTimePickerDimsTheSettingsAndNotTheSidebar() {
+        val viewModel = rule.launchApp(folder, PaneLayout.TWO, glass = NoBlurGlassBackend).viewModel
+        rule.runOnUiThread { viewModel.openSettings() }
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag(SETTINGS_SCREEN_TAG).fetchSemanticsNodes().isNotEmpty() }
+        val button = rule.onNodeWithTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + "NIGHT")
+        button.performScrollTo()
+        rule.waitForIdle()
+        val accent = bounds(rule.onNodeWithTag(SETTINGS_ACCENT_TAG_PREFIX + "MAUVE"))
+        val sidebar = sidebar()
+        val before = pixels()
+
+        button.performClick()
+        rule.waitForIdle()
+        val open = pixels()
+        assertOnlyDimmed("an accent", accent, before, open, LIGHT)
+        assertOnlyDimmed("the sidebar", sidebar, before, open, 1f)
+        assertNotDimmed("the picker", checkNotNull(rule.surfaceBounds("Guardar hora")), open)
+
+        close()
+        val closed = pixels()
+        assertOnlyDimmed("an accent, closed,", accent, before, closed, 1f)
+    }
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp")
+    fun inTheRitualVerQuePasoDimsEverythingButTheSidebar() {
+        val old = listOf("", dayHeading(LocalDate.of(2026, 12, 1)), "- [ ] vieja")
+        val viewModel = rule.launchApp(folder, PaneLayout.TWO, glass = NoBlurGlassBackend, tasks = listOf("hoy"), after = old).viewModel
+        rule.runOnUiThread { viewModel.openRitual() }
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag(RITUAL_CARD_TAG).fetchSemanticsNodes().isNotEmpty() }
+        rule.runOnUiThread {
+            val discarded = DiscardInfo(AttemptedAction(ActionKind.CANCEL, "- [ ] vieja"), listOf("- [ ] vieja"), null, DiscardReason.TARGET_CHANGED)
+            viewModel.handle(UseCaseResult.Warn(discarded))
+            viewModel.showMessage("Un aviso")
+        }
+        rule.waitForIdle()
+        val pane = bounds(rule.onNodeWithTag(CONTENT_PANE_TAG))
+        val places = mapOf(
+            "the banner" to bounds(rule.onNodeWithText(DISCARD_BANNER_TEXT)),
+            "Salir" to bounds(rule.onNodeWithText("Salir")),
+            "the card" to bounds(rule.onNodeWithTag(RITUAL_CARD_TAG)),
+            "a button" to bounds(rule.onNodeWithText("Migrar")),
+            "the notice" to bounds(rule.onNodeWithText("Un aviso")),
+        )
+        val sidebar = sidebar()
+        val before = pixels()
+
+        rule.onNodeWithText(ACTION_WHAT_HAPPENED).performClick()
+        rule.waitForIdle()
+        val panel = checkNotNull(rule.surfaceBounds(ACTION_WHAT_HAPPENED))
+        val open = pixels()
+        val (under, over) = places.entries.partition { it.value.overlaps(panel) }
+        over.forEach { (what, place) -> assertOnlyDimmed(what, place, before, open, LIGHT) }
+        assertEquals("what the panel covers a part of", setOf("a button", "the notice"), under.map { it.key }.toSet())
+        assertDimmed("beside the panel", Rect(pane.left, panel.top, panel.left - 1f, pane.bottom), before, open, LIGHT)
+        assertDimmed("on its other side", Rect(panel.right + 1f, panel.top, pane.right, pane.bottom), before, open, LIGHT)
+        assertOnlyDimmed("the sidebar", sidebar, before, open, 1f)
+        assertNotDimmed("the panel", panel, open)
+
+        close()
+        val closed = pixels()
+        places.forEach { (what, place) -> assertOnlyDimmed("$what, closed,", place, before, closed, 1f) }
     }
 
     // ---- Surfaces of the test's own ----

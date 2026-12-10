@@ -1,0 +1,513 @@
+package dev.tonatiuham.dotmark.ui.morph
+
+import androidx.activity.BackEventCompat
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedDispatcher
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import dev.tonatiuham.dotmark.core.action.ActionKind
+import dev.tonatiuham.dotmark.core.action.AttemptedAction
+import dev.tonatiuham.dotmark.core.action.DiscardInfo
+import dev.tonatiuham.dotmark.core.action.DiscardReason
+import dev.tonatiuham.dotmark.domain.UseCaseResult
+import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.settings.AppSettings
+import dev.tonatiuham.dotmark.domain.settings.NotificationKind
+import dev.tonatiuham.dotmark.ui.AppViewModel
+import dev.tonatiuham.dotmark.ui.Screen
+import dev.tonatiuham.dotmark.ui.components.ACTION_CLOSE
+import dev.tonatiuham.dotmark.ui.components.ACTION_WHAT_HAPPENED
+import dev.tonatiuham.dotmark.ui.components.DISCARD_BANNER_TEXT
+import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
+import dev.tonatiuham.dotmark.ui.layout.PaneLayout
+import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_TIME_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
+import dev.tonatiuham.dotmark.ui.settings.SettingsCallbacks
+import dev.tonatiuham.dotmark.ui.settings.SettingsScreen
+import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
+import java.time.LocalDate
+import java.time.LocalTime
+import kotlin.math.min
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+private const val OUTER_SCREEN = "w411dp-h891dp"
+private const val INNER_SCREEN = "w933dp-h704dp"
+
+/** "Guardar hora": the button of the time picker and its spoken title. */
+private const val TIME = "Guardar hora"
+
+/** The room around the panel of "Ver qué pasó", and the widest it gets. The tests have one pixel for each dp. */
+private const val AROUND = 16f
+private const val WIDEST = 560f
+
+/**
+ * The panels that are left (spec 18 §3.4): "Ver qué pasó" (row 11), over the lists and in the ritual, and the time picker of
+ * the settings (row 12). Each comes out of its button and goes back to it.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = OUTER_SCREEN)
+class MorphPanelsTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val folder = TemporaryFolder()
+
+    private lateinit var app: LaunchedApp
+    private lateinit var original: String
+
+    private val viewModel: AppViewModel get() = app.viewModel
+
+    private fun launch(panes: PaneLayout = PaneLayout.ONE, vararg after: String) {
+        app = rule.launchApp(folder, panes, tasks = listOf("uno", "dos"), after = after.toList())
+        original = app.file.readText()
+    }
+
+    private fun set(change: () -> Unit) {
+        rule.runOnUiThread(change)
+        rule.waitForIdle()
+    }
+
+    private fun tagged(tag: String): Rect = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+
+    private fun clickable(text: String) = rule.onNode(hasText(text) and hasClickAction())
+
+    private fun tapScrim() {
+        rule.onNodeWithTag(SHEET_SCRIM_TAG).performTouchInput { click(topCenter) }
+    }
+
+    private fun back(event: OnBackPressedDispatcher.() -> Unit = { onBackPressed() }) =
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.event() }
+
+    private fun at(progress: Float) = BackEventCompat(0f, 400f, progress, BackEventCompat.EDGE_LEFT)
+
+    /** A back gesture that gets as far as 0.8 and stays there. */
+    private fun drag() {
+        back { dispatchOnBackStarted(at(0f)) }
+        rule.waitForIdle()
+        back { dispatchOnBackProgressed(at(0.8f)) }
+        rule.waitForIdle()
+    }
+
+    private fun frames(count: Int) = repeat(count) {
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeByFrame()
+    }
+
+    private fun assertNothingWritten() = assertEquals("nothing is written", original, app.file.readText())
+
+    /** What fades does not go anywhere: it is at [rest] in every one of [frames], only smaller, and then is not. */
+    private fun assertFades(what: String, rest: Rect, frames: List<Rect?>) {
+        val seen = frames.filterNotNull()
+        seen.forEachIndexed { i, it ->
+            val scale = it.width / rest.width
+            assertTrue("$what in frame $i is $scale as wide", scale in (MorphTokens.FADE_SCALE - 0.01f)..1.01f)
+            assertEquals("$what in frame $i: x", rest.center.x, it.center.x, 1.5f)
+            assertEquals("$what in frame $i: y", rest.center.y, it.center.y, 1.5f)
+        }
+        assertTrue("$what ends smaller", seen.last().width < rest.width - 4f)
+        assertNull("$what is gone", frames.last())
+    }
+
+    /**
+     * What is titled [title] comes out of [button] and, left in each of [ways], goes back to it, and nothing that has to be
+     * [still] moves. Says where it is when it is open.
+     */
+    private fun assertIsItsButton(
+        title: String,
+        button: () -> Rect,
+        open: () -> Unit,
+        ways: List<Pair<String, () -> Unit>>,
+        still: () -> List<Rect>,
+    ): Rect {
+        val from = button()
+        val around = still()
+        var rest = Rect.Zero
+
+        class Seen(val panel: Rect?, val around: List<Rect>)
+        fun fly(change: () -> Unit) = rule.eachFrame(change = change) { Seen(rule.surfaceBounds(title), still()) }
+        for ((way, leave) in ways) {
+            val opening = fly(open)
+            rest = checkNotNull(rule.surfaceBounds(title)) { "$way: it is not open" }
+            assertBounds("$way: the first frame is the button", from, opening.firstNotNullOf { it.panel })
+            assertBounds("$way: the last one is at its place", rest, checkNotNull(opening.last().panel))
+
+            val closing = fly(leave)
+            assertBounds("$way: the last frame is the button", from, closing.mapNotNull { it.panel }.last(), tolerance = 2f)
+            assertNull("$way: it is gone", rule.surfaceBounds(title))
+            (opening + closing).forEachIndexed { i, seen -> assertEquals("$way: nothing around moves, frame $i", around, seen.around) }
+        }
+        assertBounds("the button is where it was", from, button())
+        return rest
+    }
+
+    // ---- "Ver qué pasó" ----
+
+    private val discarded = DiscardInfo(
+        attempted = AttemptedAction(ActionKind.CANCEL, "- [ ] uno"),
+        lineBefore = listOf("- [ ] uno"),
+        lineNow = listOf("- [ ] uno editada"),
+        reason = DiscardReason.TARGET_CHANGED,
+    )
+
+    /** A write is discarded, and the notice says so. */
+    private fun discard() = set { viewModel.handle(UseCaseResult.Warn(discarded)) }
+
+    private fun whatHappened(): Rect? = rule.surfaceBounds(ACTION_WHAT_HAPPENED)
+
+    private fun openWhatHappened(): Rect {
+        clickable(ACTION_WHAT_HAPPENED).performClick()
+        rule.waitForIdle()
+        return checkNotNull(whatHappened()) { "the panel is not open" }
+    }
+
+    private fun assertWhatHappenedIsItsButton(vararg still: () -> Rect) {
+        val pane = tagged(CONTENT_PANE_TAG)
+        val rest = assertIsItsButton(
+            ACTION_WHAT_HAPPENED,
+            button = { clickable(ACTION_WHAT_HAPPENED).fetchSemanticsNode().boundsInRoot },
+            open = { clickable(ACTION_WHAT_HAPPENED).performClick() },
+            ways = listOf(
+                ACTION_CLOSE to { clickable(ACTION_CLOSE).performClick() },
+                "the scrim" to ::tapScrim,
+                "back" to { back() },
+            ),
+            still = { still.map { it() } },
+        )
+        assertEquals("in the middle of its pane", pane.center.x, rest.center.x, 1f)
+        assertEquals("at most 560 dp wide", min(WIDEST, pane.width - 2 * AROUND), rest.width, 1f)
+        assertEquals("over the bottom of its pane", pane.bottom - AROUND, rest.bottom, 1f)
+        assertFalse(viewModel.discardOpen.value)
+        assertNotNull("the notice stays", viewModel.discard.value)
+        assertNothingWritten()
+    }
+
+    private val notice = { rule.onNodeWithText(DISCARD_BANNER_TEXT).fetchSemanticsNode().boundsInRoot }
+
+    private fun assertWhatHappenedIsItsButtonOverTheList(panes: PaneLayout) {
+        launch(panes)
+        discard()
+        assertWhatHappenedIsItsButton({ tagged(SHELL_TITLE_TAG) }, notice)
+    }
+
+    @Test
+    fun verQuePasoIsItsButtonGrownAndGoesBackToIt() = assertWhatHappenedIsItsButtonOverTheList(PaneLayout.ONE)
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun verQuePasoIsItsButtonGrownAndGoesBackToItOnTwoPanes() = assertWhatHappenedIsItsButtonOverTheList(PaneLayout.TWO)
+
+    private val yesterday = arrayOf("", dayHeading(LocalDate.of(2026, 12, 1)), "- [ ] vieja")
+
+    private fun openRitual() {
+        set { viewModel.openRitual() }
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag(RITUAL_CARD_TAG).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitForIdle()
+    }
+
+    private fun assertWhatHappenedIsItsButtonInTheRitual(panes: PaneLayout) {
+        launch(panes, *yesterday)
+        openRitual()
+        discard()
+        assertWhatHappenedIsItsButton({ tagged(RITUAL_CARD_TAG) }, notice)
+        assertEquals("still in the ritual", Screen.Ritual, viewModel.screen.value)
+    }
+
+    @Test
+    fun verQuePasoIsItsButtonGrownInTheRitualToo() = assertWhatHappenedIsItsButtonInTheRitual(PaneLayout.ONE)
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun verQuePasoIsItsButtonGrownInTheRitualTooOnTwoPanes() = assertWhatHappenedIsItsButtonInTheRitual(PaneLayout.TWO)
+
+    @Test
+    fun withItsNoticeGoneVerQuePasoFades() {
+        launch()
+        discard()
+        val rest = openWhatHappened()
+        assertFades("the panel", rest, rule.eachFrame(change = { rule.runOnUiThread { viewModel.dismissDiscard() } }) { whatHappened() })
+    }
+
+    @Test
+    fun theBackGestureMovesVerQuePasoAndClosesIt() {
+        launch()
+        discard()
+        val rest = openWhatHappened()
+        drag()
+        assertTrue("it follows the finger", checkNotNull(whatHappened()).width < rest.width - 4f)
+        back { dispatchOnBackCancelled() }
+        rule.waitForIdle()
+        assertBounds("let go early it stays", rest, checkNotNull(whatHappened()))
+        drag()
+        back()
+        rule.waitForIdle()
+        assertNull("let go late it closes", whatHappened())
+        assertFalse(viewModel.discardOpen.value)
+    }
+
+    @Test
+    fun aTapThatTurnsTheCloseOfVerQuePasoRoundOpensItAgain() {
+        launch()
+        discard()
+        val rest = openWhatHappened()
+        val ways = listOf<Pair<String, () -> Unit>>("beside it" to ::tapScrim, "on $ACTION_CLOSE" to { clickable(ACTION_CLOSE).performClick() })
+        for ((where, tap) in ways) {
+            rule.mainClock.autoAdvance = false
+            tapScrim()
+            frames(4)
+            assertTrue("$where: it is closing", checkNotNull(whatHappened()).width < rest.width)
+            tap()
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+            assertBounds("a tap $where opens it again", rest, checkNotNull(whatHappened()))
+            assertTrue(viewModel.discardOpen.value)
+        }
+    }
+
+    /** For a moment both screens are there, each with the panel: the one that goes does not take it with it. */
+    @Test
+    fun verQuePasoStaysOpenWhenTheRitualUnderItEnds() {
+        launch(after = yesterday)
+        openRitual()
+        discard()
+        openWhatHappened()
+        set { viewModel.navigate(Screen.Home) }
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().size == 1 &&
+                rule.onAllNodesWithTag(RITUAL_CARD_TAG).fetchSemanticsNodes().isEmpty()
+        }
+        rule.waitForIdle()
+        assertTrue(viewModel.discardOpen.value)
+        assertNotNull("it is there", whatHappened())
+
+        back()
+        rule.waitForIdle()
+        assertNull("and back closes it", whatHappened())
+        assertFalse(viewModel.discardOpen.value)
+        assertEquals(0, rule.onAllNodesWithTag(SHEET_SCRIM_TAG).fetchSemanticsNodes().size)
+    }
+
+    // ---- The time picker ----
+
+    private fun timeButton(kind: NotificationKind = NotificationKind.NIGHT) =
+        rule.onNodeWithTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + kind.name)
+
+    private fun picker(): Rect? = rule.surfaceBounds(TIME)
+
+    private fun openSettings() {
+        set { viewModel.openSettings() }
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag(SETTINGS_SCREEN_TAG).fetchSemanticsNodes().isNotEmpty() }
+        timeButton().performScrollTo()
+        rule.waitForIdle()
+    }
+
+    private fun openPicker(kind: NotificationKind = NotificationKind.NIGHT): Rect {
+        timeButton(kind).performScrollTo().performClick()
+        rule.waitForIdle()
+        return checkNotNull(picker()) { "the picker is not open" }
+    }
+
+    private fun assertThePickerIsItsButton(panes: PaneLayout) {
+        launch(panes)
+        openSettings()
+        val pane = tagged(CONTENT_PANE_TAG)
+        val rest = assertIsItsButton(
+            TIME,
+            button = { timeButton().fetchSemanticsNode().boundsInRoot },
+            open = { timeButton().performClick() },
+            ways = listOf("the scrim" to ::tapScrim, "back" to { back() }),
+            still = { listOf(timeButton(NotificationKind.AFTERNOON).fetchSemanticsNode().boundsInRoot, tagged(SETTINGS_SCREEN_TAG)) },
+        )
+        assertEquals("docked at the bottom", pane.bottom, rest.bottom, 1f)
+        assertEquals("as wide as its pane", pane.left to pane.right, rest.left to rest.right)
+        assertEquals("still in the settings", Screen.Settings, viewModel.screen.value)
+        assertNothingWritten()
+    }
+
+    @Test
+    fun theTimePickerIsItsButtonGrownAndGoesBackToIt() = assertThePickerIsItsButton(PaneLayout.ONE)
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun theTimePickerIsItsButtonGrownAndGoesBackToItOnTwoPanes() = assertThePickerIsItsButton(PaneLayout.TWO)
+
+    @Test
+    fun theBackGestureClosesThePickerAndThenTheSettings() {
+        launch()
+        openSettings()
+        val rest = openPicker()
+        drag()
+        assertTrue("it follows the finger", checkNotNull(picker()).width < rest.width - 4f)
+        back { dispatchOnBackCancelled() }
+        rule.waitForIdle()
+        assertBounds("let go early it stays", rest, checkNotNull(picker()))
+        drag()
+        back()
+        rule.waitForIdle()
+        assertNull("let go late it closes", picker())
+        assertEquals(Screen.Settings, viewModel.screen.value)
+
+        back()
+        rule.waitForIdle()
+        assertEquals("and the next one leaves the settings", Screen.Home, viewModel.screen.value)
+    }
+
+    /** The settings on their own, with what they store. */
+    private class Stored {
+        var settings by mutableStateOf(AppSettings())
+        val times = mutableListOf<Pair<NotificationKind, LocalTime>>()
+
+        fun store(kind: NotificationKind, time: LocalTime) {
+            times += kind to time
+            settings = settings.copy(notifications = settings.notifications.map { if (it.kind == kind) it.copy(time = time) else it })
+        }
+
+        fun hour(kind: NotificationKind): Int = settings.notification(kind).time.hour
+    }
+
+    @Composable
+    private fun ShowSettings(stored: Stored) = MorphHost {
+        SettingsScreen(
+            settings = stored.settings,
+            activePath = null,
+            recentFiles = emptyList(),
+            message = null,
+            storageGranted = true,
+            notificationsBlocked = false,
+            callbacks = SettingsCallbacks(onNotificationTime = stored::store),
+        )
+    }
+
+    private fun choose(hour: Int) {
+        rule.onNodeWithContentDescription("$hour hours").performClick()
+        rule.waitForIdle()
+        assertShows(hour)
+    }
+
+    private fun assertShows(hour: Int) {
+        rule.onNode(hasContentDescription("Select hour") and hasContentDescription("$hour hours")).assertExists()
+    }
+
+    @Test
+    fun guardarHoraStoresTheTimeOnceAndAnyOtherWayStoresNothing() {
+        val stored = Stored()
+        rule.setContent { ShowSettings(stored) }
+        val ways = listOf<Pair<String, () -> Unit>>("the scrim" to ::tapScrim, "back" to { back() })
+        for ((way, leave) in ways) {
+            openPicker()
+            assertShows(stored.hour(NotificationKind.NIGHT))
+            choose(8)
+            leave()
+            rule.waitForIdle()
+            assertNull("$way: it is closed", picker())
+            assertEquals("$way stores nothing", emptyList<Any>(), stored.times)
+        }
+
+        openPicker()
+        assertShows(stored.hour(NotificationKind.NIGHT))
+        choose(8)
+        val place = clickable(TIME).fetchSemanticsNode().boundsInRoot.center
+        rule.mainClock.autoAdvance = false
+        repeat(2) { rule.onRoot().performTouchInput { click(place) } }
+        frames(3)
+        rule.onRoot().performTouchInput { click(place) }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals("it is stored once", listOf(NotificationKind.NIGHT to LocalTime.of(8, 0)), stored.times)
+        assertNull("it is closed", picker())
+
+        openPicker()
+        assertShows(8)
+        back()
+        rule.waitForIdle()
+        openPicker(NotificationKind.AFTERNOON)
+        assertShows(stored.hour(NotificationKind.AFTERNOON))
+        assertEquals(1, stored.times.size)
+    }
+
+    @Test
+    fun aSecondQuickTapOnTheTimeButtonStoresNothing() {
+        val stored = Stored()
+        rule.setContent { ShowSettings(stored) }
+        val place = timeButton().performScrollTo().fetchSemanticsNode().boundsInRoot.center
+        for (between in listOf(0, 1, 2, 4, 6, 8, 10, 14)) {
+            rule.mainClock.autoAdvance = false
+            rule.onRoot().performTouchInput { click(place) }
+            frames(between)
+            rule.onRoot().performTouchInput { click(place) }
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+            assertEquals("after $between frames", emptyList<Any>(), stored.times)
+            if (picker() != null) back()
+            rule.waitForIdle()
+        }
+    }
+
+    @Test
+    fun aPickerThatClosesOpensAgainWithTheHourItHad() {
+        val stored = Stored()
+        rule.setContent { ShowSettings(stored) }
+        val rest = openPicker()
+        choose(8)
+        rule.mainClock.autoAdvance = false
+        tapScrim()
+        frames(4)
+        assertTrue("it is closing", checkNotNull(picker()).width < rest.width)
+        tapScrim()
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertBounds("it is open again", rest, checkNotNull(picker()))
+        assertShows(8)
+        assertEquals(emptyList<Any>(), stored.times)
+    }
+
+    /** A fold recreates everything: the picker that is open keeps its hour, and the next one starts from what is stored. */
+    @Test
+    fun afterAFoldThePickerOfAnotherOpeningShowsTheStoredTime() {
+        val stored = Stored()
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent { ShowSettings(stored) }
+        openPicker()
+        choose(8)
+
+        restoration.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+        assertNotNull("it is open", picker())
+        assertShows(8)
+        back()
+        rule.waitForIdle()
+        for (kind in listOf(NotificationKind.NIGHT, NotificationKind.AFTERNOON)) {
+            openPicker(kind)
+            assertShows(stored.hour(kind))
+            back()
+            rule.waitForIdle()
+        }
+        assertEquals(emptyList<Any>(), stored.times)
+    }
+}

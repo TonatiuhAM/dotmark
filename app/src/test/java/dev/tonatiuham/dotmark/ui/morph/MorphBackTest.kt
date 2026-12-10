@@ -12,15 +12,22 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import dev.tonatiuham.dotmark.core.action.ActionKind
+import dev.tonatiuham.dotmark.core.action.AttemptedAction
+import dev.tonatiuham.dotmark.core.action.DiscardInfo
+import dev.tonatiuham.dotmark.core.action.DiscardReason
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
+import dev.tonatiuham.dotmark.domain.UseCaseResult
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_TIME_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
@@ -316,7 +323,18 @@ class MorphBackTest {
                 openFormatList()
                 onFixAll(checkNotNull(formatProblems.value))
             },
+            "Ver qué pasó" to { openDiscard() },
+            "Ver qué pasó over a section" to {
+                navigate(Screen.Entries(ListScreen.MIGRADAS))
+                openDiscard()
+            },
+            "Ver qué pasó in the ritual" to {
+                openRitual()
+                openDiscard()
+            },
         )
+        val discarded = DiscardInfo(AttemptedAction(ActionKind.CANCEL, "- [ ] a"), listOf("- [ ] a"), null, DiscardReason.TARGET_CHANGED)
+        rule.runOnUiThread { app.viewModel.handle(UseCaseResult.Warn(discarded)) }
         for ((name, arrange) in states) {
             fun arranged() {
                 rule.runOnUiThread { app.viewModel.arrange() }
@@ -338,5 +356,19 @@ class MorphBackTest {
             }
             rule.waitForIdle()
         }
+
+        // The time picker is the settings' own, so the view model knows only that something is over them.
+        rule.runOnUiThread { app.viewModel.openSettings() }
+        rule.waitForIdle()
+        rule.onNodeWithTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + "NIGHT").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue("the time picker is open", app.viewModel.contentOverlayOpen.value)
+        for ((screen, left) in listOf("the picker" to Screen.Settings, "the settings" to Screen.Home)) {
+            back { onBackPressed() }
+            rule.waitForIdle()
+            assertEquals("$screen: first", left, app.viewModel.screen.value)
+            assertFalse(app.viewModel.contentOverlayOpen.value)
+        }
+        assertNull(rule.surfaceBounds("Guardar hora"))
     }
 }
