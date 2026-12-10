@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsSelected
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.toSize
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
@@ -151,6 +153,17 @@ class MorphDayTest {
     private fun view(date: LocalDate): Rect? = list(viewModel.dateLabel(date))
 
     private fun flight(date: LocalDate, change: () -> Unit): List<Rect?> = rule.eachFrame(change = change) { view(date) }
+
+    /**
+     * Where the surface of the view of [date] is, also what of it [view] does not count: what the screens change in is clipped
+     * to the pane meanwhile, but what flies is drawn over everything. It is the smallest of what begins where its list does.
+     */
+    private fun placed(date: LocalDate): Rect? {
+        val list = rule.onAllNodes(hasTestTag(SHELL_LIST_TAG) and hasAnyDescendant(hasTestTag(SHELL_TITLE_TAG) and hasText(viewModel.dateLabel(date))))
+            .fetchSemanticsNodes().firstOrNull { it.layoutInfo.isPlaced } ?: return null
+        return generateSequence(list.layoutInfo) { it.parentInfo }.map { Rect(it.coordinates.positionInRoot(), it.coordinates.size.toSize()) }
+            .filter { (it.topLeft - list.positionInRoot).getDistance() < 1f }.minBy { it.width * it.height }
+    }
 
     /** The tasks of Pendientes there are, each with its place. */
     private fun tasks(): Map<String, Rect> = rule.onAllNodes(hasText("tarea ", substring = true)).fetchSemanticsNodes()
@@ -376,11 +389,8 @@ class MorphDayTest {
         set { viewModel.openRitual() }
         rule.waitUntil(5_000) { count(RITUAL_SCREEN_TAG) == 1 }
         rule.waitForIdle()
-        // Its frame comes in as the ritual fades, and until it has its place is measured clipped to the pane.
-        val opening = flight(d1) { tap(d1) }.filterNotNull()
-        assertTrue("it grows", opening.count { it.width < pane().width - 4f } > 3)
-        assertTrue("from below, where its cell is", opening.first { !it.isEmpty }.top > pane().height / 2f)
-        assertBounds("open", pane(), checkNotNull(view(d1)))
+        val opening = rule.eachFrame(change = { tap(d1) }) { placed(d1) }
+        assertItComesOutOfItsCell(d1, opening)
         assertEquals(0, count(RITUAL_SCREEN_TAG))
         assertNothingWritten()
     }
@@ -551,10 +561,10 @@ class MorphDayTest {
         gesture { dispatchOnBackCancelled() }
         assertBounds("taken back it is at its place", rest, checkNotNull(view(d1)))
 
-        drag()
-        val closing = flight(d1) { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() } }
-        // What a screen is in is clipped to the pane as it changes, which the first frame is measured with.
-        closing.filterNotNull().drop(1).zipWithNext().forEachIndexed { i, (a, b) -> assertTrue("frame $i: it grows", b.width <= a.width + 1f) }
+        val left = drag()
+        val closing = rule.eachFrame(change = ::back) { placed(d1) }
+        assertBounds("it goes on from where the finger left it", left, checkNotNull(closing.first()))
+        closing.filterNotNull().zipWithNext().forEachIndexed { i, (a, b) -> assertTrue("frame $i: it grows", b.width <= a.width + 1f) }
         assertBounds("it ends on the cell", cell(d1), closing.filterNotNull().last(), tolerance = 2f)
         assertEquals(Screen.Home, viewModel.screen.value)
     }
