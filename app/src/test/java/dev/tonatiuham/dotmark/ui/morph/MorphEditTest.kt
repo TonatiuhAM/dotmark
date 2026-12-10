@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
@@ -27,6 +28,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.toSize
@@ -98,6 +101,7 @@ class MorphEditTest {
     private val today = LocalDate.of(2026, 12, 2)
     private lateinit var file: File
     private lateinit var viewModel: AppViewModel
+    private val watcher = FakeFileWatcher()
 
     /** Glass with nothing behind it, so what is drawn under it can be told in a picture. */
     private object FlatGlass : GlassBackend {
@@ -116,7 +120,7 @@ class MorphEditTest {
             it.writeText((listOf("# 2026", "", dayHeading(today)) + lines).joinToString("\n", postfix = "\n"))
         }
         val preferences = InMemoryPreferencesStore()
-        val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
+        val repository = testRepository(prefs = preferences, watcher = watcher, debounceMillis = 50)
         runBlocking { repository.setActiveFile(file.absolutePath) }
         viewModel = AppViewModel(AppContainer(repository, preferences, PermissionChecker { true }, Clock { today }))
         rule.setContent {
@@ -631,6 +635,276 @@ class MorphEditTest {
         val early = opening.first { progress(it, card, rest) in 0.05f..0.4f }
         val place = chip.translate(early.panel.topLeft - card.topLeft)
         assertTrue("it stays in its place in the card", early.contrast(place.inflate(2f)) > 0.1f)
+    }
+
+    // ---- Closing after a change, and a card that is gone ----
+
+    private fun type(text: String) {
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement(text)
+        rule.waitForIdle()
+    }
+
+    private fun tapInPanel(text: String) {
+        rule.onNode(hasText(text) and hasClickAction() and !inTheList).performClick()
+    }
+
+    /** The lines of the file now, in place of [before]: those that went and those that came. */
+    private fun assertChanged(before: ByteArray, removed: List<String>, added: List<String>) {
+        val after = file.readBytes()
+        val diff = ByteDiff.diff(before, after)
+        assertEquals("what goes", removed, diff.removed.map { ByteDiff.lines(before)[it].trimEnd('\n') })
+        assertEquals("what comes", added, diff.added.map { ByteDiff.lines(after)[it].trimEnd('\n') })
+    }
+
+    private fun List<Pair<String, Rect>>.count(row: String): Int = count { (name, _) -> name.startsWith(row) }
+
+    /** With the panel of the row that says [row] open, [leave] takes it out of the list. */
+    private fun assertFadesAndThenTheRowLeaves(row: String, title: String = EDIT, leave: () -> Unit) {
+        rule.waitForIdle()
+        val rest = checkNotNull(rule.surfaceBounds(title))
+        val before = surroundings()
+        assertEquals("the row is in the list", 1, before.count(row))
+
+        val frames = writingFlight(title, leave)
+
+        val closing = frames.filter { it.panel != null }
+        closing.forEachIndexed { i, frame ->
+            val panel = checkNotNull(frame.panel)
+            assertTrue("the panel fades where it is in frame $i, at $panel", panel.width >= rest.width * 0.9f && rest.inflate(2f).contains(panel.center))
+        }
+        assertTrue("with a short scale", checkNotNull(closing.last().panel).width < rest.width - 4f)
+        assertNothingMoves(before, closing)
+        frames.forEachIndexed { i, frame -> assertTrue("the row is twice in frame $i", frame.rows.count(row) <= 1) }
+        assertTrue("the row is still there when the panel is gone", frames.first { it.panel == null && it !== frames.first() }.rows.count(row) == 1)
+        waitFor { surroundings().count(row) == 0 }
+        assertNull("nothing is open", viewModel.editTarget.value)
+    }
+
+    @Test
+    fun savingANewTextGoesBackToTheSameCard() {
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres")
+        val before = file.readBytes()
+        val card = card("dos")
+        val around = around(card)
+        tapCard("dos")
+        type("otra cosa")
+
+        val closing = writingFlight(EDIT) { save() }
+
+        assertClosesTo(card, closing, EDIT)
+        assertBounds("it shows the new text", card, card("otra cosa"))
+        assertEquals("the old one is gone", 0, rowsOf("dos").fetchSemanticsNodes().size)
+        assertNothingMoves(around, closing)
+        assertChanged(before, listOf("- [ ] dos"), listOf("- [ ] otra cosa"))
+    }
+
+    @Test
+    fun savingANewTextInAGroupGoesBackToTheCardOfThatGroup() {
+        launch(*journal)
+        val before = file.readBytes()
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), grouped = true) }
+        waitFor { rowsOf("doble").fetchSemanticsNodes().size == 2 }
+        val card = card("doble", 1)
+        tapCard("doble", 1)
+        type("otra cosa")
+
+        val closing = writingFlight(EDIT) { save() }
+
+        assertClosesTo(card, closing, EDIT)
+        assertBounds("it shows the new text", card, card("otra cosa", 1))
+        assertChanged(before, listOf("- [ ] \$CASA: \$OFICINA: doble"), listOf("- [ ] \$CASA: \$OFICINA: otra cosa"))
+    }
+
+    @Test
+    fun ofSeveralIdenticalLinesItGoesBackToTheOneThatWasTapped() {
+        launch("- [ ] igual", "- [ ] igual", "- [ ] igual", "- [ ] uno")
+        val before = file.readBytes()
+        val card = card("igual", 1)
+        assertTheCardBecomesThePanel("igual", index = 1)
+
+        tapCard("igual", 1)
+        type("ya no")
+        val closing = writingFlight(EDIT) { save() }
+
+        assertClosesTo(card, closing, EDIT)
+        assertBounds("it is the one in the middle", card, card("ya no"))
+        assertEquals("- [ ] ya no", file.readLines()[4])
+        assertChanged(before, listOf("- [ ] igual"), listOf("- [ ] ya no"))
+    }
+
+    @Test
+    fun aNoteTurnedIntoATaskFadesAndThenLeavesNotas() {
+        launch("- una nota", "- otra nota", "- la tercera")
+        val before = file.readBytes()
+        show(ListScreen.NOTAS)
+        card("una nota")
+        tapCard("una nota")
+        assertFadesAndThenTheRowLeaves("una nota") { tapInPanel("Convertir en tarea") }
+        assertChanged(before, listOf("- una nota"), listOf("- [ ] una nota"))
+    }
+
+    @Test
+    fun aDeletedEntryFadesAndThenLeaves() {
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres")
+        val before = file.readBytes()
+        tapCard("dos")
+        assertFadesAndThenTheRowLeaves("dos") { tapInPanel("Borrar") }
+        assertChanged(before, listOf("- [ ] dos"), emptyList())
+    }
+
+    /** The lines left are the same as if any other of them had gone: the one that was open is the one that leaves. */
+    @Test
+    fun oneOfSeveralIdenticalEntriesFadesWhenItIsDeleted() {
+        launch("- [ ] igual", "- [ ] igual", "- [ ] uno")
+        tapCard("igual", 0)
+        rule.waitForIdle()
+        val rest = checkNotNull(rule.surfaceBounds(EDIT))
+        val closing = writingFlight(EDIT) { tapInPanel("Borrar") }.mapNotNull { it.panel }
+        closing.forEach { assertTrue("it goes to no card, at $it", it.width >= rest.width * 0.9f) }
+        assertEquals(1, rowsOf("igual").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun anEntryTheFilterLeavesOutFadesAndThenLeaves() {
+        launch("- [ ] \$CASA: uno", "- [ ] \$CASA: dos", "- [ ] \$CASA: tres")
+        val before = file.readBytes()
+        rule.runOnUiThread { viewModel.applyView(TagFilter(included = setOf("CASA")), grouped = false) }
+        waitFor { viewModel.content.value?.list?.rows?.size == 3 }
+        tapCard("dos")
+        tapInPanel("CASA")
+        assertFadesAndThenTheRowLeaves("dos") { save() }
+        assertChanged(before, listOf("- [ ] \$CASA: dos"), listOf("- [ ] dos"))
+    }
+
+    @Test
+    fun aCardThatWasScrolledAwayFades() {
+        launch(*Array(40) { "- [ ] tarea $it" })
+        tapCard("tarea 1")
+        rule.waitForIdle()
+        val rest = checkNotNull(rule.surfaceBounds(EDIT))
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToIndex(38)
+        rule.waitForIdle()
+        assertEquals("the card is out of sight", 0, rowsOf("tarea 1").fetchSemanticsNodes().size)
+
+        val closing = flight(EDIT, ::tapScrim).mapNotNull { it.panel }
+
+        closing.forEach { assertTrue("it goes nowhere, at $it", it.width >= rest.width * 0.9f && rest.inflate(2f).contains(it.center)) }
+        assertTrue("with a short scale", closing.last().width < rest.width - 4f)
+        assertNull("it is gone", rule.surfaceBounds(EDIT))
+    }
+
+    @Test
+    fun aCardThatIsGoneFromTheFileFades() {
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres")
+        tapCard("dos")
+        rule.waitForIdle()
+        val rest = checkNotNull(rule.surfaceBounds(EDIT))
+        file.writeText(file.readText().replace("- [ ] dos\n", ""))
+        val outside = file.readText()
+        watcher.emit("bujo.md")
+        waitFor { rowsOf("dos").fetchSemanticsNodes().isEmpty() }
+        assertNotNull("the panel is still open, as it was", viewModel.editTarget.value)
+
+        val closing = flight(EDIT, ::tapScrim).mapNotNull { it.panel }
+
+        closing.forEach { assertTrue("it goes nowhere, at $it", it.width >= rest.width * 0.9f) }
+        assertNull("it is gone", rule.surfaceBounds(EDIT))
+        assertEquals("nothing was written", outside, file.readText())
+    }
+
+    /** A discarded write: the line changed outside while its panel was open. */
+    @Test
+    fun aDiscardedChangeClosesAndSaysSo() {
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres")
+        tapCard("dos")
+        type("lo mio")
+        file.writeText(file.readText().replace("- [ ] dos", "- [ ] lo de fuera"))
+        val outside = file.readText()
+
+        writingFlight(EDIT) { save() }
+
+        assertNull("it is closed", rule.surfaceBounds(EDIT))
+        assertNull(viewModel.editTarget.value)
+        waitFor { rule.onAllNodes(hasText("Ver qué pasó")).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("nothing was written over it", outside, file.readText())
+    }
+
+    /** Runs frames until [until], with the clock paused and every write done. */
+    private fun runUntil(until: () -> Boolean) {
+        var frames = 0
+        while (!until()) {
+            check(frames++ < 60) { "it never happens" }
+            waitFor(::isSettled)
+            rule.mainClock.advanceTimeByFrame()
+            rule.waitForIdle()
+        }
+    }
+
+    private fun assertComesBackWith(text: String, at: Rect) {
+        rule.mainClock.autoAdvance = true
+        waitFor { isSettled() && rule.surfaceBounds(EDIT)?.let { sameBounds(it, at) } == true }
+        rule.onNodeWithTag(EDIT_TEXT_TAG).assertTextContains(text)
+        val target = checkNotNull(viewModel.editTarget.value)
+        assertEquals("it is the entry of the list now", text, target.row.text)
+        assertTrue("of the file as it is", target.model === viewModel.current.value?.model)
+    }
+
+    @Test
+    fun aPanelThatClosesAfterASaveComesBackWithWhatWasSaved() {
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres")
+        val before = file.readBytes()
+        tapCard("dos")
+        type("otra cosa")
+        val rest = checkNotNull(rule.surfaceBounds(EDIT))
+        rule.mainClock.autoAdvance = false
+        save()
+        runUntil { rule.surfaceBounds(EDIT)?.let { it.width < rest.width - 6f } == true }
+        tapScrim()
+        assertComesBackWith("otra cosa", rest)
+
+        type("otra cosa mas")
+        val closing = writingFlight(EDIT) { save() }
+
+        assertClosesTo(card("otra cosa mas"), closing, EDIT)
+        assertChanged(before, listOf("- [ ] dos"), listOf("- [ ] otra cosa mas"))
+        assertEquals("nothing was discarded", 0, rule.onAllNodes(hasText("Ver qué pasó")).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun theCardTurnsItRoundTooAndAsSoonAsItCloses() {
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres")
+        val card = card("dos")
+        tapCard("dos")
+        type("otra cosa")
+        val rest = checkNotNull(rule.surfaceBounds(EDIT))
+        rule.mainClock.autoAdvance = false
+        save()
+        runUntil { viewModel.editTarget.value == null }
+        rule.waitForIdle()
+        rule.onNodeWithTag(SHEET_SCRIM_TAG).performTouchInput {
+            down(card.center)
+            up()
+        }
+        assertComesBackWith("otra cosa", rest)
+    }
+
+    @Test
+    fun aPanelThatFadesAfterADeleteDoesNotComeBack() {
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres")
+        val before = file.readBytes()
+        tapCard("dos")
+        rule.waitForIdle()
+        val rest = checkNotNull(rule.surfaceBounds(EDIT))
+        rule.mainClock.autoAdvance = false
+        tapInPanel("Borrar")
+        runUntil { rule.surfaceBounds(EDIT)?.let { it.width < rest.width - 4f } == true }
+        tapScrim()
+        rule.mainClock.autoAdvance = true
+        waitFor(::isSettled)
+
+        assertNull("nothing opens", viewModel.editTarget.value)
+        assertNull(rule.surfaceBounds(EDIT))
+        assertChanged(before, listOf("- [ ] dos"), emptyList())
     }
 }
 
