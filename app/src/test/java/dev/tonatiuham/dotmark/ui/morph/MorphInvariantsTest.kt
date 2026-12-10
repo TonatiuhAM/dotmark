@@ -12,7 +12,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -407,6 +406,20 @@ class MorphInvariantsFileTest {
         },
         confirm = { app.clickable(ACTION_FIX_HEADING) },
         expected = { it.replace("## 1.dic.mar\n", "## 01.Dic.Mar\n") },
+    )
+
+    @Test
+    fun correctingEverythingChangesItsLinesOnce() = assertWritesOnce(
+        broken = true,
+        lines = 3 to 3,
+        open = {
+            app.openProblems()
+            rule.onNodeWithTag(FORMAT_FIX_ALL_TAG).performClick()
+        },
+        confirm = { rule.onNodeWithTag(FIX_ALL_CONFIRM_TAG) },
+        expected = {
+            it.replace("\n - [ ] mal\n", "\n\t- [ ] mal\n").replace("  - [ ] torcida\n", "\t- [ ] torcida\n").replace("## 1.dic.mar\n", "## 01.Dic.Mar\n")
+        },
     )
 
     // ---- The sections ----
