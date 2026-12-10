@@ -60,7 +60,7 @@ internal class MorphOrigin(
 
 /**
  * Whether the origins inside are shown. The controls that a scroll hides take some frames to leave the screen, and from the
- * first of them they are nowhere to go back to.
+ * first of them they are nowhere to go back to; nor are the buttons of a list that is about to change.
  */
 internal val LocalOriginsShown = staticCompositionLocalOf<() -> Boolean> { { true } }
 

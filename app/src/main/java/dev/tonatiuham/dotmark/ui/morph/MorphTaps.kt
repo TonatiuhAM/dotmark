@@ -1,7 +1,9 @@
 package dev.tonatiuham.dotmark.ui.morph
 
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -89,9 +91,12 @@ internal fun Modifier.morphClose(): Modifier = composed {
 
 /**
  * The taps and the keys of a surface before anything in it gets them: while it closes none passes (T-05.1-26), and the ones
- * [MorphTaps.turnsAt] says turn the flight round. "Atrás" is not the surface's: it passes.
+ * [MorphTaps.turnsAt] says turn the flight round. Nor does a tap pass while what the surface shows is still [unseen], so a
+ * second quick tap on what opened it never falls on a button that is not there yet to be seen. "Atrás" is not the
+ * surface's: it passes.
  */
-internal fun Modifier.flightTaps(taps: MorphTaps): Modifier = composed {
+internal fun Modifier.flightTaps(taps: MorphTaps, unseen: () -> Boolean): Modifier = composed {
+    val isUnseen by rememberUpdatedState(unseen)
     val surface = remember { MorphControl() }
     Modifier
         .onPlaced { surface.place = it }
@@ -108,7 +113,7 @@ internal fun Modifier.flightTaps(taps: MorphTaps): Modifier = composed {
                         start = change.position.takeIf { at != null && taps.turnsAt(at) }
                     }
                     val from = start
-                    if (from == null && !taps.closing) continue
+                    if (from == null && !taps.closing && !isUnseen()) continue
                     event.changes.forEach { it.consume() }
                     if (from == null) continue
                     if ((change.position - from).getDistance() > viewConfiguration.touchSlop) start = null

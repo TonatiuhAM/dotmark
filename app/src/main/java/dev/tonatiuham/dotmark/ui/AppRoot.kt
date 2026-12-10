@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.tonatiuham.dotmark.data.RepositoryState
+import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.tags.TagSection
@@ -65,6 +67,7 @@ import dev.tonatiuham.dotmark.ui.lists.listInset
 import dev.tonatiuham.dotmark.ui.lists.listInsetFor
 import dev.tonatiuham.dotmark.ui.lists.recentDoneBlock
 import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
+import dev.tonatiuham.dotmark.ui.morph.LocalOriginsShown
 import dev.tonatiuham.dotmark.ui.morph.MorphHost
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.morph.morphSource
@@ -794,15 +797,20 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
         )
     }
     Held(if (formatListOpen) formatProblems else null) { problems, visible ->
-        FormatProblemsList(
-            problems = problems,
-            onFix = viewModel::onFixProblem,
-            onDismiss = viewModel::closeFormatList,
-            visible = visible,
-            // Only when at least one problem has a correction (C-03, ADR-210).
-            onFixAll = if (problems.fixAll.items.isNotEmpty()) { { viewModel.onFixAll(problems) } } else null,
-            onReopen = viewModel::openFormatList,
-        )
+        // A list that has not caught up with the file yet shows buttons that may be about to go: nothing goes back to them.
+        val shown by rememberUpdatedState(problems)
+        val isCurrent = remember { { (viewModel.repositoryState.value as? RepositoryState.Loaded)?.model === shown.model } }
+        CompositionLocalProvider(LocalOriginsShown provides isCurrent) {
+            FormatProblemsList(
+                problems = problems,
+                onFix = viewModel::onFixProblem,
+                onDismiss = viewModel::closeFormatList,
+                visible = visible,
+                // Only when at least one problem has a correction (C-03, ADR-210).
+                onFixAll = if (problems.fixAll.items.isNotEmpty()) { { viewModel.onFixAll(problems) } } else null,
+                onReopen = viewModel::openFormatList,
+            )
+        }
     }
     Held(editTarget) { target, visible ->
         // One surface for every edit of the same card, so a new one turns the close of the last one round.
@@ -864,26 +872,37 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
             )
         }
     }
+    // Over the list of problems, which stays open under them. After a write there is nothing to put back: the line of the
+    // problem may be another one by now.
     Held(fixChoice) { choice, visible ->
-        MalformedFixSheet(
-            canMakeChild = remember(choice) { viewModel.canMakeChild(choice) },
-            busy = busy,
-            onHoist = viewModel::onFixHoist,
-            onChild = viewModel::onFixChild,
-            onDismiss = viewModel::closeFixChoice,
-            visible = visible,
-        )
+        val morphKey = MorphKey.FormatFix(choice.index, ProblemKind.ENTRY)
+        key(morphKey) {
+            MalformedFixSheet(
+                canMakeChild = remember(choice) { viewModel.canMakeChild(choice) },
+                busy = busy,
+                onHoist = viewModel::onFixHoist,
+                onChild = viewModel::onFixChild,
+                onDismiss = viewModel::closeFixChoice,
+                visible = visible,
+                morphKey = morphKey,
+                onReopen = { viewModel.reopen() },
+            )
+        }
     }
-    Held(headingPreview) { preview, visible ->
-        HeadingFixConfirm(
-            preview = preview,
-            busy = busy,
-            onConfirm = viewModel::onConfirmHeadingFix,
-            onCancel = viewModel::onCancelHeadingFix,
-            visible = visible,
-        )
+    Held(headingPreview) { fix, visible ->
+        val morphKey = MorphKey.FormatFix(fix.index, ProblemKind.HEADING)
+        key(morphKey) {
+            HeadingFixConfirm(
+                preview = fix.preview,
+                busy = busy,
+                onConfirm = viewModel::onConfirmHeadingFix,
+                onCancel = viewModel::onCancelHeadingFix,
+                visible = visible,
+                morphKey = morphKey,
+                onReopen = { viewModel.reopen() },
+            )
+        }
     }
-    // Same place and origin as the heading confirmation, so it covers the content pane at its width (ADR-194).
     Held(fixAllConfirm) { batch, visible ->
         FixAllConfirm(
             batch = batch,
@@ -891,6 +910,7 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
             onConfirm = viewModel::onConfirmFixAll,
             onLeave = viewModel::onCancelFixAll,
             visible = visible,
+            onReopen = { viewModel.reopen() },
         )
     }
 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
+import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.domain.settings.NotificationKind
 import dev.tonatiuham.dotmark.ui.motion.FullSpeed
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
@@ -85,8 +86,8 @@ sealed interface MorphKey {
     /** "Revisar" and the list of format problems. */
     data object FormatList : MorphKey
 
-    /** "Corregir" of the problem [problemId] in that list. */
-    data class FormatFix(val problemId: Int) : MorphKey
+    /** "Corregir" of the problem of [kind] on the [line] of the file, in that list, and what it opens. */
+    data class FormatFix(val line: Int, val kind: ProblemKind) : MorphKey
 
     /** "Corregir todo" and its confirmation. */
     data object FixAll : MorphKey

@@ -373,12 +373,13 @@ private fun MorphPanel(
     val flight = if (morphs) host.sharedBoundsOf(key) else rememberFade(shown, scales = host != null)
     val atRestSize = if (host == null) Modifier else with(host.sharedScope) { Modifier.skipToLookaheadSize() }
     // The options of an anchored one appear by themselves ([morphOption]).
-    val late = if (anchored) Modifier else Modifier.graphicsLayer { alpha = MorphTokens.contentAlpha(sizes.progress) }
+    val contentAlpha = { if (anchored) 1f else MorphTokens.contentAlpha(sizes.progress) }
+    val late = if (anchored) Modifier else Modifier.graphicsLayer { alpha = contentAlpha() }
     GlassPanel(
         kind = kind,
         title = title,
         shape = shape,
-        modifier = flight.then(remember(sizes) { sizes.reader() }).flightTaps(taps),
+        modifier = flight.then(remember(sizes) { sizes.reader() }).flightTaps(taps, unseen = { contentAlpha() == 0f }),
         contentModifier = atRestSize.then(late),
         behind = { if (morphs) OriginFace(sizes) },
     ) {

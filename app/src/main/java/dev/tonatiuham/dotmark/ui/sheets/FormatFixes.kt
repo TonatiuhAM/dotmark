@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -26,10 +25,13 @@ import dev.tonatiuham.dotmark.core.writer.FixKind
 import dev.tonatiuham.dotmark.domain.HeadingFixPreview
 import dev.tonatiuham.dotmark.domain.projection.FormatProblem
 import dev.tonatiuham.dotmark.domain.projection.FormatProblemList
+import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.ui.components.ActionPill
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.morph.MorphKind
 import dev.tonatiuham.dotmark.ui.morph.MorphSurface
+import dev.tonatiuham.dotmark.ui.morph.morphClose
+import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 
@@ -114,7 +116,10 @@ fun MalformedFixChoice(
     }
 }
 
-/** [MalformedFixChoice] on its own glass sheet, for a malformed entry chosen from the format-problem list. */
+/**
+ * [MalformedFixChoice] on its own glass panel, for a malformed entry of the format-problem list: what its "Corregir", the
+ * origin with [morphKey], becomes over the list.
+ */
 @Composable
 fun MalformedFixSheet(
     canMakeChild: Boolean,
@@ -124,15 +129,25 @@ fun MalformedFixSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
-    origin: TransformOrigin = SheetOrigin,
+    morphKey: MorphKey = MorphKey.FormatFix(0, ProblemKind.ENTRY),
+    onReopen: () -> Unit = {},
 ) {
-    GlassSheet(title = ACTION_FIX, visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
+    MorphSurface(
+        key = morphKey,
+        open = visible,
+        kind = MorphKind.Panel,
+        title = ACTION_FIX,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        onReopen = onReopen,
+    ) {
         MalformedFixChoice(canMakeChild = canMakeChild, onHoist = onHoist, onChild = onChild, enabled = !busy)
     }
 }
 
 /**
- * The confirmation of a heading fix (spec 03 section 3.9): the heading as it is and the heading core would write, with
+ * The confirmation of a heading fix (spec 03 section 3.9), which "Corregir" of the heading, the origin with [morphKey],
+ * becomes over the format-problem list: the heading as it is and the heading core would write, with
  * "Corregir encabezado" (the single accent button) and "Dejar como está". Nothing is written before the first one. When
  * core cannot fix the heading the sentence says so and only "Dejar como está" is offered.
  */
@@ -144,10 +159,19 @@ fun HeadingFixConfirm(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
-    origin: TransformOrigin = SheetOrigin,
+    morphKey: MorphKey = MorphKey.FormatFix(0, ProblemKind.HEADING),
+    onReopen: () -> Unit = {},
 ) {
     val colors = LocalDotmarkColors.current
-    GlassSheet(title = ACTION_FIX_HEADING, visible = visible, origin = origin, onDismiss = onCancel, modifier = modifier) {
+    MorphSurface(
+        key = morphKey,
+        open = visible,
+        kind = MorphKind.Panel,
+        title = ACTION_FIX_HEADING,
+        onDismiss = onCancel,
+        modifier = modifier,
+        onReopen = onReopen,
+    ) {
         when (preview) {
             is HeadingFixPreview.Ready -> {
                 Text(
@@ -168,12 +192,13 @@ fun HeadingFixConfirm(
                 color = colors.textPrimary,
             )
         }
-        SheetAction(ACTION_LEAVE_AS_IS, onCancel)
+        SheetAction(ACTION_LEAVE_AS_IS, onCancel, Modifier.morphClose())
     }
 }
 
 /**
- * The confirmation of "Corregir todo" (C-03, ADR-210): one row per change of [batch] in file order, a heading as
+ * The confirmation of "Corregir todo" (C-03, ADR-210), which that button becomes over the format-problem list.
+ * One row per change of [batch] in file order, a heading as
  * «antes» → «después» and an entry as its line with the fix it gets (its correction only changes leading spaces, which
  * cannot be seen), then "Corregir todo" (the single accent button) and "Dejar como está". Nothing is written before the
  * first one; [onConfirm] writes exactly [batch], the one listed here. The list scrolls past [FixAllListMaxHeight].
@@ -186,10 +211,18 @@ fun FixAllConfirm(
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
-    origin: TransformOrigin = SheetOrigin,
+    onReopen: () -> Unit = {},
 ) {
     val colors = LocalDotmarkColors.current
-    GlassSheet(title = TITLE_FIX_ALL, visible = visible, origin = origin, onDismiss = onLeave, modifier = modifier) {
+    MorphSurface(
+        key = MorphKey.FixAll,
+        open = visible,
+        kind = MorphKind.Panel,
+        title = TITLE_FIX_ALL,
+        onDismiss = onLeave,
+        modifier = modifier,
+        onReopen = onReopen,
+    ) {
         Text(
             text = TITLE_FIX_ALL,
             style = MaterialTheme.typography.titleLarge,
@@ -226,7 +259,7 @@ fun FixAllConfirm(
             modifier = Modifier.padding(top = Spacing.lg),
             buttonModifier = Modifier.testTag(FIX_ALL_CONFIRM_TAG),
         )
-        SheetAction(ACTION_LEAVE_AS_IS, onLeave)
+        SheetAction(ACTION_LEAVE_AS_IS, onLeave, Modifier.morphClose())
     }
 }
 
@@ -263,7 +296,7 @@ fun FormatProblemsList(
         )
         // "Corregir todo" is offered only when some problem has a correction (C-03, ADR-210): the caller passes null otherwise.
         if (onFixAll != null) {
-            SheetAction(ACTION_FIX_ALL, onFixAll, modifier = Modifier.testTag(FORMAT_FIX_ALL_TAG))
+            SheetAction(ACTION_FIX_ALL, onFixAll, modifier = Modifier.morphSource(MorphKey.FixAll).testTag(FORMAT_FIX_ALL_TAG))
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(FORMAT_LIST_TAG)) {
             items(problems.items, key = { it.index }) { problem ->
@@ -280,6 +313,7 @@ fun FormatProblemsList(
                     )
                     Box(
                         modifier = Modifier
+                            .morphSource(MorphKey.FormatFix(problem.index, problem.kind))
                             .heightIn(min = Target)
                             .clickable(role = Role.Button) { onFix(problem) }
                             .padding(horizontal = Spacing.md),

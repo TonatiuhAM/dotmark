@@ -75,6 +75,11 @@ import dev.tonatiuham.dotmark.ui.sheets.FORMAT_LIST_TAG
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import java.io.File
 import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -935,6 +940,45 @@ class MorphStackTest {
         assertEquals("with no problem left", 0, rule.onAllNodesWithText(FIX).fetchSemanticsNodes().size)
     }
 
+    /** The list is read from the file on other threads, which are kept busy here: a button that is about to go is no origin. */
+    @Test
+    fun aFixThatLandsFadesAlsoWhenTheListIsLateToShowIt() {
+        launch(*broken)
+        val list = openProblems()
+        val fix = fixes().first()
+        val rest = fix.open()
+        val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(2)
+        val busy = CountDownLatch(cores)
+        val free = CountDownLatch(1)
+        rule.mainClock.autoAdvance = false
+        try {
+            repeat(cores) {
+                CoroutineScope(Dispatchers.Default).launch {
+                    busy.countDown()
+                    free.await()
+                }
+            }
+            assertTrue(busy.await(5, TimeUnit.SECONDS))
+            fix.confirm().performClick()
+            waitFor { !viewModel.busy.value && viewModel.fixChoice.value == null }
+            assertEquals("the list is late", 4, viewModel.formatProblems.value?.count)
+            val frames = List(60) { i ->
+                if (i == 5) {
+                    free.countDown()
+                    waitFor { viewModel.formatProblems.value?.count == 3 }
+                }
+                rule.mainClock.advanceTimeByFrame()
+                rule.waitForIdle()
+                fix.frame()
+            }
+            assertFades(fix.title, rest, frames.map { it.fix })
+            assertListStays(list, frames)
+        } finally {
+            free.countDown()
+            rule.mainClock.autoAdvance = true
+        }
+    }
+
     @Test
     fun ofADiscardedFixOnlyTheListMorphsAndVerQuePasoTakesATap() {
         launch(*broken)
@@ -993,7 +1037,10 @@ class MorphStackTest {
         assertEquals("nothing can be undone (ADR-138)", 0, rule.onAllNodesWithText("Deshacer").fetchSemanticsNodes().size)
     }
 
-    /** With the fonts of the phone, and from the last row in sight: what it opens ends over it. */
+    /**
+     * With the fonts of the phone, and from the last row in sight: what it opens ends over it. A tap a little aside falls on
+     * the panel, whose buttons do nothing until they can be seen.
+     */
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun aSecondQuickTapOnWhatOpensAFixWritesNothing() {
@@ -1004,6 +1051,7 @@ class MorphStackTest {
         val openers = listOf(last, fixOf("## 1.dic.mar").fetchSemanticsNode().boundsInRoot, tagged(FORMAT_FIX_ALL_TAG))
         for (opener in openers) for (frames in listOf(0, 1, 2, 3, 4, 6, 8, 10, 14)) {
             for (aside in listOf(Offset.Zero, Offset(-40f, 0f), Offset(0f, -30f), Offset(0f, 30f), Offset(-40f, -30f))) {
+                if (aside != Offset.Zero && frames > 8) continue
                 rule.mainClock.autoAdvance = false
                 tapAt(opener.center)
                 repeat(frames) { oneFrame() }

@@ -450,9 +450,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     private val _headingFix = MutableStateFlow<HeadingFix?>(null)
 
     /** The heading fix waiting for confirmation (spec 03 section 3.9): nothing is written until it is confirmed. */
-    val headingPreview: StateFlow<HeadingFixPreview?> = _headingFix
-        .map { it?.preview }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val headingPreview: StateFlow<HeadingFix?> = _headingFix.asStateFlow()
 
     private val _fixAll = MutableStateFlow<FixAll?>(null)
 
