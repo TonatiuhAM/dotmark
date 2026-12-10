@@ -8,6 +8,7 @@ import dev.tonatiuham.dotmark.core.action.AttemptedAction
 import dev.tonatiuham.dotmark.core.action.DiscardInfo
 import dev.tonatiuham.dotmark.core.action.DiscardReason
 import dev.tonatiuham.dotmark.ui.components.DiscardPanel
+import dev.tonatiuham.dotmark.ui.components.attemptedLabel
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -56,5 +57,14 @@ class DiscardPanelTest {
         )
 
         assertEquals(0, count(contextNote))
+    }
+
+    @Test
+    fun aDiscardedConversionIsNamedAsItsButton() {
+        val line = "- [ ] idea"
+        show(DiscardInfo(AttemptedAction(ActionKind.CONVERT_TASK, line), listOf(line), null, DiscardReason.TARGET_CHANGED))
+
+        assertEquals(1, count("Convertir en nota"))
+        assertEquals("Convertir en tarea", ActionKind.CONVERT_NOTE.attemptedLabel())
     }
 }

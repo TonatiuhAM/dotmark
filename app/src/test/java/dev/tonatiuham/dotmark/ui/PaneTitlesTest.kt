@@ -78,7 +78,7 @@ class PaneTitlesTest {
                     canMakeChild = true,
                     onSave = { _, _ -> },
                     onAddChild = {},
-                    onConvert = {},
+                    onConvert = { _, _ -> },
                     onFixHoist = {},
                     onFixChild = {},
                     onDelete = {},

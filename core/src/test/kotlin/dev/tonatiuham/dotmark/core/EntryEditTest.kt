@@ -286,6 +286,77 @@ class EntryEditTest {
         for (i in 3..7) assertRejected(RejectReason.REPARSE_MISMATCH, EntryEdits.convertTaskToNote(m, i))
     }
 
+    // ---- Both conversions with the text and tags of the panel (ADR-240) --------------------------------------
+
+    private fun toNote(text: String, vararg tags: String): (JournalModel, Int) -> EditOutcome =
+        { m, i -> EntryEdits.convertTaskToNote(m, i, text, tags.toList()) }
+
+    private fun toTask(text: String, vararg tags: String): (JournalModel, Int) -> EditOutcome =
+        { m, i -> EntryEdits.convertNoteToTask(m, i, text, tags.toList()) }
+
+    @Test
+    fun convertingWithTheTextAndTagsTheEntryHasMovesOnlyTheCheckbox() {
+        // Not in normalized form: a lower-case tag, a space too many and others at the end.
+        for (text in listOf(" idea  ", "idea", "\t idea ")) {
+            assertConverts("- [ ] \$casa:  idea  ", "- \$casa:  idea  ", toNote(text, "CASA"))
+            assertConverts("- \$casa:  idea  ", "- [ ] \$casa:  idea  ", toTask(text, "CASA"))
+        }
+        assertConverts("\t- [ ]\$casa: idea", "\t- \$casa: idea", toNote("idea", "casa"))
+        assertConverts("\t- \$casa: idea", "\t- [ ] \$casa: idea", toTask("\$Casa: idea"))
+        assertConverts("- [ ] \$A: \$A: idea", "- \$A: \$A: idea", toNote("idea", "A"))
+        assertConverts("- \$A: \$A: idea", "- [ ] \$A: \$A: idea", toTask("idea", "A"))
+        // Its own text, which an edit would read as one more tag.
+        assertConverts("- [ ] \$A:  \$B: idea", "- \$A:  \$B: idea", toNote(" \$B: idea", "A"))
+        assertConverts("- \$A:  \$B: idea", "- [ ] \$A:  \$B: idea", toTask(" \$B: idea", "A"))
+    }
+
+    @Test
+    fun convertingWithOtherTextOrTagsWritesTheNormalizedLineOfTheOtherKind() {
+        assertConverts("\t- [ ]\$casa:  vieja ", "\t- \$CASA: nueva", toNote(" nueva ", "casa"))
+        assertConverts("\t- \$casa:  vieja ", "\t- [ ] \$CASA: nueva", toTask(" nueva ", "casa"))
+        assertConverts("- [ ] \$casa:  idea", "- \$CASA: \$OTRA: idea", toNote("idea", "casa", "otra"))
+        assertConverts("- \$casa:  idea", "- [ ] idea", toTask("idea"))
+        assertConverts("    - [ ] idea", "    - \$A: \$B: otra", toNote("\$b: otra", "a"))
+        assertConverts("    - idea", "    - [ ] \$A: \$B: otra", toTask("\$b: otra", "a"))
+        // The order of the tags is a change, as in an edit.
+        assertConverts("- [ ] \$A: \$B: idea", "- \$B: \$A: idea", toNote("idea", "B", "A"))
+        // Line breaks never reach the file.
+        assertConverts("- [ ] idea", "- uno dos tres", toNote("uno\ndos\r\ntres"))
+        assertConverts("- idea", "- [ ] uno dos tres", toTask("uno\ndos\rtres"))
+        // What would read as a task as a note is just text in a task.
+        assertConverts("- idea", "- [ ] [x] algo", toTask("[x] algo"))
+    }
+
+    @Test
+    fun aConversionThatWouldReadAsSomethingElseIsRefused() {
+        val m = journal("- [ ] idea", "\t- [ ] hija")
+        for (i in 3..4) for (text in listOf("[x] algo", "[ ] algo", "[>]algo", "[ ]", "[🎉] algo")) {
+            assertRejected(RejectReason.REPARSE_MISMATCH, EntryEdits.convertTaskToNote(m, i, text, emptyList()))
+        }
+    }
+
+    @Test
+    fun aConversionWithBlankTextOrAnInvalidTagIsRefused() {
+        val m = journal("- [ ] idea", "- idea", "- [ ] ", "- ")
+        fun check(i: Int, convert: (Int, String, List<String>) -> EditOutcome) {
+            for (text in listOf("", " \n ", "\$A: \$B: ")) assertRejected(RejectReason.EMPTY_TEXT, convert(i, text, emptyList()))
+            for (tag in listOf("CAFÉ", "A B", "")) assertRejected(RejectReason.INVALID_TAG, convert(i, "idea", listOf(tag)))
+            // An entry with no text of its own is no exception.
+            assertRejected(RejectReason.EMPTY_TEXT, convert(i + 2, "", emptyList()))
+        }
+        check(3) { i, text, tags -> EntryEdits.convertTaskToNote(m, i, text, tags) }
+        check(4) { i, text, tags -> EntryEdits.convertNoteToTask(m, i, text, tags) }
+    }
+
+    @Test
+    fun aConversionWithTextIsRefusedForTheSameEntriesAsWithout() {
+        val m = journal("- [x] a", "- [?] a", "- nota", " - [ ] mal", "suelta", "- [ ] a")
+        val tags = listOf("A")
+        for (i in 3..4) assertRejected(RejectReason.TRANSITION_NOT_SUPPORTED, EntryEdits.convertTaskToNote(m, i, "otra", tags))
+        for (i in 5..7) assertRejected(RejectReason.NOT_A_TASK, EntryEdits.convertTaskToNote(m, i, "otra", tags))
+        for (i in listOf(3, 4, 6, 7, 8)) assertRejected(RejectReason.NOT_A_NOTE, EntryEdits.convertNoteToTask(m, i, "otra", tags))
+    }
+
     @Test
     fun deleteRemovesDescendantsAcrossOpaqueAndMalformedLines() {
         val m = model("children.md")

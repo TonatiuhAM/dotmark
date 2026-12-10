@@ -196,6 +196,153 @@ class TaskUseCasesTest {
         assertEquals(UndoKind.DELETED, f.undo.peek()!!.kind)
     }
 
+    // ---- conversions (NOTE-02, ADR-240) ---------------------------------------------------------------------
+
+    @Test
+    fun convertInsertsTheCheckboxAfterTheBulletAndNothingElse() = runBlocking {
+        val f = fixture("- [ ] antes", "- \$X: nota", "- [ ] despues")
+        val before = f.bytes()
+
+        val result = f.useCases.convertNoteToTask(f.model, f.index("- \$X: nota"), "nota", listOf("X"))
+
+        assertEquals(UseCaseResult.Done(offerUndo = UndoKind.CONVERTED_TO_TASK), result)
+        assertEquals(journal("- [ ] antes", "- [ ] \$X: nota", "- [ ] despues"), f.textLines())
+        assertEquals(1, changedLines(before, f.bytes()))
+        assertEquals(1, f.undo.size)
+        assertEquals(UndoKind.CONVERTED_TO_TASK, f.undo.peek()!!.kind)
+    }
+
+    @Test
+    fun convertKeepsTheNotesDayAndItsExactTextBytes() = runBlocking {
+        val f = fixture("- ñandú \$a: ==x== 😀")
+        val before = f.bytes()
+
+        f.useCases.convertNoteToTask(f.model, f.index("- ñandú \$a: ==x== 😀"), "ñandú \$a: ==x== 😀", emptyList())
+
+        assertEquals(journal("- [ ] ñandú \$a: ==x== 😀"), f.textLines())
+        // The same heading still owns the line: nothing moved, one line changed.
+        assertEquals(1, changedLines(before, f.bytes()))
+    }
+
+    @Test
+    fun convertOfANoteRewrittenOutsideTheAppWarnsAndWritesNothing() = runBlocking {
+        val f = fixture("- nota")
+        val rendered = f.model
+        val index = f.index("- nota")
+        f.externalRewrite(journal("- nota reescrita"))
+        val before = f.bytes()
+
+        val result = f.useCases.convertNoteToTask(rendered, index, "nota", emptyList())
+
+        assertTrue("was $result", result is UseCaseResult.Warn)
+        assertArrayEquals(before, f.bytes())
+        assertEquals(0, f.undo.size)
+    }
+
+    @Test
+    fun convertToNoteRemovesTheCheckboxAndNothingElse() = runBlocking {
+        val f = fixture("- [ ] antes", "- [ ] \$X: tarea", "\t- [ ] hija", "- [ ] despues")
+        val before = f.bytes()
+
+        val result = f.useCases.convertTaskToNote(f.model, f.index("- [ ] \$X: tarea"), "tarea", listOf("X"))
+
+        assertEquals(UseCaseResult.Done(offerUndo = UndoKind.CONVERTED_TO_NOTE), result)
+        assertEquals(journal("- [ ] antes", "- \$X: tarea", "\t- [ ] hija", "- [ ] despues"), f.textLines())
+        assertEquals(1, changedLines(before, f.bytes()))
+        assertEquals(1, f.undo.size)
+        assertEquals(UndoKind.CONVERTED_TO_NOTE, f.undo.peek()!!.kind)
+    }
+
+    @Test
+    fun convertToNoteKeepsTheTasksDayAndItsExactTextBytes() = runBlocking {
+        val f = fixture("- [ ] ñandú \$a: ==x== 😀")
+        val before = f.bytes()
+
+        f.useCases.convertTaskToNote(f.model, f.index("- [ ] ñandú \$a: ==x== 😀"), "ñandú \$a: ==x== 😀", emptyList())
+
+        assertEquals(journal("- ñandú \$a: ==x== 😀"), f.textLines())
+        assertEquals(1, changedLines(before, f.bytes()))
+    }
+
+    @Test
+    fun convertOfATaskRewrittenOutsideTheAppWarnsAndWritesNothing() = runBlocking {
+        val f = fixture("- [ ] tarea")
+        val rendered = f.model
+        val index = f.index("- [ ] tarea")
+        f.externalRewrite(journal("- [x] tarea"))
+        val before = f.bytes()
+
+        val result = f.useCases.convertTaskToNote(rendered, index, "tarea", emptyList())
+
+        assertTrue("was $result", result is UseCaseResult.Warn)
+        assertArrayEquals(before, f.bytes())
+        assertEquals(0, f.undo.size)
+    }
+
+    @Test
+    fun undoingAConversionThatAlsoChangedTheTextAndTheTagsRestoresTheLineInOneStep() = runBlocking {
+        val f = fixture("- [ ] antes", "\t- [ ] \$casa:  vieja ", "- \$casa:  nota ", "- [ ] despues")
+        val original = f.bytes()
+
+        f.useCases.convertTaskToNote(f.model, f.index("\t- [ ] \$casa:  vieja "), "nueva", listOf("CASA", "otra"))
+        assertEquals(journal("- [ ] antes", "\t- \$CASA: \$OTRA: nueva", "- \$casa:  nota ", "- [ ] despues"), f.textLines())
+        assertEquals(1, f.undo.size)
+        f.useCases.undo()
+        assertArrayEquals(original, f.bytes())
+
+        f.useCases.convertNoteToTask(f.model, f.index("- \$casa:  nota "), "otra", emptyList())
+        assertEquals(journal("- [ ] antes", "\t- [ ] \$casa:  vieja ", "- [ ] otra", "- [ ] despues"), f.textLines())
+        assertEquals(1, f.undo.size)
+        f.useCases.undo()
+        assertArrayEquals(original, f.bytes())
+    }
+
+    @Test
+    fun undoingAConversionWhoseLineChangedOutsideWritesNothing() = runBlocking {
+        val f = fixture("- [ ] a", "- [ ] b")
+        f.useCases.convertTaskToNote(f.model, f.index("- [ ] a"), "a", emptyList())
+        f.externalRewrite(journal("- a cambiada", "- [ ] b"))
+        val before = f.bytes()
+
+        val result = f.useCases.undo()
+
+        assertTrue("was $result", result is UseCaseResult.UndoDiscarded)
+        assertArrayEquals(before, f.bytes())
+    }
+
+    @Test
+    fun convertingTheCopyOfAMigratedTaskLeavesTheOriginalAndUndoRestoresTheBytes() = runBlocking {
+        val f = fixture("- [ ] a", "\t- [ ] hija")
+        f.useCases.migrate(f.model, f.index("- [ ] a"))
+        f.undo.clear()
+        val migrated = f.bytes()
+        val lines = f.textLines()
+
+        f.useCases.convertTaskToNote(f.model, f.index("- [ ] a"), "a", emptyList())
+
+        assertEquals(lines.map { if (it == "- [ ] a") "- a" else it }, f.textLines())
+        assertTrue("the original is as it was", "- [>] a" in f.textLines())
+        f.useCases.undo()
+        assertArrayEquals(migrated, f.bytes())
+    }
+
+    @Test
+    fun aConversionWithBlankTextWritesNothing() = runBlocking {
+        val f = fixture("- [ ] a", "- nota", "- ", "- [ ] ")
+        val before = f.bytes()
+
+        val results = listOf(
+            f.useCases.convertTaskToNote(f.model, f.index("- [ ] a"), " \t", listOf("X")),
+            f.useCases.convertTaskToNote(f.model, f.index("- [ ] "), "", emptyList()),
+            f.useCases.convertNoteToTask(f.model, f.index("- nota"), " \t", listOf("X")),
+            f.useCases.convertNoteToTask(f.model, f.index("- "), "", emptyList()),
+        )
+
+        results.forEach { assertEquals(UseCaseResult.RolledBack("EMPTY_TEXT"), it) }
+        assertArrayEquals(before, f.bytes())
+        assertEquals(0, f.undo.size)
+    }
+
     // ---- stale tap (T-04-10) --------------------------------------------------------------------------------
 
     @Test

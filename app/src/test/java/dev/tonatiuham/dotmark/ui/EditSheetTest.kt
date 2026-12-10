@@ -1,8 +1,15 @@
 package dev.tonatiuham.dotmark.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -13,6 +20,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
@@ -62,7 +70,7 @@ class EditSheetTest {
     private class Calls {
         val saved = mutableListOf<Pair<String, List<String>>>()
         val children = mutableListOf<NewEntryKind>()
-        var converted = 0
+        val converted = mutableListOf<Pair<String, List<String>>>()
         var hoisted = 0
         var childOfPrevious = 0
         var deleted = 0
@@ -86,7 +94,7 @@ class EditSheetTest {
                     canMakeChild = canMakeChild,
                     onSave = { text, tags -> calls.saved += text to tags },
                     onAddChild = { calls.children += it },
-                    onConvert = { calls.converted++ },
+                    onConvert = { text, tags -> calls.converted += text to tags },
                     onFixHoist = { calls.hoisted++ },
                     onFixChild = { calls.childOfPrevious++ },
                     onDelete = { calls.deleted++ },
@@ -143,7 +151,7 @@ class EditSheetTest {
         val delete = top("Borrar")
         assertTrue("child actions, Convertir, Borrar", subnote < convert && convert < delete)
         rule.onNodeWithText("Convertir en tarea").performClick()
-        assertEquals(1, calls.converted)
+        assertEquals(1, calls.converted.size)
     }
 
     @Test
@@ -152,7 +160,81 @@ class EditSheetTest {
 
         rule.onNodeWithText("Convertir en tarea").assertIsNotEnabled()
         rule.onNodeWithText("Convertir en tarea").performClick()
-        assertEquals(0, calls.converted)
+        assertEquals(0, calls.converted.size)
+    }
+
+    /** What [check] says, given the button, of the panel of each of the two kinds of entry that convert. */
+    private fun forBothConversions(tags: List<String> = emptyList(), busy: Boolean = false, check: (String) -> Unit) {
+        val kinds = mapOf<String, RowKind>("Convertir en nota" to RowKind.Task(TaskState.PENDING), "Convertir en tarea" to RowKind.Note)
+        var label by mutableStateOf(kinds.keys.first())
+        rule.setContent {
+            DotmarkTheme {
+                key(label) {
+                    EditSheet(
+                        row = row(kind = kinds.getValue(label), text = "idea", tags = tags),
+                        suggestions = emptyList(),
+                        busy = busy,
+                        canMakeChild = true,
+                        onSave = { text, saved -> calls.saved += text to saved },
+                        onAddChild = {},
+                        onConvert = { text, converted -> calls.converted += text to converted },
+                        onFixHoist = {},
+                        onFixChild = {},
+                        onDelete = {},
+                        onDismiss = {},
+                        id = label,
+                    )
+                }
+            }
+        }
+        for (button in kinds.keys) {
+            label = button
+            rule.waitForIdle()
+            calls.converted.clear()
+            check(button)
+        }
+    }
+
+    @Test
+    fun convertirPassesTheTextAndTheTagsOfThePanel() {
+        forBothConversions(tags = listOf("CASA")) { button ->
+            rule.onNodeWithText(button).performScrollTo().performClick()
+            assertEquals("as it opened", listOf("idea" to listOf("CASA")), calls.converted)
+
+            rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("otra")
+            rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("psico ")
+            rule.onNodeWithText(button).performScrollTo().performClick()
+            assertEquals("as it was typed", "otra" to listOf("CASA", "PSICO"), calls.converted.last())
+        }
+        assertEquals("converting is not saving", 0, calls.saved.size)
+    }
+
+    @Test
+    fun convertirIsDisabledExactlyWhenGuardarCambiosIs() {
+        forBothConversions { button ->
+            fun assertBoth(enabled: Boolean) {
+                val expected = if (enabled) isEnabled() else isNotEnabled()
+                rule.onNodeWithTag(EDIT_SAVE_TAG).assert(expected)
+                rule.onNodeWithText(button).assert(expected).performScrollTo().performClick()
+                assertEquals(if (enabled) 1 else 0, calls.converted.size)
+                calls.converted.clear()
+            }
+            assertBoth(enabled = true)
+            for (text in listOf("", "  ", "\$A: ")) {
+                rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement(text)
+                assertBoth(enabled = false)
+            }
+            rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("otra")
+            assertBoth(enabled = true)
+        }
+    }
+
+    @Test
+    fun convertirAndGuardarCambiosAreDisabledWhileAWriteRuns() {
+        forBothConversions(busy = true) { button ->
+            rule.onNodeWithText(button).assertIsNotEnabled()
+            rule.onNodeWithTag(EDIT_SAVE_TAG).assertIsNotEnabled()
+        }
     }
 
     @Test

@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.data.ByteDiff
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
@@ -344,6 +345,100 @@ class SheetsFlowTest {
         assertEquals("only the checkbox is inserted in that one line", 1, diff.removed.size)
         assertEquals(1, diff.added.size)
         waitForNoText("idea")
+        waitForText("Convertida en tarea")
+
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { file.readBytes().contentEquals(original) }
+    }
+
+    /** Two taps on the button that says [text], the second before the first has had any effect. */
+    private fun tapTwice(text: String) {
+        val tap = checkNotNull(rule.onNodeWithText(text).fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        rule.runOnUiThread {
+            tap()
+            tap()
+        }
+    }
+
+    /** Changes the open panel of "idea" to "idea nueva" with the tag PSICO, taps [button] twice, and undoes it once. */
+    private fun assertConvertsWhatWasTypedOnce(button: String, notice: String, line: String) {
+        val original = file.readBytes()
+        rule.onNodeWithText("idea").performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) > 0 }
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("idea nueva")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("psico ")
+        tapTwice(button)
+        waitForBytes(original)
+        waitForText(notice)
+
+        assertEquals(listOf("# 2026", "", dayHeading(today), "- [ ] antes", line, "- [ ] otra"), fileLines())
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { file.readBytes().contentEquals(original) }
+        rule.waitForIdle()
+        assertEquals("there was only one write to undo", 0, count("Deshacer"))
+    }
+
+    @Test
+    fun anEditedNoteIsConvertedWithItsNewTextAndTagInOneWriteAndOneDeshacer() {
+        launch("- [ ] antes", "- idea", "- [ ] otra")
+        showScreen(ListScreen.NOTAS)
+        waitForText("idea")
+        assertConvertsWhatWasTypedOnce("Convertir en tarea", "Convertida en tarea", "- [ ] \$PSICO: idea nueva")
+    }
+
+    @Test
+    fun anEditedTaskIsConvertedWithItsNewTextAndTagInOneWriteAndOneDeshacer() {
+        launch("- [ ] antes", "- [ ] idea", "- [ ] otra")
+        assertConvertsWhatWasTypedOnce("Convertir en nota", "Convertida en nota", "- \$PSICO: idea nueva")
+    }
+
+    /** "Convertir en nota" of the open task "idea" with [text] as its text fails: nothing is written or lost. */
+    private fun assertConversionFails(text: String, beforeTap: () -> Unit = {}) {
+        val original = file.readBytes()
+        rule.onNodeWithText("idea").performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) > 0 }
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement(text)
+        beforeTap()
+
+        tapTwice("Convertir en nota")
+
+        waitForText("No se pudo guardar el cambio. El archivo no se modificó.")
+        rule.onNodeWithTag(EDIT_TEXT_TAG).assertTextContains(text)
+        assertTrue(file.readBytes().contentEquals(original))
+        assertEquals(0, count("Deshacer"))
+        assertFalse("it can be tried again", viewModel.busy.value)
+    }
+
+    @Test
+    fun aConversionThatCannotBeWrittenKeepsTheSheetOpenWithTheTextAndShowsTheFailureNotice() {
+        val faulty = FaultyFileOps()
+        launch("- [ ] idea", ops = faulty)
+        assertConversionFails("nueva") { faulty.failAt = FaultyFileOps.FailPoint.TEMP_WRITE }
+    }
+
+    @Test
+    fun aConversionThatWouldReadAsATaskWritesNothingAndKeepsTheSheetOpen() {
+        launch("- [ ] idea")
+        assertConversionFails("[x] algo")
+    }
+
+    @Test
+    fun aTaskChangedOutsideIsNotConvertedAndVerQuePasoNamesTheButton() {
+        launch("- [ ] idea")
+        rule.onNodeWithText("idea").performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) > 0 }
+        val rewritten = bytesOf(listOf("# 2026", "", dayHeading(today), "- [ ] idea editada fuera"))
+        file.writeBytes(rewritten)
+
+        tapTwice("Convertir en nota")
+
+        waitForText("Ver qué pasó")
+        waitFor { countTag(EDIT_TEXT_TAG) == 0 }
+        assertTrue("nothing was written", file.readBytes().contentEquals(rewritten))
+        assertEquals(0, count("Convertir en nota"))
+        rule.onNodeWithText("Ver qué pasó").performClick()
+        waitForText("Convertir en nota")
+        rule.onNodeWithText("- [ ] idea editada fuera").assertExists()
     }
 
     @Test

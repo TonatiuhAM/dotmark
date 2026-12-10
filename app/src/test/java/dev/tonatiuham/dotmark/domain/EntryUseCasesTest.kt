@@ -25,7 +25,7 @@ import java.io.File
 import java.nio.file.Path
 import java.time.LocalDate
 
-/** Edit, convert, format fixes and file switch (spec 03 sections 3.9 and 3.11, spec 08, SET-02). */
+/** Edit, format fixes and file switch (spec 03 sections 3.9 and 3.11, spec 08, SET-02). */
 class EntryUseCasesTest {
     @get:Rule
     val folder = TemporaryFolder()
@@ -136,47 +136,6 @@ class EntryUseCasesTest {
         val before = h.fixture.bytes()
 
         val result = h.entries.editEntry(rendered, index, "x", emptyList())
-
-        assertTrue("was $result", result is UseCaseResult.Warn)
-        assertArrayEquals(before, h.fixture.bytes())
-    }
-
-    // ---- convertNoteToTask (NOTE-02) ------------------------------------------------------------------------
-
-    @Test
-    fun convertInsertsTheCheckboxAfterTheBulletAndNothingElse() = runBlocking {
-        val h = harness("- [ ] antes", "- \$X: nota", "- [ ] despues")
-        val before = h.fixture.bytes()
-
-        val result = h.entries.convertNoteToTask(h.model, h.fixture.index("- \$X: nota"))
-
-        assertEquals(UseCaseResult.Done(), result)
-        assertEquals(day + listOf("- [ ] antes", "- [ ] \$X: nota", "- [ ] despues"), h.fixture.textLines())
-        assertEquals(1, changedLines(before, h.fixture.bytes()))
-        assertEquals(0, h.fixture.undo.size)
-    }
-
-    @Test
-    fun convertKeepsTheNotesDayAndItsExactTextBytes() = runBlocking {
-        val h = harness("- ñandú \$a: ==x== 😀")
-        val before = h.fixture.bytes()
-
-        h.entries.convertNoteToTask(h.model, h.fixture.index("- ñandú \$a: ==x== 😀"))
-
-        assertEquals(day + "- [ ] ñandú \$a: ==x== 😀", h.fixture.textLines())
-        // The same heading still owns the line: nothing moved, one line changed.
-        assertEquals(1, changedLines(before, h.fixture.bytes()))
-    }
-
-    @Test
-    fun convertOfANoteRewrittenOutsideTheAppWarnsAndWritesNothing() = runBlocking {
-        val h = harness("- nota")
-        val rendered = h.model
-        val index = h.fixture.index("- nota")
-        h.fixture.externalRewrite(day + "- nota reescrita")
-        val before = h.fixture.bytes()
-
-        val result = h.entries.convertNoteToTask(rendered, index)
 
         assertTrue("was $result", result is UseCaseResult.Warn)
         assertArrayEquals(before, h.fixture.bytes())
