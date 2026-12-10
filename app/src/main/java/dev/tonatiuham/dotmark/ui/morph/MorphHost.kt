@@ -38,7 +38,9 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.settings.NotificationKind
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.Springs
@@ -247,6 +249,9 @@ internal class MorphHostState(
     fun removeProgress(key: MorphKey, progress: () -> Float) {
         if (progresses[key] === progress) progresses.remove(key)
     }
+
+    /** How blurred what the scrims of the open surfaces cover is. Not yet. */
+    fun scrimBlur(surface: MorphKey? = null): Dp = 0.dp
 
     fun flightOf(key: MorphKey): MorphFlight = flights[key] ?: MorphFlight.Fade
 

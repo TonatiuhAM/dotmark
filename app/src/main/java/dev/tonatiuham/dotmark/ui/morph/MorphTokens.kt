@@ -1,5 +1,8 @@
 package dev.tonatiuham.dotmark.ui.morph
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
 /** Values of the morphs of spec 18 that are not a spring nor a fade of spec 01 section 8. */
 internal object MorphTokens {
     /**
@@ -7,6 +10,12 @@ internal object MorphTokens {
      * to. A proposal: spec 18 section 8 leaves the amount to the user, who confirms it on the Fold in plan 05.1-21.
      */
     const val FADE_SCALE: Float = 0.92f
+
+    /**
+     * The radius of the blur of what the scrim of an open surface covers (spec 18 section 4.2). A proposal, the middle of
+     * the candidates 4, 8 and 12 dp: the user replaces it with the one picked on the Fold in plan 05.1-21.
+     */
+    val SCRIM_BLUR: Dp = 8.dp
 
     /** The part of the expansion the content of a surface starts to appear at (spec 18 sections 3.2 and 4.3). */
     private const val CONTENT_FROM: Float = 0.5f
