@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-22-PLAN.md
+stopped_at: Completed 05.1-23-PLAN.md
 last_updated: "2026-12-10T05:54:24.346Z"
-last_activity: 2026-12-09
-last_activity_desc: 05.1-22 complete (Más and Filtros grow from their buttons, the inline Filtros unfolds)
+last_activity: 2026-12-10
+last_activity_desc: 05.1-23 complete (the format list and its confirmations grow from their buttons)
 state_head: 97811f66f24bf0fae0f781ad596ff3d9c815d892
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 99
-  completed_plans: 91
+  completed_plans: 92
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 23, the second of the rest of the morph (32 in all; order: 23 to 27, then 13, 14 and 15)
+Plan: 24, the third of the rest of the morph (32 in all; order: 24 to 27, then 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-09 — 05.1-22 complete (Más and Filtros grow from their buttons, the inline Filtros unfolds; 1660 tests)
+Last activity: 2026-12-10 — 05.1-23 complete (the format list and its confirmations, stacked; 1676 tests)
 
 Progress: [██████░░░░] 56%
 
