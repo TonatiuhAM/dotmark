@@ -8,6 +8,7 @@ import dev.tonatiuham.dotmark.core.edit.LineOp
 import dev.tonatiuham.dotmark.core.edit.RejectReason
 import dev.tonatiuham.dotmark.core.model.Document
 import dev.tonatiuham.dotmark.core.model.JournalModel
+import dev.tonatiuham.dotmark.core.model.ParseResult
 import dev.tonatiuham.dotmark.core.model.RawLine
 import dev.tonatiuham.dotmark.core.parse.JournalParser
 import dev.tonatiuham.dotmark.core.parse.LosslessCodec
@@ -220,6 +221,69 @@ class EntryEditTest {
         assertRejected(RejectReason.INDEX_OUT_OF_RANGE, EntryEdits.convertNoteToTask(spec, spec.size))
         val invalid = model("indent-invalid.md")
         assertRejected(RejectReason.NOT_A_NOTE, EntryEdits.convertNoteToTask(invalid, 5))
+    }
+
+    // ---- Convert a pending task to a note (ADR-240) ----------------------------------------------------------
+
+    private fun parsed(bytes: ByteArray): JournalModel =
+        JournalParser.parse((LosslessCodec.read(bytes) as ParseResult.Ok).document)
+
+    private fun journal(vararg entries: String): JournalModel =
+        parsed((listOf("# 2026", "", "## 30.Nov.Lun") + entries).joinToString("\n", postfix = "\n").toByteArray())
+
+    /**
+     * [old] becomes [new] with [convert], byte for byte, wherever it is: among other lines (LF, CRLF and with a BOM) and as
+     * the last line with no final newline. The inverse restores every byte.
+     */
+    private fun assertConverts(old: String, new: String, convert: (JournalModel, Int) -> EditOutcome) {
+        for (eol in listOf("\n", "\r\n")) for (bom in listOf("", "\uFEFF")) for (tail in listOf("${eol}suelta$eol- [ ] despues$eol", "")) {
+            fun file(line: String) = (bom + listOf("# 2026", "", "## 30.Nov.Lun", "- [x] antes", line).joinToString(eol) + tail).toByteArray()
+            val m = parsed(file(old))
+            val after = LineDiff.assertInverseRestores(m.document, ready(convert(m, 4)))
+            assertArrayEquals("[$old] with eol ${eol.length}, bom ${bom.length}, tail ${tail.length}", file(new), LosslessCodec.write(after))
+        }
+    }
+
+    @Test
+    fun aPendingTaskBecomesANoteAndOnlyItsCheckboxGoes() {
+        val cases = mapOf(
+            "- [ ] idea" to "- idea",
+            "\t- [ ] hija" to "\t- hija",
+            "\t\t- [ ] nieta" to "\t\t- nieta",
+            "    - [ ] cuatro espacios" to "    - cuatro espacios",
+            "- [ ] \$CASA: \$OTRA: idea" to "- \$CASA: \$OTRA: idea",
+            "- [ ] \$casa:  idea" to "- \$casa:  idea",
+            "- [ ] con espacios  \t" to "- con espacios  \t",
+            "- [ ] ñandú ==x== 😀" to "- ñandú ==x== 😀",
+            // The space after the checkbox is optional, and only one goes.
+            "- [ ]pegada" to "- pegada",
+            "- [ ]  dos" to "-  dos",
+            // With no text it is an empty note, as the scanner reads it.
+            "- [ ] " to "- ",
+            "- [ ]" to "- ",
+        )
+        for ((task, note) in cases) assertConverts(task, note, EntryEdits::convertTaskToNote)
+    }
+
+    @Test
+    fun convertTaskLeavesItsChildrenAndTheLinesAmongThem() {
+        val m = journal("- [ ] \$CASA: padre", "\t- [ ] hija", "suelta", " - [ ] mal", "\t- nota", "\t\t- [x] nieta", "- [ ] otra")
+        assertOnlyLineBecomes(m, 3, "- \$CASA: padre", EntryEdits.convertTaskToNote(m, 3))
+        assertOnlyLineBecomes(m, 4, "\t- hija", EntryEdits.convertTaskToNote(m, 4))
+    }
+
+    @Test
+    fun onlyAPendingTaskConvertsToANote() {
+        val m = journal("- [x] a", "- [X] a", "- [>] a", "- [-] a", "- [/] a", "- [?] a", "- [🎉] a", "- nota", " - [ ] mal", "suelta")
+        for (i in 3..9) assertRejected(RejectReason.TRANSITION_NOT_SUPPORTED, EntryEdits.convertTaskToNote(m, i))
+        for (i in listOf(10, 11, 12, 2, 1)) assertRejected(RejectReason.NOT_A_TASK, EntryEdits.convertTaskToNote(m, i))
+        for (i in listOf(-1, m.size)) assertRejected(RejectReason.INDEX_OUT_OF_RANGE, EntryEdits.convertTaskToNote(m, i))
+    }
+
+    @Test
+    fun aTaskThatWouldReadAsAnotherTaskIsNotConverted() {
+        val m = journal("- [ ] [x] algo", "- [ ] [ ] algo", "- [ ][>]algo", "\t- [ ] [?] algo", "- [ ] [ ]")
+        for (i in 3..7) assertRejected(RejectReason.REPARSE_MISMATCH, EntryEdits.convertTaskToNote(m, i))
     }
 
     @Test

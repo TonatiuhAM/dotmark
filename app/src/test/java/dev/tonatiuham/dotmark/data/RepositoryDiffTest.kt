@@ -278,6 +278,16 @@ class RepositoryDiffTest {
     }
 
     @Test
+    fun convertTaskToNoteChangesOnlyThatLine() {
+        val before = text("# 2026", "", head(d1), "- [ ] \$CASA: idea", "\t- [ ] hija", "suelta", "- [ ] z")
+        val run = run(utf8(before)) { Actions.convertTaskToNote(it, 3) }
+
+        run.assertWritten()
+        run.assertDiff(removed = listOf(3), added = listOf(3))
+        assertEquals("- \$CASA: idea", lineAt(run.after, 3))
+    }
+
+    @Test
     fun deleteEntryRemovesTheEntryAndItsDescendants() {
         val before = text("# 2026", "", head(d1), "- [ ] p", "\t- [ ] c1", "\t- [ ] c2", "- [ ] z")
         val run = run(utf8(before)) { Actions.deleteEntry(it, 3) }

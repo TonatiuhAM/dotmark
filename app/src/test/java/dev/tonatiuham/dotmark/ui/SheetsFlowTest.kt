@@ -347,6 +347,27 @@ class SheetsFlowTest {
     }
 
     @Test
+    fun convertirEnNotaTurnsThePendingTaskIntoANoteAndDeshacerRestoresTheBytes() {
+        launch("- [ ] antes", "- [ ] \$CASA: idea", "\t- [ ] hija", "- [ ] otra")
+        val original = file.readBytes()
+
+        rule.onNodeWithText("idea").performClick()
+        waitFor { count("Convertir en nota") > 0 }
+        rule.onNodeWithText("Convertir en nota").performClick()
+        waitForBytes(original)
+
+        val diff = ByteDiff.diff(original, file.readBytes())
+        assertEquals("only the line of the task changes", diff.removed, diff.added)
+        assertEquals("- [ ] \$CASA: idea", ByteDiff.lines(original)[diff.removed.single()].trimEnd('\n'))
+        assertEquals("- \$CASA: idea", ByteDiff.lines(file.readBytes())[diff.added.single()].trimEnd('\n'))
+        waitFor { countTag(EDIT_TEXT_TAG) == 0 }
+        waitForText("Convertida en nota")
+
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { file.readBytes().contentEquals(original) }
+    }
+
+    @Test
     fun borrarRemovesTheEntryAndItsChildrenAndDeshacerRestoresTheBytes() {
         launch("- [ ] p", "\t- [ ] c1", "\t- [ ] c2", "- [ ] otra")
         val original = file.readBytes()
