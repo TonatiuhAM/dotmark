@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-26-PLAN.md
-last_updated: "2026-12-10T15:58:22.902Z"
+stopped_at: Completed 05.1-27-PLAN.md
+last_updated: "2026-12-10T16:57:36.426Z"
 last_activity: 2026-12-10
-last_activity_desc: 05.1-26 complete (on two panes a tapped day of Fechas grows out of its cell)
-state_head: 22841b3deb4bfabfc4f3f26b1104ad7f83b98e98
+last_activity_desc: 05.1-27 complete (the sweep: every opening in one table, with the same checks on each)
+state_head: 09346536d46ebee85342ca7658cfacf0d0454110
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 99
-  completed_plans: 95
+  completed_plans: 96
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 27, the last of the rest of the morph (32 in all; order: 27, then 13, 14 and 15)
+Plan: 13, on the Fold with the user (32 in all; order: 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-10 — 05.1-26 complete (full screen morph, a day of Fechas; 1763 tests)
+Last activity: 2026-12-10 — 05.1-27 complete (the sweep over every opening; 2254 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -151,6 +151,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P32 | about 20 min, with the review | 3 tasks | 6 files |
 | Phase 05.1 P22 | 30 min | 3 tasks | 19 files |
 | Phase 05.1 P26 | 15min | 2 tasks | 13 files |
+| Phase 05.1 P27 | 60 min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -305,6 +306,7 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-24: a surface that closes while another comes out of a button in it fades where it is; row 15 is built as the spec says, with no change to the view model (to review on the Fold in 05.1-14)
 - [Phase 05.1]: 05.1-25: row 5 is built as the spec says; the ritual is left as its surface starts to close, as the plan says, so on one pane Atrás while the last decision is being written no longer completes it (to review on the Fold in 05.1-14)
 - [Phase 05.1]: 05.1-26: row 13 is built; a tapped day is a full screen over the lists of its frame, and any other way to a day keeps its fade. Its cell stays drawn and marked while it is open (to review on the Fold in 05.1-14)
+- [Phase 05.1]: 05.1-27: the content has the background of the theme behind it, so the light window is no longer seen as the ritual and a list cross in the dark theme
 
 ### Pending Todos
 
@@ -335,6 +337,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T15:58:22.508Z
-Stopped at: Completed 05.1-26-PLAN.md
+Last session: 2026-12-10T16:57:35.986Z
+Stopped at: Completed 05.1-27-PLAN.md
 Resume file: None

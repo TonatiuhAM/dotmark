@@ -284,7 +284,7 @@ Plans:
   5. Any discarded fix from the "Problemas de formato" list ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior") closes the list so "Ver qué pasó" is visible (ADR-221, extended by ADR-232), with a test.
   6. Everything that opens is born from the control that opened it and shrinks back into it, as one glass surface and with one mechanism (spec 18): menus, panels and full screens, with the back gesture under the finger, reversible half way, a short fade with reduce motion; section changes keep the slide, no logic changes and nothing is written.
   7. The create and edit panel follows the user's mockup (spec 06 §3.4): the tags are one scrolling row of coloured pills that can be assigned, removed, searched and created, the actions are buttons in two columns, a pending task can become a note (and a note a task) with "Deshacer" and only its own line changed, and "Borrar" asks for confirmation in a panel born from the button.
-**Plans:** 28/32 plans executed
+**Plans:** 29/32 plans executed
 
 Plans:
 - [x] 05.1-01-PLAN.md — Tracer: ListFrame with the vertical section slide (SectionSlots, one list slot, non-section cross-fade)
@@ -315,7 +315,7 @@ Plans:
 - [x] 05.1-24-PLAN.md — "Ver qué pasó", the time picker and the child composer (asks only if the last cannot be built) (wave 21)
 - [x] 05.1-25-PLAN.md — Full screen: Configuración and, on one pane, the ritual (asks only if its row cannot be the origin) (wave 22)
 - [x] 05.1-26-PLAN.md — Full screen: a day of "Fechas" (separable; asks only if it cannot be built) (wave 23)
-- [ ] 05.1-27-PLAN.md — Sweep: no opening keeps its old animation; accessibility, fold, integrity, reduce motion (wave 24)
+- [x] 05.1-27-PLAN.md — Sweep: no opening keeps its old animation; accessibility, fold, integrity, reduce motion (wave 24)
 - [ ] 05.1-13-PLAN.md — Device: the user picks the glass.shadow value on the Fold, on rebuilt candidates (needs the user) (wave 25)
 - [ ] 05.1-14-PLAN.md — Device: G-05-1 5/5, device review of the navigation and the morph, frame re-measurement (needs the user) (wave 26)
 - [ ] 05.1-15-PLAN.md — Spec close-out: specs 17 and 18 Implementado, the panel in specs 03/06/07/08/09, ADRs, specs 01/14, validation map, requirements (wave 27)
