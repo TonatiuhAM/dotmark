@@ -1,5 +1,7 @@
 package dev.tonatiuham.dotmark.ui.morph
 
+import android.graphics.Bitmap
+import android.provider.Settings
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedDispatcher
@@ -9,23 +11,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import dev.tonatiuham.dotmark.core.action.ActionKind
 import dev.tonatiuham.dotmark.core.action.AttemptedAction
 import dev.tonatiuham.dotmark.core.action.DiscardInfo
 import dev.tonatiuham.dotmark.core.action.DiscardReason
+import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.domain.UseCaseResult
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.settings.AppSettings
@@ -37,12 +44,20 @@ import dev.tonatiuham.dotmark.ui.components.ACTION_WHAT_HAPPENED
 import dev.tonatiuham.dotmark.ui.components.DISCARD_BANNER_TEXT
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
+import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_TIME_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.settings.SettingsCallbacks
 import dev.tonatiuham.dotmark.ui.settings.SettingsScreen
+import dev.tonatiuham.dotmark.ui.sheets.ACTION_ADD_SUBNOTE
+import dev.tonatiuham.dotmark.ui.sheets.ACTION_ADD_SUBTASK
+import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
+import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.CONFIRM_NOTE
+import dev.tonatiuham.dotmark.ui.sheets.CONFIRM_TASK
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import java.time.LocalDate
 import java.time.LocalTime
@@ -58,6 +73,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 private const val OUTER_SCREEN = "w411dp-h891dp"
 private const val INNER_SCREEN = "w933dp-h704dp"
@@ -65,13 +81,17 @@ private const val INNER_SCREEN = "w933dp-h704dp"
 /** "Guardar hora": the button of the time picker and its spoken title. */
 private const val TIME = "Guardar hora"
 
+/** The spoken title of the edit panel. */
+private const val EDIT = "Guardar cambios"
+
 /** The room around the panel of "Ver qué pasó", and the widest it gets. The tests have one pixel for each dp. */
 private const val AROUND = 16f
 private const val WIDEST = 560f
 
 /**
  * The panels that are left (spec 18 §3.4): "Ver qué pasó" (row 11), over the lists and in the ritual, and the time picker of
- * the settings (row 12). Each comes out of its button and goes back to it.
+ * the settings (row 12). Each comes out of its button and goes back to it. And the composer of a child (row 15), which comes out of
+ * a button of the edit panel as that one closes.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = OUTER_SCREEN)
@@ -509,5 +529,163 @@ class MorphPanelsTest {
             rule.waitForIdle()
         }
         assertEquals(emptyList<Any>(), stored.times)
+    }
+
+    // ---- The composer of a child ----
+
+    private fun editPanel(): Rect? = rule.surfaceBounds(EDIT)
+
+    private fun rowOf(text: String) = rule.onAllNodes(hasAnyAncestor(hasTestTag(SHELL_LIST_TAG)) and hasClickAction() and hasText(text)).onFirst()
+
+    /** Opens the edit panel of the first entry. */
+    private fun openEdit(): Rect {
+        rowOf("uno").performClick()
+        rule.waitForIdle()
+        return checkNotNull(editPanel()) { "the edit panel is not open" }
+    }
+
+    /** What is on the screen in one frame. */
+    private class Seen(val edit: Rect?, val composer: Rect?)
+
+    private fun fly(composer: String, change: () -> Unit): List<Seen> =
+        rule.eachFrame(change = change) { Seen(editPanel(), rule.surfaceBounds(composer)) }
+
+    /** A child of the first entry: the action that opens its composer, what the composer is titled, and the line it writes. */
+    private class ChildCase(val action: String, val kind: NewEntryKind, val composer: String, val line: String)
+
+    private val children = listOf(
+        ChildCase(ACTION_ADD_SUBTASK, NewEntryKind.TASK, CONFIRM_TASK, "\t- [ ] hija"),
+        ChildCase(ACTION_ADD_SUBNOTE, NewEntryKind.NOTE, CONFIRM_NOTE, "\t- hija"),
+    )
+
+    private fun assertTheChildComposerIsBornFromItsButton(case: ChildCase, panes: PaneLayout) {
+        launch(panes)
+        val place = rowOf("uno").fetchSemanticsNode().boundsInRoot
+        val edit = openEdit()
+        val button = clickable(case.action).fetchSemanticsNode().boundsInRoot
+
+        fun open(): Rect {
+            val opening = fly(case.composer) { clickable(case.action).performClick() }
+            val rest = checkNotNull(rule.surfaceBounds(case.composer)) { "the composer is not open" }
+            assertBounds("the first frame is the button", button, opening.firstNotNullOf { it.composer })
+            assertBounds("the last one is at its place", rest, checkNotNull(opening.last().composer))
+            assertFades("the edit panel", edit, opening.map { it.edit })
+            return rest
+        }
+        val rest = open()
+        val pane = tagged(CONTENT_PANE_TAG)
+        assertEquals("docked, as wide as its pane", listOf(pane.left, pane.right, pane.bottom), listOf(rest.left, rest.right, rest.bottom))
+        val state = checkNotNull(viewModel.composer.value)
+        assertEquals("its kind and its parent", case.kind to "uno", state.kind to state.parent?.row?.text)
+        assertNull("the edit panel is closed", viewModel.editTarget.value)
+
+        // Its origin is gone with the edit panel.
+        assertFades("the composer", rest, fly(case.composer) { back() }.map { it.composer })
+        assertEquals("the row is in its gap", place, rowOf("uno").fetchSemanticsNode().boundsInRoot)
+        assertEquals(0, rule.onAllNodesWithTag(SHEET_SCRIM_TAG).fetchSemanticsNodes().size)
+        assertNothingWritten()
+
+        openEdit()
+        open()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("hija")
+        val confirm = tagged(COMPOSER_CONFIRM_TAG).center
+        rule.mainClock.autoAdvance = false
+        repeat(2) { rule.onRoot().performTouchInput { click(confirm) } }
+        frames(3)
+        rule.onRoot().performTouchInput { click(confirm) }
+        rule.mainClock.autoAdvance = true
+        rule.waitUntil(5_000) { !viewModel.busy.value && viewModel.composer.value == null && rule.surfaceBounds(case.composer) == null }
+        rule.waitForIdle()
+        assertEquals("one child, once", original.replace("- [ ] uno\n", "- [ ] uno\n${case.line}\n"), app.file.readText())
+    }
+
+    @Test
+    fun theChildComposerIsBornFromItsButton() = assertTheChildComposerIsBornFromItsButton(children[0], PaneLayout.ONE)
+
+    @Test
+    fun theComposerOfASubnoteIsBornFromItsButtonToo() = assertTheChildComposerIsBornFromItsButton(children[1], PaneLayout.ONE)
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun theChildComposerIsBornFromItsButtonOnTwoPanes() = assertTheChildComposerIsBornFromItsButton(children[0], PaneLayout.TWO)
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theRowIsSeenAgainWhenTheChildComposerCloses() {
+        launch()
+        val place = rowOf("uno").fetchSemanticsNode().boundsInRoot
+        fun row(): Bitmap = Bitmap.createBitmap(windowPixels(rule.activity), place.left.toInt(), place.top.toInt(), place.width.toInt(), place.height.toInt())
+        val before = row()
+        openEdit()
+        clickable(ACTION_ADD_SUBTASK).performClick()
+        rule.waitForIdle()
+        assertFalse("the composer dims it", before.sameAs(row()))
+        back()
+        rule.waitForIdle()
+        assertTrue("it is as it was", before.sameAs(row()))
+    }
+
+    /** Wherever the composer is in its flight, and wherever the edit panel is in its own, it opens and closes as at rest. */
+    @Test
+    fun theChildComposerOpensAndClosesInTheMiddleOfAFlight() {
+        launch()
+        val edit = openEdit()
+        val button = clickable(ACTION_ADD_SUBTASK).fetchSemanticsNode().boundsInRoot.center
+        clickable(ACTION_ADD_SUBTASK).performClick()
+        rule.waitForIdle()
+        val rest = checkNotNull(rule.surfaceBounds(CONFIRM_TASK))
+        back()
+        rule.waitForIdle()
+
+        var opened = 0
+        for (after in listOf(0, 1, 2, 4, 8, 14)) {
+            // It closes before it has opened.
+            assertBounds("the edit panel", edit, openEdit())
+            rule.mainClock.autoAdvance = false
+            rule.onRoot().performTouchInput { click(button) }
+            frames(after)
+            back()
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+            assertEquals("after $after frames nothing is open", listOf(null, null), listOf(editPanel(), rule.surfaceBounds(CONFIRM_TASK)))
+            assertEquals(0, rule.onAllNodesWithTag(SHEET_SCRIM_TAG).fetchSemanticsNodes().size)
+
+            // It opens before the edit panel has.
+            rule.mainClock.autoAdvance = false
+            rowOf("uno").performClick()
+            frames(after + 8)
+            rule.onRoot().performTouchInput { click(button) }
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+            if (viewModel.composer.value != null) {
+                opened++
+                assertBounds("after $after frames the composer is at its place", rest, checkNotNull(rule.surfaceBounds(CONFIRM_TASK)))
+                assertNull("and the edit panel is gone", editPanel())
+            }
+            // A tap on what is not seen yet does nothing, and one beside the panel, which is still small, closes it.
+            if (viewModel.composer.value != null || viewModel.editTarget.value != null) back()
+            rule.waitForIdle()
+            assertNull(editPanel())
+            assertNull(rule.surfaceBounds(CONFIRM_TASK))
+        }
+        assertTrue("the composer opened in the middle of a flight $opened times", opened >= 2)
+        assertNothingWritten()
+    }
+
+    @Test
+    fun withReduceMotionTheChildComposerAndTheEditPanelOnlyFade() {
+        Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        launch()
+        val edit = openEdit()
+        val opening = fly(CONFIRM_TASK) { clickable(ACTION_ADD_SUBTASK).performClick() }
+        val rest = checkNotNull(rule.surfaceBounds(CONFIRM_TASK))
+        val closing = fly(CONFIRM_TASK) { back() }
+        opening.mapNotNull { it.edit }.forEach { assertBounds("the edit panel does not move", edit, it, tolerance = 0.5f) }
+        (opening + closing).mapNotNull { it.composer }.forEach { assertBounds("the composer does not move", rest, it, tolerance = 0.5f) }
+        val fade = MotionTokens.FADE_REDUCED_MS / FRAME_MS
+        val lasts = listOf(opening.count { it.edit != null }, closing.count { it.composer != null })
+        lasts.forEach { assertTrue("$lasts frames", it in fade..fade + 4) }
+        assertNull(opening.last().edit)
+        assertNull(closing.last().composer)
     }
 }
