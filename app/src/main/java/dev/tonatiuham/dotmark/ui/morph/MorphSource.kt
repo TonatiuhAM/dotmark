@@ -38,10 +38,15 @@ internal class MorphFace(val tint: Color, val iconSize: Dp, val icon: DrawScope.
 
 /**
  * Where an origin is, what its corners are and what it shows, as [morphSource] last saw it placed. [isShown] is what whoever
- * holds it says of it ([LocalOriginsShown]).
+ * holds it says of it ([LocalOriginsShown]), and [growsUp] whether there is no room under it for what it opens beside it.
  */
 @Stable
-internal class MorphOrigin(private val radius: Dp, val face: MorphFace?, val isShown: () -> Boolean = { true }) {
+internal class MorphOrigin(
+    private val radius: Dp,
+    val face: MorphFace?,
+    val growsUp: Boolean = false,
+    val isShown: () -> Boolean = { true },
+) {
     /** The origin's place in its parent, which does not move in a flight. */
     var coordinates: LayoutCoordinates? = null
 
@@ -79,18 +84,20 @@ internal fun MorphHostState.rememberVisibility(key: MorphKey, seenWhenOpen: Bool
  *
  * While its surface is open the element stays composed and laid out but is not drawn, so its gap keeps itself and nothing
  * around it moves. With [fades] it goes and comes little by little over the surface in the first half of the expansion,
- * instead of at once. It shares its bounds only in flight (see [MorphHostState.isAttached]). Without a [MorphHost] it does
- * nothing. Put it after any padding that places the element and before its size.
+ * instead of at once. One that [growsUp] has no room under it for what it opens beside it ([rememberMorphAnchor]). It
+ * shares its bounds only in flight (see [MorphHostState.isAttached]). Without a [MorphHost] it does nothing. Put it after
+ * any padding that places the element and before its size.
  */
 internal fun Modifier.morphSource(
     key: MorphKey,
     radius: Dp = Dp.Unspecified,
     face: MorphFace? = null,
     fades: Boolean = false,
+    growsUp: Boolean = false,
 ): Modifier = composed {
     val host = LocalMorphHost.current ?: return@composed Modifier
     val isShown = LocalOriginsShown.current
-    val origin = remember(host, key, radius, face, isShown) { MorphOrigin(radius, face, isShown) }
+    val origin = remember(host, key, radius, face, growsUp, isShown) { MorphOrigin(radius, face, growsUp, isShown) }
     DisposableEffect(host, key, origin) {
         host.addOrigin(key, origin)
         onDispose { host.removeOrigin(key, origin) }

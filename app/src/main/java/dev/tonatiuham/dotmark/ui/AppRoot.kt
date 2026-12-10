@@ -55,7 +55,6 @@ import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.rememberPaneLayout
 import dev.tonatiuham.dotmark.ui.layout.sectionTransform
-import dev.tonatiuham.dotmark.ui.layout.plusOrigin
 import dev.tonatiuham.dotmark.ui.layout.thumbSideOf
 import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.entryRows
@@ -749,11 +748,10 @@ private fun <T : Any> Held(value: T?, content: @Composable (held: T, visible: Bo
 }
 
 /**
- * The in-window sheets of the entry screens (specs 03, 06, 07, 08, 09): the filter sheet, the format-problem list, the
+ * The in-window sheets of the entry screens (specs 03, 06, 07, 08, 09): the filter, the format-problem list, the
  * edit sheet with the confirmation of its delete, the composer and the two format confirmations. Each is a sibling overlay with its own scrim, drawn in this
- * order, so the confirmations sit over the list and the edit sheet gives way to the child composer. The filter sheet grows
- * from the bottom corner of the [thumbSide], where the "+" is, in both layouts; its position and size do not change in
- * left-handed mode (D-11). [editTarget] is the open edit, and [editReturn] where it goes back to after a write.
+ * order, so the confirmations sit over the list and the edit sheet gives way to the child composer. The filter is on
+ * the [thumbSide], where its circle is. [editTarget] is the open edit, and [editReturn] where it goes back to after a write.
  */
 @Composable
 private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: EditTarget?, editReturn: EditReturn? = null) {
@@ -770,21 +768,23 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
 
     Held(filterSheet) { state, visible ->
-        key(state.id) {
-            // The chips are the tags of the file now (a vanished tag leaves the sheet); the selection starts from the
-            // screen's own filter and group mode.
-            val view = views.getValue(state.key)
-            TagFilterSheet(
-                available = suggestions,
-                current = view.filter,
-                grouped = view.grouped,
-                tagColor = { name -> tagAccent(name).color() },
-                onApply = viewModel::applyView,
-                onDismiss = viewModel::closeFilter,
-                visible = visible,
-                origin = thumbSide.plusOrigin(),
-            )
-        }
+        // The chips are the tags of the file now (a vanished tag leaves the filter); the selection starts from the
+        // screen's own filter and group mode.
+        val view = views.getValue(state.key)
+        // One surface for every opening, so a new one turns the close of the last one round.
+        TagFilterSheet(
+            available = suggestions,
+            current = view.filter,
+            grouped = view.grouped,
+            tagColor = { name -> tagAccent(name).color() },
+            onApply = viewModel::applyView,
+            onDismiss = viewModel::closeFilter,
+            visible = visible,
+            thumbSide = thumbSide,
+            id = state.id,
+            // Once applied there is nothing to put back: the circle opens it again.
+            onReopen = { if (!viewModel.reopen()) viewModel.openFilter() },
+        )
     }
     Held(if (formatListOpen) formatProblems else null) { problems, visible ->
         FormatProblemsList(

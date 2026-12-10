@@ -107,7 +107,7 @@ class MorphAnchoredTest {
         leftHanded: Boolean = false,
         glass: GlassBackend? = null,
         layout: PaneLayout = PaneLayout.ONE,
-        tasks: List<String> = (1..30).map { "tarea $it @casa" },
+        tasks: List<String> = (1..30).map { "\$CASA: tarea $it" },
     ) {
         app = rule.launchApp(folder, layout, leftHanded, glass, tasks)
     }
@@ -285,7 +285,7 @@ class MorphAnchoredTest {
                                 Box(
                                     Modifier
                                         .offset { IntOffset(it.left.roundToInt(), it.top.roundToInt()) }
-                                        .morphSource(key)
+                                        .morphSource(key, radius = 16.dp)
                                         .size(size),
                                 )
                             }
@@ -309,7 +309,8 @@ class MorphAnchoredTest {
         val frames = rule.eachFrame(change = { rule.runOnUiThread { open = true } }) {
             rule.surfaceBounds(title)?.let { bounds ->
                 val picture = windowPixels(rule.activity)
-                (size(bounds) - size(small)) / (size(rest) - size(small)) to areas.map { picture.contrastIn(it) }
+                (size(bounds) - size(small)) / (size(rest) - size(small)) to
+                    areas.map { area -> if (area.topLeft in bounds && area.bottomRight in bounds) picture.contrastIn(area) else 0f }
             }
         }.filterNotNull()
         assertBounds("it opens where it did", rest, checkNotNull(rule.surfaceBounds(title)))
@@ -570,7 +571,7 @@ class MorphAnchoredTest {
 
     @Test
     fun aFilterThatDoesNotFitScrollsInside() {
-        launch(tasks = (1..90).map { "tarea $it @etiqueta$it" })
+        launch(tasks = (1..90).map { "\$ETIQUETA$it: tarea" })
 
         rule.eachFrame(change = ::tapFilter) {}
 
@@ -624,7 +625,7 @@ class MorphAnchoredTest {
 
     @Test
     fun applyingTheFilterShrinksItToItsCircle() {
-        launch(tasks = listOf("una @casa", "otra"))
+        launch(tasks = listOf("\$CASA: una", "otra"))
         val circle = described("Filtros")
         rule.eachFrame(change = ::tapFilter) {}
         includeCasa().performClick()

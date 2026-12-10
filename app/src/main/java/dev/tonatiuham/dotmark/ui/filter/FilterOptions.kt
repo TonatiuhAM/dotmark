@@ -27,8 +27,12 @@ import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.ui.components.OutlinedTagChip
 import dev.tonatiuham.dotmark.ui.components.TagChip
+import dev.tonatiuham.dotmark.ui.morph.morphOption
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
+
+/** How many options [FilterOptions] is for the surface that shows it ([morphOption]). */
+internal const val FILTER_BLOCKS = 4
 
 /** The 48 dp touch target of every control of the filter (spec 01 section 6). */
 private val Target = 48.dp
@@ -38,7 +42,7 @@ private val Target = 48.dp
  * order: the "Incluir" area label and the tags of the file as selectable chips, the Y / O segmented control, the "Excluir"
  * area label and its chips, and the "Agrupar por tag" switch. Stateless: it draws [selection] and reports every choice to
  * [onChange] as the next selection, built by the shared rules of [FilterSelection]. The filter sheet keeps the selection
- * until "Aplicar filtro"; the inline filter of the sidebar applies each one at once (spec 17 section 3.3, ADR-224).
+ * until "Aplicar filtro", and its blocks appear one after another in it ([morphOption]); the inline filter of the sidebar applies each one at once (spec 17 section 3.3, ADR-224).
  * [includeTagPrefix], [excludeTagPrefix] and [groupTag] are the test tags of each copy, so the sheet and the inline filter
  * can be on screen together. With no [available] tags the two areas are empty, with no text (ADR-174).
  */
@@ -54,12 +58,16 @@ internal fun FilterOptions(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth()) {
-        AreaLabel(LABEL_INCLUDE)
-        TagChoices(available, selection.included, tagColor, includeTagPrefix) { onChange(selection.toggleInclude(it)) }
-        CombinerChoice(selection.combiner, onChange = { onChange(selection.withCombiner(it)) })
-        AreaLabel(LABEL_EXCLUDE, modifier = Modifier.padding(top = Spacing.lg))
-        TagChoices(available, selection.excluded, tagColor, excludeTagPrefix) { onChange(selection.toggleExclude(it)) }
-        GroupSwitch(selection.grouped, groupTag, onChange = { onChange(selection.withGrouped(it)) })
+        Column(Modifier.morphOption(0)) {
+            AreaLabel(LABEL_INCLUDE)
+            TagChoices(available, selection.included, tagColor, includeTagPrefix) { onChange(selection.toggleInclude(it)) }
+        }
+        CombinerChoice(selection.combiner, Modifier.morphOption(1), onChange = { onChange(selection.withCombiner(it)) })
+        Column(Modifier.morphOption(2).padding(top = Spacing.lg)) {
+            AreaLabel(LABEL_EXCLUDE)
+            TagChoices(available, selection.excluded, tagColor, excludeTagPrefix) { onChange(selection.toggleExclude(it)) }
+        }
+        GroupSwitch(selection.grouped, groupTag, Modifier.morphOption(3), onChange = { onChange(selection.withGrouped(it)) })
     }
 }
 
@@ -110,7 +118,7 @@ internal fun TagChoices(
 
 /** The Y (all) / O (any) choice of the included tags. The accent is reserved, so the selected segment uses `selection`. */
 @Composable
-internal fun CombinerChoice(combiner: Combiner, onChange: (Combiner) -> Unit) {
+internal fun CombinerChoice(combiner: Combiner, modifier: Modifier = Modifier, onChange: (Combiner) -> Unit) {
     val colors = LocalDotmarkColors.current
     val segmentColors = SegmentedButtonDefaults.colors(
         activeContainerColor = colors.selection,
@@ -121,7 +129,7 @@ internal fun CombinerChoice(combiner: Combiner, onChange: (Combiner) -> Unit) {
         inactiveBorderColor = colors.overlay,
     )
     val options = listOf(Combiner.AND to LABEL_COMBINER_AND, Combiner.OR to LABEL_COMBINER_OR)
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = Spacing.sm)) {
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().padding(top = Spacing.sm)) {
         options.forEachIndexed { at, (option, label) ->
             SegmentedButton(
                 selected = combiner == option,
@@ -138,10 +146,10 @@ internal fun CombinerChoice(combiner: Combiner, onChange: (Combiner) -> Unit) {
 
 /** The "Agrupar por tag" switch as one 48 dp toggle tagged [tag]; the switch is on while grouping is chosen. */
 @Composable
-internal fun GroupSwitch(group: Boolean, tag: String, onChange: (Boolean) -> Unit) {
+internal fun GroupSwitch(group: Boolean, tag: String, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
     val colors = LocalDotmarkColors.current
     Row(
-        modifier = Modifier
+        modifier = modifier
             .padding(top = Spacing.sm)
             .fillMaxWidth()
             .heightIn(min = Target)

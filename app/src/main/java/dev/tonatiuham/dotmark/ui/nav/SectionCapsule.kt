@@ -108,12 +108,12 @@ private fun nameInMore(screen: Screen): String? = when (screen) {
  * Canceladas or the ritual the "Más" segment is the selected one, draws that section's icon active instead of its three dots
  * and says the section's name as its state (D9, ADR-232). A day view or the settings select none (spec 17 §3.5).
  *
- * The [LiquidPill][drawLiquidPill] is drawn behind the icons in the draw phase at [indicator]'s animated position: a 44 dp
- * circle inset `space.xs` (P-1), its height stretched along its travel by [SectionIndicatorState.stretch] (P-13, never with
- * reduce motion) around its own center, faded by the indicator's alpha (P-14). A press scales the segment to
+ * The [LiquidPill][drawLiquidPill] is drawn behind the icons in the draw phase at [indicator]'s animated position: a 44
+ * dp circle inset `space.xs` (P-1), its height stretched along its travel by [SectionIndicatorState.stretch] (P-13, never
+ * with reduce motion) around its own center, faded by the indicator's alpha (P-14). A press scales the segment to
  * `press.scale.control` 0,92 and brightens the whole capsule (NAV-20, NAV-21, ADR-168). A tap on Pendientes, Notas or
- * Terminadas calls [onSection]; a tap on "Más" calls [onMore], and the menu is that segment, grown; neither writes to the file. The capsule carries the test
- * semantics [PillSlot] and [PillVisible], and each segment [ActiveIcon].
+ * Terminadas calls [onSection]; a tap on "Más" calls [onMore], and the menu is that segment, grown; neither writes to the
+ * file. The capsule carries the test semantics [PillSlot] and [PillVisible], and each segment [ActiveIcon].
  *
  * A vertical drag on the capsule (D1, spec 17 §3.2; UI-SPEC "The capsule: tap and drag") starts past the touch slop and
  * takes over from the segments, so the one under the finger drops its press scale while the capsule stays brightened. The

@@ -282,6 +282,8 @@ fun <T> ListFrame(
                             description = DESCRIPTION_FILTER,
                             onClick = onFilter,
                             icon = DrawScope::drawFilterListIcon,
+                            // Over the capsule there is no room under it for what it opens (spec 18 §6).
+                            modifier = Modifier.morphSource(MorphKey.Filter, growsUp = placement == ControlsPlacement.ABOVE_CAPSULE),
                             stateDescription = if (filterActive) STATE_FILTER_ACTIVE else null,
                             dot = filterActive,
                         )

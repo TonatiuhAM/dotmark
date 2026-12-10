@@ -36,9 +36,11 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toSize
 import dev.tonatiuham.dotmark.domain.settings.NotificationKind
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.Springs
@@ -320,6 +322,13 @@ internal class MorphHostState(
     }
 
     fun origin(key: MorphKey): MorphOrigin? = origins[key]
+
+    /** Where the origin of [key] is now, or null when it is nowhere or on its way out. */
+    fun spotOf(key: MorphKey): MorphSpot? {
+        val origin = origins[key]?.takeIf { it.isShown() } ?: return null
+        val place = origin.coordinates?.takeIf { it.isAttached } ?: return null
+        return MorphSpot(Rect(place.positionInRoot(), origin.size.toSize()), origin.growsUp)
+    }
 
     /** Moves the transition to what the surfaces ask for, for as long as the host is composed. */
     suspend fun fly() = coroutineScope {
