@@ -20,3 +20,6 @@
 - Stale wording: a few KDoc comments outside 05.1-12's files still name the removed rail or screens menu: `ui/Screen.kt` (Settings "opened from the rail's Configuración button"), `ui/layout/HideOnScroll.kt` ("the rail and +"), `ui/nav/MorePopover.kt` (scrim "as the screens menu had"), `ui/nav/GlassCircleButton.kt` and `ui/filter/InlineFilter.kt` (accent dot "as the rail's")
   status: open
   **What:** comments only; no code, symbol or spoken label (NavRemovalTest strips comments and is green). 05.1-12 fixed the AppRoot and NavIcons comments its acceptance criteria cover; these other files are outside its file list. For the 05.1-15 close-out to reword if wanted.
+- Possible stale text in the edit panel after the process is killed (found by reading the code in 05.1-19, not reproduced): `EditSheet`'s draft is `rememberSaveable` under the id of its edit, and `AppViewModel.sheetSequence`, which gives those ids, starts again at 0 in a new process
+  status: open
+  **What:** if the saved state of a panel outlives the process, the first panel opened after it could have the same id and show the text typed in the other one; saving it would write that text on the entry being edited. Older than 05.1-19, which does not change the ids or the draft. To reproduce before fixing.
