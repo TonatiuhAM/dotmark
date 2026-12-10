@@ -39,7 +39,8 @@ internal const val ACTION_REVIEW = "Revisar"
 /**
  * A discreet notice at the top of the screen (spec 03 section 3.9, spec 04 section 3.8): a glass surface
  * (`glass.blur.rail`, `radius.surface`) with a `warning` mark, the [text] wrapping onto as many lines as it needs and an
- * optional action. The action is shown only when both [actionLabel] and [onAction] are given.
+ * optional action. The action is shown only when both [actionLabel] and [onAction] are given; [actionModifier] is for its
+ * button alone.
  */
 @Composable
 fun Banner(
@@ -47,6 +48,7 @@ fun Banner(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    actionModifier: Modifier = Modifier,
 ) {
     val colors = LocalDotmarkColors.current
     GlassSurface(
@@ -71,7 +73,7 @@ fun Banner(
             )
             if (actionLabel != null && onAction != null) {
                 Box(
-                    modifier = Modifier
+                    modifier = actionModifier
                         .heightIn(min = ActionTarget)
                         .widthIn(min = ActionTarget)
                         .clickable(role = Role.Button, onClick = onAction)
@@ -106,8 +108,17 @@ fun SyncConflictBanner(names: List<String>, modifier: Modifier = Modifier) {
     Banner(text = syncConflictBannerText(names), modifier = modifier)
 }
 
-/** The banner of the format problems of the file (spec 03 section 3.9); [onReview] opens their list. */
+/**
+ * The banner of the format problems of the file (spec 03 section 3.9); [onReview] opens their list, and [actionModifier] is
+ * for the button that does.
+ */
 @Composable
-fun FormatBanner(count: Int, onReview: () -> Unit, modifier: Modifier = Modifier) {
-    Banner(text = formatBannerText(count), modifier = modifier, actionLabel = ACTION_REVIEW, onAction = onReview)
+fun FormatBanner(count: Int, onReview: () -> Unit, modifier: Modifier = Modifier, actionModifier: Modifier = Modifier) {
+    Banner(
+        text = formatBannerText(count),
+        modifier = modifier,
+        actionLabel = ACTION_REVIEW,
+        onAction = onReview,
+        actionModifier = actionModifier,
+    )
 }

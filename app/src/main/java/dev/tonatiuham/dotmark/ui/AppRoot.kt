@@ -67,6 +67,7 @@ import dev.tonatiuham.dotmark.ui.lists.recentDoneBlock
 import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
 import dev.tonatiuham.dotmark.ui.morph.MorphHost
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
+import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
@@ -427,7 +428,13 @@ internal fun EntriesScreen(
         banners = {
             if (conflictFiles.isNotEmpty()) SyncConflictBanner(conflictFiles)
             val problems = formatProblems?.count ?: 0
-            if (problems > 0) FormatBanner(count = problems, onReview = viewModel::openFormatList)
+            if (problems > 0) {
+                FormatBanner(
+                    count = problems,
+                    onReview = viewModel::openFormatList,
+                    actionModifier = Modifier.morphSource(MorphKey.FormatList),
+                )
+            }
             if (discard != null) {
                 Banner(
                     text = if (discardIsNote) NOTE_CHANGED_BANNER_TEXT else DISCARD_BANNER_TEXT,
@@ -794,6 +801,7 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
             visible = visible,
             // Only when at least one problem has a correction (C-03, ADR-210).
             onFixAll = if (problems.fixAll.items.isNotEmpty()) { { viewModel.onFixAll(problems) } } else null,
+            onReopen = viewModel::openFormatList,
         )
     }
     Held(editTarget) { target, visible ->

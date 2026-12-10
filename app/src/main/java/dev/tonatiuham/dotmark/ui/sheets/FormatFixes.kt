@@ -27,6 +27,9 @@ import dev.tonatiuham.dotmark.domain.HeadingFixPreview
 import dev.tonatiuham.dotmark.domain.projection.FormatProblem
 import dev.tonatiuham.dotmark.domain.projection.FormatProblemList
 import dev.tonatiuham.dotmark.ui.components.ActionPill
+import dev.tonatiuham.dotmark.ui.morph.MorphKey
+import dev.tonatiuham.dotmark.ui.morph.MorphKind
+import dev.tonatiuham.dotmark.ui.morph.MorphSurface
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 
@@ -228,7 +231,7 @@ fun FixAllConfirm(
 }
 
 /**
- * "Problemas de formato" (spec 03 section 3.9): a full-height in-window glass sheet with one row per problem (the line
+ * "Problemas de formato" (spec 03 section 3.9): the tall glass panel "Revisar" becomes, with one row per problem (the line
  * as it is in the file, wrapping) and its "Corregir" button. The list is lazy, so a file with over a hundred problems
  * scrolls. [onFixAll] adds the "Corregir todo" action under the title; null hides it.
  */
@@ -239,11 +242,19 @@ fun FormatProblemsList(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
-    origin: TransformOrigin = SheetOrigin,
     onFixAll: (() -> Unit)? = null,
+    onReopen: () -> Unit = {},
 ) {
     val colors = LocalDotmarkColors.current
-    GlassSheet(title = TITLE_FORMAT_PROBLEMS, visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier, fullHeight = true) {
+    MorphSurface(
+        key = MorphKey.FormatList,
+        open = visible,
+        kind = MorphKind.TallPanel,
+        title = TITLE_FORMAT_PROBLEMS,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        onReopen = onReopen,
+    ) {
         Text(
             text = TITLE_FORMAT_PROBLEMS,
             style = MaterialTheme.typography.titleLarge,

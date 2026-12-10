@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -82,6 +84,7 @@ import dev.tonatiuham.dotmark.ui.motion.motionSpring
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.sheetScroll
 import dev.tonatiuham.dotmark.ui.theme.Radii
+import dev.tonatiuham.dotmark.ui.theme.Spacing
 import kotlin.math.abs
 
 /**
@@ -94,6 +97,9 @@ internal val LocalMorphProgress = staticCompositionLocalOf<() -> Float> { { 1f }
 internal sealed interface MorphKind {
     /** A glass panel docked at the bottom of its pane and as wide as it, over a scrim. */
     data object Panel : MorphKind
+
+    /** A [Panel] as tall as its pane lets it, under the status bar. What is in it fills it, and scrolls by itself. */
+    data object TallPanel : MorphKind
 
     /**
      * A menu or a popover beside its origin, over a scrim: glass at [level] with [brighten], as big as what it shows, which
@@ -186,7 +192,8 @@ private class MorphShape(private val sizes: MorphSize, private val top: Dp, priv
  *
  * It is drawn inside the window, with a scrim below it that covers its box from the first frame and is a "Cerrar" button
  * that calls [onDismiss]. [title] is its spoken title (`paneTitle`, ADR-180). As a [MorphKind.Panel] it is glass at the sheet
- * level, docked at the bottom of [modifier]'s box and lifted by the keyboard; as a [MorphKind.Anchored] one it is where that
+ * level, docked at the bottom of [modifier]'s box and lifted by the keyboard, and so it is as a [MorphKind.TallPanel], which
+ * fills that box; as a [MorphKind.Anchored] one it is where that
  * says, and a drag on its scrim does nothing (ADR-230 R-8). It swallows the taps on itself.
  *
  * A flight can be turned round at any moment (spec 18 section 3.5). A surface that closes is inert: it and its scrim take
@@ -230,6 +237,7 @@ internal fun MorphSurface(
         if (seen) {
             val place = when (kind) {
                 MorphKind.Panel -> Modifier.align(Alignment.BottomCenter).imePadding()
+                MorphKind.TallPanel -> Modifier.align(Alignment.BottomCenter).imePadding().statusBarsPadding()
                 is MorphKind.Anchored -> kind.place
             }
             PlacedWhile({ host?.isShown(key) != false }, place) {
@@ -453,7 +461,7 @@ private fun rememberFade(shown: Transition<Boolean>, scales: Boolean): Modifier 
     }
 }
 
-/** The glass of a surface: that of a [MorphKind.Panel] with what every bottom sheet has, and a popover's as it is. */
+/** The glass of a surface: that of a panel with what every bottom sheet has, and a popover's as it is. */
 @Composable
 private fun GlassPanel(
     kind: MorphKind,
@@ -465,14 +473,23 @@ private fun GlassPanel(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val anchored = kind as? MorphKind.Anchored
-    val inside = if (anchored == null) Modifier.navigationBarsPadding().sheetScroll(rememberScrollState()) else Modifier
+    val size = when (kind) {
+        MorphKind.Panel -> Modifier.fillMaxWidth()
+        MorphKind.TallPanel -> Modifier.fillMaxSize()
+        is MorphKind.Anchored -> Modifier
+    }
+    val inside = when (kind) {
+        MorphKind.Panel -> Modifier.navigationBarsPadding().sheetScroll(rememberScrollState())
+        MorphKind.TallPanel -> Modifier.navigationBarsPadding().padding(Spacing.lg).fillMaxSize()
+        is MorphKind.Anchored -> Modifier
+    }
     GlassSurface(
         level = anchored?.level ?: GlassLevel.SHEET,
         shape = shape,
         brighten = anchored?.brighten ?: 0f,
         shadow = anchored != null,
         modifier = modifier
-            .then(if (anchored == null) Modifier.fillMaxWidth() else Modifier)
+            .then(size)
             .semantics { paneTitle = title }
             // The surface swallows taps so one on itself never reaches the scrim and closes it. A pointer handler, not
             // `clickable`: that would merge the whole surface into one accessibility node.
