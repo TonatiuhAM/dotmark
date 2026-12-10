@@ -156,7 +156,7 @@ One requirement per acceptance criterion of `.spec/17-navigation.md` §7, in the
 - [ ] **NAV-24**: Filters, settings, creation and swipes work as before; no navigation action writes to the file (the integrity tests stay green). — `.spec/17-navigation.md` §3.8, §7; `.spec/03-markdown-format.md`; `.spec/04-file-sync.md`
 - [ ] **NAV-25**: G-05-1: `InnerScreenInstrumentedTest` passes 5 of 5 on the Fold, including `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine`. — `.spec/17-navigation.md` §3.9, §7; ADR-220
 - [ ] **NAV-26**: ADR-221: after any fix from the list is discarded ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior"), the "Problemas de formato" list is closed and the notice with "Ver qué pasó" can be tapped (with a test); "aún no implementado" is then removed from specs 03 §3.9 and 14. — `.spec/17-navigation.md` §3.9, §7; `.spec/03-markdown-format.md` §3.9; `.spec/14-foldable-layout.md` §6; ADR-221, ADR-232
-- [ ] **NAV-27**: Frames are re-measured on the Fold with the 05-09 method (`measure-frames.sh`); a result clearly worse than the one accepted in ADR-220 (about 10 ms p90) is reported to the user and not silently accepted. — `.spec/17-navigation.md` §7; ADR-218, ADR-220, ADR-227
+- [ ] **NAV-27**: Frames are re-measured on the Fold with the 05-09 method (`measure-frames.sh`); a result more than 1 ms worse (mean p90) than the version before the change, measured in the same session (ADR-237), is reported to the user and not silently accepted. — `.spec/17-navigation.md` §7; ADR-218, ADR-220, ADR-227, ADR-237
 - [ ] **NAV-28**: One pane: the capsule and the Configuración and Filtros circles sit 18 dp from the thumb-side edge (mirrored when left-handed), so their axis matches the "+" one, 44 dp from the edge; the list inset is 76 dp, on the same items and side as NAV-23. — `.spec/17-navigation.md` §3.2, §3.6, §3.7, §7; ADR-234
 
 ### Morph Transitions (Phase 5.1)
@@ -190,7 +190,7 @@ One requirement per acceptance criterion of `.spec/18-morph-transitions.md` §7,
 - [ ] **MORPH-25**: There is a single component or mechanism for every transition; no screen has its own opening animation, and a new origin is connected with one line. — `.spec/18-morph-transitions.md` §4.1, §7; ADR-235
 - [ ] **MORPH-26**: Folding or unfolding halfway through a transition leaves the surface in its final state and keeps its content (continuity tests stay green). — `.spec/18-morph-transitions.md` §6, §7; ADR-232
 - [ ] **MORPH-27**: No transition changes the logic or writes to the file (the integrity tests stay green). — `.spec/18-morph-transitions.md` §3.7, §7; `.spec/03-markdown-format.md`; `.spec/04-file-sync.md`; ADR-235
-- [ ] **MORPH-28**: Before any morph is built the list-scroll cost is measured on the Fold, and afterwards the frames of the flight, with `measure-frames.sh`; a result worse than the one accepted in ADR-220 is reported to the user before the flight's material is changed. — `.spec/18-morph-transitions.md` §4.5, §7; ADR-220, ADR-236
+- [ ] **MORPH-28**: Before any morph is built the list-scroll cost is measured on the Fold, and afterwards the frames of the flight, with `measure-frames.sh`; a result more than 1 ms worse (mean p90) than the version before the change, measured in the same session (ADR-237), is reported to the user before the flight's material is changed. — `.spec/18-morph-transitions.md` §4.5, §7; ADR-236, ADR-237
 
 ### Widget
 

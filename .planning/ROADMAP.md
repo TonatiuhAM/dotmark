@@ -298,7 +298,7 @@ Plans:
 - [x] 05.1-10-PLAN.md — Capsule drag with nearest-segment release and the "gota" stretch
 - [x] 05.1-11-PLAN.md — Uniform 64 dp list inset on one pane, mirrored left-handed
 - [x] 05.1-12-PLAN.md — Cross-cutting proofs: removal, no new dependency, accessibility, integrity, continuity
-- [ ] 05.1-16-PLAN.md — Morph host with no users, and Gate A: list scroll with and without it on the Fold (needs the Fold; asks only if it is over ADR-220) (wave 8)
+- [ ] 05.1-16-PLAN.md — Morph host with no users, and Gate A: list scroll with and without it on the Fold (over the ADR-220 figure; the user accepted it, ADR-237) (wave 8)
 - [ ] 05.1-17-PLAN.md — Tracer: the "+" becomes the composer and comes back; fade and short scale; reduce motion (wave 9)
 - [ ] 05.1-18-PLAN.md — Interruption, the predictive back gesture and a fold in the middle of a flight (wave 10)
 - [ ] 05.1-19-PLAN.md — A card becomes its edit panel, with its text and tags travelling (asks only if they cannot travel) (wave 11)

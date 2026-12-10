@@ -121,8 +121,9 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - El icono de «Filtros» en línea sigue diciendo si está desplegado o plegado ([17](17-navigation.md) §4.5).
 
 ### 4.5 Rendimiento (riesgo a medir)
-- **Antes de construir ningún morph** se mide en el Fold el costo del desplazamiento de la lista con el mecanismo puesto y sin él; si supera lo aceptado en ADR-220, **se pregunta al usuario** (ADR-236).
-- Redimensionar una superficie de vidrio con blur en cada fotograma puede costar en el Z Fold. Se mide en el dispositivo con el método de 05-09 (`measure-frames.sh`). Si el resultado supera lo aceptado en ADR-220 (unos 10 ms de p90), **se pregunta al usuario antes** de usar tinte sin blur durante el vuelo; no se decide en silencio.
+- **Antes de construir ningún morph** se mide en el Fold el costo del desplazamiento de la lista con el mecanismo puesto y sin él (ADR-236). Hecho el 2026-12-09: el mecanismo cuesta 0,1–0,2 ms de p90 y el usuario aceptó la velocidad medida (ADR-237).
+- **Regla para lo que sigue (ADR-237):** cada cambio se mide contra la **versión anterior a él, en la misma sesión**; si la media de p90 es más de 1 ms peor, **se pregunta al usuario**. Una cifra fija de otro día no es el límite.
+- Redimensionar una superficie de vidrio con blur en cada fotograma puede costar en el Z Fold. Se mide en el dispositivo con el método de 05-09 (`measure-frames.sh`). Si el resultado es peor según esa regla, **se pregunta al usuario antes** de usar tinte sin blur durante el vuelo; no se decide en silencio.
 
 ## 5. Datos y dependencias
 - No lee ni escribe el archivo. Lee la preferencia de reducir animaciones del sistema, «Modo zurdo» ([15](15-settings.md)) y el tamaño de la ventana (`PaneLayout`).
@@ -178,7 +179,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - [ ] 25. Hay un solo componente o mecanismo para todas las transiciones; ninguna pantalla tiene su propia animación de apertura, y un origen nuevo se conecta con una línea.
 - [ ] 26. Al plegar o desplegar a mitad de una transición, la superficie queda en su estado final y se conserva su contenido (las pruebas de continuidad siguen en verde).
 - [ ] 27. Ninguna transición cambia la lógica ni escribe en el archivo (las pruebas de integridad siguen en verde).
-- [ ] 28. Antes de construir ningún morph se mide en el Fold el costo del desplazamiento de la lista, y después los fotogramas del vuelo, con `measure-frames.sh`; un resultado peor que lo aceptado en ADR-220 se informa al usuario antes de cambiar el material del vuelo.
+- [ ] 28. Antes de construir ningún morph se mide en el Fold el costo del desplazamiento de la lista, y después los fotogramas del vuelo, con `measure-frames.sh`; un resultado más de 1 ms peor (media de p90) que la versión anterior al cambio, medida en la misma sesión (ADR-237), se informa al usuario antes de cambiar el material del vuelo.
 
 ## 8. Preguntas abiertas
 - [ ] **Valores que se eligen en el Fold (no bloquean):** el radio del desenfoque del velo, que elige el usuario (§4.2), y cuánto escala el «fundido y escala corta» (§3.5), que la petición no fija.

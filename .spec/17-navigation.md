@@ -192,7 +192,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - [ ] Filtros, configuración, creación y swipes funcionan como antes; ninguna acción de navegación escribe en el archivo (las pruebas de integridad siguen en verde).
 - [ ] G-05-1: `InnerScreenInstrumentedTest` pasa 5 de 5 en el Fold, incluida `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine`.
 - [ ] ADR-221: tras descartarse cualquier corrección de la lista («Corregir todo», la de un encabezado, «Pasar a nivel superior» o «Hacer subtarea de la anterior»; ADR-232), la lista «Problemas de formato» está cerrada y el aviso con «Ver qué pasó» se puede tocar (con una prueba).
-- [ ] Los fotogramas se vuelven a medir en el Fold con el método de 05-09 (`measure-frames.sh`); un resultado claramente peor que el aceptado en ADR-220 (unos 10 ms de p90) se informa al usuario y no se acepta en silencio.
+- [ ] Los fotogramas se vuelven a medir en el Fold con el método de 05-09 (`measure-frames.sh`); un resultado más de 1 ms peor (media de p90) que la versión anterior al cambio, medida en la misma sesión (ADR-237), se informa al usuario y no se acepta en silencio.
 
 ## 8. Preguntas abiertas
 - [ ] **Imágenes de referencia (nota, no bloquea este spec):** las tres imágenes que mencionó el usuario no llegaron; siguen pendientes del usuario y hacen falta antes de escribir la UI-SPEC de la fase 5.1.

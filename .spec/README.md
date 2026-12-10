@@ -52,7 +52,7 @@ Todos los specs están en **Aprobado** (2026-12-01, ADR-102).
 
 [17-navigation.md](17-navigation.md) está en **Aprobado** (2026-12-08, fase 5.1), con sus ADR-222 a ADR-229; sustituye el riel, el menú de pantallas y la parte del riel de [14-foldable-layout.md](14-foldable-layout.md) §3.3 y §3.6.
 
-[18-morph-transitions.md](18-morph-transitions.md) está en **Aprobado** (2026-12-09, fase 5.1), con sus ADR-235 y ADR-236.
+[18-morph-transitions.md](18-morph-transitions.md) está en **Aprobado** (2026-12-09, fase 5.1), con sus ADR-235 a ADR-237.
 
 ## Preguntas al usuario
 - [`../PREGUNTAS.md`](../PREGUNTAS.md): primera ronda, **respondida e integrada** en los specs (decisiones ADR-029 a ADR-080).
