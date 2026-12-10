@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,7 +28,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import dev.tonatiuham.dotmark.core.action.ActionKind
 import dev.tonatiuham.dotmark.core.action.AttemptedAction
@@ -58,7 +62,12 @@ import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.CONFIRM_NOTE
 import dev.tonatiuham.dotmark.ui.sheets.CONFIRM_TASK
+import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
+import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.FIX_HOIST
+import dev.tonatiuham.dotmark.ui.sheets.FORMAT_LIST_TAG
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.min
@@ -83,6 +92,11 @@ private const val TIME = "Guardar hora"
 
 /** The spoken title of the edit panel. */
 private const val EDIT = "Guardar cambios"
+
+/** The spoken title of the list of problems, the button of its banner and the one of each problem. */
+private const val PROBLEMS = "Problemas de formato"
+private const val REVIEW = "Revisar"
+private const val FIX = "Corregir"
 
 /** The room around the panel of "Ver qué pasó", and the widest it gets. The tests have one pixel for each dp. */
 private const val AROUND = 16f
@@ -688,5 +702,155 @@ class MorphPanelsTest {
         lasts.forEach { assertTrue("$lasts frames", it in fade..fade + 4) }
         assertNull(opening.last().edit)
         assertNull(closing.last().composer)
+    }
+
+    // ---- All of them together ----
+
+    /** Every panel of the app is a [MorphSurface]: nothing calls the old sheet. */
+    @Test
+    fun noSheetIsLeftOutsideTheMechanism() {
+        val sources = File("src/main/java").walkTopDown().filter { it.extension == "kt" }.toList()
+        assertTrue("there is something to look at", sources.any { it.name == "AppRoot.kt" })
+        val callers = sources.filter { source ->
+            val code = source.readText().replace(Regex("/\\*[\\s\\S]*?\\*/"), "").replace(Regex("//[^\n]*"), "")
+            source.name != "GlassSheet.kt" && Regex("""\bGlassSheet\s*\(""").containsMatchIn(code)
+        }
+        assertEquals(emptyList<String>(), callers.map { it.name })
+    }
+
+    private fun problems(): Rect? = rule.surfaceBounds(PROBLEMS)
+
+    private fun assertNothingIsOpen(after: String) {
+        rule.waitForIdle()
+        assertEquals("$after: nothing is open", emptyList<Rect>(), listOfNotNull(editPanel(), whatHappened(), problems()))
+        assertEquals("$after: no scrim is left", 0, rule.onAllNodesWithTag(SHEET_SCRIM_TAG).fetchSemanticsNodes().size)
+    }
+
+    private fun waitForWrite(done: () -> Boolean) {
+        rule.waitUntil(5_000) {
+            // Asking what is on the screen first lets the main thread run.
+            rule.onAllNodesWithTag(SHEET_SCRIM_TAG).fetchSemanticsNodes()
+            !viewModel.busy.value && done()
+        }
+        rule.waitForIdle()
+    }
+
+    private fun click(text: String) {
+        clickable(text).performClick()
+        rule.waitForIdle()
+    }
+
+    /** "Corregir" of the only problem in the list; the row of the entry has another one. */
+    private fun clickFix() {
+        rule.onNode(hasAnyAncestor(hasTestTag(FORMAT_LIST_TAG)) and hasText(FIX) and hasClickAction()).performClick()
+        rule.waitForIdle()
+    }
+
+    /** Something else writes the file while a panel is open. */
+    private fun writeOutside(change: (String) -> String): String = change(app.file.readText()).also { app.file.writeText(it) }
+
+    @Test
+    fun aDiscardedEditVerQuePasoAndTheFormatListOneAfterAnother() {
+        launch(after = arrayOf("  - [ ] torcida", "- [ ] tres"))
+        openEdit()
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("uno y medio")
+        var expected = writeOutside { it.replace("- [ ] uno", "- [ ] fuera") }
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+        waitForWrite { viewModel.discard.value != null && viewModel.editTarget.value == null }
+        assertNothingIsOpen("the edit is discarded")
+        assertEquals(expected, app.file.readText())
+
+        openWhatHappened()
+        click(ACTION_CLOSE)
+        assertNothingIsOpen(ACTION_WHAT_HAPPENED)
+
+        click(REVIEW)
+        val list = checkNotNull(problems())
+        clickFix()
+        click(FIX_HOIST)
+        expected = expected.replace("  - [ ] torcida", "- [ ] torcida")
+        waitForWrite { app.file.readText() == expected && viewModel.fixChoice.value == null }
+        assertBounds("the list stays", list, checkNotNull(problems()))
+        back()
+        assertNothingIsOpen(PROBLEMS)
+
+        waitForWrite { rule.onAllNodesWithText("fuera").fetchSemanticsNodes().isNotEmpty() }
+        rowOf("fuera").performClick()
+        rule.waitForIdle()
+        assertNotNull(editPanel())
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("dentro")
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+        expected = expected.replace("- [ ] fuera", "- [ ] dentro")
+        waitForWrite { app.file.readText() == expected && viewModel.editTarget.value == null }
+        assertNothingIsOpen("the edit is saved")
+
+        openWhatHappened()
+        back()
+        assertNothingIsOpen(ACTION_WHAT_HAPPENED)
+        assertEquals(expected, app.file.readText())
+    }
+
+    /** The list of problems and what corrects one close at once, and the panel that says why is the next one. */
+    @Test
+    fun aDiscardedCorrectionThenVerQuePasoThenAnEdit() {
+        launch(after = arrayOf("  - [ ] torcida", "- [ ] tres"))
+        click(REVIEW)
+        clickFix()
+        val expected = writeOutside { it.replace("  - [ ] torcida", "  - [ ] otra") }
+        click(FIX_HOIST)
+        waitForWrite { viewModel.discard.value != null && viewModel.fixChoice.value == null }
+        assertNothingIsOpen("the correction is discarded")
+
+        openWhatHappened()
+        tapScrim()
+        assertNothingIsOpen(ACTION_WHAT_HAPPENED)
+        openEdit()
+        back()
+        assertNothingIsOpen("the edit panel")
+        click(REVIEW)
+        assertNotNull(problems())
+        back()
+        assertNothingIsOpen(PROBLEMS)
+        assertEquals(expected, app.file.readText())
+    }
+
+    /** One panel opens while another is still closing: it ends at its place, the other one is gone, and it closes as ever. */
+    @Test
+    fun anyOfThemOpensWhileAnyOtherCloses() {
+        launch(after = arrayOf("  - [ ] torcida", "- [ ] tres"))
+        discard()
+
+        class Panel(val name: String, val open: () -> Unit, val bounds: () -> Rect?)
+        // Through the action and not a touch, which the panel that closes takes.
+        val panels = listOf(
+            Panel("the edit panel", { rowOf("uno").performSemanticsAction(SemanticsActions.OnClick) }, ::editPanel),
+            Panel(ACTION_WHAT_HAPPENED, { clickable(ACTION_WHAT_HAPPENED).performSemanticsAction(SemanticsActions.OnClick) }, ::whatHappened),
+            Panel(PROBLEMS, { clickable(REVIEW).performSemanticsAction(SemanticsActions.OnClick) }, ::problems),
+        )
+        val rests = panels.associateWith {
+            it.open()
+            rule.waitForIdle()
+            val rest = checkNotNull(it.bounds()) { "${it.name} is not open" }
+            back()
+            assertNothingIsOpen(it.name)
+            rest
+        }
+        for (first in panels) for (then in panels - first) for (after in listOf(0, 2, 5, 9)) {
+            val what = "${first.name}, then ${then.name} after $after frames"
+            first.open()
+            rule.waitForIdle()
+            rule.mainClock.autoAdvance = false
+            back()
+            frames(after)
+            then.open()
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+            assertNull("$what: the first is gone", first.bounds())
+            assertBounds(what, rests.getValue(then), checkNotNull(then.bounds()) { "$what: it is not open" })
+            assertEquals("$what: one scrim", 1, rule.onAllNodesWithTag(SHEET_SCRIM_TAG).fetchSemanticsNodes().size)
+            back()
+            assertNothingIsOpen(what)
+        }
+        assertNothingWritten()
     }
 }
