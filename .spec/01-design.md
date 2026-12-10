@@ -42,7 +42,7 @@ Define el lenguaje visual y de interacción de dotmark: frosted glass inspirado 
 | `glass.rim.side` | Alfa 0,10 | Todas las superficies de vidrio | Elegido por el usuario; los laterales se desvanecen. [research](research/glass-motion.md) §7 |
 | `glass.rim.width` | 1 dp | Todas las superficies de vidrio | Elegido por el usuario; trazo fino. [research](research/glass-motion.md) §7 |
 | `glass.backend.default` | nativo (`RenderEffect`) | Todas las superficies de vidrio (`GlassBackend`, ADR-076) | Menor p90 medible en las dos pantallas; la paridad visual con Haze la confirmó el usuario. [research](research/glass-motion.md) §6.5, §7 |
-| `glass.shadow` | Por medir: se elige en el dispositivo durante la fase 5.1 | Sombra suave y difusa de la cápsula, los círculos, el «+», el menú «Más» y la barra lateral ([17](17-navigation.md) §4.2) | Elegido por el usuario el 2026-12-08 (ADR-229); el valor se fija en el Z Fold y se anota aquí y en ADR-229. |
+| `glass.shadow` | Por medir: se elige en el dispositivo durante la fase 5.1 | Sombra suave y difusa de la cápsula, los círculos, el «+», el menú «Más» y la barra lateral ([17](17-navigation.md) §4.2), y de los botones del panel de crear y editar (§7.2, ADR-242 (d)) | Elegido por el usuario el 2026-12-08 (ADR-229); el valor se fija en el Z Fold y se anota aquí y en ADR-229. |
 
 ## 4. Color (ADR-066, ADR-067)
 Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de estilo oficial de Catppuccin** (ver [references.md](references.md)).
@@ -173,8 +173,8 @@ Una fila con la fecha o el texto vacíos no dibuja esa línea ni pone texto de r
 
 ### 7.2 Panel de crear y editar (ADR-239)
 - **Píldora de tag:** rellena con el color del tag, `radius.pill`, una línea. El texto, la «×» y el «+» van en oscuro o claro, lo que más contraste con el relleno que se ve. La disponible, algo más atenuada que la asignada.
-- **Botón de acción:** píldora de unos **52 dp** de alto, totalmente redondeada, con relleno **tonal algo más claro que el panel** y el borde fino de vidrio (`glass.rim.*`, más intenso arriba). Icono a la izquierda y texto al lado. No lleva desenfoque propio: el panel ya es de vidrio.
-- **Pie:** «Borrar», píldora con fondo rojo o rosa tenue y translúcido a partir del rol `error`, icono de papelera y texto en rosa o rojo; «Guardar cambios», rellena de `accent` con `onAccent`, como hoy. Más espacio por encima que entre los demás grupos.
+- **Botón de acción:** píldora de unos **52 dp** de alto, totalmente redondeada, con relleno **tonal algo más claro que el panel** y el borde fino de vidrio (`glass.rim.*`, más intenso arriba). Icono a la izquierda y texto al lado. No lleva desenfoque propio: el panel ya es de vidrio. Como en la imagen de referencia, lleva además una **luz suave por dentro**, pegada al borde en la esquina de arriba a la izquierda y en la de abajo a la derecha, que se apaga hacia el centro, y la **sombra suave** `glass.shadow` por fuera, que no oscurece el relleno.
+- **Pie:** «Borrar», píldora con fondo rojo o rosa tenue y translúcido a partir del rol `error`, icono de papelera y texto en rosa o rojo; «Guardar cambios», rellena de `accent` con `onAccent`, como hoy. «Borrar» lleva la luz (de su color) y la sombra del botón de acción donde es de vidrio, y solo la sombra donde su fondo es sólido; «Guardar cambios», solo la sombra. Un botón desactivado no lleva ninguna de las dos. Más espacio por encima que entre los demás grupos.
 - **Al pulsar** un botón de acción o del pie: `press.scale` (0,96) con `spring.press`. La petición decía «~0,95»: se reutiliza el token existente.
 - **Reordenar la fila de tags:** con spring; con reducir movimiento, sin desplazamiento y con `motion.fade.reduced`.
 - **Iconos** (lista, nota, flechas de intercambio y papelera): dibujados en el proyecto, sin dependencias nuevas.
