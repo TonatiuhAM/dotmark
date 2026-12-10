@@ -42,6 +42,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.domain.entryInputProblem
+import dev.tonatiuham.dotmark.ui.components.ActionPill
+import dev.tonatiuham.dotmark.ui.components.ActionPillLook
 import dev.tonatiuham.dotmark.ui.morph.LocalMorphProgress
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.morph.MorphKind
@@ -169,16 +171,18 @@ fun EntryComposer(
             suggestions = suggestions,
             onChosenChange = { chosen = it },
             onPendingChange = { pending = it },
-            modifier = Modifier.padding(top = Spacing.sm),
+            modifier = Modifier.padding(top = Spacing.lg),
             error = tagError,
         )
-        ConfirmButton(
-            label = if (isNote) CONFIRM_NOTE else CONFIRM_TASK,
-            enabled = canConfirm,
-            onClick = ::confirm,
-            modifier = Modifier.padding(top = Spacing.lg),
-            buttonModifier = Modifier.testTag(COMPOSER_CONFIRM_TAG),
-        )
+        Box(Modifier.fillMaxWidth().padding(top = Spacing.lg), contentAlignment = Alignment.CenterEnd) {
+            ActionPill(
+                label = if (isNote) CONFIRM_NOTE else CONFIRM_TASK,
+                onClick = ::confirm,
+                modifier = Modifier.testTag(COMPOSER_CONFIRM_TAG),
+                look = ActionPillLook.ACCENT,
+                enabled = canConfirm,
+            )
+        }
     }
 }
 

@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -27,6 +26,7 @@ import dev.tonatiuham.dotmark.core.writer.FixKind
 import dev.tonatiuham.dotmark.domain.HeadingFixPreview
 import dev.tonatiuham.dotmark.domain.projection.FormatProblem
 import dev.tonatiuham.dotmark.domain.projection.FormatProblemList
+import dev.tonatiuham.dotmark.ui.components.ActionPill
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 
@@ -66,14 +66,13 @@ internal fun FixKind.fixName(): String = when (this) {
 /** A heading row of the "Corregir todo" confirmation: «antes» → «después» (Q7, ADR-210). */
 internal fun headingFixRow(before: String, after: String): String = "«$before» → «$after»"
 
-/** A full-width 48 dp text action of a sheet; [color] is `textPrimary` unless a role (the delete button) says otherwise. */
+/** A full-width 48 dp text action of a sheet. */
 @Composable
 internal fun SheetAction(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    color: Color = LocalDotmarkColors.current.textPrimary,
 ) {
     val colors = LocalDotmarkColors.current
     Box(
@@ -87,14 +86,15 @@ internal fun SheetAction(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (enabled) color else colors.textDim,
+            color = if (enabled) colors.textPrimary else colors.textDim,
         )
     }
 }
 
 /**
  * The two ways to fix a malformed entry (spec 03 section 3.9, ADR-083): "Pasar a nivel superior" always, and "Hacer
- * subtarea de la anterior" only when [canMakeChild] says the entry has an earlier task or note in its day (ADR-117).
+ * subtarea de la anterior" only when [canMakeChild] says the entry has an earlier task or note in its day (ADR-117). They
+ * look like the actions of the edit panel (spec 06 section 3.4).
  * Plain content, so the edit sheet can show it inline; [MalformedFixSheet] puts it on its own sheet.
  */
 @Composable
@@ -105,9 +105,9 @@ fun MalformedFixChoice(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Column(modifier.fillMaxWidth()) {
-        SheetAction(FIX_HOIST, onHoist, enabled = enabled)
-        if (canMakeChild) SheetAction(FIX_CHILD, onChild, enabled = enabled)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+        ActionPill(FIX_HOIST, onHoist, Modifier.fillMaxWidth(), enabled = enabled)
+        if (canMakeChild) ActionPill(FIX_CHILD, onChild, Modifier.fillMaxWidth(), enabled = enabled)
     }
 }
 

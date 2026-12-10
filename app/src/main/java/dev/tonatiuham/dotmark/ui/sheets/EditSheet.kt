@@ -2,6 +2,7 @@ package dev.tonatiuham.dotmark.ui.sheets
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -164,9 +165,11 @@ fun EditSheet(
             )
         }
         if (malformed) {
-            SheetAction(ACTION_FIX, onClick = { showFix = true }, enabled = !busy)
-            if (showFix) {
-                MalformedFixChoice(canMakeChild = canMakeChild, onHoist = onFixHoist, onChild = onFixChild, enabled = !busy)
+            Column(Modifier.padding(top = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                ActionPill(ACTION_FIX, onClick = { showFix = true }, modifier = Modifier.fillMaxWidth(), enabled = !busy)
+                if (showFix) {
+                    MalformedFixChoice(canMakeChild = canMakeChild, onHoist = onFixHoist, onChild = onFixChild, enabled = !busy)
+                }
             }
         } else {
             val actions = buildList {
