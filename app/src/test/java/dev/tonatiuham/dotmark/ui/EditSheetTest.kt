@@ -163,6 +163,48 @@ class EditSheetTest {
         assertEquals(0, calls.converted.size)
     }
 
+    @Test
+    fun onlyAPendingTaskOffersConvertirEnNota() {
+        fun task(state: TaskState) = row(kind = RowKind.Task(state))
+        val pending = task(TaskState.PENDING)
+        val offers = listOf(
+            pending to listOf("Convertir en nota"),
+            pending.copy(depth = 1, firstLevel = false) to listOf("Convertir en nota"),
+            row(kind = RowKind.Note) to listOf("Convertir en tarea"),
+            row(kind = RowKind.Note, depth = 1) to listOf("Convertir en tarea"),
+            row(kind = RowKind.Malformed, firstLevel = false) to emptyList(),
+        ) + TaskState.entries.minus(TaskState.PENDING).flatMap { listOf(task(it), task(it).copy(depth = 1, firstLevel = false)) }.map { it to emptyList() }
+        var shown by mutableStateOf(pending)
+        rule.setContent {
+            DotmarkTheme {
+                key(shown) {
+                    EditSheet(
+                        row = shown,
+                        suggestions = emptyList(),
+                        busy = false,
+                        canMakeChild = true,
+                        onSave = { _, _ -> },
+                        onAddChild = {},
+                        onConvert = { _, _ -> },
+                        onFixHoist = {},
+                        onFixChild = {},
+                        onDelete = {},
+                        onDismiss = {},
+                        id = shown,
+                    )
+                }
+            }
+        }
+        for ((row, buttons) in offers) {
+            shown = row
+            rule.waitForIdle()
+            for (button in listOf("Convertir en nota", "Convertir en tarea")) {
+                val expected = if (button in buttons) 1 else 0
+                assertEquals("$button on ${row.kind} at depth ${row.depth}", expected, rule.onAllNodesWithText(button).fetchSemanticsNodes().size)
+            }
+        }
+    }
+
     /** What [check] says, given the button, of the panel of each of the two kinds of entry that convert. */
     private fun forBothConversions(tags: List<String> = emptyList(), busy: Boolean = false, check: (String) -> Unit) {
         val kinds = mapOf<String, RowKind>("Convertir en nota" to RowKind.Task(TaskState.PENDING), "Convertir en tarea" to RowKind.Note)

@@ -131,13 +131,17 @@ class MorphEditTest {
         layout: PaneLayout = PaneLayout.ONE,
         flatGlass: Boolean = false,
         restoration: StateRestorationTester? = null,
+        showNotes: Boolean = true,
     ) {
         file = folder.newFile("bujo.md").also {
             it.writeText((listOf("# 2026", "", dayHeading(today)) + lines).joinToString("\n", postfix = "\n"))
         }
         val preferences = InMemoryPreferencesStore()
         val repository = testRepository(prefs = preferences, watcher = watcher, debounceMillis = 50)
-        runBlocking { repository.setActiveFile(file.absolutePath) }
+        runBlocking {
+            preferences.setShowNotes(showNotes)
+            repository.setActiveFile(file.absolutePath)
+        }
         viewModel = AppViewModel(AppContainer(repository, preferences, PermissionChecker { true }, Clock { today }))
         val app = @Composable {
             val backend = if (flatGlass) FlatGlass else LocalGlassBackend.current
@@ -758,6 +762,33 @@ class MorphEditTest {
         tapCard("una nota")
         assertFadesAndThenTheRowLeaves("una nota") { tapInPanel("Convertir en tarea") }
         assertChanged(before, listOf("- una nota"), listOf("- [ ] una nota"))
+    }
+
+    @Test
+    fun aTaskTurnedIntoANoteGoesBackToItsCardWhereNotesAreShown() {
+        launch("- [ ] uno", "- [ ] dos", "\t- [ ] hija", "- [ ] tres")
+        val before = file.readBytes()
+        fun circles() = rule.onAllNodesWithContentDescription("Marcar como hecha").fetchSemanticsNodes().size
+        val card = card("dos")
+        assertEquals(4, circles())
+        tapCard("dos")
+
+        val closing = writingFlight(EDIT) { tapInPanel("Convertir en nota") }
+
+        assertClosesTo(card("dos"), closing, EDIT)
+        assertEquals("it starts where the task did", card.topLeft, card("dos").topLeft)
+        assertEquals("it is a note now", 3, circles())
+        assertChanged(before, listOf("- [ ] dos"), listOf("- dos"))
+        assertNull("nothing is open", viewModel.editTarget.value)
+    }
+
+    @Test
+    fun aTaskTurnedIntoANoteFadesAndThenLeavesWhereNotesAreNotShown() {
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres", showNotes = false)
+        val before = file.readBytes()
+        tapCard("dos")
+        assertFadesAndThenTheRowLeaves("dos") { tapInPanel("Convertir en nota") }
+        assertChanged(before, listOf("- [ ] dos"), listOf("- dos"))
     }
 
     @Test

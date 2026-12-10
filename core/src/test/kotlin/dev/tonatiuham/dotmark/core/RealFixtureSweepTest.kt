@@ -11,6 +11,7 @@ import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.LineKind
 import dev.tonatiuham.dotmark.core.model.ParseResult
 import dev.tonatiuham.dotmark.core.model.RawLine
+import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.core.parse.JournalParser
 import dev.tonatiuham.dotmark.core.parse.LosslessCodec
 import dev.tonatiuham.dotmark.core.testsupport.Fixtures
@@ -57,7 +58,7 @@ class RealFixtureSweepTest {
         assertTrue("the real sweep produced no Ready outcome", ready.values.sum() > 0)
     }
 
-    private enum class Action { TAP_CIRCLE, CANCEL, UNCANCEL, EDIT_OWN, EDIT_NEW, CONVERT, DELETE, HOIST, MAKE_CHILD, FIX_HEADING }
+    private enum class Action { TAP_CIRCLE, CANCEL, UNCANCEL, EDIT_OWN, EDIT_NEW, CONVERT, CONVERT_NEW, TO_NOTE, TO_NOTE_NEW, DELETE, HOIST, MAKE_CHILD, FIX_HEADING }
 
     /** Parses [document] once and runs every action on every line; returns the Ready count per action. */
     private fun sweep(document: Document, label: String, redact: Boolean): Map<String, Int> {
@@ -96,6 +97,9 @@ class RealFixtureSweepTest {
             Action.EDIT_OWN -> entry?.let { EntryEdits.editEntry(model, i, it.text, it.tags) }
             Action.EDIT_NEW -> entry?.let { EntryEdits.editEntry(model, i, "texto de prueba", it.tags) }
             Action.CONVERT -> EntryEdits.convertNoteToTask(model, i)
+            Action.CONVERT_NEW -> EntryEdits.convertNoteToTask(model, i, "texto de prueba", entry?.tags)
+            Action.TO_NOTE -> EntryEdits.convertTaskToNote(model, i)
+            Action.TO_NOTE_NEW -> EntryEdits.convertTaskToNote(model, i, "texto de prueba", entry?.tags)
             Action.DELETE -> EntryEdits.deleteEntry(model, i)
             Action.HOIST -> FixEdits.hoistMalformedEntry(model, i)
             Action.MAKE_CHILD -> FixEdits.makeChildOfPrevious(model, i)
@@ -162,12 +166,33 @@ class RealFixtureSweepTest {
         }
 
         val reparsed = JournalParser.parse(after)
+        when (action) {
+            Action.CONVERT, Action.CONVERT_NEW -> {
+                assertTrue("$ctx: it is not a pending task now", (reparsed.kindAt(i) as? LineKind.Task)?.state == TaskState.PENDING)
+                if (action == Action.CONVERT) checkCheckboxOnly(ctx, note = before.lines[i], task = after.lines[i])
+            }
+            Action.TO_NOTE, Action.TO_NOTE_NEW -> {
+                assertTrue("$ctx: it was not a pending task", (model.kindAt(i) as? LineKind.Task)?.state == TaskState.PENDING)
+                assertTrue("$ctx: it is not a note now", reparsed.kindAt(i) is LineKind.Note)
+                if (action == Action.TO_NOTE) checkCheckboxOnly(ctx, note = after.lines[i], task = before.lines[i])
+            }
+            else -> Unit
+        }
         for (j in before.lines.indices) {
             if (j in opSet) continue
             if (reparsed.kindAt(j) != model.kindAt(j)) {
                 fail("$ctx: kind of untouched line $j changed from ${model.kindAt(j)::class.simpleName} to ${reparsed.kindAt(j)::class.simpleName}")
             }
         }
+    }
+
+    /** [task] is [note] with `[ ]`, and the space that may follow it, after its bullet. */
+    private fun checkCheckboxOnly(ctx: String, note: RawLine, task: RawLine) {
+        val at = note.text.indexOf("- ") + 2
+        val head = note.text.substring(0, at)
+        val rest = note.text.substring(at)
+        assertTrue("$ctx: eol changed", note.eol == task.eol)
+        assertTrue("$ctx: more than the checkbox changed", task.text == "$head[ ] $rest" || task.text == "$head[ ]$rest")
     }
 
     private fun checkStateCharOnly(ctx: String, op: LineOp.ReplaceStateChar, old: RawLine, new: RawLine) {

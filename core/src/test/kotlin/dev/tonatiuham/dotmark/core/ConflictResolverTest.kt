@@ -261,6 +261,9 @@ class ConflictResolverTest {
         same(Actions.uncancel(base, 5), StateEdits.uncancel(fresh, 5 + shifted))
         same(Actions.editEntry(base, 3, "padre nuevo", listOf("CASA")), EntryEdits.editEntry(fresh, 3 + shifted, "padre nuevo", listOf("CASA")))
         same(Actions.convertNoteToTask(base, 6), EntryEdits.convertNoteToTask(fresh, 6 + shifted))
+        same(Actions.convertNoteToTask(base, 6, "otra", listOf("CASA")), EntryEdits.convertNoteToTask(fresh, 6 + shifted, "otra", listOf("CASA")))
+        same(Actions.convertTaskToNote(base, 3), EntryEdits.convertTaskToNote(fresh, 3 + shifted))
+        same(Actions.convertTaskToNote(base, 4, "otra", listOf("CASA")), EntryEdits.convertTaskToNote(fresh, 4 + shifted, "otra", listOf("CASA")))
         same(Actions.deleteEntry(base, 3), EntryEdits.deleteEntry(fresh, 3 + shifted))
         same(Actions.hoistMalformedEntry(base, 7), FixEdits.hoistMalformedEntry(fresh, 7 + shifted))
         same(Actions.makeChildOfPrevious(base, 7), FixEdits.makeChildOfPrevious(fresh, 7 + shifted))
@@ -276,6 +279,23 @@ class ConflictResolverTest {
         )
         assertEquals("- [ ] padre", Actions.tapCircle(base, 3).attempted.targetLine)
         assertEquals(ActionKind.CREATE_ENTRY, Actions.createEntry(date, NewEntryKind.TASK, "x", emptyList()).attempted.kind)
+    }
+
+    /** Neither what is in its place now nor what it has become is converted. */
+    @Test
+    fun aConversionOfAnEntryThatIsAnotherNowIsDiscarded() {
+        val base = modelOf(lf("# 2026", "", day, "- [ ] a", "- nota", "- [ ] b"))
+        for (now in listOf("- [x] a", "- [ ] a cambiada", "- a", "\t- [ ] a", "- [ ] a ")) {
+            val fresh = modelOf(lf("# 2026", "", day, now, "- nota", "- [ ] b"))
+            for (action in listOf(Actions.convertTaskToNote(base, 3), Actions.convertTaskToNote(base, 3, "otra", listOf("CASA")))) {
+                val info = discarded(ConflictResolver.resolve(action, fresh))
+                assertEquals(DiscardReason.TARGET_CHANGED, info.reason)
+                assertEquals(AttemptedAction(ActionKind.CONVERT_TASK, "- [ ] a"), info.attempted)
+            }
+        }
+        val gone = modelOf(lf("# 2026", "", day, "- [ ] b"))
+        assertEquals(ActionKind.CONVERT_TASK, discarded(ConflictResolver.resolve(Actions.convertTaskToNote(base, 3), gone)).attempted.kind)
+        assertEquals(ActionKind.CONVERT_NOTE, discarded(ConflictResolver.resolve(Actions.convertNoteToTask(base, 4, "otra", emptyList()), gone)).attempted.kind)
     }
 
     @Test
