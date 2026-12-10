@@ -64,6 +64,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Locale
+import java.util.UUID
 
 /**
  * Screen state holder; reaches the repository and the use cases only through [AppContainer] (ARCH-02). The current
@@ -412,7 +413,12 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     private val entryUseCases = container.entryUseCases
 
-    private var sheetSequence = 0L
+    /**
+     * The id of the last sheet that was opened. What is typed in a sheet is saved under its id and outlives the process, so
+     * no other process may give the same ids, or a sheet would show (and write) what was typed in another: they start
+     * anywhere. From [UUID], whose randomness is fresh in every process.
+     */
+    private var sheetSequence = UUID.randomUUID().mostSignificantBits
 
     private val _editTarget = MutableStateFlow<EditTarget?>(null)
 

@@ -21,5 +21,9 @@
   status: open
   **What:** comments only; no code, symbol or spoken label (NavRemovalTest strips comments and is green). 05.1-12 fixed the AppRoot and NavIcons comments its acceptance criteria cover; these other files are outside its file list. For the 05.1-15 close-out to reword if wanted.
 - Possible stale text in the edit panel after the process is killed (found by reading the code in 05.1-19, not reproduced): `EditSheet`'s draft is `rememberSaveable` under the id of its edit, and `AppViewModel.sheetSequence`, which gives those ids, starts again at 0 in a new process
-  status: open
+  status: resolved
   **What:** if the saved state of a panel outlives the process, the first panel opened after it could have the same id and show the text typed in the other one; saving it would write that text on the entry being edited. Older than 05.1-19, which does not change the ids or the draft. To reproduce before fixing.
+  **Resolved:** real. `ProcessDeathTest` reproduces it (6 of its 8 cases failed). The draft is saved under the key of the panel and its id: the composer (the "+" or a child of another entry) and the filter showed what was typed or chosen in an earlier one, even in one already closed; the edit panel only on a card with the same key, which is the same entry or another with the same text and date. `AppViewModel.sheetSequence` now starts at a random value in every process, so an id is never given twice.
+- Settings' time sheet may propose a time chosen in an earlier opening (found by reading the code while fixing the entry above, not reproduced): `SettingsScreen` keys the picker with `openings`, a plain `remember` that starts at 0 again after a recreation, and the state of the picker is saved
+  status: open
+  **What:** after a fold or the death of the process, the picker of one notification could show a time chosen for another and never saved; saving it stores that time. It does not touch the markdown file. Also, `editing` is saved, so after the process dies the sheet could open by itself when Settings is opened. To reproduce before fixing.
