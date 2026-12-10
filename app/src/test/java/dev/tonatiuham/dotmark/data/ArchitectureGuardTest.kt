@@ -118,6 +118,81 @@ class ArchitectureGuardTest {
         assertNone("logging in ui/ or domain/ (entry text must never be emitted)", offenders(sources, tokens))
     }
 
+    /** The animations of one file: how many times it calls each, and what it moves. */
+    private class Motion(val why: String, vararg val calls: Pair<String, Int>)
+
+    /**
+     * Every animation of `ui/` outside `ui/morph/`. None of them opens anything (spec 18 section 4.1): what opens is a
+     * `MorphSurface`, and a new opening adds nothing here.
+     */
+    private val motions = mapOf(
+        "AppRoot.kt" to Motion("the change of section (spec 17 section 4.3)", "AnimatedContent" to 1),
+        "layout/Shell.kt" to Motion(
+            "the lists of two sections, and the controls that hide on a scroll (spec 17 sections 3.4 and 4.3)",
+            "updateTransition" to 1, "AnimatedContent" to 1, "AnimatedVisibility" to 2,
+            "slideInVertically" to 3, "slideOutVertically" to 3, "fadeIn" to 5, "fadeOut" to 5,
+        ),
+        "ritual/RitualScreen.kt" to Motion(
+            "the next card of the ritual (spec 01 section 8)",
+            "AnimatedContent" to 1, "slideInHorizontally" to 1, "slideOutHorizontally" to 1, "fadeIn" to 2, "fadeOut" to 2,
+        ),
+        "filter/InlineFilter.kt" to Motion(
+            "the Filtros of the sidebar, which unfolds in place (spec 18 section 3.4 row 14)",
+            "SeekableTransitionState" to 1, "rememberTransition" to 1, "updateTransition" to 1, "AnimatedVisibility" to 1,
+            "expandVertically" to 1, "shrinkVertically" to 1, "fadeIn" to 1, "fadeOut" to 1,
+        ),
+        "motion/Press.kt" to Motion("a press", "animateFloatAsState" to 2),
+        "motion/RubberBandOverscrollEffect.kt" to Motion("the end of a scroll", "animate" to 1),
+        "components/StateIndicators.kt" to Motion("the circle of a task", "animateFloatAsState" to 1),
+        "components/SwipeRow.kt" to Motion("a swipe", "animate" to 1, "animateFloatAsState" to 2),
+        "components/TagPill.kt" to Motion("a tag that is assigned or removed", "animateFloatAsState" to 2),
+        "sheets/TagField.kt" to Motion("the pills as they change order", "animateItem" to 1),
+        "lists/EntryList.kt" to Motion("the rows as they change place", "animateItem" to 2),
+        "nav/SectionCapsule.kt" to Motion("a drag on the capsule", "animateFloatAsState" to 1),
+        "nav/SectionIndicatorState.kt" to Motion("the pill of the section", "Animatable" to 2),
+    )
+
+    /** A call that animates; `animateTo` is of a state that is made by one of the others. */
+    private val animation = Regex(
+        """\b(Animated\w+|Crossfade|\w*Transition|\w+TransitionState|Animatable|AnimationState|scaleIn|scaleOut|""" +
+            """slide(?:In|Out)\w*|expand(?:In|Vertically|Horizontally)|shrink(?:Out|Vertically|Horizontally)|""" +
+            """fadeIn|fadeOut|(?!animateTo\b)animate\w*)\s*(?:<[^>()]*>\s*)?[({]""",
+    )
+
+    /** Spec 18 section 4.1: one mechanism opens everything, so nothing else has an animation but the ones in [motions]. */
+    @Test
+    fun openingsOnlyThroughMorph() {
+        val ui = scan(appMain).filter { it.relativePath.startsWith(uiDir) }
+        assertTrue("no ui/morph/ source scanned", ui.any { it.relativePath.startsWith("${uiDir}morph/") })
+        val others = ui.filterNot { it.relativePath.startsWith("${uiDir}morph/") }
+        assertNone(
+            "shared bounds outside ui/morph/ (spec 18 section 4.1)",
+            offenders(others, listOf("SharedTransitionLayout", "sharedBounds", "sharedElement", "SeekableTransitionState<List")),
+        )
+        fun described(calls: Map<String, Int>) = calls.entries.sortedBy { it.key }.joinToString { "${it.key} x${it.value}" }
+        val found = others.mapNotNull { source ->
+            val calls = animation.findAll(source.code).groupingBy { it.groupValues[1] }.eachCount()
+            if (calls.isEmpty()) null else source.relativePath.removePrefix(uiDir) to calls
+        }.toMap()
+        val unexpected = found.filter { (path, calls) -> calls != motions[path]?.calls?.toMap() }
+            .map { (path, calls) -> "$path: ${described(calls)} (expected: ${motions[path]?.let { described(it.calls.toMap()) } ?: "none"})" }
+        assertNone("animations outside ui/morph/ that are not in the table", unexpected.sorted())
+        assertNone("animations of the table that are no more", motions.filterKeys { it !in found }.map { (path, motion) -> "$path: ${motion.why}" })
+    }
+
+    /** The scrim of what is open is the one of the morph (spec 18 section 4.2). */
+    @Test
+    fun theOnlyScrimIsTheOneOfTheMorph() {
+        val ui = scan(appMain).filter { it.relativePath.startsWith(uiDir) }
+        assertTrue("no ui/morph/ source scanned", ui.any { it.relativePath.startsWith("${uiDir}morph/") })
+        val others = ui.filterNot { it.relativePath.startsWith("${uiDir}morph/") || it.relativePath == "${uiDir}sheets/SheetTags.kt" }
+        assertNone("a scrim outside ui/morph/", offenders(others, listOf("SCRIM", "0.32f", "Color.Black.copy", "drawRect(Color.Black")))
+        val drawn = ui.filter { it.code.contains(".testTag(SHEET_SCRIM_TAG)") }.map { it.relativePath }
+        assertTrue("the scrim is drawn in one place: $drawn", drawn == listOf("${uiDir}morph/MorphSurface.kt"))
+        val values = ui.sumOf { Regex("""\b0\.32f""").findAll(it.code).count() }
+        assertTrue("its darkness is written once: $values", values == 1)
+    }
+
     @Test
     fun coreIsPure() {
         val sources = scan(coreMain)
