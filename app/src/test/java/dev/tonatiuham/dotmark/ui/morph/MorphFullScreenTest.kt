@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Outline
@@ -124,7 +125,8 @@ private class WatchedGlass : GlassBackend {
 
     override fun Modifier.glassSource(source: GlassSource): Modifier = then(Element(sources, source, null))
 
-    override fun Modifier.glassSurface(source: GlassSource, params: GlassParams): Modifier = then(Element(surfaces, source, params))
+    override fun Modifier.glassSurface(source: GlassSource, params: GlassParams): Modifier =
+        then(Element(surfaces, source, params)).clip(params.shape)
 }
 
 /**

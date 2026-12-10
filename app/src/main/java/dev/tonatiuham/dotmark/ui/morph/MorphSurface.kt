@@ -83,6 +83,9 @@ import androidx.compose.ui.util.lerp
 import dev.tonatiuham.dotmark.ui.components.ACTION_CLOSE
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
+import dev.tonatiuham.dotmark.ui.glass.LocalGlassBackend
+import dev.tonatiuham.dotmark.ui.glass.LocalGlassSource
+import dev.tonatiuham.dotmark.ui.glass.glassParamsFor
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.Springs
@@ -425,7 +428,7 @@ private fun MorphPanel(
         ) { content() }
     }
     if (kind == MorphKind.FullScreen) {
-        ScreenPanel(shape, surface, atRestSize.then(late), inside)
+        ScreenPanel(shape, host?.isMorphing(key) == true, surface, atRestSize.then(late), inside)
         return
     }
     GlassPanel(
@@ -439,11 +442,30 @@ private fun MorphPanel(
     )
 }
 
-/** The surface of a full screen. What it shows fills it. */
+/**
+ * The surface of a full screen, which what it shows fills. While it [flies] it is glass over the screen below, whose source
+ * is the one around ([dev.tonatiuham.dotmark.ui.glass.LocalGlassSource]); the background of what it shows comes with the
+ * rest of it. Only modifiers change, so nothing in it loses its state.
+ */
 @Composable
-private fun ScreenPanel(shape: Shape, modifier: Modifier, contentModifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val background = LocalDotmarkColors.current.background
-    Box(modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }.clip(shape).background(background)) {
+private fun ScreenPanel(
+    shape: Shape,
+    flies: Boolean,
+    modifier: Modifier,
+    contentModifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = LocalDotmarkColors.current
+    val backend = LocalGlassBackend.current
+    val source = LocalGlassSource.current
+    val surface = modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }
+    val drawn = if (flies && source != null) {
+        val params = remember(shape, colors) { glassParamsFor(GlassLevel.SHEET, shape, colors, accentTint = false, brighten = 0f) }
+        with(backend) { surface.glassSurface(source, params) }
+    } else {
+        surface.clip(shape).background(colors.background)
+    }
+    Box(drawn) {
         Column(contentModifier.fillMaxSize(), content = content)
     }
 }

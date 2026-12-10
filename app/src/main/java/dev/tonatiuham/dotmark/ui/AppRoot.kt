@@ -52,6 +52,8 @@ import dev.tonatiuham.dotmark.ui.components.UndoSnackbar
 import dev.tonatiuham.dotmark.ui.components.rememberNoticeTimeoutMillis
 import dev.tonatiuham.dotmark.ui.filter.ActiveFilterRow
 import dev.tonatiuham.dotmark.ui.filter.TagFilterSheet
+import dev.tonatiuham.dotmark.ui.glass.LocalGlassBackend
+import dev.tonatiuham.dotmark.ui.glass.LocalGlassSource
 import dev.tonatiuham.dotmark.ui.layout.AdaptiveRoot
 import dev.tonatiuham.dotmark.ui.layout.AddButtonSize
 import dev.tonatiuham.dotmark.ui.layout.ListFrame
@@ -264,7 +266,12 @@ private fun ContentHost(
     val covered = settingsOpen || ritualOpen
     // The ritual is left once the settings are over it, and starts again as they go.
     val ritualGone = rememberRitualGone(settingsOpen, host)
-    Box(if (covered) Modifier.clearAndSetSemantics { } else Modifier) {
+    // The glass of a full screen in flight is over what is under it, which is recorded for it only meanwhile.
+    val backend = LocalGlassBackend.current
+    val newSource = backend.rememberSource()
+    val source = remember(backend) { newSource }
+    val recorded = if (host?.isFullScreenFlying == true) with(backend) { Modifier.glassSource(source) } else Modifier
+    Box(if (covered) recorded.clearAndSetSemantics { } else recorded) {
         CompositionLocalProvider(LocalCovered provides covered) {
             AnimatedContent(
                 targetState = under.takeUnless { it == Screen.Ritual && ritualGone },
@@ -305,8 +312,10 @@ private fun ContentHost(
             }
         }
     }
-    RitualSurface(viewModel, ritualOpen, thumbSide)
-    SettingsSurface(viewModel, settingsOpen)
+    CompositionLocalProvider(LocalGlassSource provides source) {
+        RitualSurface(viewModel, ritualOpen, thumbSide)
+        SettingsSurface(viewModel, settingsOpen)
+    }
 }
 
 /**

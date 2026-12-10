@@ -274,6 +274,12 @@ internal class MorphHostState(
     val isRitualOfMenu: Boolean
         get() = MorphKey.More in asked || (MorphKey.Ritual in asked && isShown(MorphKey.More))
 
+    /** Whether a full screen flies out of its origin or back into it. */
+    val isFullScreenFlying: Boolean get() = isMorphing(MorphKey.Settings) || isMorphing(MorphKey.Ritual)
+
+    /** Whether the surface of [key] flies out of its origin or back into it. */
+    fun isMorphing(key: MorphKey): Boolean = isFlying(key) && flightOf(key) == MorphFlight.Morph
+
     /** Whether [key] is opening or closing now. */
     fun isFlying(key: MorphKey): Boolean = isMoving && key in flying
 
@@ -282,12 +288,12 @@ internal class MorphHostState(
      * its surface is at rest would give it back its old size when it closes, and one that got them in the frame of the
      * opening would be too late and the surface would appear at full size.
      */
-    fun isAttached(key: MorphKey): Boolean = key in armed || (isFlying(key) && flightOf(key) == MorphFlight.Morph)
+    fun isAttached(key: MorphKey): Boolean = key in armed || isMorphing(key)
 
     /** How much is left to see of the origin of [key], if it fades: all of it until it opens, and nothing once it has. */
     fun originAlpha(key: MorphKey): Float = when {
         !isShown(key) -> 1f
-        isFlying(key) && flightOf(key) == MorphFlight.Morph -> MorphTokens.faceAlpha(progresses[key]?.invoke() ?: 0f)
+        isMorphing(key) -> MorphTokens.faceAlpha(progresses[key]?.invoke() ?: 0f)
         else -> 0f
     }
 
