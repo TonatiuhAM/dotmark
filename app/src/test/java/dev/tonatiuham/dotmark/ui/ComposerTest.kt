@@ -38,7 +38,6 @@ import dev.tonatiuham.dotmark.ui.sheets.EntryComposer
 import dev.tonatiuham.dotmark.ui.sheets.TAG_ERROR_TAG
 import dev.tonatiuham.dotmark.ui.sheets.TAG_ERROR_TEXT
 import dev.tonatiuham.dotmark.ui.sheets.TAG_FIELD_TAG
-import dev.tonatiuham.dotmark.ui.sheets.TAG_SUGGESTIONS_TAG
 import dev.tonatiuham.dotmark.ui.sheets.TagField
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import org.junit.Assert.assertEquals
@@ -465,21 +464,22 @@ class ComposerTest {
     }
 
     @Test
-    fun withNoTagsInTheFileThereIsNoSuggestionListAndTypingIsFree() {
+    fun withNoTagsInTheFileThereIsNoRowAndTypingIsFree() {
         showTagField(emptyList())
 
-        rule.onNodeWithTag(TAG_SUGGESTIONS_TAG).assertDoesNotExist()
+        rule.onNodeWithTag("tagRow").assertDoesNotExist()
         rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("libre")
-        rule.onNodeWithTag(TAG_SUGGESTIONS_TAG).assertDoesNotExist()
         rule.onNodeWithTag(TAG_FIELD_TAG).assertTextContains("libre")
+        rule.onNodeWithText("Crear «libre»").assertExists()
     }
 
     @Test
-    fun aSuggestionListNoLongerMatchingTheInputDisappears() {
+    fun aRowThatNoLongerMatchesTheInputOffersOnlyToCreateIt() {
         showTagField(listOf("CASA"))
 
         rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("zz")
 
-        rule.onNodeWithTag(TAG_SUGGESTIONS_TAG).assertDoesNotExist()
+        rule.onAllNodesWithText("CASA").assertCountEquals(0)
+        rule.onNodeWithText("Crear «zz»").assertExists()
     }
 }
