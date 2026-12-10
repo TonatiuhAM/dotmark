@@ -287,6 +287,13 @@ private fun MorphPanel(
     val sizes = remember(host, key) {
         MorphSize(origin = { if (host?.flightOf(key) == MorphFlight.Morph) host.origin(key) else null })
     }
+    if (host != null) {
+        DisposableEffect(host, key, sizes) {
+            val progress = { sizes.progress }
+            host.addProgress(key, progress)
+            onDispose { host.removeProgress(key, progress) }
+        }
+    }
     val shape = remember(sizes) { MorphShape(sizes) }
     val flight = if (morphs) host.sharedBoundsOf(key) else rememberFade(shown, scales = host != null)
     val atRestSize = if (host == null) Modifier else with(host.sharedScope) { Modifier.skipToLookaheadSize() }

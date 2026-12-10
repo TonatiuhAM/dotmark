@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -175,6 +176,9 @@ internal class MorphHostState(
 
     private val origins = HashMap<MorphKey, MorphOrigin>()
 
+    /** How far each surface is in its flight, for the origin that fades over it. */
+    private val progresses = mutableStateMapOf<MorphKey, () -> Float>()
+
     /** What closes each open surface. */
     private val dismissals = HashMap<MorphKey, () -> Unit>()
 
@@ -222,6 +226,22 @@ internal class MorphHostState(
      * opening would be too late and the surface would appear at full size.
      */
     fun isAttached(key: MorphKey): Boolean = key in armed || (isFlying(key) && flightOf(key) == MorphFlight.Morph)
+
+    /** How much is left to see of the origin of [key], if it fades: all of it until it opens, and nothing once it has. */
+    fun originAlpha(key: MorphKey): Float = when {
+        !isShown(key) -> 1f
+        isFlying(key) && flightOf(key) == MorphFlight.Morph -> MorphTokens.faceAlpha(progresses[key]?.invoke() ?: 0f)
+        else -> 0f
+    }
+
+    /** The surface of [key] is as far in its flight as [progress] says. */
+    fun addProgress(key: MorphKey, progress: () -> Float) {
+        progresses[key] = progress
+    }
+
+    fun removeProgress(key: MorphKey, progress: () -> Float) {
+        if (progresses[key] === progress) progresses.remove(key)
+    }
 
     fun flightOf(key: MorphKey): MorphFlight = flights[key] ?: MorphFlight.Fade
 

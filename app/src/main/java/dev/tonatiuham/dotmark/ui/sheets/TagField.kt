@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.isValidTagName
 import dev.tonatiuham.dotmark.domain.tags.tagAccent
 import dev.tonatiuham.dotmark.ui.components.TagChip
+import dev.tonatiuham.dotmark.ui.morph.MorphEnd
+import dev.tonatiuham.dotmark.ui.morph.morphElement
+import dev.tonatiuham.dotmark.ui.morph.morphTag
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import dev.tonatiuham.dotmark.ui.theme.color
@@ -89,6 +92,8 @@ internal fun sheetTextFieldColors(): TextFieldColors {
  * so a tag typed but not yet committed is not lost. Characters core does not accept are never removed in silence
  * (ADR-160): a word that is not a valid tag is not committed and stays in the input, and [error], when set, is shown
  * inline under the field so the user sees why the sheet will not confirm.
+ *
+ * The chosen chips travel with the [morph] they are in (spec 18 section 3.3).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -100,6 +105,7 @@ fun TagField(
     onPendingChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     error: String? = null,
+    morph: MorphEnd? = null,
 ) {
     val colors = LocalDotmarkColors.current
 
@@ -126,7 +132,7 @@ fun TagField(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        TagChip(name = tag, color = tagAccent(tag).color())
+                        TagChip(name = tag, color = tagAccent(tag).color(), modifier = Modifier.morphElement(morph, morphTag(tag)))
                     }
                 }
             }

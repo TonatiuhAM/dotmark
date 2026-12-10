@@ -68,10 +68,16 @@ internal fun MorphHostState.rememberVisibility(key: MorphKey, seenWhenOpen: Bool
  * circle or a pill. [face] is what of it goes into the flight (the icon that turns and fades).
  *
  * While its surface is open the element stays composed and laid out but is not drawn, so its gap keeps itself and nothing
- * around it moves. It shares its bounds only in flight (see [MorphHostState.isAttached]). Without a [MorphHost] it does
+ * around it moves. With [fades] it goes and comes little by little over the surface in the first half of the expansion,
+ * instead of at once. It shares its bounds only in flight (see [MorphHostState.isAttached]). Without a [MorphHost] it does
  * nothing. Put it after any padding that places the element and before its size.
  */
-internal fun Modifier.morphSource(key: MorphKey, radius: Dp = Dp.Unspecified, face: MorphFace? = null): Modifier = composed {
+internal fun Modifier.morphSource(
+    key: MorphKey,
+    radius: Dp = Dp.Unspecified,
+    face: MorphFace? = null,
+    fades: Boolean = false,
+): Modifier = composed {
     val host = LocalMorphHost.current ?: return@composed Modifier
     val origin = remember(host, key, radius, face) { MorphOrigin(radius, face) }
     DisposableEffect(host, key, origin) {
@@ -88,6 +94,7 @@ internal fun Modifier.morphSource(key: MorphKey, radius: Dp = Dp.Unspecified, fa
                 exit = ExitTransition.None,
                 boundsTransform = remember(host, key) { host.boundsTransform(key) },
                 resizeMode = ResizeMode.RemeasureToBounds,
+                zIndexInOverlay = if (fades) MorphTokens.FADING_ORIGIN_Z else 0f,
             )
         }
     } else {
@@ -99,5 +106,5 @@ internal fun Modifier.morphSource(key: MorphKey, radius: Dp = Dp.Unspecified, fa
             origin.size = it.size
         }
         .then(shared)
-        .graphicsLayer { alpha = if (host.isShown(key)) 0f else 1f }
+        .graphicsLayer { alpha = if (fades) host.originAlpha(key) else if (host.isShown(key)) 0f else 1f }
 }

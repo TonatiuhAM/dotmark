@@ -5,11 +5,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.ui.lists.ListInset
+import dev.tonatiuham.dotmark.ui.morph.MorphEnd
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 
 /**
  * A note row (spec 01 section 7, NOTE-03): the same body as a task row with no indicator and no gesture other than
- * tapping the body to open the edit sheet.
+ * tapping the body to open the edit sheet, which comes out of it with a [morph] as it does out of a task row.
  */
 @Composable
 fun NoteRow(
@@ -19,6 +20,7 @@ fun NoteRow(
     onBodyClick: () -> Unit,
     modifier: Modifier = Modifier,
     inset: ListInset = ListInset.None,
+    morph: MorphEnd? = null,
 ) {
     EntryRowContainer(depth = row.depth, inset = inset, modifier = modifier) {
         EntryBody(
@@ -29,6 +31,7 @@ fun NoteRow(
             modifier = Modifier.weight(1f),
             leadingInset = Spacing.md,
             endInset = inset.end,
+            morph = morph,
         )
     }
 }

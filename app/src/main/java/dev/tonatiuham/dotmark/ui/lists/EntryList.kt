@@ -19,6 +19,7 @@ import dev.tonatiuham.dotmark.ui.components.SwipeAction
 import dev.tonatiuham.dotmark.ui.components.SwipeRow
 import dev.tonatiuham.dotmark.ui.components.TaskRow
 import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
+import dev.tonatiuham.dotmark.ui.morph.MorphEnd
 import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.motion.Springs
 import dev.tonatiuham.dotmark.ui.motion.motionSpring
@@ -162,7 +163,8 @@ private fun LazyItemScope.EntryItem(
     val host = LocalMorphHost.current
     // Only the card that was tapped shares anything with its panel: every other row has nothing more to lay out or draw.
     val card = host?.card?.takeIf { opens && it.item == row.key }
-    val source = if (card != null) Modifier.morphSource(card.key, radius = Radii.row) else Modifier
+    val source = if (card != null) Modifier.morphSource(card.key, radius = Radii.row, fades = true) else Modifier
+    val morph = card?.let { MorphEnd(it.key, inSurface = false) }
     val open = {
         if (opens) host?.openFromCard(row.key)
         onBodyClick(row)
@@ -175,6 +177,7 @@ private fun LazyItemScope.EntryItem(
             onBodyClick = open,
             modifier = modifier.then(source),
             inset = inset,
+            morph = morph,
         )
     } else if (row.kind is RowKind.Task) {
         // Only task rows swipe (D-06): context rows too, by their own state. Notes and malformed entries never do.
@@ -188,6 +191,7 @@ private fun LazyItemScope.EntryItem(
                 onFix = open,
                 modifier = source,
                 inset = inset,
+                morph = morph,
             )
         }
     } else {
@@ -200,6 +204,7 @@ private fun LazyItemScope.EntryItem(
             onFix = open,
             modifier = modifier.then(source),
             inset = inset,
+            morph = morph,
         )
     }
 }

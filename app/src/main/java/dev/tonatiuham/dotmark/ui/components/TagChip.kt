@@ -13,6 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.ui.morph.MorphEnd
+import dev.tonatiuham.dotmark.ui.morph.morphElement
+import dev.tonatiuham.dotmark.ui.morph.morphTag
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Radii
 import dev.tonatiuham.dotmark.ui.theme.Spacing
@@ -47,15 +50,15 @@ internal fun OutlinedTagChip(name: String, color: Color, modifier: Modifier = Mo
     )
 }
 
-/** The chips of an entry, wrapping onto further lines with `space.sm` gaps. */
+/** The chips of an entry, wrapping onto further lines with `space.sm` gaps. They travel with the [morph] they are in. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TagChipRow(tags: List<String>, tagColor: (String) -> Color, modifier: Modifier = Modifier) {
+fun TagChipRow(tags: List<String>, tagColor: (String) -> Color, modifier: Modifier = Modifier, morph: MorphEnd? = null) {
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        tags.forEach { tag -> TagChip(name = tag, color = tagColor(tag)) }
+        tags.forEach { tag -> TagChip(name = tag, color = tagColor(tag), modifier = Modifier.morphElement(morph, morphTag(tag))) }
     }
 }

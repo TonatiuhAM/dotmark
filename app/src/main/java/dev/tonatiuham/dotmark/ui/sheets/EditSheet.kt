@@ -1,10 +1,13 @@
 package dev.tonatiuham.dotmark.ui.sheets
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -14,22 +17,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.domain.entryInputProblem
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.RowKind
+import dev.tonatiuham.dotmark.ui.morph.MORPH_TEXT
+import dev.tonatiuham.dotmark.ui.morph.MorphEnd
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.morph.MorphKind
 import dev.tonatiuham.dotmark.ui.morph.MorphSurface
+import dev.tonatiuham.dotmark.ui.morph.isTravelling
+import dev.tonatiuham.dotmark.ui.morph.morphElement
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 
 /** Test tags of the edit sheet. */
 internal const val EDIT_TEXT_TAG = "editText"
 internal const val EDIT_SAVE_TAG = "editSave"
+
+/** Test tag of the text of the edit sheet while it flies. */
+internal const val MORPH_TEXT_TAG = "morphText"
 
 /** Labels of the edit sheet (UI-SPEC "Copywriting Contract"; spec 06 section 3.4, spec 08). */
 internal const val ACTION_SAVE = "Guardar cambios"
@@ -52,7 +65,7 @@ internal const val ACTION_DELETE = "Borrar"
  * only; [fixExpanded] opens them at once.
  *
  * What is typed belongs to [id], the opening: the panel is the same one for another [id], even in the middle of its close,
- * and only what is in it starts again. [onReopen] is what a tap that turns its close round does ([MorphSurface]).
+ * and only what is in it starts again. In a flight the text and the chips go between the card and the panel. [onReopen] is what a tap that turns its close round does ([MorphSurface]).
  */
 @Composable
 fun EditSheet(
@@ -96,24 +109,29 @@ fun EditSheet(
         modifier = modifier,
         onReopen = onReopen,
     ) {
+        val morph = remember(morphKey) { MorphEnd(morphKey, inSurface = true) }
         if (malformed) {
             // Core rewrites and deletes entries only; a malformed line is fixed first (spec 03 section 3.9).
             Text(
                 text = row.text,
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.textPrimary,
-                modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.sm),
+                modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.sm).morphElement(morph, MORPH_TEXT),
             )
         } else {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = flattenLineBreaks(it) },
-                modifier = Modifier.fillMaxWidth().testTag(EDIT_TEXT_TAG),
-                textStyle = MaterialTheme.typography.bodyLarge,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                shape = MaterialTheme.shapes.medium,
-                colors = sheetTextFieldColors(),
-            )
+            val travels = isTravelling(morph)
+            Box(Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = flattenLineBreaks(it) },
+                    modifier = Modifier.fillMaxWidth().testTag(EDIT_TEXT_TAG),
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = if (travels) sheetTextFieldColors().withoutText() else sheetTextFieldColors(),
+                )
+                if (travels) TravellingText(text, morph)
+            }
             TagField(
                 chosen = chosen,
                 pending = pending,
@@ -122,6 +140,7 @@ fun EditSheet(
                 onPendingChange = { pending = it },
                 modifier = Modifier.padding(top = Spacing.sm),
                 error = tagError,
+                morph = morph,
             )
         }
         if (row.firstLevel) {
@@ -147,6 +166,29 @@ fun EditSheet(
             )
         }
     }
+}
+
+/** The colors of a field whose text is drawn by [TravellingText]. */
+private fun TextFieldColors.withoutText(): TextFieldColors = copy(
+    focusedTextColor = Color.Transparent,
+    unfocusedTextColor = Color.Transparent,
+    errorTextColor = Color.Transparent,
+)
+
+/**
+ * The [text] of the field in its place, on its way to the card or from it: only the text of a field flies, and not its box.
+ */
+@Composable
+private fun TravellingText(text: String, morph: MorphEnd) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+        color = LocalDotmarkColors.current.textPrimary,
+        modifier = Modifier
+            .padding(OutlinedTextFieldDefaults.contentPadding())
+            .morphElement(morph, MORPH_TEXT)
+            .clearAndSetSemantics { testTag = MORPH_TEXT_TAG },
+    )
 }
 
 /** What is typed and chosen in an edit sheet. */

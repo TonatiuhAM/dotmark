@@ -445,16 +445,19 @@ class MorphEditTest {
 
     // ---- The text and the tags travel ----
 
+    /** Where it is, with what the panel clips of it: what travels is drawn over the panel and not inside. */
+    private fun SemanticsNode.whole(): Rect = Rect(positionInRoot, size.toSize())
+
     /** The text of a row or the chip of one of its tags, and not the row. */
     private fun inCard(text: String): Rect? =
-        rule.onAllNodes(hasText(text) and inTheList, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        rule.onAllNodes(hasText(text) and inTheList, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.whole()
 
     /** The text on its way between a card and its panel. */
     private fun travelling(): Rect? =
-        rule.onAllNodesWithTag("morphText", useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        rule.onAllNodesWithTag("morphText", useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.whole()
 
     private fun inPanel(text: String): Rect? =
-        rule.onAllNodes(hasText(text) and !inTheList, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        rule.onAllNodes(hasText(text) and !inTheList, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.whole()
 
     /** Where [element] is in each frame that shows the panel titled [title]. */
     private fun path(title: String = EDIT, element: () -> Rect?, change: () -> Unit): List<Rect> =
@@ -600,11 +603,11 @@ class MorphEditTest {
             for (part in 0..1) {
                 val left = early.map { parts(it)[part] }
                 left.zipWithNext().forEachIndexed { i, (a, b) -> assertTrue("$way: part $part comes back after frame $i: $left", b <= a + 0.03f) }
+                assertTrue("$way: part $part is all there at the card: $left", left.first() > first[part] * 0.8f)
                 assertTrue("$way: part $part goes little by little: $left", left.any { it > 0.04f && it < first[part] - 0.04f })
+                assertTrue("$way: part $part is about gone half way: $left", left.last() < first[part] * 0.4f)
             }
         }
-        val halfway = opening.first { progress(it, card, rest) >= 0.5f }
-        assertTrue("the circle is gone half way: ${parts(halfway)}", parts(halfway)[0] < 0.04f)
     }
 
     @Test

@@ -25,6 +25,9 @@ import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.ui.lists.ListInset
+import dev.tonatiuham.dotmark.ui.morph.MORPH_TEXT
+import dev.tonatiuham.dotmark.ui.morph.MorphEnd
+import dev.tonatiuham.dotmark.ui.morph.morphElement
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Radii
 import dev.tonatiuham.dotmark.ui.theme.Spacing
@@ -41,7 +44,8 @@ internal fun rowIndent(depth: Int): Dp = Spacing.xl * depth.coerceIn(0, MAX_INDE
 /**
  * A task row (spec 01 section 7): state indicator (or the malformed badge), the entry text wrapping without
  * truncation, tag chips and the original date below. Tapping the indicator calls [onCircleTap]; tapping the body
- * calls [onBodyClick] (the edit sheet). Swiping is added around it by `SwipeRow`, never by the row itself.
+ * calls [onBodyClick] (the edit sheet). Swiping is added around it by `SwipeRow`, never by the row itself. With a [morph]
+ * the row is the card the edit panel comes out of, and its text and tags travel there (spec 18 section 3.3).
  */
 @Composable
 fun TaskRow(
@@ -53,6 +57,7 @@ fun TaskRow(
     onFix: () -> Unit,
     modifier: Modifier = Modifier,
     inset: ListInset = ListInset.None,
+    morph: MorphEnd? = null,
 ) {
     EntryRowContainer(depth = row.depth, inset = inset, modifier = modifier) {
         StateIndicator(kind = row.kind, onTap = onCircleTap)
@@ -65,6 +70,7 @@ fun TaskRow(
             modifier = Modifier.weight(1f),
             leadingInset = if (row.kind is RowKind.Task) 0.dp else Spacing.md,
             endInset = inset.end,
+            morph = morph,
         )
     }
 }
@@ -111,6 +117,7 @@ internal fun EntryBody(
     onFix: () -> Unit = {},
     leadingInset: Dp = 0.dp,
     endInset: Dp = 0.dp,
+    morph: MorphEnd? = null,
 ) {
     val colors = LocalDotmarkColors.current
     val taskState = (row.kind as? RowKind.Task)?.state
@@ -133,10 +140,11 @@ internal fun EntryBody(
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (struck) colors.textDim else colors.textPrimary,
                 textDecoration = if (struck) TextDecoration.LineThrough else null,
+                modifier = Modifier.morphElement(morph, MORPH_TEXT),
             )
         }
         if (row.tags.isNotEmpty()) {
-            TagChipRow(tags = row.tags, tagColor = tagColor, modifier = Modifier.padding(top = Spacing.sm))
+            TagChipRow(tags = row.tags, tagColor = tagColor, modifier = Modifier.padding(top = Spacing.sm), morph = morph)
         }
         if (dateLabel.isNotEmpty()) {
             Text(
