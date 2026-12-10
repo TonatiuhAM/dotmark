@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -32,20 +34,26 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -54,6 +62,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.center
+import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
 import dev.tonatiuham.dotmark.ui.components.ACTION_CLOSE
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
@@ -65,6 +75,13 @@ import dev.tonatiuham.dotmark.ui.motion.motionSpring
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import dev.tonatiuham.dotmark.ui.theme.Radii
 import dev.tonatiuham.dotmark.ui.theme.Spacing
+import kotlin.math.abs
+
+/**
+ * How far the surface around is in its opening or its close ([MorphSize.progress]): 0 at its origin and 1 at its own size,
+ * which is where it always is when it only fades.
+ */
+internal val LocalMorphProgress = staticCompositionLocalOf<() -> Float> { { 1f } }
 
 /** What a surface opens as (spec 18 section 3.2). The anchored and full-screen kinds come with the openings that use them. */
 internal enum class MorphKind {
@@ -75,11 +92,31 @@ internal enum class MorphKind {
 /** The scrim over what is behind an open surface (ADR-167, ADR-223). */
 private const val SCRIM_ALPHA = 0.32f
 
-/** The sizes of a surface: the one it has in this frame of a flight and the one it rests at. */
+/**
+ * How far a surface is in its flight, read from its own size and nothing else: what follows it (the content, the icon, the
+ * focus) goes with a finger and with a reversal at no cost. [origin] is the one it flies from, or null in a fade.
+ */
 @Stable
-private class MorphSize {
-    var now by mutableStateOf(IntSize.Zero)
+private class MorphSize(val origin: () -> MorphOrigin?) {
+    /** The size of the surface in this frame. */
+    private var now by mutableStateOf(IntSize.Zero)
+
+    /** The size it rests at. */
     var rest by mutableStateOf(IntSize.Zero)
+        private set
+
+    /** 0 at the size of the origin and 1 at its own, on the dimension that changes most; a bounce goes past 1. */
+    val progress: Float
+        get() {
+            val from = origin()?.size ?: return 1f
+            if (rest == IntSize.Zero) return 0f
+            val (width, height) = (rest.width - from.width) to (rest.height - from.height)
+            return when {
+                width == 0 && height == 0 -> 1f
+                abs(width) >= abs(height) -> (now.width - from.width) / width.toFloat()
+                else -> (now.height - from.height) / height.toFloat()
+            }
+        }
 
     /** Reads them from the measure passes of the surface: the lookahead one is where it is going. */
     fun reader(): Modifier = Modifier.layout { measurable, constraints ->
@@ -91,14 +128,14 @@ private class MorphSize {
 }
 
 /**
- * The outline of a surface in flight: its corners go from those of its [origin] to the panel's (`radius.sheet` at the top,
+ * The outline of a surface in flight: its corners go from those of its origin to the panel's (`radius.sheet` at the top,
  * square at the bottom, where it is docked), following the height of the surface itself. It needs no animated state: the
- * bounds already are it. With no origin it is the panel's.
+ * bounds already are it. In a fade it is the panel's.
  */
-private class MorphShape(private val origin: () -> MorphOrigin?, private val sizes: MorphSize) : Shape {
+private class MorphShape(private val sizes: MorphSize) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val sheet = with(density) { Radii.sheet.toPx() }
-        val from = origin()
+        val from = sizes.origin()
         val travel = if (from == null) 0 else sizes.rest.height - from.size.height
         val way = if (from == null || travel == 0) 1f else ((size.height - from.size.height) / travel).coerceIn(0f, 1f)
         val radius = from?.radiusPx(density) ?: sheet
@@ -119,7 +156,8 @@ private class MorphShape(private val origin: () -> MorphOrigin?, private val siz
  *
  * It comes out of its origin and goes back into it when that is in sight, and otherwise fades at its place with a short
  * scale ([MorphFlight], decided once for each opening and each close). In a morph the surface is remeasured to the animated
- * bounds while its content is laid out once, at the size it rests at. Without a [MorphHost] it only fades (`motion.fade`).
+ * bounds while its content is laid out once, at the size it rests at, and appears from half the expansion. Without a
+ * [MorphHost] it only fades (`motion.fade`).
  */
 @Composable
 internal fun MorphSurface(
@@ -234,11 +272,57 @@ private fun MorphPanel(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val morphs = host?.flightOf(key) == MorphFlight.Morph
-    val sizes = remember { MorphSize() }
-    val shape = remember(host, key, morphs) { MorphShape(origin = { if (morphs) host?.origin(key) else null }, sizes = sizes) }
+    val sizes = remember(host, key) {
+        MorphSize(origin = { if (host?.flightOf(key) == MorphFlight.Morph) host.origin(key) else null })
+    }
+    val shape = remember(sizes) { MorphShape(sizes) }
     val flight = if (morphs) host.sharedBoundsOf(key) else rememberFade(shown, scales = host != null)
     val atRestSize = if (host == null) Modifier else with(host.sharedScope) { Modifier.skipToLookaheadSize() }
-    GlassPanel(title, shape, flight.then(remember(sizes) { sizes.reader() }), atRestSize, content)
+    val late = Modifier.graphicsLayer { alpha = MorphTokens.contentAlpha(sizes.progress) }
+    GlassPanel(
+        title = title,
+        shape = shape,
+        modifier = flight.then(remember(sizes) { sizes.reader() }),
+        contentModifier = atRestSize.then(late),
+        behind = { if (morphs) OriginFace(sizes) },
+    ) {
+        CompositionLocalProvider(LocalMorphProgress provides { sizes.progress }) { content() }
+    }
+}
+
+/**
+ * The tint and the icon of the origin, behind the content: whole in the frame the surface leaves it, gone when the content
+ * starts to appear. The icon keeps the centre of the origin's place, wherever the surface is, and turns as it fades.
+ */
+@Composable
+private fun BoxScope.OriginFace(sizes: MorphSize) {
+    val face = sizes.origin()?.face ?: return
+    var surface: LayoutCoordinates? by remember { mutableStateOf(null) }
+    Box(
+        Modifier
+            .matchParentSize()
+            .onPlaced { surface = it }
+            .drawBehind {
+                val left = MorphTokens.faceAlpha(sizes.progress)
+                if (left == 0f) return@drawBehind
+                drawRect(face.tint, alpha = left)
+                val centre = originCentre(sizes.origin(), surface) ?: return@drawBehind
+                val half = face.iconSize.toPx() / 2f
+                withTransform({
+                    inset(centre.x - half, centre.y - half, size.width - centre.x - half, size.height - centre.y - half)
+                    rotate(MorphTokens.ICON_TURN * (1f - left))
+                }) {
+                    with(face) { icon(left) }
+                }
+            },
+    )
+}
+
+/** The centre of [origin]'s place in the coordinates of [surface], or null when one of them is not in the window. */
+private fun originCentre(origin: MorphOrigin?, surface: LayoutCoordinates?): Offset? {
+    val place = origin?.coordinates?.takeIf { it.isAttached } ?: return null
+    if (surface == null || !surface.isAttached) return null
+    return surface.localPositionOf(place, place.size.center.toOffset())
 }
 
 /** The surface's end of a morph. The other is its origin's ([morphSource]). */
@@ -285,6 +369,7 @@ private fun GlassPanel(
     shape: Shape,
     modifier: Modifier,
     contentModifier: Modifier,
+    behind: @Composable BoxScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     GlassSurface(
@@ -297,6 +382,7 @@ private fun GlassPanel(
             // `clickable`: that would merge the whole surface into one accessibility node.
             .pointerInput(Unit) { detectTapGestures { } },
     ) {
+        behind()
         Column(
             contentModifier.navigationBarsPadding().padding(Spacing.lg).verticalScroll(rememberScrollState()),
             content = content,

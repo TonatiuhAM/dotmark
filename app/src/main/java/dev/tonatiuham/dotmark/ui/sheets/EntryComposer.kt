@@ -20,8 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -35,15 +37,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.remember
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.domain.entryInputProblem
+import dev.tonatiuham.dotmark.ui.morph.LocalMorphProgress
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.morph.MorphKind
 import dev.tonatiuham.dotmark.ui.morph.MorphSurface
+import dev.tonatiuham.dotmark.ui.morph.MorphTokens
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import java.util.Locale
+import kotlinx.coroutines.flow.first
 
 /** Test tags of the composer. */
 internal const val COMPOSER_TEXT_TAG = "composerText"
@@ -77,10 +81,10 @@ internal fun flattenLineBreaks(text: String): String = text.replace("\r\n", " ")
 
 /**
  * The composer of new entries (spec 07, UI-SPEC "EditSheet and EntryComposer"): the glass panel the origin with [morphKey]
- * becomes, the "+" unless it is told another (spec 18 section 3.4 row 1), with the focus in the text field. The Tarea/Nota switch always starts on Tarea (ADR-094) for [ComposerMode.NEW]; for
- * [ComposerMode.CHILD] the kind is [startKind], chosen by the edit sheet action, and the switch is hidden. The confirm
- * button follows the kind ("Agregar tarea" or "Agregar nota"), is disabled for blank text and while [busy], and a hardware
- * Enter confirms. There is no date control: the date is the day of confirming (ADR-056). A tag typed but not committed
+ * becomes, the "+" unless it is told another (spec 18 section 3.4 row 1), with the focus in the text field. The
+ * Tarea/Nota switch always starts on Tarea (ADR-094) for [ComposerMode.NEW]; for [ComposerMode.CHILD] the kind is
+ * [startKind], chosen by the edit sheet action, and the switch is hidden. The confirm button follows the kind ("Agregar
+ * tarea" or "Agregar nota"), is disabled for blank text and while [busy], and a hardware Enter confirms. There is no date control: the date is the day of confirming (ADR-056). A tag typed but not committed
  * is part of the tags passed to [onConfirm].
  *
  * The typed values survive a configuration change (fold, unfold), so a half-written entry is not lost.
@@ -121,7 +125,12 @@ fun EntryComposer(
         onDismiss = onDismiss,
         modifier = modifier,
     ) {
-        LaunchedEffect(Unit) { focus.requestFocus() }
+        val progress = LocalMorphProgress.current
+        LaunchedEffect(Unit) {
+            // The keyboard moves the composer, so it waits until most of the flight is over.
+            snapshotFlow { progress() }.first { it >= MorphTokens.FOCUS_FROM }
+            focus.requestFocus()
+        }
         if (mode == ComposerMode.NEW) {
             KindSwitch(isNote = isNote, onChange = { isNote = it })
         }

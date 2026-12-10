@@ -16,6 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -25,9 +27,17 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.isSpecified
 import kotlin.math.min
 
-/** Where an origin is and what its corners are, as [morphSource] last saw it placed. */
+/**
+ * What an origin shows and its surface does not: its [tint] over the glass, and an [icon] of [iconSize] at its centre,
+ * drawn with the alpha it is given. The surface draws both while it is near the size of the origin, so its first frame is
+ * the origin itself.
+ */
 @Stable
-internal class MorphOrigin(private val radius: Dp) {
+internal class MorphFace(val tint: Color, val iconSize: Dp, val icon: DrawScope.(alpha: Float) -> Unit)
+
+/** Where an origin is, what its corners are and what it shows, as [morphSource] last saw it placed. */
+@Stable
+internal class MorphOrigin(private val radius: Dp, val face: MorphFace?) {
     /** The origin's place in its parent, which does not move in a flight. */
     var coordinates: LayoutCoordinates? = null
 
@@ -55,15 +65,15 @@ internal fun MorphHostState.rememberVisibility(key: MorphKey, seenWhenOpen: Bool
 /**
  * The one line of an origin (spec 18 section 4.1): marks this element as the one that becomes the [MorphSurface] with the
  * same [key] when it opens, and that it becomes again when it closes. [radius] is its corner radius; without one it is a
- * circle or a pill.
+ * circle or a pill. [face] is what of it goes into the flight (the icon that turns and fades).
  *
  * While its surface is open the element stays composed and laid out but is not drawn, so its gap keeps itself and nothing
  * around it moves. It shares its bounds only in flight (see [MorphHostState.isAttached]). Without a [MorphHost] it does
  * nothing. Put it after any padding that places the element and before its size.
  */
-internal fun Modifier.morphSource(key: MorphKey, radius: Dp = Dp.Unspecified): Modifier = composed {
+internal fun Modifier.morphSource(key: MorphKey, radius: Dp = Dp.Unspecified, face: MorphFace? = null): Modifier = composed {
     val host = LocalMorphHost.current ?: return@composed Modifier
-    val origin = remember(host, key, radius) { MorphOrigin(radius) }
+    val origin = remember(host, key, radius, face) { MorphOrigin(radius, face) }
     DisposableEffect(host, key, origin) {
         host.addOrigin(key, origin)
         onDispose { host.removeOrigin(key, origin) }

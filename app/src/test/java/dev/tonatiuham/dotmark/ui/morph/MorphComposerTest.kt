@@ -11,7 +11,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -192,6 +192,9 @@ class MorphComposerTest {
     private fun contrast(a: Color, b: Color): Float =
         maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
 
+    /** [part] of [b] over [a], as the canvas blends them. */
+    private fun mix(a: Color, b: Color, part: Float): Color = b.copy(alpha = part.coerceIn(0f, 1f)).compositeOver(a)
+
     /** Whether something is drawn inside the surface of [shot], away from its corners and from the icon on [plus]. */
     private fun hasContent(shot: Shot, plus: Rect): Boolean {
         val icon = Rect(plus.center, 20f)
@@ -224,6 +227,14 @@ class MorphComposerTest {
         assertEquals("before the first layout", 0f, MorphTokens.contentAlpha(-0.2f), 0f)
     }
 
+    /** At rest the surface draws nothing of the "+": it has gone by the time the content starts to appear. */
+    @Test
+    fun theFaceOfTheOriginIsGoneByHalfTheExpansion() {
+        assertEquals(1f, MorphTokens.faceAlpha(0f), 0f)
+        assertEquals(0.5f, MorphTokens.faceAlpha(0.25f), 0.001f)
+        listOf(0.5f, 0.75f, 1f, 1.02f).forEach { assertEquals("at $it", 0f, MorphTokens.faceAlpha(it), 0f) }
+    }
+
     @Test
     @Config(qualifiers = OUTER_SCREEN)
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -248,8 +259,10 @@ class MorphComposerTest {
         val plus = described(PLUS)
         class Icon(val progress: Float, val degrees: Int, val strength: Float)
         fun icon(shot: Shot): Icon {
-            val degrees = (-10..60).maxBy { arm(shot, plus, it) }
-            return Icon(shot.progress, degrees, arm(shot, plus, degrees))
+            // The four arms are 90 degrees apart and some degrees wide: the middle of the only one in this quarter.
+            val strengths = (-30..59).associateWith { arm(shot, plus, it) }
+            val strength = strengths.values.max()
+            return Icon(shot.progress, strengths.filterValues { it >= strength * 0.8f }.keys.average().toInt(), strength)
         }
 
         val opening = shots(plus, ::tapPlus, ::icon).filter { it.progress < 0.5f }
@@ -260,10 +273,6 @@ class MorphComposerTest {
         assertTrue("it turns", opening.last { it.strength > 0.1f }.degrees >= 15)
         opening.zipWithNext { a, b -> assertTrue("it fades", b.strength <= a.strength + 0.03f) }
         assertTrue("it has faded by the half", opening.last().strength < opening.first().strength / 2)
-
-        val rest = windowPixels(rule.activity)
-        val drawn = (-8..8).flatMap { x -> (-8..8).map { y -> rest.getPixel(plus.center.x.toInt() + x, plus.center.y.toInt() + y) } }
-        assertEquals("it is not drawn at rest", 1, drawn.distinct().size)
 
         rule.eachFrame(change = ::tapScrim) { }
         assertBounds("the + is the button again", plus, described(PLUS))
@@ -306,11 +315,11 @@ class MorphComposerTest {
     fun theSurfaceIsSheetGlassInEveryFrame() {
         rule.launchApp(folder, glass = FlatGlass)
         val plus = described(PLUS)
-        val accent = dotmarkColors(dark = false, accent = Accent.MAUVE).accent
+        val accent = dotmarkColors(dark = true, accent = Accent.MAUVE).accent
         fun glass(shot: Shot): Float {
             val color = shot.at(shot.surface.left + 6f, shot.surface.center.y)
             val tint = color.red / accent.red
-            assertTrue("$color at ${shot.progress} is not sheet glass", contrast(color, lerp(SHEET_GLASS, accent, tint)) < 0.03f)
+            assertTrue("$color at ${shot.progress} is not sheet glass", contrast(color, mix(SHEET_GLASS, accent, tint)) < 0.03f)
             return tint
         }
 

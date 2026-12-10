@@ -60,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
+import dev.tonatiuham.dotmark.ui.glass.glassTintFor
+import dev.tonatiuham.dotmark.ui.morph.MorphFace
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
@@ -327,7 +329,7 @@ fun <T> ListFrame(
                         AddButton(
                             onClick = onAdd,
                             enabled = writesEnabled,
-                            modifier = Modifier.edgePadding(thumbSide, Spacing.lg).morphSource(MorphKey.Plus),
+                            modifier = Modifier.edgePadding(thumbSide, Spacing.lg).morphSource(MorphKey.Plus, face = rememberPlusFace()),
                         )
                     }
                 }
@@ -416,3 +418,14 @@ internal fun circlesExit() =
 /** [edge] of padding on the thumb side only: the end for [ThumbSide.End], the start for [ThumbSide.Start] (D-11). */
 private fun Modifier.edgePadding(thumbSide: ThumbSide, edge: Dp): Modifier =
     if (thumbSide == ThumbSide.Start) padding(start = edge) else padding(end = edge)
+
+/** What the "+" shows and the composer it becomes does not: its accent and its icon (spec 18 section 3.4 row 1). */
+@Composable
+private fun rememberPlusFace(): MorphFace {
+    val colors = LocalDotmarkColors.current
+    return remember(colors) {
+        MorphFace(tint = glassTintFor(colors, accentTint = true), iconSize = IconSize) { alpha ->
+            drawAddIcon(colors.onAccent.copy(alpha = alpha), IconStroke.toPx())
+        }
+    }
+}

@@ -200,7 +200,9 @@ internal class MorphHostState(
                 withFrameNanos {}
             }
             // Outside this block, so a flight goes on while the next one is being armed; the state cancels the old one itself.
-            this@coroutineScope.launch { withContext(if (reduceMotion()) FullSpeed else coroutineContext) { state.animateTo(next) } }
+            this@coroutineScope.launch {
+                withContext(if (reduceMotion()) FullSpeed else coroutineContext) { state.animateTo(next) }
+            }
             snapshotFlow { state.targetState }.first { it == next }
             armed = emptySet()
         }
@@ -240,7 +242,9 @@ internal fun MorphHost(content: @Composable () -> Unit) {
     val keyboard by rememberUpdatedState(WindowInsets.ime.let { ime -> { ime.getBottom(density) } })
     var window by remember { mutableStateOf(IntSize.Zero) }
     SharedTransitionLayout(Modifier.fillMaxSize().onSizeChanged { window = it }.testTag(MORPH_HOST_TAG)) {
-        val host = remember(this, transition) { MorphHostState(this, state, transition, { window }, { reduceMotion }, { keyboard() }) }
+        val host = remember(this, transition) {
+            MorphHostState(this, state, transition, { window }, { reduceMotion }, { keyboard() })
+        }
         CompositionLocalProvider(LocalMorphHost provides host) { content() }
         LaunchedEffect(host) { host.fly() }
     }

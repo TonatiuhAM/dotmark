@@ -8,6 +8,18 @@ internal object MorphTokens {
      */
     const val FADE_SCALE: Float = 0.92f
 
+    /** The part of the expansion the content of a surface starts to appear at (spec 18 sections 3.2 and 4.3). */
+    private const val CONTENT_FROM: Float = 0.5f
+
+    /** The part of the expansion a text field waits for to ask for the focus, so the keyboard does not move the flight. */
+    const val FOCUS_FROM: Float = 0.6f
+
+    /** How far the icon of an origin turns while it fades, in degrees (spec 18 section 4.3). */
+    const val ICON_TURN: Float = 45f
+
     /** The alpha of the content of a surface at [progress] of its expansion (0 at its origin's size, 1 at its own). */
-    fun contentAlpha(progress: Float): Float = 1f
+    fun contentAlpha(progress: Float): Float = ((progress - CONTENT_FROM) / (1f - CONTENT_FROM)).coerceIn(0f, 1f)
+
+    /** How much is left at [progress] of what the origin shows: all of it at its size, nothing once the content appears. */
+    fun faceAlpha(progress: Float): Float = (1f - progress / CONTENT_FROM).coerceIn(0f, 1f)
 }
