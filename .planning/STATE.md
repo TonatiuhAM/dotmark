@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-19-PLAN.md
-last_updated: "2026-12-10T02:08:18.080Z"
+stopped_at: Completed 05.1-20-PLAN.md
+last_updated: "2026-12-10T02:23:45.234Z"
 last_activity: 2026-12-09
-last_activity_desc: 05.1-19 complete (a card becomes its edit panel and comes back as it was saved; its text and tags travel)
-state_head: ea5a180fb9f0734bff1a33b2d5454da02c184924
+last_activity_desc: 05.1-20 complete (what a scrim covers is blurred, behind one token; the frame script measures flights)
+state_head: 47cadec1156cb86aeb03c800e8c18477dcbb1f68
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 94
-  completed_plans: 83
+  completed_plans: 84
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 20 of 27 (order: 17 to 27, then 13, 14 and 15)
+Plan: 21 of 27 (order: 17 to 27, then 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-09 — 05.1-19 complete (a card becomes its edit panel, its text and tags travel, and it comes back as it was saved; 1490 tests)
+Last activity: 2026-12-09 — 05.1-20 complete (the scrim blur behind one token, and safe tap and hand modes of measure-frames.sh; 1500 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -143,6 +143,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P17 | 26 min | 3 tasks | 13 files |
 | Phase 05.1 P18 | 18 min | 3 tasks | 12 files |
 | Phase 05.1 P19 | not measured | 4 tasks | 18 files |
+| Phase 05.1 P20 | 15 min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -285,6 +286,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-19: the text and the tags travel between the card and the edit panel (nested shared pairs work in Compose 1.10.4, RESEARCH A6); the text travels unscaled (to review on the Fold in 05.1-21)
 - [Phase 05.1]: 05.1-19: after a write the card is the line that the unchanged lines of the file point to (lineAfter), not the same key or line, which after a delete is another entry; if ambiguous the panel fades
 - [Phase 05.1]: 05.1-19: a row that leaves the list after its panel fades is drawn again for a moment before its exit (to review on the Fold in 05.1-21)
+- [Phase 05.1]: 05.1-20: the scrim blur is one line on what is covered (underScrim), as far as the scrim is dark, with no layer while nothing is open; the radius, 8 dp, is the user's to pick on the Fold in 05.1-21
+- [Phase 05.1]: 05.1-20: the undo notice and the loading bar, which the scrim covers too, take the blur
 
 ### Pending Todos
 
@@ -315,6 +318,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T02:08:17.748Z
-Stopped at: Completed 05.1-19-PLAN.md
+Last session: 2026-12-10T02:23:44.880Z
+Stopped at: Completed 05.1-20-PLAN.md
 Resume file: None
