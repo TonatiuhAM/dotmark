@@ -53,6 +53,8 @@ import dev.tonatiuham.dotmark.ui.components.drawSwapIcon
 import dev.tonatiuham.dotmark.ui.morph.windowPixels
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.sheets.EditSheet
+import dev.tonatiuham.dotmark.ui.sheets.FIX_CHILD
+import dev.tonatiuham.dotmark.ui.sheets.MalformedFixSheet
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import dev.tonatiuham.dotmark.ui.theme.dotmarkColors
 import java.time.LocalDate
@@ -292,7 +294,7 @@ class ActionPillTest {
         assertColour("the tonal one", tonal.compositeOver(panel), fill())
         assertTrue("it is lighter than the panel", light(fill()) > light(panel) + 0.02f)
         assertTrue("its edge is lighter at the top", light(pixel(170, 0)) >= light(fill()))
-        assertTrue("it is round", far(pixel(1, 1), panel) < 0.02f && far(pixel(198, 50), panel) < 0.02f)
+        assertTrue("it is round", listOf(pixel(1, 1), pixel(198, 50)).all { light(it) <= light(panel) })
 
         look = ActionPillLook.DELETE
         rule.waitForIdle()
@@ -326,6 +328,100 @@ class ActionPillTest {
             val (edge, inside) = pixel(100, y) to pixel(100, if (y == 0) 4 else 47)
             assertTrue("$y: ${edge.hex()}, ${inside.hex()}", edge.red - edge.green > inside.red - inside.green + 0.03f)
         }
+    }
+
+    // ---- Its light and its shadow ----
+
+    private val pills = panels.keys.flatMap { theme -> ActionPillLook.entries.map { theme to it } }
+
+    /** Whether the button of this theme and look is of glass: the red one of the light theme and the accent one are not. */
+    private fun Pair<ThemeMode, ActionPillLook>.isGlass() =
+        second == ActionPillLook.TONAL || second == ActionPillLook.DELETE && first == ThemeMode.DARK
+
+    /** Runs [check] for a pill of 200 × 52 in each theme and look. */
+    private fun forEachPill(enabled: Boolean = true, check: (Pair<ThemeMode, ActionPillLook>) -> Unit) {
+        var shown by mutableStateOf(pills.first())
+        rule.setContent {
+            DotmarkTheme(themeMode = shown.first) {
+                Box(Modifier.fillMaxSize().background(panels.getValue(shown.first))) {
+                    One(look = shown.second, enabled = enabled, wide = 200.dp)
+                }
+            }
+        }
+        for (pill in pills) {
+            shown = pill
+            rule.waitForIdle()
+            check(pill)
+        }
+    }
+
+    @Test
+    fun theGlassHasALightInItsCornersAtTheTopLeftAndTheBottomRight() = forEachPill { pill ->
+        val (fill, name) = pixel(186, 26) to "$pill"
+        for ((x, y) in listOf(175 to 5, 24 to 46)) assertColour("$name, $x, $y", fill, pixel(x, y))
+        for ((x, y) in listOf(24 to 5, 175 to 46)) {
+            val corner = pixel(x, y)
+            // White on the white of the light theme is not seen, and there is nothing to see on a solid button.
+            if (pill.isGlass() && pill.first == ThemeMode.DARK) {
+                assertTrue("$name, $x, $y: ${corner.hex()} on ${fill.hex()}", light(corner) > light(fill) + 0.1f)
+            } else {
+                assertColour("$name, $x, $y", fill, corner)
+            }
+        }
+    }
+
+    @Test
+    fun theLightOfTheDeleteOneIsOfItsColour() {
+        show { One(look = ActionPillLook.DELETE, wide = 200.dp) }
+        val (corner, fill) = pixel(24, 5) to pixel(186, 26)
+        assertTrue("${corner.hex()} on ${fill.hex()}", corner.red - corner.green > fill.red - fill.green + 0.05f)
+    }
+
+    @Test
+    fun theLightFadesTowardsTheMiddle() {
+        show { One(wide = 200.dp) }
+        val along = listOf(24, 60, 90, 130).map { light(pixel(it, 4)) }
+        val down = listOf(4, 8, 12).map { light(pixel(50, it)) }
+        for (lights in listOf(along, down)) assertEquals("$lights", lights.sortedDescending().distinct(), lights)
+    }
+
+    @Test
+    fun eachHasASoftShadowAroundItAndNotUnderIt() = forEachPill { pill ->
+        val panel = panels.getValue(pill.first)
+        val below = listOf(54, 57, 59).map { light(pixel(100, it)) }
+        assertTrue("$pill: $below on ${light(panel)}", below.first() < light(panel) - 0.015f)
+        assertEquals("$pill: it fades", below.sorted(), below)
+        assertColour("$pill: it ends", panel, pixel(100, 72))
+        assertTrue("$pill: at its sides too", light(pixel(203, 26)) < light(panel) - 0.015f)
+        // That the fill is what the spec says, with nothing dark under it, is what `assertLooks` checks.
+    }
+
+    @Test
+    fun aDisabledOneHasNeither() = forEachPill(enabled = false) { pill ->
+        for ((x, y) in listOf(100 to 54, 203 to 26)) assertColour("$pill", panels.getValue(pill.first), pixel(x, y))
+        for ((x, y) in listOf(24 to 5, 175 to 46)) assertColour("$pill", pixel(186, 26), pixel(x, y))
+    }
+
+    /** The shadow under the button [label], the last thing of a sheet, is whole: the sheet does not cut it. */
+    private fun assertShadowUnder(label: String) {
+        val place = pill(label)
+        val below = (2..6).map { light(pixel(place.center.x.toInt(), place.bottom.toInt() + it)) }
+        val sheet = light(pixel(place.center.x.toInt(), place.bottom.toInt() + 13))
+        assertTrue("$below on $sheet", below.all { it < sheet - 0.004f })
+        assertEquals("$below", below.sorted(), below)
+    }
+
+    @Test
+    fun theFootOfThePanelDoesNotCutTheShadow() {
+        showPanel(320.dp, fontScale = 1f)
+        assertShadowUnder("Borrar")
+    }
+
+    @Test
+    fun theSheetOfTheFixesDoesNotCutTheShadow() {
+        show { MalformedFixSheet(canMakeChild = true, busy = false, onHoist = {}, onChild = {}, onDismiss = {}) }
+        rule.waitForIdle()
+        assertShadowUnder(FIX_CHILD)
     }
 
     @Test
