@@ -334,6 +334,11 @@ class MorphBackTest {
                 navigate(Screen.Entries(ListScreen.MIGRADAS))
                 openSettings()
             },
+            "the ritual" to { openRitual() },
+            "the ritual over a section" to {
+                navigate(Screen.Entries(ListScreen.MIGRADAS))
+                openRitual()
+            },
             "Ver qué pasó in the ritual" to {
                 openRitual()
                 openDiscard()

@@ -1,11 +1,15 @@
 package dev.tonatiuham.dotmark.ui.morph
 
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -30,17 +34,22 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_SIDEBAR_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_TAG_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
+import dev.tonatiuham.dotmark.ui.layout.RITUAL_MENU_ENTRY
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
+import dev.tonatiuham.dotmark.ui.nav.MORE_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
+import dev.tonatiuham.dotmark.ui.ritual.RITUAL_EXIT
+import dev.tonatiuham.dotmark.ui.ritual.RITUAL_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.ritual.RitualPhase
 import dev.tonatiuham.dotmark.ui.ritual.RitualViewModel
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import dev.tonatiuham.dotmark.ui.states.STATE_CARD_TAG
 import java.time.LocalDate
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -435,4 +444,258 @@ class MorphFullScreenTest {
         rule.onNodeWithText("Hecha").performClick()
         rule.waitUntil(5_000) { app.file.readText() == original.replace("- [ ] vieja", "- [x] vieja") }
     }
+
+    // ---- The ritual ----
+
+    /** A day before today, with one task to decide on or two. */
+    private fun launchRitual(panes: PaneLayout = PaneLayout.ONE, leftHanded: Boolean = false, old: List<String> = listOf("vieja")) =
+        launch(panes, leftHanded, after = listOf("", dayHeading(LocalDate.of(2026, 12, 1))) + old.map { "- [ ] $it" })
+
+    private fun ritualFlight(change: () -> Unit): List<Rect?> = rule.eachFrame(change = change) { seen(RITUAL_SCREEN_TAG) }
+
+    private fun more(): Rect = described("Más")
+
+    private fun ritualRow() = rule.onNode(hasTestTag(MORE_ENTRY_TAG) and hasText(RITUAL_MENU_ENTRY))
+
+    private fun openMenu() {
+        rule.onNodeWithContentDescription("Más").performClick()
+        rule.waitForIdle()
+    }
+
+    private fun openRitual() {
+        openMenu()
+        ritualRow().performClick()
+        waitForTheCard()
+    }
+
+    private fun decided(vararg tasks: String): String = tasks.fold(original) { text, task -> text.replace("- [ ] $task", "- [x] $task") }
+
+    private fun decideDone(vararg tasks: String) {
+        rule.onNodeWithText("Hecha").performClick()
+        rule.waitUntil(5_000) { app.file.readText() == decided(*tasks) }
+    }
+
+    private val storedDate: LocalDate? get() = viewModel.settings.value.lastRitualDate
+
+    /** The ritual comes out of its row as the menu fades, and left in [way] goes back to "Más", over the screen it leads to. */
+    private fun assertTheRitualIsItsRowGrown(leftHanded: Boolean = false, leadsTo: Screen = Screen.Home, way: () -> Unit) {
+        launchRitual(leftHanded = leftHanded)
+        val top = tagged(SHELL_TITLE_TAG).top
+        set { viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS)) }
+        openMenu()
+        val row = ritualRow().fetchSemanticsNode().boundsInRoot
+        val menu = checkNotNull(rule.surfaceBounds("Más"))
+
+        class Frame(val ritual: Rect?, val menu: Rect?)
+        val opening = rule.eachFrame(change = { ritualRow().performClick() }) { Frame(seen(RITUAL_SCREEN_TAG), rule.surfaceBounds("Más")) }
+        assertBounds("the first frame is the row", row, opening.firstNotNullOf { it.ritual })
+        assertBounds("open", window(), tagged(RITUAL_SCREEN_TAG))
+        assertTrue("it takes a while", opening.mapNotNull { it.ritual }.count { it.width < window().width - 4f } > 3)
+        val fading = opening.mapNotNull { it.menu }
+        for (it in fading) {
+            assertTrue("the menu fades: $it", it.width in menu.width * (MorphTokens.FADE_SCALE - 0.01f)..menu.width + 0.5f)
+            assertEquals("at its place", menu.center.x, it.center.x, 1.5f)
+        }
+        assertNull("the menu is gone", opening.last().menu)
+        assertNothingUnderIsRead()
+        waitForTheCard()
+        assertNothingWritten()
+
+        val closing = rule.eachFrame(change = way) {
+            seen(RITUAL_SCREEN_TAG) to rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().map { it.boundsInRoot.top }
+        }
+        assertBounds("the last frame is Más", more(), closing.mapNotNull { it.first }.last(), tolerance = 2f)
+        assertTrue("it takes a while", closing.mapNotNull { it.first }.count { it.width < window().width - 4f } > 3)
+        for ((i, frame) in closing.withIndex()) frame.second.forEach { assertEquals("what is under it does not slide, frame $i", top, it, 0.5f) }
+        assertEquals("it is gone", 0, count(RITUAL_SCREEN_TAG))
+        assertEquals(leadsTo, viewModel.screen.value)
+        assertEquals("it is left", RitualPhase.Inactive, ritualPhase())
+    }
+
+    private val salir: () -> Unit = { rule.onNodeWithText(RITUAL_EXIT).performClick() }
+
+    @Test
+    fun theRitualIsItsRowGrownAndBackTakesItToMas() {
+        assertTheRitualIsItsRowGrown(leadsTo = Screen.Entries(ListScreen.TERMINADAS), way = ::back)
+        assertNothingWritten()
+        assertNull("no date", storedDate)
+    }
+
+    @Test
+    fun theRitualIsItsRowGrownAndSalirTakesItToMas() {
+        assertTheRitualIsItsRowGrown(leftHanded = true, way = salir)
+        assertNothingWritten()
+        assertNull("no date", storedDate)
+    }
+
+    @Test
+    fun theRitualIsItsRowGrownAndItsLastCardTakesItToMas() {
+        assertTheRitualIsItsRowGrown {
+            rule.onNodeWithText("Hecha").performClick()
+            rule.waitUntil(5_000) { viewModel.screen.value == Screen.Home }
+        }
+        assertEquals(decided("vieja"), app.file.readText())
+        assertEquals("the date of today", LocalDate.of(2026, 12, 2), storedDate)
+    }
+
+    @Test
+    fun withTheMenuNeverOpenTheRitualComesOutOfMas() {
+        launchRitual()
+        val more = more()
+        val opening = ritualFlight { rule.runOnUiThread { viewModel.openRitual() } }
+        assertBounds("the first frame is Más", more, opening.firstNotNullOf { it })
+    }
+
+    @Test
+    fun leftAsItOpensTheRitualGoesToMasWithNoJump() {
+        launchRitual()
+        openMenu()
+        midFlight(9) { ritualRow().performClick() }
+        val frames = ritualFlight(::back).filterNotNull()
+        assertBounds("the last frame is Más", more(), frames.last(), tolerance = 2f)
+        frames.zipWithNext().forEachIndexed { i, (a, b) -> assertTrue("frame $i jumps from $a to $b", abs(a.height - b.height) < 250f) }
+        assertEquals(Screen.Home, viewModel.screen.value)
+        assertEquals(0, count(MORE_ENTRY_TAG))
+    }
+
+    /** Left in [way] after one decision and opened again as it shrinks: a ritual like any other, and the only one. */
+    private fun assertItStartsAnewAsItShrinks(way: () -> Unit, again: () -> Unit) {
+        launchRitual(old = listOf("vieja", "otra"))
+        openRitual()
+        decideDone("vieja")
+        waitForTheCard()
+
+        midFlight(5, way)
+        assertEquals("it is left", RitualPhase.Inactive, ritualPhase())
+        again()
+        settle()
+        rule.mainClock.advanceTimeBy(2_000)
+        waitForTheCard()
+        assertEquals(Screen.Ritual, viewModel.screen.value)
+        assertEquals("what was decided is written once", decided("vieja"), app.file.readText())
+        assertNull("no date yet", storedDate)
+        assertEquals("one screen of it", 1, count(RITUAL_SCREEN_TAG))
+
+        decideDone("vieja", "otra")
+        rule.waitUntil(5_000) { viewModel.screen.value == Screen.Home }
+        rule.waitForIdle()
+        assertEquals("and the date", LocalDate.of(2026, 12, 2), storedDate)
+        assertEquals(0, count(RITUAL_SCREEN_TAG))
+    }
+
+    @Test
+    fun leftByBackAndOpenedAgainAsItShrinksTheRitualStartsAnew() {
+        assertItStartsAnewAsItShrinks(::back) { touch(listOf(Offset(367f, 677f))) }
+    }
+
+    @Test
+    fun leftBySalirAndOpenedAgainAsItShrinksTheRitualStartsAnew() =
+        assertItStartsAnewAsItShrinks(salir) { rule.runOnUiThread { viewModel.openRitual() } }
+
+    @Test
+    fun nothingOfTheRitualDecidesAsItShrinks() {
+        launchRitual(old = listOf("vieja", "otra"))
+        openRitual()
+        val buttons = listOf("Hecha", "Cancelar", "Migrar").map { rule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.center }
+        for (frames in listOf(2, 5, 9)) {
+            midFlight(frames, ::back)
+            assertEquals("the card is still there", 1, count(RITUAL_CARD_TAG))
+            touch(buttons)
+            // As TalkBack does it.
+            rule.onAllNodes(hasText("Hecha")).fetchSemanticsNodes().forEach { node ->
+                rule.runOnUiThread { node.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() }
+            }
+            settle()
+            assertNothingWritten()
+            assertEquals(Screen.Home, viewModel.screen.value)
+            openRitual()
+        }
+    }
+
+    @Test
+    fun nothingUnderTheRitualCanBeReachedAsItOpensOrCloses() {
+        launchRitual()
+        val circles = rule.onAllNodesWithContentDescription(MARK_DONE).fetchSemanticsNodes().map { it.boundsInRoot.center }.filter { it.y > 250f }
+        for (frames in listOf(2, 6)) {
+            openMenu()
+            midFlight(frames) { ritualRow().performClick() }
+            touch(circles)
+            settle()
+            waitForTheCard()
+            assertNothingWasTouched("opening, frame $frames")
+            midFlight(frames, ::back)
+            touch(circles)
+            settle()
+            assertNothingWasTouched("closing, frame $frames")
+        }
+    }
+
+    @Test
+    fun inAReadOnlyFileTheRowOfTheRitualOnlyClosesTheMenu() {
+        launchRitual()
+        app.file.appendBytes(byteArrayOf(0xE9.toByte(), '\n'.code.toByte()))
+        original = app.file.readText()
+        set { viewModel.retry() }
+        rule.waitUntil(5_000) { viewModel.repositoryState.value is RepositoryState.ReadOnly }
+        rule.waitForIdle()
+        openMenu()
+        val frames = ritualFlight { ritualRow().performClick() }
+        assertTrue(frames.all { it == null })
+        assertFalse(viewModel.menuOpen.value)
+        assertEquals(Screen.Home, viewModel.screen.value)
+        assertNothingWritten()
+    }
+
+    @Test
+    fun withReduceMotionTheRitualOnlyFades() {
+        Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        launchRitual()
+        openMenu()
+        val opening = ritualFlight { ritualRow().performClick() }
+        waitForTheCard()
+        val closing = ritualFlight(::back)
+        (opening + closing).filterNotNull().forEachIndexed { i, it -> assertBounds("frame $i", window(), it) }
+        val fade = MotionTokens.FADE_REDUCED_MS / FRAME_MS
+        assertTrue("${closing.filterNotNull().size} frames", closing.filterNotNull().size in fade..fade + 4)
+        assertNull("it ends closed", closing.last())
+    }
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun onTwoPanesTheRitualSlidesAndDoesNotGrow() {
+        launchRitual(PaneLayout.TWO)
+        val pane = tagged(CONTENT_PANE_TAG)
+        val row = NAV_SCREEN_TAG_PREFIX + "RITUAL"
+        for (frame in ritualFlight { rule.onNodeWithTag(row).performClick() }.filterNotNull()) {
+            assertEquals("its left", pane.left, frame.left, 0.5f)
+            assertEquals("its right", pane.right, frame.right, 0.5f)
+        }
+        assertBounds("open", pane, tagged(RITUAL_SCREEN_TAG))
+    }
+
+    /** The ritual goes on in the other form: no decision is lost and no other ritual begins. */
+    private fun assertItGoesOnInTheOtherForm(from: PaneLayout, to: PaneLayout) {
+        launchRitual(from, old = listOf("vieja", "otra"))
+        set { viewModel.openRitual() }
+        waitForTheCard()
+        decideDone("vieja")
+        set { app.layout = to }
+        waitForTheCard()
+        assertEquals(Screen.Ritual, viewModel.screen.value)
+        assertEquals(1, count(RITUAL_SCREEN_TAG))
+        assertBounds("it fills the content", tagged(CONTENT_PANE_TAG), tagged(RITUAL_SCREEN_TAG))
+        decideDone("vieja", "otra")
+        rule.waitUntil(5_000) { viewModel.screen.value == Screen.Home }
+        rule.waitForIdle()
+        assertEquals(0, count(RITUAL_SCREEN_TAG))
+        assertEquals(1, count(SHELL_TITLE_TAG))
+    }
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun unfoldedTheRitualGoesOn() = assertItGoesOnInTheOtherForm(PaneLayout.ONE, PaneLayout.TWO)
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun foldedTheRitualGoesOn() = assertItGoesOnInTheOtherForm(PaneLayout.TWO, PaneLayout.ONE)
 }
