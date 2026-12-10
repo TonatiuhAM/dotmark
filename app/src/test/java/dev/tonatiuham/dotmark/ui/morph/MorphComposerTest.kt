@@ -9,22 +9,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import dev.tonatiuham.dotmark.data.FakeFileWatcher
-import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
-import dev.tonatiuham.dotmark.data.PermissionChecker
-import dev.tonatiuham.dotmark.data.testRepository
-import dev.tonatiuham.dotmark.di.AppContainer
-import dev.tonatiuham.dotmark.domain.Clock
-import dev.tonatiuham.dotmark.domain.dayHeading
-import dev.tonatiuham.dotmark.ui.AppRoot
-import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
-import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -34,7 +23,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.LocalDate
 
 private const val OUTER_SCREEN = "w411dp-h891dp"
 private const val INNER_SCREEN = "w933dp-h704dp"
@@ -51,20 +39,7 @@ class MorphComposerTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     @get:Rule val folder = TemporaryFolder()
 
-    private val today = LocalDate.of(2026, 12, 2)
-
-    private fun launch(layout: PaneLayout = PaneLayout.ONE, leftHanded: Boolean = false) {
-        val lines = listOf("# 2026", "", dayHeading(today)) + (1..30).map { "- [ ] tarea $it" }
-        val file = folder.newFile("bujo.md").also { it.writeText(lines.joinToString("\n", postfix = "\n")) }
-        val preferences = InMemoryPreferencesStore()
-        runBlocking { preferences.setLeftHanded(leftHanded) }
-        val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher())
-        runBlocking { repository.setActiveFile(file.absolutePath) }
-        val viewModel = AppViewModel(AppContainer(repository, preferences, PermissionChecker { true }, Clock { today }))
-        rule.setContent { AppRoot(viewModel, paneLayout = layout) }
-        rule.waitUntil(5_000) { count(SHELL_TITLE_TAG) == 1 && viewModel.settings.value.leftHanded == leftHanded }
-        rule.waitForIdle()
-    }
+    private fun launch(layout: PaneLayout = PaneLayout.ONE, leftHanded: Boolean = false) = rule.launchApp(folder, layout, leftHanded)
 
     private fun count(tag: String): Int = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
 

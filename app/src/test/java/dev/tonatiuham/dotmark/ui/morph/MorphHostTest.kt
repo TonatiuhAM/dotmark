@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
@@ -45,6 +47,7 @@ import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -63,6 +66,7 @@ private const val PAIR_KEY = "pair"
 private const val SLOT_TAG = "morphTestSlot"
 private const val CONTENT_TAG = "morphTestContent"
 private const val PANEL = "Panel de prueba"
+private const val UPPER = "Panel de encima"
 
 /**
  * The morph host at the root of the app (spec 18 section 4.1): it is there once on one and on two panes with the list inside
@@ -282,5 +286,200 @@ class MorphHostTest {
 
         val settle = settleMillis(closing, rest, source)
         assertTrue("the close settles in $settle ms, not in 250 to 320", settle in 250..320)
+    }
+
+    /** What a fade is: at its final place in every frame, only scaled evenly, never smaller than the short scale. */
+    private fun assertFades(flight: List<Rect>, rest: Rect) {
+        flight.forEachIndexed { i, it ->
+            assertEquals("the centre in frame $i: x", rest.center.x, it.center.x, 1.5f)
+            assertEquals("the centre in frame $i: y", rest.center.y, it.center.y, 1.5f)
+            val scale = it.width / rest.width
+            assertTrue("the scale in frame $i is $scale", scale in (MorphTokens.FADE_SCALE - 0.01f)..1.01f)
+            assertEquals("the scale in frame $i is even", scale, it.height / rest.height, 0.01f)
+        }
+    }
+
+    private fun assertOpensAndClosesFading(show: (Boolean) -> Unit) {
+        val opening = flight { show(true) }
+        val rest = checkNotNull(rule.surfaceBounds(PANEL))
+        assertFades(opening, rest)
+        assertEquals("it opens from the short scale", MorphTokens.FADE_SCALE, opening.first().width / rest.width, 0.02f)
+        assertBounds("it settles on its own", rest, opening.last())
+
+        assertClosesFading(rest) { show(false) }
+    }
+
+    private fun assertClosesFading(rest: Rect, close: () -> Unit) {
+        val closing = flight(close)
+        assertFades(closing, rest)
+        assertEquals("it closes to the short scale", MorphTokens.FADE_SCALE, closing.last().width / rest.width, 0.01f)
+        assertNull("nothing is left after the close", rule.surfaceBounds(PANEL))
+    }
+
+    @Test
+    fun withItsSourceNotComposedTheSurfaceFadesAtItsPlace() {
+        var open by mutableStateOf(false)
+        rule.setContent {
+            MorphHost {
+                MorphSurface(MorphKey.Plus, open, MorphKind.Panel, PANEL, onDismiss = {}) {
+                    Box(Modifier.fillMaxWidth().height(200.dp))
+                }
+            }
+        }
+        assertOpensAndClosesFading { open = it }
+    }
+
+    @Test
+    fun withItsSourceOutsideTheWindowTheSurfaceFadesAtItsPlace() {
+        var open by mutableStateOf(false)
+        rule.setContent {
+            MorphHost {
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.offset(y = 2_000.dp).morphSource(MorphKey.Plus).size(56.dp))
+                    MorphSurface(MorphKey.Plus, open, MorphKind.Panel, PANEL, onDismiss = {}) {
+                        Box(Modifier.fillMaxWidth().height(200.dp))
+                    }
+                }
+            }
+        }
+        assertOpensAndClosesFading { open = it }
+    }
+
+    @Test
+    fun aSourceThatGoesAwayWhileOpenGivesTheFadeOnClosing() {
+        var open by mutableStateOf(false)
+        var present by mutableStateOf(true)
+        rule.setContent {
+            MorphHost {
+                Box(Modifier.fillMaxSize()) {
+                    if (present) Box(Modifier.align(Alignment.BottomEnd).morphSource(MorphKey.Plus).testTag(SOURCE_TAG).size(56.dp))
+                    MorphSurface(MorphKey.Plus, open, MorphKind.Panel, PANEL, onDismiss = {}) {
+                        Box(Modifier.fillMaxWidth().height(200.dp))
+                    }
+                }
+            }
+        }
+        val source = bounds(SOURCE_TAG)
+        assertBounds("it opens from its source", source, flight { open = true }.first())
+        val rest = checkNotNull(rule.surfaceBounds(PANEL))
+
+        present = false
+        rule.waitForIdle()
+        assertBounds("it stays where it was", rest, checkNotNull(rule.surfaceBounds(PANEL)))
+
+        assertClosesFading(rest) { open = false }
+    }
+
+    /** Two scales at once would be seen as a jump: a flight is the shared bounds or the fade, never both. */
+    @Test
+    fun aFlightIsTheSharedBoundsOrTheFadeNeverBoth() {
+        var open by mutableStateOf(false)
+        var away by mutableStateOf(true)
+        lateinit var host: MorphHostState
+        rule.setContent {
+            MorphHost {
+                host = checkNotNull(LocalMorphHost.current)
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.align(Alignment.BottomEnd).offset(y = if (away) 2_000.dp else 0.dp)) {
+                        Box(Modifier.morphSource(MorphKey.Plus).testTag(SOURCE_TAG).size(56.dp))
+                    }
+                    MorphSurface(MorphKey.Plus, open, MorphKind.Panel, PANEL, onDismiss = {}) {
+                        Box(Modifier.fillMaxWidth().height(200.dp))
+                    }
+                }
+            }
+        }
+        fun sharing(change: () -> Unit) =
+            rule.eachFrame(change = { rule.runOnUiThread(change) }) {
+                // Reading the surface lays the frame out, and only a laid out one shares its bounds.
+                rule.surfaceBounds(PANEL)
+                host.sharedScope.isTransitionActive
+            }
+
+        val fadeIn = sharing { open = true }
+        val fadeOut = sharing { open = false }
+        assertFalse("shared bounds in a fade", (fadeIn + fadeOut).any { it })
+
+        away = false
+        rule.waitForIdle()
+        val source = bounds(SOURCE_TAG)
+        assertBounds("the morph starts on the source itself, with no scale of its own", source, flight { open = true }.first())
+        assertTrue("shared bounds in a morph", sharing { open = false }.any { it })
+    }
+
+    @Test
+    fun ofTwoSurfacesThatCloseAtOnceOnlyTheLowestMorphs() {
+        var open by mutableStateOf(false)
+        var both by mutableStateOf(false)
+        rule.setContent {
+            MorphHost {
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.align(Alignment.TopEnd).morphSource(MorphKey.FormatList).testTag(SOURCE_TAG).size(56.dp))
+                    MorphSurface(MorphKey.FormatList, open, MorphKind.Panel, PANEL, onDismiss = {}) {
+                        Box(Modifier.morphSource(MorphKey.FixAll).testTag(CONTENT_TAG).size(48.dp))
+                        Box(Modifier.fillMaxWidth().height(200.dp))
+                    }
+                    MorphSurface(MorphKey.FixAll, both, MorphKind.Panel, UPPER, onDismiss = {}) {
+                        Box(Modifier.fillMaxWidth().height(120.dp))
+                    }
+                }
+            }
+        }
+        val source = bounds(SOURCE_TAG)
+        open = true
+        rule.waitForIdle()
+        val lower = checkNotNull(rule.surfaceBounds(PANEL))
+        val inner = bounds(CONTENT_TAG)
+        val rising = rule.eachFrame(change = { rule.runOnUiThread { both = true } }) { rule.surfaceBounds(UPPER) }.filterNotNull()
+        assertBounds("the upper one is born of its source in the lower one", inner, rising.first())
+        assertBounds("the lower one does not move", lower, checkNotNull(rule.surfaceBounds(PANEL)))
+        val upper = checkNotNull(rule.surfaceBounds(UPPER))
+
+        val closing = rule.eachFrame(
+            change = {
+                rule.runOnUiThread {
+                    open = false
+                    both = false
+                }
+            },
+        ) { rule.surfaceBounds(PANEL) to rule.surfaceBounds(UPPER) }
+
+        assertBounds("the lower one goes back to its source", source, closing.mapNotNull { it.first }.last(), tolerance = 2f)
+        assertFades(closing.mapNotNull { it.second }, upper)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun withNoSourceTheSurfaceFadesIn() {
+        var open by mutableStateOf(false)
+        rule.setContent {
+            MorphHost {
+                Box(Modifier.fillMaxSize().background(Color.White)) {
+                    MorphSurface(MorphKey.Plus, open, MorphKind.Panel, PANEL, onDismiss = {}) {
+                        Box(Modifier.fillMaxWidth().height(200.dp).testTag(CONTENT_TAG).background(Color.Red))
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        fun green(): Int {
+            val pixels = windowPixels(rule.activity)
+            return android.graphics.Color.green(pixels.getPixel(pixels.width / 2, pixels.height - 60))
+        }
+
+        val opening = rule.eachFrame(change = { rule.runOnUiThread { open = true } }) { green() }
+
+        assertEquals("the content is there at the end", 0, opening.last())
+        assertTrue("it fades in, it does not appear: $opening", opening.distinct().count { it in 10..200 } >= 4)
+    }
+
+    @Test
+    fun anOriginIsInSightOnlyInsideTheWindowAndAboveTheKeyboard() {
+        val window = IntSize(400, 800)
+        val plus = Rect(300f, 700f, 356f, 756f)
+        assertTrue("inside", isInSight(plus, window, keyboard = 0))
+        assertFalse("under the keyboard", isInSight(plus, window, keyboard = 300))
+        assertFalse("below the window", isInSight(plus.translate(0f, 200f), window, keyboard = 0))
+        assertFalse("clipped to nothing", isInSight(Rect.Zero, window, keyboard = 0))
     }
 }

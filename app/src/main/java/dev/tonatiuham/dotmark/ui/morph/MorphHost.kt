@@ -23,13 +23,14 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntSize
 import dev.tonatiuham.dotmark.domain.settings.NotificationKind
 import dev.tonatiuham.dotmark.ui.motion.Springs
+import java.time.LocalDate
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /** Test tag of the one [MorphHost] at the root of the app. */
 internal const val MORPH_HOST_TAG = "morphHost"
@@ -160,6 +161,9 @@ internal class MorphHostState(
         }
     }
 }
+
+/** Whether an origin with these [bounds] (what its clips leave of it) is in sight in the [window], above the [keyboard]. */
+internal fun isInSight(bounds: Rect, window: IntSize, keyboard: Int): Boolean = true
 
 /** The [MorphHost] around the composition, or null outside one (a screen composed on its own). */
 internal val LocalMorphHost = staticCompositionLocalOf<MorphHostState?> { null }

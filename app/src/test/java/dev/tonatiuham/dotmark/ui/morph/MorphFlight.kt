@@ -8,8 +8,23 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import org.junit.Assert.assertEquals
+import androidx.compose.ui.test.onAllNodesWithTag
+import dev.tonatiuham.dotmark.data.FakeFileWatcher
+import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
+import dev.tonatiuham.dotmark.data.PermissionChecker
+import dev.tonatiuham.dotmark.data.testRepository
+import dev.tonatiuham.dotmark.di.AppContainer
+import dev.tonatiuham.dotmark.domain.Clock
+import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.ui.AppRoot
+import dev.tonatiuham.dotmark.ui.AppViewModel
+import dev.tonatiuham.dotmark.ui.layout.PaneLayout
+import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import java.time.LocalDate
 import kotlin.math.abs
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.rules.TemporaryFolder
 
 /** One test frame. */
 internal const val FRAME_MS = 16
@@ -67,4 +82,21 @@ internal fun settleMillis(flight: List<Rect>, start: Rect, end: Rect): Int {
 internal fun windowPixels(activity: Activity): Bitmap {
     val view = activity.window.decorView
     return Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+}
+
+/** The real app over a file in [folder] with one day of thirty tasks, on [layout] and for the given hand. */
+internal fun ComposeContentTestRule.launchApp(folder: TemporaryFolder, layout: PaneLayout = PaneLayout.ONE, leftHanded: Boolean = false) {
+    val today = LocalDate.of(2026, 12, 2)
+    val lines = listOf("# 2026", "", dayHeading(today)) + (1..30).map { "- [ ] tarea $it" }
+    val file = folder.newFile("bujo.md").also { it.writeText(lines.joinToString("\n", postfix = "\n")) }
+    val preferences = InMemoryPreferencesStore()
+    runBlocking { preferences.setLeftHanded(leftHanded) }
+    val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher())
+    runBlocking { repository.setActiveFile(file.absolutePath) }
+    val viewModel = AppViewModel(AppContainer(repository, preferences, PermissionChecker { true }, Clock { today }))
+    setContent { AppRoot(viewModel, paneLayout = layout) }
+    waitUntil(5_000) {
+        onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().size == 1 && viewModel.settings.value.leftHanded == leftHanded
+    }
+    waitForIdle()
 }
