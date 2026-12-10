@@ -288,8 +288,8 @@ class ActionPillTest {
         val panel = panels.getValue(theme)
         show(theme) { One(look = look, wide = 200.dp) }
 
-        /** Where nothing is written. */
-        fun fill(): Color = pixel(186, 26)
+        /** Where nothing is written and there is no light. */
+        fun fill(): Color = pixel(110, 41)
 
         assertColour("the tonal one", tonal.compositeOver(panel), fill())
         assertTrue("it is lighter than the panel", light(fill()) > light(panel) + 0.02f)
@@ -357,7 +357,7 @@ class ActionPillTest {
 
     @Test
     fun theGlassHasALightInItsCornersAtTheTopLeftAndTheBottomRight() = forEachPill { pill ->
-        val (fill, name) = pixel(186, 26) to "$pill"
+        val (fill, name) = pixel(110, 41) to "$pill"
         for ((x, y) in listOf(175 to 5, 24 to 46)) assertColour("$name, $x, $y", fill, pixel(x, y))
         for ((x, y) in listOf(24 to 5, 175 to 46)) {
             val corner = pixel(x, y)
@@ -373,16 +373,17 @@ class ActionPillTest {
     @Test
     fun theLightOfTheDeleteOneIsOfItsColour() {
         show { One(look = ActionPillLook.DELETE, wide = 200.dp) }
-        val (corner, fill) = pixel(24, 5) to pixel(186, 26)
-        assertTrue("${corner.hex()} on ${fill.hex()}", corner.red - corner.green > fill.red - fill.green + 0.05f)
+        val (corner, fill) = pixel(24, 5) to pixel(110, 41)
+        assertTrue("${corner.hex()} on ${fill.hex()}", light(corner) > light(fill) + 0.1f)
+        assertTrue("${corner.hex()} on ${fill.hex()}", corner.red - corner.green > fill.red - fill.green + 0.04f)
     }
 
     @Test
     fun theLightFadesTowardsTheMiddle() {
         show { One(wide = 200.dp) }
-        val along = listOf(24, 60, 90, 130).map { light(pixel(it, 4)) }
+        val along = listOf(24, 60, 100, 130).map { light(pixel(it, 4)) }
         val down = listOf(4, 8, 12).map { light(pixel(50, it)) }
-        for (lights in listOf(along, down)) assertEquals("$lights", lights.sortedDescending().distinct(), lights)
+        for (lights in listOf(along, down)) assertTrue("$lights", lights.zipWithNext().all { (near, far) -> near > far })
     }
 
     @Test
@@ -399,7 +400,7 @@ class ActionPillTest {
     @Test
     fun aDisabledOneHasNeither() = forEachPill(enabled = false) { pill ->
         for ((x, y) in listOf(100 to 54, 203 to 26)) assertColour("$pill", panels.getValue(pill.first), pixel(x, y))
-        for ((x, y) in listOf(24 to 5, 175 to 46)) assertColour("$pill", pixel(186, 26), pixel(x, y))
+        for ((x, y) in listOf(24 to 5, 175 to 46)) assertColour("$pill", pixel(110, 41), pixel(x, y))
     }
 
     /** The shadow under the button [label], the last thing of a sheet, is whole: the sheet does not cut it. */
@@ -457,8 +458,8 @@ class ActionPillTest {
         }
         rule.waitForIdle()
         val tonal = Color(0xFF45475A).copy(alpha = 0.60f)
-        assertColour("up to the line", tonal.compositeOver(left), pixel(99, 46))
-        assertColour("from the line", tonal.compositeOver(right), pixel(100, 46))
+        assertColour("up to the line", tonal.compositeOver(left), pixel(99, 40))
+        assertColour("from the line", tonal.compositeOver(right), pixel(100, 40))
     }
 
     @Test

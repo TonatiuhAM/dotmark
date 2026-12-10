@@ -21,9 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -77,8 +75,8 @@ import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.Springs
 import dev.tonatiuham.dotmark.ui.motion.motionSpring
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
+import dev.tonatiuham.dotmark.ui.sheets.sheetScroll
 import dev.tonatiuham.dotmark.ui.theme.Radii
-import dev.tonatiuham.dotmark.ui.theme.Spacing
 import kotlin.math.abs
 
 /**
@@ -422,7 +420,7 @@ private fun GlassPanel(
     ) {
         behind()
         Column(
-            contentModifier.navigationBarsPadding().padding(Spacing.lg).verticalScroll(rememberScrollState()),
+            contentModifier.navigationBarsPadding().sheetScroll(rememberScrollState()),
             content = content,
         )
     }

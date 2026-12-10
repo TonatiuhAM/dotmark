@@ -96,7 +96,7 @@ fun GlassSurface(
     val shadowModifier = if (shadow) {
         Modifier.dropShadow(
             shape,
-            Shadow(radius = GlassTokens.shadowElevation, color = Color.Black, alpha = glassShadowAlpha(colors)),
+            glassShadow(colors),
         )
     } else {
         Modifier
@@ -115,6 +115,10 @@ internal fun glassTintFor(colors: DotmarkColors, accentTint: Boolean): Color {
 /** The `glass.shadow` alpha of the theme: [GlassTokens.shadowAlphaDark] in dark, [GlassTokens.shadowAlphaLight] in light. */
 internal fun glassShadowAlpha(colors: DotmarkColors): Float =
     if (colors.isDark) GlassTokens.shadowAlphaDark else GlassTokens.shadowAlphaLight
+
+/** The `glass.shadow` of the theme. */
+internal fun glassShadow(colors: DotmarkColors): Shadow =
+    Shadow(radius = GlassTokens.shadowElevation, color = Color.Black, alpha = glassShadowAlpha(colors))
 
 internal fun glassParamsFor(
     level: GlassLevel,

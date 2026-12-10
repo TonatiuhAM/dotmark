@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -126,15 +127,22 @@ fun GlassSheet(
                     .pointerInput(Unit) { detectTapGestures { } },
             ) {
                 // A sheet that fills the window holds a lazy list of its own, so it cannot also scroll as a whole.
-                val body = Modifier.navigationBarsPadding().padding(Spacing.lg)
+                val body = Modifier.navigationBarsPadding()
                 Column(
-                    if (fullHeight) body.fillMaxSize() else body.verticalScroll(rememberScrollState()),
+                    if (fullHeight) body.padding(Spacing.lg).fillMaxSize() else body.sheetScroll(rememberScrollState()),
                     content = content,
                 )
             }
         }
     }
 }
+
+/**
+ * The scroll of a sheet and the room around what is in it. The room at the bottom scrolls with the rest, so the scroll does
+ * not cut the shadow of the last thing of the sheet.
+ */
+internal fun Modifier.sheetScroll(state: ScrollState): Modifier =
+    padding(start = Spacing.lg, top = Spacing.lg, end = Spacing.lg).verticalScroll(state).padding(bottom = Spacing.lg)
 
 @Composable
 private fun sheetEnter(origin: TransformOrigin, reduce: Boolean): EnterTransition =

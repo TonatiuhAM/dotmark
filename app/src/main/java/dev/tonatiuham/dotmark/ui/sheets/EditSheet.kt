@@ -52,7 +52,6 @@ import dev.tonatiuham.dotmark.ui.morph.MorphSurface
 import dev.tonatiuham.dotmark.ui.morph.isTravelling
 import dev.tonatiuham.dotmark.ui.morph.morphElement
 import dev.tonatiuham.dotmark.ui.morph.morphSource
-import dev.tonatiuham.dotmark.ui.theme.GlassTokens
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 
@@ -223,8 +222,7 @@ private fun ActionGrid(actions: List<PanelAction>) {
 @Composable
 private fun PanelFoot(canDelete: Boolean, onDelete: () -> Unit, canSave: Boolean, onSave: () -> Unit) {
     Row(
-        // The panel scrolls, so the edge of the last button needs some room not to be cut.
-        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xxl, bottom = GlassTokens.rimWidth),
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xxl),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
