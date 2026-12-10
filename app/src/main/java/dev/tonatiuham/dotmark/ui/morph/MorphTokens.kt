@@ -35,6 +35,9 @@ internal object MorphTokens {
     /** How far the icon of an origin turns while it fades, in degrees (spec 18 section 4.3). */
     const val ICON_TURN: Float = 45f
 
+    /** Over what flies: the controls of a list under a day that does. */
+    const val CONTROLS_Z: Float = 0.25f
+
     /** Over everything else that flies: an origin that [morphSource] fades over its surface, and what travels over both. */
     const val FADING_ORIGIN_Z: Float = 0.5f
     const val ELEMENT_Z: Float = 1f

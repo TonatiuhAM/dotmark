@@ -24,6 +24,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
@@ -70,6 +71,7 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_SIDEBAR_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.morph.assertBounds
 import dev.tonatiuham.dotmark.ui.morph.eachFrame
 import dev.tonatiuham.dotmark.ui.morph.surfaceBounds
 import dev.tonatiuham.dotmark.ui.nav.MORE_ENTRY_TAG
@@ -676,6 +678,39 @@ class ContinuityTest {
         rule.waitForIdle()
         rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + day1).assertIsSelected()
         assertArrayEquals("a layout change writes nothing", before, file.readBytes())
+    }
+
+    /** A day that grew out of its cell is at rest from the first frame of a fold and an unfold, and goes back to the cell. */
+    @Test
+    fun aDayTappedOnTheCalendarStaysAcrossTheFlipAndGoesBackToItsCell() {
+        layout = PaneLayout.TWO
+        launchRecreatable(journal)
+        navList().performScrollToNode(hasTestTag(NAV_DAY_TAG_PREFIX + day1))
+        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + day1).performClick()
+        rule.waitForIdle()
+        val label = viewModel.dateLabel(day1)
+        rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals(label)
+
+        for (next in listOf(PaneLayout.ONE, PaneLayout.TWO)) {
+            rule.mainClock.autoAdvance = false
+            recreateOneFrame(next)
+            repeat(20) { i ->
+                rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals(label)
+                assertEquals("it fills its pane (frame $i)", bounds(CONTENT_PANE_TAG), bounds(SHELL_LIST_TAG))
+                oneFrame()
+            }
+            rule.mainClock.autoAdvance = true
+            assertPanes(next)
+        }
+        navList().performScrollToNode(hasTestTag(NAV_DAY_TAG_PREFIX + day1))
+        val cell = bounds(NAV_DAY_TAG_PREFIX + day1)
+        val day = hasTestTag(SHELL_LIST_TAG) and hasAnyDescendant(hasTestTag(SHELL_TITLE_TAG) and hasText(label))
+        val closing = rule.eachFrame(
+            change = { rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } },
+            read = { rule.onAllNodes(day).fetchSemanticsNodes().firstOrNull { it.layoutInfo.isPlaced }?.boundsInRoot },
+        )
+        assertBounds("it goes back to its cell", cell, closing.mapNotNull { it }.last(), tolerance = 2f)
+        assertEquals(Screen.Home, viewModel.screen.value)
     }
 
     @Test

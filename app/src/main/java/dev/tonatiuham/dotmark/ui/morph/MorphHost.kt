@@ -151,6 +151,9 @@ internal class MorphHostState(
     var card: MorphCard? by card
         private set
 
+    /** The day of the calendar that was tapped, until its view opens ([takeTapOn]). */
+    private var tappedDay: LocalDate? = null
+
     /** Whether where the card is, or if it still is, is not known yet: its panel does not close until it is. */
     private var awaitsCard by mutableStateOf(false)
 
@@ -233,7 +236,8 @@ internal class MorphHostState(
         dismissals[key] = onDismiss
         plain.remove(key)
         if (key in asked) return
-        if (asked.isEmpty()) stacked.remove(key) else stacked.add(key)
+        // The view of a day is a list like any other, and not something that has another thing over it.
+        if (asked.all { it is MorphKey.Day }) stacked.remove(key) else stacked.add(key)
         asked = asked + key
     }
 
@@ -318,6 +322,19 @@ internal class MorphHostState(
         val place = origins[key]?.takeIf { it.isShown() }?.coordinates?.takeIf { it.isAttached }
         val inSight = place != null && isInSight(place.boundsInRoot(), window(), if (closing) 0 else keyboard())
         return if (inSight && !reduceMotion()) MorphFlight.Morph else MorphFlight.Fade
+    }
+
+    /** The view of the day [date] opens because it was tapped on the calendar. */
+    fun dayTapped(date: LocalDate) {
+        tappedDay = date
+    }
+
+    /** Whether the view of [date], which opens now, does because it was tapped. A tap is for one opening. */
+    fun takeTapOn(date: LocalDate): Boolean = (tappedDay == date).also { tappedDay = null }
+
+    /** Closes the surface of [key] if it is still opening, as a tap on its origin does. */
+    fun turnBack(key: MorphKey) {
+        if (key in asked && isFlying(key)) dismissals[key]?.invoke()
     }
 
     /** The card of the list item [item] is the one that opens now. */

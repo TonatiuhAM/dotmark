@@ -516,9 +516,12 @@ internal fun EntriesScreen(
     val editTarget by viewModel.editTarget.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val editReturn = rememberEditReturn(viewModel)
+    val grown = rememberGrownDay(viewModel, screen)
+    val home = rememberHomeUnderDay(viewModel, screen, recentDone)
+    val fresh = if (screen == Screen.Home && home != null) home else EntriesSection(screen, list, sections, filteredEmpty, view, recentDone)
     // Everything the rows read, fixed for this section: the list that slides out keeps showing its own snapshot, and so does
     // the one an edit panel goes back to until it is known where (spec 18 section 3.3).
-    val section = editReturn.sectionFor(EntriesSection(screen, list, sections, filteredEmpty, view, recentDone), editTarget, busy)
+    val section = editReturn.sectionFor(fresh, editTarget, busy)
     // The controls inset of every list item but the title: 76 dp on the thumb side on one pane, none on two (spec 17 §3.6,
     // ADR-232 (b), ADR-233). It follows the form and the hand only, never the scroll (ADR-230 R-5).
     val inset = listInsetFor(form, thumbSide)
@@ -528,6 +531,8 @@ internal fun EntriesScreen(
         form = form,
         thumbSide = thumbSide,
         showRail = form == NavForm.ONE_PANE,
+        grown = grown,
+        below = home.takeIf { screen is Screen.Day },
         backgroundHidden = sheetOpen || menuOpen || discardOpen,
         menuOpen = menuOpen,
         onMenuDismiss = viewModel::closeMenu,
@@ -639,6 +644,26 @@ internal fun EntriesScreen(
             WhatHappened(viewModel)
         },
     )
+}
+
+/**
+ * Pendientes as it is under the day that is [screen], and as it was there when [screen] is Pendientes again, until its own
+ * rows and its [recentDone] come: they are projected off the main thread, and until then it would show those of the day.
+ */
+@Composable
+private fun rememberHomeUnderDay(viewModel: AppViewModel, screen: Screen.Listing, recentDone: ProjectedList?): EntriesSection? {
+    val under by viewModel.homeUnderDay.collectAsStateWithLifecycle()
+    val content by viewModel.content.collectAsStateWithLifecycle()
+    val views by viewModel.views.collectAsStateWithLifecycle()
+    val view = views.getValue(Screen.Home.viewKey)
+    val fresh = remember(under, view) {
+        under?.let { (home, done) -> EntriesSection(Screen.Home, home.list, home.sections, home.filteredEmpty, view, done) }
+    }
+    val held = remember { Last<EntriesSection>() }
+    if (fresh != null) held.value = fresh
+    val isNeeded = screen is Screen.Day || (screen == Screen.Home && (content?.screen != Screen.Home || recentDone == null))
+    if (!isNeeded) held.value = null
+    return held.value
 }
 
 /**

@@ -87,7 +87,7 @@ private const val SETTINGS = "Configuración"
 private const val MARK_DONE = "Marcar como hecha"
 
 /** Says what is marked as a source of glass now and what is drawn as glass, each with the source it has and where it is. */
-private class WatchedGlass : GlassBackend {
+internal class WatchedGlass : GlassBackend {
     class Mark(val source: GlassSource, val params: GlassParams?) : Modifier.Node(), LayoutAwareModifierNode {
         lateinit var marks: MutableList<Mark>
         private var place: LayoutCoordinates? = null

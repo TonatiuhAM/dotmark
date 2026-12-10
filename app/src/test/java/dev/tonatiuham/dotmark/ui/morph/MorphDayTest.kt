@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
@@ -30,6 +31,7 @@ import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.Screen
+import dev.tonatiuham.dotmark.ui.glass.GlassBackend
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
@@ -77,13 +79,19 @@ class MorphDayTest {
     private val viewModel: AppViewModel get() = app.viewModel
 
     /** Thirty tasks of 2 December, "tarea 1" and so on, and one or two of each of the other days. */
-    private fun launch(leftHanded: Boolean = false) {
+    private fun launch(
+        leftHanded: Boolean = false,
+        tags: Int = 0,
+        glass: GlassBackend? = null,
+        keyboard: SoftwareKeyboardController? = null,
+    ) {
         val days = listOf(
             "", dayHeading(d7), "- [ ] del siete",
             "", dayHeading(d1), "- [ ] del uno", "- [x] hecha del uno",
             "", dayHeading(november), "- [ ] de noviembre",
         )
-        app = rule.launchApp(folder, PaneLayout.TWO, leftHanded, after = days)
+        val tasks = (1..30).map { "tarea $it" } + (1..tags).map { "\$ETIQUETA$it: con tag" }
+        app = rule.launchApp(folder, PaneLayout.TWO, leftHanded, glass, tasks, days, keyboard)
         original = app.file.readText()
         rule.waitUntil(5_000) { viewModel.recentDone.value != null }
         rule.waitForIdle()
@@ -368,8 +376,11 @@ class MorphDayTest {
         set { viewModel.openRitual() }
         rule.waitUntil(5_000) { count(RITUAL_SCREEN_TAG) == 1 }
         rule.waitForIdle()
-        val opening = flight(d1) { tap(d1) }
-        assertItComesOutOfItsCell(d1, opening)
+        // Its frame comes in as the ritual fades, and until it has its place is measured clipped to the pane.
+        val opening = flight(d1) { tap(d1) }.filterNotNull()
+        assertTrue("it grows", opening.count { it.width < pane().width - 4f } > 3)
+        assertTrue("from below, where its cell is", opening.first { !it.isEmpty }.top > pane().height / 2f)
+        assertBounds("open", pane(), checkNotNull(view(d1)))
         assertEquals(0, count(RITUAL_SCREEN_TAG))
         assertNothingWritten()
     }
@@ -398,7 +409,9 @@ class MorphDayTest {
 
     @Test
     fun aDayWhoseCellIsOutOfSightFadesWithTheShortScale() {
-        launch()
+        // The tags put the calendar under what is seen of the sidebar.
+        launch(tags = 12)
+        rule.waitUntil(5_000) { viewModel.panelTags.value.size == 12 }
         open(d1)
         rule.onNode(sidebarList).performScrollToNode(hasTestTag(NAV_SCREEN_TAG_PREFIX + ListScreen.PENDIENTES.name))
         rule.waitForIdle()
@@ -540,12 +553,70 @@ class MorphDayTest {
 
         drag()
         val closing = flight(d1) { rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() } }
-        closing.filterNotNull().zipWithNext().forEachIndexed { i, (a, b) -> assertTrue("frame $i: it grows", b.width <= a.width + 1f) }
+        // What a screen is in is clipped to the pane as it changes, which the first frame is measured with.
+        closing.filterNotNull().drop(1).zipWithNext().forEachIndexed { i, (a, b) -> assertTrue("frame $i: it grows", b.width <= a.width + 1f) }
         assertBounds("it ends on the cell", cell(d1), closing.filterNotNull().last(), tolerance = 2f)
         assertEquals(Screen.Home, viewModel.screen.value)
     }
 
+    @Test
+    fun theGestureOverADayOpenedOnAnotherListShowsPendientes() {
+        launch()
+        navigate(Screen.Entries(ListScreen.TERMINADAS))
+        open(d1)
+        gesture { dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, BackEventCompat.EDGE_LEFT)) }
+        gesture { dispatchOnBackProgressed(BackEventCompat(0f, 400f, 0.8f, BackEventCompat.EDGE_LEFT)) }
+        // What is under a day is not read, but it is there.
+        val under = rule.onAllNodesWithTag(SHELL_TITLE_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+            .map { node -> node.config[SemanticsProperties.Text].joinToString("") { it.text } }
+        assertEquals(setOf("Pendientes", viewModel.dateLabel(d1)), under.toSet())
+        gesture { dispatchOnBackCancelled() }
+    }
+
+    // ---- Its glass ----
+
+    @Test
+    fun aDayFliesAsGlassOverTheListItIsOver() {
+        val glass = WatchedGlass()
+        launch(glass = glass)
+        reveal(d1)
+        val before = glass.sources.map { it.source }
+        val pane = pane()
+        fun lent() = glass.sources.filter { mark -> before.none { it === mark.source } }
+        for ((way, change) in listOf("opening" to { tap(d1) }, "closing" to ::back)) {
+            val flown = rule.eachFrame(change = change) {
+                val view = view(d1)?.takeIf { it.width < pane.width - 4f } ?: return@eachFrame null
+                val below = lent().single()
+                assertBounds("$way: the list is what is seen through it", pane, checkNotNull(below.bounds))
+                // It is in what the glass of the controls is over: with that one its glass would be over itself.
+                assertBounds("$way: it has that one", view, checkNotNull(glass.surfaces.single { it.source === below.source }.bounds))
+            }
+            assertTrue("$way: it flies", flown.filterNotNull().size > 3)
+            assertEquals("$way: at rest there is none", 0, lent().size)
+        }
+    }
+
     // ---- The view of a day is the one it was ----
+
+    @Test
+    fun theKeyboardOfAPanelOverADayGoesWithIt() {
+        var hides = 0
+        val keyboard = object : SoftwareKeyboardController {
+            override fun show() = Unit
+
+            override fun hide() {
+                hides++
+            }
+        }
+        launch(keyboard = keyboard)
+        open(d1)
+        rule.onNodeWithContentDescription("Agregar").performClick()
+        rule.waitForIdle()
+        assertEquals(0, hides)
+        back()
+        rule.waitForIdle()
+        assertEquals("as it does over any other list", 1, hides)
+    }
 
     @Test
     fun overADayAPanelOpensAndBackClosesItFirst() {

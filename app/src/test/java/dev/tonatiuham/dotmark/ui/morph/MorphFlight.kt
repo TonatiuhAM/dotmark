@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -98,7 +100,7 @@ internal class LaunchedApp(val viewModel: AppViewModel, val file: File, layout: 
 
 /**
  * The real app over a file in [folder] with one day of [tasks], thirty by default, on [layout] and for the given hand. The
- * lines [after] them are as they are.
+ * lines [after] them are as they are. With a [keyboard], that is the one of the device.
  */
 internal fun ComposeContentTestRule.launchApp(
     folder: TemporaryFolder,
@@ -107,6 +109,7 @@ internal fun ComposeContentTestRule.launchApp(
     glass: GlassBackend? = null,
     tasks: List<String> = (1..30).map { "tarea $it" },
     after: List<String> = emptyList(),
+    keyboard: SoftwareKeyboardController? = null,
 ): LaunchedApp {
     val today = LocalDate.of(2026, 12, 2)
     val lines = listOf("# 2026", "", dayHeading(today)) + tasks.map { "- [ ] $it" } + after
@@ -119,7 +122,8 @@ internal fun ComposeContentTestRule.launchApp(
     val app = LaunchedApp(viewModel, file, layout)
     setContent {
         val backend = glass ?: LocalGlassBackend.current
-        CompositionLocalProvider(LocalGlassBackend provides backend) { AppRoot(viewModel, paneLayout = app.layout) }
+        val keys = keyboard ?: LocalSoftwareKeyboardController.current
+        CompositionLocalProvider(LocalGlassBackend provides backend, LocalSoftwareKeyboardController provides keys) { AppRoot(viewModel, paneLayout = app.layout) }
     }
     waitUntil(5_000) {
         onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().size == 1 && viewModel.settings.value.leftHanded == leftHanded

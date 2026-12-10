@@ -61,8 +61,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.ui.GrownDay
 import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
+import dev.tonatiuham.dotmark.ui.glass.LocalGlassBackend
+import dev.tonatiuham.dotmark.ui.glass.LocalGlassSource
 import dev.tonatiuham.dotmark.ui.glass.glassTintFor
 import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
 import dev.tonatiuham.dotmark.ui.morph.LocalOriginsShown
@@ -144,6 +147,10 @@ internal const val SHELL_LIST_TAG = "entryList"
  * segments keep their order; nothing else in the frame changes side (D-11, ADR-226). With [showRail] false (the inner
  * screen, where the sidebar holds these controls, spec 17 §3.3) there are no circles and no capsule and the stack is only
  * the "+".
+ *
+ * With [grown] the [section] is a day that came out of its cell of the calendar (spec 18 section 3.4 row 13): its list is a
+ * full screen over the lists and under the controls, and the one it came out over stays there until it is covered. Then
+ * [below] is under it, the section back leads to.
  */
 @Composable
 fun <T> ListFrame(
@@ -169,6 +176,8 @@ fun <T> ListFrame(
     backgroundHidden: Boolean = false,
     thumbSide: ThumbSide = ThumbSide.End,
     showRail: Boolean = true,
+    grown: GrownDay? = null,
+    below: T? = null,
 ) {
     val colors = LocalDotmarkColors.current
     // While a sheet, the "Más" popover or the "Ver qué pasó" panel is open, the list, the banners, the capsule and the "+" are
@@ -196,7 +205,24 @@ fun <T> ListFrame(
     // written during composition on purpose: it is read only by the composition of the list that is leaving, which never
     // needs to be invalidated by it. Screens that are no longer on screen are dropped once the change has ended.
     val snapshots = remember { HashMap<Screen, T>() }
+    if (below != null) snapshots[sectionScreen(below)] = below
     snapshots[shownScreen] = section
+    val dayViews = remember(host) { DayViews(host) }
+    val days = dayViews.follow(grown)
+    val dayFlies = days.any { host?.isMorphing(it.key) == true }
+    // What the lists slide between: the screen shown or, under a day, what is there.
+    val lastListed = remember { LastListed() }
+    val listed = when {
+        grown == null -> shownScreen
+        below != null && host?.isAtRest(MorphKey.Day(grown.day.date)) == true -> sectionScreen(below)
+        else -> lastListed.screen
+    }
+    lastListed.screen = listed
+    // The glass of a day in flight is over the list under it, which is recorded for it only meanwhile. It has its own source:
+    // the day is in the one of the controls, and a glass over what it is in would draw itself.
+    val backend = LocalGlassBackend.current
+    val newDaySource = backend.rememberSource()
+    val daySource = remember(backend) { newDaySource }
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // The banner stack is an overlay, so the list clears it: its top padding is the bottom edge of the banners (which
@@ -209,6 +235,44 @@ fun <T> ListFrame(
     var frameHeightPx by remember { mutableIntStateOf(0) }
     val frameHeight = with(LocalDensity.current) { frameHeightPx.toDp() }
     val placement = if (showRail) controlsPlacement(frameHeight.value, listTop.value, navigationBarBottom.value) else ControlsPlacement.HIDDEN
+    // One list, whatever it is in: the ones that slide or the view of a day.
+    val entryList: @Composable (Screen) -> Unit = { listScreen ->
+        // The shown section reads the current snapshot; a list that is leaving keeps the last one it showed.
+        val shown = if (listScreen == shownScreen) section else snapshots[listScreen] ?: section
+        // Each list owns its scroll state: a new section starts at the top, a configuration change keeps it.
+        val listState = rememberLazyListState()
+        if (listScreen == shownScreen) SideEffect { activeList.state = listState }
+        ProvideRubberBandOverscroll {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(hide.nestedScrollConnection)
+                    .testTag(SHELL_LIST_TAG)
+                    .then(behind),
+                contentPadding = PaddingValues(
+                    start = Spacing.lg,
+                    end = Spacing.lg,
+                    top = listTop,
+                    bottom = listBottomPadding(navigationBarBottom),
+                ),
+            ) {
+                item(key = "screen-title", contentType = "screen-title") {
+                    Text(
+                        text = title(shown),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = Spacing.md)
+                            .testTag(SHELL_TITLE_TAG)
+                            .semantics { heading() },
+                    )
+                }
+                list(shown)
+            }
+        }
+    }
     GlassScreen(
         modifier = modifier.fillMaxSize().background(colors.background),
         list = { listModifier ->
@@ -216,52 +280,27 @@ fun <T> ListFrame(
             // The transition runs on the screen, not on the snapshot: new rows of the same screen (they are projected off
             // the main thread and arrive a few frames after the screen changed) must neither start a transition nor cut
             // the one that is running.
-            val transition = updateTransition(shownScreen, label = "sectionList")
+            val transition = updateTransition(listed, label = "sectionList")
             if (transition.currentState == transition.targetState && !transition.isRunning) {
-                SideEffect { snapshots.keys.retainAll { it == shownScreen } }
+                SideEffect { snapshots.keys.retainAll { it == shownScreen || it == listed || days.any { day -> day.day == it } } }
             }
-            transition.AnimatedContent(
-                modifier = listModifier,
-                transitionSpec = {
-                    val motion = transform(sectionMotion(initialState, targetState, form, reduceMotion))
-                    if (host?.isFullScreenShown == true) NoMotion else motion
-                },
-                contentAlignment = Alignment.TopStart,
-            ) { listScreen ->
-                // The shown section reads the current snapshot; a list that is leaving keeps the last one it showed.
-                val shown = if (listScreen == shownScreen) section else snapshots[listScreen] ?: section
-                // Each list owns its scroll state: a new section starts at the top, a configuration change keeps it.
-                val listState = rememberLazyListState()
-                if (listScreen == shownScreen) SideEffect { activeList.state = listState }
-                ProvideRubberBandOverscroll {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .nestedScroll(hide.nestedScrollConnection)
-                            .testTag(SHELL_LIST_TAG)
-                            .then(behind),
-                        contentPadding = PaddingValues(
-                            start = Spacing.lg,
-                            end = Spacing.lg,
-                            top = listTop,
-                            bottom = listBottomPadding(navigationBarBottom),
-                        ),
-                    ) {
-                        item(key = "screen-title", contentType = "screen-title") {
-                            Text(
-                                text = title(shown),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = colors.textPrimary,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = Spacing.md)
-                                    .testTag(SHELL_TITLE_TAG)
-                                    .semantics { heading() },
-                            )
-                        }
-                        list(shown)
-                    }
+            Box(listModifier) {
+                transition.AnimatedContent(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (dayFlies) with(backend) { Modifier.glassSource(daySource) } else Modifier)
+                        .underDay(grown, host),
+                    transitionSpec = {
+                        val (from, to) = initialState to targetState
+                        val still = from == null || to == null || days.isNotEmpty() || host?.isFullScreenShown == true
+                        if (still) NoMotion else transform(sectionMotion(from, to, form, reduceMotion))
+                    },
+                    contentAlignment = Alignment.TopStart,
+                ) { listScreen ->
+                    if (listScreen != null) entryList(listScreen)
+                }
+                CompositionLocalProvider(LocalGlassSource provides daySource) {
+                    DaySurfaces(days) { day -> entryList(day) }
                 }
             }
         },
@@ -274,6 +313,7 @@ fun <T> ListFrame(
                         .onSizeChanged { bannersBottomPx = it.height }
                         .statusBarsPadding()
                         .padding(horizontal = Spacing.lg)
+                        .overDay(dayFlies, host)
                         .then(behind),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                     content = banners,
@@ -321,7 +361,7 @@ fun <T> ListFrame(
                         exit = railExit(),
                     ) {
                         Column(
-                            modifier = Modifier.navigationBarsPadding().padding(vertical = Spacing.lg).then(behind),
+                            modifier = Modifier.navigationBarsPadding().padding(vertical = Spacing.lg).overDay(dayFlies, host).then(behind),
                             horizontalAlignment = if (thumbSide == ThumbSide.Start) Alignment.Start else Alignment.End,
                         ) {
                             // ABOVE_CAPSULE (ADR-231): the circles join the top of the bottom stack, 18 dp from the edge, 12 dp above the
@@ -361,6 +401,11 @@ fun <T> ListFrame(
 /** The scroll state of the list the frame shows now; the outgoing list of a change never replaces it. */
 private class ActiveList {
     var state: LazyListState? by mutableStateOf(null)
+}
+
+/** What the lists showed last. */
+private class LastListed {
+    var screen: Screen? = null
 }
 
 /**

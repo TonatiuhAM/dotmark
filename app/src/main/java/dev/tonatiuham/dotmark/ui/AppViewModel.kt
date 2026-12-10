@@ -345,7 +345,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 is Screen.Entries -> Projections.forScreen(screen.list, state.model, ListOptions(showNotes = settings.showNotes))
                 is Screen.Day -> Projections.day(state.model, screen.date)
             }
-            screen.viewKey to rows
+            screen to rows
         } else {
             null
         }
@@ -358,8 +358,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * the main thread (T-04-19, T-04-27), never in composition.
      */
     val content: StateFlow<ScreenContent?> = combine(projection, _overrides, _views) { projected, overrides, views ->
-        projected?.let { (key, list) ->
-            screenContent(applyOverrides(list, overrides, staysOn(key)), views.getValue(key))
+        projected?.let { (screen, list) ->
+            screenContent(applyOverrides(list, overrides, staysOn(screen.viewKey)), views.getValue(screen.viewKey), screen)
         }
     }
         .flowOn(Dispatchers.Default)
@@ -385,7 +385,36 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _overrides,
         _views,
     ) { list, overrides, views ->
-        list?.let { filteredBy(applyOverrides(it, overrides, staysInRecentDone), views.getValue(ViewKey.OfList(ListScreen.PENDIENTES)).filter) }
+        list?.let { recentDoneOf(it, overrides, views) }
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private fun recentDoneOf(list: ProjectedList, overrides: Map<String, RowOverride>, views: Map<ViewKey, ScreenView>): ProjectedList =
+        filteredBy(applyOverrides(list, overrides, staysInRecentDone), views.getValue(Screen.Home.viewKey).filter)
+
+    /**
+     * What Pendientes shows while a day is shown, where back leads: its rows, with its filter and groups, and its recent-done
+     * block. A day that goes back to its cell of the calendar does it over them (spec 18 section 3.4 row 13). Null on every
+     * other screen and while the file is not loaded.
+     */
+    val homeUnderDay: StateFlow<Pair<ScreenContent, ProjectedList>?> = combine(
+        combine(container.repository.state, _screen, settings) { state, screen, settings ->
+            if (state is RepositoryState.Loaded && screen is Screen.Day) {
+                Projections.forScreen(Screen.Home.list, state.model, ListOptions(showNotes = settings.showNotes)) to
+                    Projections.recentDone(state.model, settings.recentDoneCount)
+            } else {
+                null
+            }
+        },
+        _overrides,
+        _views,
+    ) { lists, overrides, views ->
+        lists?.let { (list, recentDone) ->
+            val key = Screen.Home.viewKey
+            val content = screenContent(applyOverrides(list, overrides, staysOn(key)), views.getValue(key), Screen.Home)
+            content to recentDoneOf(recentDone, overrides, views)
+        }
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -1152,9 +1181,15 @@ data class ScreenView(val filter: TagFilter = TagFilter(), val grouped: Boolean 
 /**
  * What an entry screen shows once its [ScreenView] is applied: [list] is the projection after the filter, [sections] are
  * its groups when the group mode is on (otherwise null) and [filteredEmpty] tells that the screen has entries but none
- * meets the filter. A class, not a data class: equality is identity, so comparing contents never walks the rows.
+ * meets the filter. [screen] is the one it is of. A class, not a data class: equality is identity, so comparing contents
+ * never walks the rows.
  */
-class ScreenContent(val list: ProjectedList, val sections: List<TagSection>?, val filteredEmpty: Boolean)
+class ScreenContent(
+    val list: ProjectedList,
+    val sections: List<TagSection>?,
+    val filteredEmpty: Boolean,
+    val screen: Screen.Listing? = null,
+)
 
 /** The days of the "Fechas" calendar ([months], newest first) and the [path] of the file they were computed from. */
 data class DatesIndex(val path: String?, val months: List<MonthGroup>)
@@ -1162,15 +1197,15 @@ data class DatesIndex(val path: String?, val months: List<MonthGroup>)
 /** The open filter sheet: [id] is unique per opening and [key] is the view (a list or the day slot) it filters. */
 data class FilterSheetState(val id: Long, val key: ViewKey)
 
-/** Applies [view] to [unfiltered]: the filter, pruned to the tags of the file, then the grouping when it is on. */
-internal fun screenContent(unfiltered: ProjectedList, view: ScreenView): ScreenContent {
-    if (!view.filter.isActive && !view.grouped) return ScreenContent(unfiltered, null, filteredEmpty = false)
+/** Applies [view] to [unfiltered], the rows of [screen]: the filter, pruned to the tags of the file, then the grouping when it is on. */
+internal fun screenContent(unfiltered: ProjectedList, view: ScreenView, screen: Screen.Listing): ScreenContent {
+    if (!view.filter.isActive && !view.grouped) return ScreenContent(unfiltered, null, filteredEmpty = false, screen)
     val available = availableTags(unfiltered.model)
     val filter = view.filter.prunedTo(available.toSet())
     val filtered = applyFilter(unfiltered, filter)
     val sections = if (view.grouped) groupByTag(filtered, available) else null
     val filteredEmpty = filter.isActive && unfiltered.rows.isNotEmpty() && filtered.rows.isEmpty()
-    return ScreenContent(filtered, sections, filteredEmpty)
+    return ScreenContent(filtered, sections, filteredEmpty, screen)
 }
 
 /** [list] with only the rows that meet [filter] (pruned to the tags of the file); an inactive filter returns [list]. */

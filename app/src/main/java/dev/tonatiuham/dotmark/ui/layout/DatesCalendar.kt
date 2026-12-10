@@ -42,6 +42,8 @@ import dev.tonatiuham.dotmark.domain.projection.monthWeeks
 import dev.tonatiuham.dotmark.domain.projection.nextMonthWithEntries
 import dev.tonatiuham.dotmark.domain.projection.previousMonthWithEntries
 import dev.tonatiuham.dotmark.ui.Screen
+import dev.tonatiuham.dotmark.ui.morph.MorphKey
+import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Radii
 import java.time.LocalDate
@@ -153,7 +155,7 @@ private fun DimDay(day: LocalDate, modifier: Modifier) {
 /**
  * A day with entries (ADR-208): its number in `textPrimary` over an accent circle with a soft glow behind it, tagged
  * `navDay:` plus the ISO date, read with its date [label] and selectable (the day shown carries the `selection` background
- * under the circle, Q9). The whole cell is the touch area.
+ * under the circle, Q9). The whole cell is the touch area, and what the view of the day grows out of (spec 18 section 3.4).
  */
 @Composable
 private fun HighlightedDay(day: LocalDate, selected: Boolean, label: String, onClick: () -> Unit, modifier: Modifier) {
@@ -183,6 +185,8 @@ private fun HighlightedDay(day: LocalDate, selected: Boolean, label: String, onC
         contentAlignment = Alignment.Center,
     ) {
         Text(text = day.dayOfMonth.toString(), style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
+        // Its view comes out of the whole cell, which stays as it is: it marks the day shown.
+        Box(Modifier.matchParentSize().morphSource(MorphKey.Day(day), radius = Radii.chip))
     }
 }
 

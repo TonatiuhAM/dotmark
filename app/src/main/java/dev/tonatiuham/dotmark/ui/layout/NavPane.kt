@@ -69,6 +69,7 @@ import dev.tonatiuham.dotmark.ui.filter.InlineFilter
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
+import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
@@ -85,6 +86,7 @@ import dev.tonatiuham.dotmark.ui.nav.pillSlot
 import dev.tonatiuham.dotmark.ui.nav.pillVisible
 import dev.tonatiuham.dotmark.ui.nav.rememberSectionIndicatorState
 import dev.tonatiuham.dotmark.ui.nav.rowSpan
+import dev.tonatiuham.dotmark.ui.onDayTapped
 import dev.tonatiuham.dotmark.ui.settings.MAX_LISTED_RECENTS
 import dev.tonatiuham.dotmark.ui.settings.RecentFileRow
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
@@ -159,6 +161,7 @@ fun NavPaneHost(viewModel: AppViewModel, indicator: SectionIndicatorState, modif
     val views by viewModel.views.collectAsStateWithLifecycle()
     val recents by viewModel.recentFiles.collectAsStateWithLifecycle()
     val activePath by viewModel.activePath.collectAsStateWithLifecycle()
+    val host = LocalMorphHost.current
     // While a sheet or "Ver qué pasó" is open over the content pane the panel stays drawn but inert (Q10, ADR-204); the screens
     // menu does not exist on two panes (spec 17 section 3.3).
     val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
@@ -185,7 +188,7 @@ fun NavPaneHost(viewModel: AppViewModel, indicator: SectionIndicatorState, modif
         onScreen = { viewModel.navigate(Screen.Entries(it)) },
         onRitual = viewModel::openRitual,
         onTag = viewModel::onTagTap,
-        onDay = viewModel::onDay,
+        onDay = { viewModel.onDayTapped(it, host) },
         recents = recents,
         activePath = activePath,
         onRecent = viewModel::onPanelRecent,
