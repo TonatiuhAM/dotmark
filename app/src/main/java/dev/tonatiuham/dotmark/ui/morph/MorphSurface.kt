@@ -11,6 +11,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.createChildTransition
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -91,7 +92,6 @@ import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.Springs
 import dev.tonatiuham.dotmark.ui.motion.motionSpring
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
-import dev.tonatiuham.dotmark.ui.sheets.sheetScroll
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Radii
 import dev.tonatiuham.dotmark.ui.theme.Spacing
@@ -148,9 +148,6 @@ internal fun Modifier.morphOption(index: Int): Modifier = composed {
     ) { if (it) 1f else 0f }
     Modifier.graphicsLayer { alpha = seen }
 }
-
-/** The scrim over what is behind an open surface (ADR-167, ADR-223). */
-private const val SCRIM_ALPHA = 0.32f
 
 /**
  * How far a surface is in its flight, read from its own size and nothing else: what follows it (the content, the icon, the
@@ -365,13 +362,13 @@ private fun MorphScrim(shown: Transition<Boolean>, springs: Boolean, holdsDrags:
     val dark by shown.animateFloat(
         transitionSpec = { if (!springs) tween(fade) else if (targetState) opening else closing },
         label = "scrim",
-    ) { if (it) SCRIM_ALPHA else 0f }
+    ) { if (it) MorphTokens.SCRIM_ALPHA else 0f }
     // Inside the clickable, so it sees the moves first and what it consumes cancels the tap.
     val drags = if (holdsDrags) Modifier.pointerInput(Unit) { detectDragGestures { change, _ -> change.consume() } } else Modifier
     Box(
         Modifier
             .fillMaxSize()
-            .drawBehind { drawRect(Color.Black, alpha = dark.coerceIn(0f, SCRIM_ALPHA)) }
+            .drawBehind { drawRect(Color.Black, alpha = dark.coerceIn(0f, MorphTokens.SCRIM_ALPHA)) }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -541,6 +538,13 @@ private fun rememberFade(shown: Transition<Boolean>, scales: Boolean): Modifier 
         scaleY = scale
     }
 }
+
+/**
+ * The scroll of a panel and the room around what is in it. The room at the bottom scrolls with the rest, so the scroll does
+ * not cut the shadow of the last thing of the panel.
+ */
+internal fun Modifier.sheetScroll(state: ScrollState): Modifier =
+    padding(start = Spacing.lg, top = Spacing.lg, end = Spacing.lg).verticalScroll(state).padding(bottom = Spacing.lg)
 
 /** The glass of a surface: that of a panel with what every bottom sheet has, and a popover's as it is. */
 @Composable

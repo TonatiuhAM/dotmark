@@ -8,6 +8,9 @@ internal object MorphTokens {
      */
     const val FADE_SCALE: Float = 0.92f
 
+    /** The scrim over what is behind an open surface (ADR-167, ADR-223), which blurs nothing (ADR-238). */
+    const val SCRIM_ALPHA: Float = 0.32f
+
     /** The part of the expansion the content of a surface starts to appear at (spec 18 sections 3.2 and 4.3). */
     private const val CONTENT_FROM: Float = 0.5f
 

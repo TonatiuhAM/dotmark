@@ -38,7 +38,6 @@ import dev.tonatiuham.dotmark.ui.layout.NAV_SIDEBAR_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
-import dev.tonatiuham.dotmark.ui.layout.plusOrigin
 import dev.tonatiuham.dotmark.ui.layout.thumbSideOf
 import dev.tonatiuham.dotmark.ui.nav.MORE_ENTRY_TAG
 import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
@@ -333,12 +332,9 @@ class LeftHandedTest {
     // ---- The thumb side value ----
 
     @Test
-    fun thumbSideFollowsTheSettingAndTheSheetOriginIsThePlusCorner() {
+    fun thumbSideFollowsTheSetting() {
         assertEquals(ThumbSide.Start, thumbSideOf(leftHanded = true))
         assertEquals(ThumbSide.End, thumbSideOf(leftHanded = false))
-        assertEquals("a sheet grows from the bottom end corner", 1f, ThumbSide.End.plusOrigin().pivotFractionX, 0f)
-        assertEquals("a sheet grows from the bottom start corner", 0f, ThumbSide.Start.plusOrigin().pivotFractionX, 0f)
-        assertEquals("both corners are at the bottom", 1f, ThumbSide.Start.plusOrigin().pivotFractionY, 0f)
     }
 
     // ---- The ritual (D-10) ----
