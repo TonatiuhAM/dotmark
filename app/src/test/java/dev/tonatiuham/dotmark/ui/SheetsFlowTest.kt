@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -16,10 +17,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.data.ByteDiff
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
@@ -37,6 +40,7 @@ import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.DELETE_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.FORMAT_LIST_TAG
@@ -488,20 +492,215 @@ class SheetsFlowTest {
         waitFor { file.readBytes().contentEquals(original) }
     }
 
+    // ---- Deleting asks first ----
+
+    /** "Borrar" of the open edit panel, which opens the confirmation. */
+    private fun askToDelete() {
+        waitFor { count("Borrar") == 1 }
+        rule.onNodeWithText("Borrar").performClick()
+        waitFor { countTag(DELETE_CONFIRM_TAG) == 1 }
+    }
+
+    /** "Borrar" of the confirmation. */
+    private fun confirmDelete() = rule.onNodeWithTag(DELETE_CONFIRM_TAG).performClick()
+
+    /** The edit panel of the row that says [text]. */
+    private fun openEntry(text: String) {
+        rule.onNode(hasText(text) and hasClickAction() and hasAnyAncestor(hasTestTag(SHELL_LIST_TAG))).performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) == 1 }
+    }
+
+    /** The confirmation of the row that says [text] asks [question] and says [children]; what it says is what goes. */
+    private fun assertAsks(text: String, question: String, children: String?, gone: List<String>) {
+        val original = file.readBytes()
+        val sentences = listOf("También se borrará su hija.") + (0..9).map { "También se borrarán sus $it hijas." }
+        openEntry(text)
+        askToDelete()
+
+        rule.onNodeWithText(question).assertExists()
+        assertEquals("$text: what it says of its children", listOfNotNull(children), sentences.filter { count(it) > 0 })
+        assertTrue("$text: asking writes nothing", file.readBytes().contentEquals(original))
+
+        confirmDelete()
+        waitForBytes(original)
+        val diff = ByteDiff.diff(original, file.readBytes())
+        assertEquals("$text: what goes", gone, diff.removed.map { ByteDiff.lines(original)[it].trimEnd('\n') })
+        assertEquals("$text: nothing comes", emptyList<Int>(), diff.added)
+        waitFor { countTag(EDIT_TEXT_TAG) == 0 && countTag(DELETE_CONFIRM_TAG) == 0 }
+        waitForText("Entrada borrada")
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { file.readBytes().contentEquals(original) }
+        waitForText(text)
+    }
+
+    @Test
+    fun borrarAsksAndSaysHowManyGoWithATaskAndTheyAreTheOnesThatGo() {
+        launch(
+            "- [ ] sola", "- [ ] madre", "\t- [ ] u", "- [ ] abuela", "\t- [ ] t", "\t\t- [ ] nieta", "texto suelto", "\t- una nota", "- [ ] otra",
+        )
+        assertAsks("sola", "¿Borrar esta tarea?", null, listOf("- [ ] sola"))
+        assertAsks("madre", "¿Borrar esta tarea?", "También se borrará su hija.", listOf("- [ ] madre", "\t- [ ] u"))
+        // All of them, and not only those right under it; a line that is not an entry stays (ADR-084).
+        assertAsks(
+            "abuela", "¿Borrar esta tarea?", "También se borrarán sus 3 hijas.",
+            listOf("- [ ] abuela", "\t- [ ] t", "\t\t- [ ] nieta", "\t- una nota"),
+        )
+    }
+
+    @Test
+    fun borrarAsksAboutANoteByItsName() {
+        launch("- idea", "\t- detalle", "- sola", "- [ ] a")
+        showScreen(ListScreen.NOTAS)
+        waitForText("idea")
+        assertAsks("idea", "¿Borrar esta nota?", "También se borrará su hija.", listOf("- idea", "\t- detalle"))
+        assertAsks("sola", "¿Borrar esta nota?", null, listOf("- sola"))
+    }
+
+    @Test
+    fun notDeletingWritesNothingAndLeavesThePanelAsItWasTyped() {
+        launch("- [ ] \$CASA: idea", "\t- [ ] hija", "- [ ] otra")
+        val original = file.readBytes()
+        openEntry("idea")
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("idea nueva")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("psico ")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("cas")
+
+        val ways = listOf<Pair<String, () -> Unit>>(
+            "Dejar como está" to { rule.onNodeWithText("Dejar como está").performClick() },
+            "back" to { rule.runOnUiThread { viewModel.onBack() } },
+            "the scrim" to {
+                rule.onAllNodesWithTag(SHEET_SCRIM_TAG).onLast().performTouchInput {
+                    down(topCenter)
+                    up()
+                }
+            },
+        )
+        for ((way, leave) in ways) {
+            askToDelete()
+            leave()
+            waitFor { countTag(DELETE_CONFIRM_TAG) == 0 }
+            rule.onNodeWithTag(EDIT_TEXT_TAG).assertTextContains("idea nueva")
+            rule.onNodeWithTag(TAG_FIELD_TAG).assertTextContains("cas")
+            assertTrue("$way writes nothing", file.readBytes().contentEquals(original))
+        }
+
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+        waitForBytes(original)
+        assertEquals(
+            listOf("# 2026", "", dayHeading(today), "- [ ] \$CASA \$PSICO: idea nueva", "\t- [ ] hija", "- [ ] otra"),
+            fileLines(),
+        )
+    }
+
+    @Test
+    fun aDeleteThatCannotBeWrittenKeepsBothOpenAndShowsTheFailureNotice() {
+        val faulty = FaultyFileOps()
+        launch("- [ ] p", "\t- [ ] c", ops = faulty)
+        val original = file.readBytes()
+        openEntry("p")
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("otra cosa")
+        askToDelete()
+        faulty.failAt = FaultyFileOps.FailPoint.TEMP_WRITE
+
+        confirmDelete()
+
+        waitForText("No se pudo guardar el cambio. El archivo no se modificó.")
+        assertTrue(file.readBytes().contentEquals(original))
+        assertEquals(0, count("Deshacer"))
+        rule.onNodeWithText("¿Borrar esta tarea?").assertExists()
+        rule.onNodeWithTag(EDIT_TEXT_TAG).assertTextContains("otra cosa")
+        assertFalse("it can be tried again", viewModel.busy.value)
+    }
+
+    /** The confirmation said two lines, and now they would be three (T-05.1-35). */
+    @Test
+    fun aChildAddedOutsideMeanwhileDiscardsTheDeleteAndVerQuePasoIsOffered() {
+        launch("- [ ] p", "\t- [ ] c", "- [ ] otra")
+        openEntry("p")
+        askToDelete()
+        rule.onNodeWithText("También se borrará su hija.").assertExists()
+        val outside = bytesOf(listOf("# 2026", "", dayHeading(today), "- [ ] p", "\t- [ ] c", "\t- [ ] nueva", "- [ ] otra"))
+        file.writeBytes(outside)
+
+        confirmDelete()
+
+        waitForText("Ver qué pasó")
+        waitFor { countTag(EDIT_TEXT_TAG) == 0 && countTag(DELETE_CONFIRM_TAG) == 0 }
+        assertTrue("nothing is deleted", file.readBytes().contentEquals(outside))
+        assertEquals(0, count("Deshacer"))
+    }
+
+    @Test
+    fun openingAnotherFileClosesTheConfirmationAndThePanelAndDeletesNothing() {
+        launch("- [ ] p", "\t- [ ] c")
+        val original = file.readBytes()
+        val other = folder.newFile("otro.md").also { it.writeBytes(original) }
+        openEntry("p")
+        askToDelete()
+
+        rule.runOnUiThread { viewModel.onPanelRecent(other.absolutePath) }
+        waitFor { viewModel.activePath.value == other.absolutePath && countTag(EDIT_TEXT_TAG) == 0 && countTag(DELETE_CONFIRM_TAG) == 0 }
+        rule.runOnUiThread { viewModel.onConfirmDelete() }
+        rule.waitForIdle()
+        Thread.sleep(200)
+
+        assertTrue(file.readBytes().contentEquals(original))
+        assertTrue(other.readBytes().contentEquals(original))
+    }
+
+    /** Whatever closes the panel of the entry closes its confirmation: what it asks about is no longer there. */
+    @Test
+    fun theConfirmationGoesWithItsPanel() {
+        launch("- [ ] p", "- [ ] otra")
+        val original = file.readBytes()
+        val leaving = listOf<Pair<String, () -> Unit>>(
+            "closing the panel" to { viewModel.closeSheet() },
+            "adding a child" to { viewModel.openChildComposer(NewEntryKind.TASK) },
+        )
+        for ((way, leave) in leaving) {
+            openEntry("p")
+            askToDelete()
+            rule.runOnUiThread { leave() }
+            waitFor { countTag(DELETE_CONFIRM_TAG) == 0 && countTag(EDIT_TEXT_TAG) == 0 }
+            rule.runOnUiThread {
+                viewModel.onConfirmDelete()
+                viewModel.closeSheet()
+            }
+            waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+            assertTrue("$way deletes nothing", file.readBytes().contentEquals(original))
+        }
+    }
+
+    /** While another write of the panel runs, its "Borrar" asks nothing: that write closes the panel. */
+    @Test
+    fun borrarAsksNothingWhileThePanelIsBeingSaved() {
+        launch("- [ ] p", "- [ ] otra")
+        val original = file.readBytes()
+        openEntry("p")
+        rule.runOnUiThread {
+            viewModel.onSaveEdit("nueva", emptyList())
+            viewModel.onDelete()
+            assertEquals(null, viewModel.deleteConfirm.value)
+        }
+        waitForBytes(original)
+        assertEquals(listOf("# 2026", "", dayHeading(today), "- [ ] nueva", "- [ ] otra"), fileLines())
+    }
+
     @Test
     fun borrarRemovesTheEntryAndItsChildrenAndDeshacerRestoresTheBytes() {
         launch("- [ ] p", "\t- [ ] c1", "\t- [ ] c2", "- [ ] otra")
         val original = file.readBytes()
 
         rule.onNodeWithText("p").performClick()
-        waitFor { count("Borrar") > 0 }
-        rule.onNodeWithText("Borrar").performClick()
+        askToDelete()
+        confirmDelete()
         waitForBytes(original)
 
         val lines = fileLines()
         assertTrue("the three lines are gone", "- [ ] p" !in lines && "\t- [ ] c1" !in lines && "\t- [ ] c2" !in lines)
         assertTrue("the neighbour stays", "- [ ] otra" in lines)
         assertEquals(3, ByteDiff.diff(original, file.readBytes()).removed.size)
+        waitFor { countTag(EDIT_TEXT_TAG) == 0 && countTag(DELETE_CONFIRM_TAG) == 0 }
         waitForText("Entrada borrada")
         rule.onNodeWithText("Deshacer").assertExists()
 
@@ -514,8 +713,8 @@ class SheetsFlowTest {
         launch("- [ ] p", "- [ ] otra")
         val original = file.readBytes()
         rule.onNodeWithText("p").performClick()
-        waitFor { count("Borrar") > 0 }
-        rule.onNodeWithText("Borrar").performClick()
+        askToDelete()
+        confirmDelete()
         waitForBytes(original)
         waitForText("Deshacer")
         val afterDelete = file.readBytes()
@@ -638,8 +837,8 @@ class SheetsFlowTest {
         val original = file.readBytes()
 
         rule.onNodeWithText("idea").performClick()
-        waitFor { count("Borrar") > 0 }
-        rule.onNodeWithText("Borrar").performClick()
+        askToDelete()
+        confirmDelete()
         waitForBytes(original)
 
         val lines = fileLines()

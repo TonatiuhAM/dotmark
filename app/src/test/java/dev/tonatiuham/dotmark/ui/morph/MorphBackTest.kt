@@ -257,7 +257,7 @@ class MorphBackTest {
 
     /** What is open in the view model: what one "Atrás" has to close a part of. */
     private fun AppViewModel.openNow(): List<Any> =
-        listOf(composer.value != null, editTarget.value != null, menuOpen.value, discardOpen.value, formatListOpen.value, filterSheet.value != null, screen.value)
+        listOf(composer.value != null, deleteConfirm.value != null, editTarget.value != null, menuOpen.value, discardOpen.value, formatListOpen.value, filterSheet.value != null, screen.value)
 
     /**
      * The host takes "Atrás" before anything else, so the top of its stack has to be what [AppViewModel.onBack] closes
@@ -277,6 +277,10 @@ class MorphBackTest {
                 openComposer()
             },
             "the edit panel" to { openEdit(checkNotNull(current.value), checkNotNull(current.value).rows.first()) },
+            "the confirmation of a delete over the edit panel" to {
+                openEdit(checkNotNull(current.value), checkNotNull(current.value).rows.first())
+                onDelete()
+            },
             "the composer of a child" to {
                 openEdit(checkNotNull(current.value), checkNotNull(current.value).rows.first())
                 openChildComposer(NewEntryKind.TASK)

@@ -459,14 +459,13 @@ class EditSheetTest {
     }
 
     @Test
-    fun borrarCallsOnDeleteAtOnceWithNoConfirmation() {
+    fun borrarTellsItsOwnerAndThePanelStays() {
         showSheet(row())
 
         rule.onNodeWithText("Borrar").performClick()
 
         assertEquals(1, calls.deleted)
-        rule.onAllNodesWithText("Cancelar").assertCountEquals(0)
-        rule.onAllNodesWithText("¿Borrar?").assertCountEquals(0)
+        rule.onNodeWithTag(EDIT_TEXT_TAG).assertTextContains("llamar")
     }
 
     @Test

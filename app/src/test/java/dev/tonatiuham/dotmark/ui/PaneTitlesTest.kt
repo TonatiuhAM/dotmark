@@ -31,6 +31,7 @@ import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.nav.MorePopover
 import dev.tonatiuham.dotmark.ui.settings.TimePickerSheet
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
+import dev.tonatiuham.dotmark.ui.sheets.DeleteConfirm
 import dev.tonatiuham.dotmark.ui.sheets.EditSheet
 import dev.tonatiuham.dotmark.ui.sheets.EntryComposer
 import dev.tonatiuham.dotmark.ui.sheets.FormatProblemsList
@@ -113,6 +114,12 @@ class PaneTitlesTest {
     fun theEditSheetOfAMalformedEntryIsAnnouncedAsCorregir() {
         editSheet(RowKind.Malformed)
         assertOnePane("Corregir")
+    }
+
+    @Test
+    fun theConfirmationOfADeleteIsAnnouncedAsBorrar() {
+        rule.setContent { DotmarkTheme { DeleteConfirm(isNote = false, children = 2, busy = false, onConfirm = {}, onCancel = {}) } }
+        assertOnePane("Borrar")
     }
 
     @Test

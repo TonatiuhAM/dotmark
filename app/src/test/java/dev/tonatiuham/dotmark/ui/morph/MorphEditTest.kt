@@ -36,6 +36,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -72,6 +73,7 @@ import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.sheets.DELETE_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
@@ -188,9 +190,9 @@ class MorphEditTest {
         rowsOf(text)[index].performClick()
     }
 
-    /** A tap on the scrim, clear of the panel at the bottom. */
+    /** A tap on the scrim, the upper one if there are two, clear of the panel at the bottom. */
     private fun tapScrim() {
-        rule.onNodeWithTag(SHEET_SCRIM_TAG).performTouchInput {
+        rule.onAllNodesWithTag(SHEET_SCRIM_TAG).onLast().performTouchInput {
             down(topCenter)
             up()
         }
@@ -885,6 +887,15 @@ class MorphEditTest {
         rule.onNode(hasText(text) and hasClickAction() and !inTheList).performClick()
     }
 
+    private fun askToDelete() {
+        tapInPanel("Borrar")
+        rule.waitForIdle()
+    }
+
+    private fun confirmDelete() {
+        rule.onNodeWithTag(DELETE_CONFIRM_TAG).performClick()
+    }
+
     /** The lines of the file now, in place of [before]: those that went and those that came. */
     private fun assertChanged(before: ByteArray, removed: List<String>, added: List<String>) {
         val after = file.readBytes()
@@ -1012,7 +1023,8 @@ class MorphEditTest {
         launch("- [ ] uno", "- [ ] dos", "- [ ] tres")
         val before = file.readBytes()
         tapCard("dos")
-        assertFadesAndThenTheRowLeaves("dos") { tapInPanel("Borrar") }
+        askToDelete()
+        assertFadesAndThenTheRowLeaves("dos") { confirmDelete() }
         assertChanged(before, listOf("- [ ] dos"), emptyList())
     }
 
@@ -1023,7 +1035,8 @@ class MorphEditTest {
         tapCard("igual", 0)
         rule.waitForIdle()
         val rest = checkNotNull(rule.surfaceBounds(EDIT))
-        val closing = writingFlight(EDIT) { tapInPanel("Borrar") }.mapNotNull { it.panel }
+        askToDelete()
+        val closing = writingFlight(EDIT) { confirmDelete() }.mapNotNull { it.panel }
         closing.forEach { assertTrue("it goes to no card, at $it", it.width >= rest.width * 0.9f) }
         assertEquals(1, rowsOf("igual").fetchSemanticsNodes().size)
     }
@@ -1159,8 +1172,9 @@ class MorphEditTest {
         tapCard("dos")
         rule.waitForIdle()
         val rest = checkNotNull(rule.surfaceBounds(EDIT))
+        askToDelete()
         rule.mainClock.autoAdvance = false
-        tapInPanel("Borrar")
+        confirmDelete()
         runUntil { rule.surfaceBounds(EDIT)?.let { it.width < rest.width - 4f } == true }
         tapScrim()
         rule.mainClock.autoAdvance = true
