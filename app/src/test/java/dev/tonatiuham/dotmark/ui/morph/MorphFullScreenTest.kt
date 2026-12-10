@@ -2,8 +2,16 @@ package dev.tonatiuham.dotmark.ui.morph
 
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.node.LayoutAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertTextEquals
@@ -22,12 +30,18 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.ViewModelProvider
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.Screen
+import dev.tonatiuham.dotmark.ui.glass.GlassBackend
+import dev.tonatiuham.dotmark.ui.glass.GlassParams
+import dev.tonatiuham.dotmark.ui.glass.GlassSource
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_GEAR_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_SCREEN_TAG_PREFIX
@@ -52,6 +66,7 @@ import java.time.LocalDate
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -69,6 +84,48 @@ private const val SHORT_SCREEN = "w411dp-h440dp"
 
 private const val SETTINGS = "Configuración"
 private const val MARK_DONE = "Marcar como hecha"
+
+/** Says what is marked as a source of glass now and what is drawn as glass, each with the source it has and where it is. */
+private class WatchedGlass : GlassBackend {
+    class Mark(val source: GlassSource, val params: GlassParams?) : Modifier.Node(), LayoutAwareModifierNode {
+        lateinit var marks: MutableList<Mark>
+        private var place: LayoutCoordinates? = null
+        val bounds: Rect? get() = place?.takeIf { it.isAttached }?.boundsInRoot()
+
+        override fun onPlaced(coordinates: LayoutCoordinates) {
+            place = coordinates
+        }
+
+        override fun onAttach() {
+            marks += this
+        }
+
+        override fun onDetach() {
+            marks -= this
+        }
+    }
+
+    private class Element(val marks: MutableList<Mark>, val source: GlassSource, val params: GlassParams?) : ModifierNodeElement<Mark>() {
+        override fun create() = Mark(source, params).also { it.marks = marks }
+
+        override fun update(node: Mark) = Unit
+
+        // One of another source or of other params is another one.
+        override fun equals(other: Any?) = other is Element && other.source === source && other.params == params
+
+        override fun hashCode() = System.identityHashCode(source)
+    }
+
+    val sources = mutableListOf<Mark>()
+    val surfaces = mutableListOf<Mark>()
+
+    @Composable
+    override fun rememberSource(): GlassSource = remember { GlassSource() }
+
+    override fun Modifier.glassSource(source: GlassSource): Modifier = then(Element(sources, source, null))
+
+    override fun Modifier.glassSurface(source: GlassSource, params: GlassParams): Modifier = then(Element(surfaces, source, params))
+}
 
 /**
  * The full screens of spec 18 §3.4 in the real app (MORPH-08): Configuración (row 3) and, on one pane, the ritual (row 5)
@@ -90,8 +147,9 @@ class MorphFullScreenTest {
         leftHanded: Boolean = false,
         tasks: List<String> = (1..30).map { "tarea $it" },
         after: List<String> = emptyList(),
+        glass: GlassBackend? = null,
     ) {
-        app = rule.launchApp(folder, panes, leftHanded, tasks = tasks, after = after)
+        app = rule.launchApp(folder, panes, leftHanded, glass, tasks, after)
         original = app.file.readText()
     }
 
@@ -705,4 +763,70 @@ class MorphFullScreenTest {
     @Test
     @Config(qualifiers = INNER_SCREEN)
     fun foldedTheRitualGoesOn() = assertItGoesOnInTheOtherForm(PaneLayout.TWO, PaneLayout.ONE)
+
+    // ---- Their glass ----
+
+    /** Of [tag]'s screen while it flies, [open]ed and left: it is glass, over the screen below, and then it is the screen. */
+    private fun assertItFliesAsGlass(glass: WatchedGlass, tag: String, radius: Float, open: () -> Unit) {
+        val before = glass.sources.map { it.source }
+        val pane = tagged(CONTENT_PANE_TAG)
+
+        fun isLent(source: GlassSource) = before.none { it === source }
+
+        class Frame(val screen: Rect, val corner: Float, val source: GlassSource)
+        fun fly(way: String, change: () -> Unit): List<Frame> {
+            val frames = rule.eachFrame(change = change) {
+                val screen = seen(tag)?.takeIf { it.width < pane.width - 4f } ?: return@eachFrame null
+                // What records the screen below is as big as its pane; what the screen itself has is as big as it.
+                val below = glass.sources.filter { isLent(it.source) && it.bounds == pane }.map { it.source }
+                assertEquals("$way: one source is lent", 1, below.size)
+                val surface = glass.surfaces.filter { it.source === below.single() }
+                assertEquals("$way: and only the screen has it", 1, surface.size)
+                assertBounds("$way: all of it", screen, checkNotNull(surface.single().bounds))
+                val outline = checkNotNull(surface.single().params).shape.createOutline(screen.size, LayoutDirection.Ltr, Density(1f))
+                Frame(screen, (outline as Outline.Rounded).roundRect.topLeftCornerRadius.x, below.single())
+            }
+            assertTrue("$way: it flies", frames.filterNotNull().size > 3)
+            return frames.filterNotNull()
+        }
+
+        fun lent(): List<GlassSource> = glass.sources.map { it.source }.filter(::isLent)
+        fun assertIsGivenBack(source: GlassSource) =
+            assertTrue("at rest it is as it was", (glass.sources + glass.surfaces).none { it.source === source })
+
+        val opening = fly("opening", open)
+        assertIsGivenBack(opening.last().source)
+        assertEquals("its corners start as those of what opens it", radius, opening.first().corner, 1f)
+        opening.zipWithNext().forEach { (a, b) -> assertTrue("and follow its size", (b.screen.height > a.screen.height) == (b.corner < a.corner)) }
+
+        val closing = fly("closing", ::back)
+        assertIsGivenBack(closing.last().source)
+        assertEquals("and end as they started", radius, closing.last().corner, 2f)
+        assertEquals("and then there is none", emptyList<GlassSource>(), lent())
+        rule.onNodeWithTag(SHELL_LIST_TAG).performTouchInput { swipeUp() }
+        rule.waitForIdle()
+        assertEquals("nor as the list scrolls", emptyList<GlassSource>(), lent())
+    }
+
+    @Test
+    fun theSettingsFlyAsGlass() {
+        val glass = WatchedGlass()
+        launch(glass = glass)
+        assertItFliesAsGlass(glass, SETTINGS_SCREEN_TAG, radius = 26f, ::tapControl)
+    }
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun onTwoPanesTheSettingsFlyAsGlass() {
+        val glass = WatchedGlass()
+        launch(PaneLayout.TWO, glass = glass)
+        assertItFliesAsGlass(glass, SETTINGS_SCREEN_TAG, radius = 24f, ::tapControl)
+    }
+
+    @Test
+    fun theRitualFliesAsGlass() {
+        val glass = WatchedGlass()
+        launch(after = yesterday, glass = glass)
+        assertItFliesAsGlass(glass, RITUAL_SCREEN_TAG, radius = 26f) { rule.runOnUiThread { viewModel.openRitual() } }
+    }
 }
