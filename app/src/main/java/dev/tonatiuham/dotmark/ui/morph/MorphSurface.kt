@@ -22,12 +22,13 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.paneTitle
@@ -115,8 +117,9 @@ private class MorphShape(private val origin: () -> MorphOrigin?, private val siz
  * that calls [onDismiss]. [title] is its spoken title (`paneTitle`, ADR-180). As a [MorphKind.Panel] it is glass at the sheet
  * level, docked at the bottom of [modifier]'s box and lifted by the keyboard; it swallows the taps on itself.
  *
- * In a flight the surface is remeasured to the animated bounds while its content is laid out once, at the size it rests at.
- * Without a [MorphHost] it fades (`motion.fade`).
+ * It comes out of its origin and goes back into it when that is in sight, and otherwise fades at its place with a short
+ * scale ([MorphFlight], decided once for each opening and each close). In a morph the surface is remeasured to the animated
+ * bounds while its content is laid out once, at the size it rests at. Without a [MorphHost] it only fades (`motion.fade`).
  */
 @Composable
 internal fun MorphSurface(
@@ -133,12 +136,13 @@ internal fun MorphSurface(
     // Not an `AnimatedVisibility`: it keeps its content two frames after the transition ends, and with the flight over the
     // shared bounds would give it those at its full size.
     val seen = if (host == null) shown.currentState || shown.targetState else host.isShown(key)
+    HideKeyboardOnClose(open)
     Box(modifier.fillMaxSize()) {
-        if (open || seen) MorphScrim(shown, host != null, onDismiss)
+        if (open || seen) MorphScrim(shown, springs = host != null && !LocalReduceMotion.current, onDismiss)
         if (seen) {
             when (kind) {
                 MorphKind.Panel -> PlacedWhile({ host?.isShown(key) != false }, Modifier.align(Alignment.BottomCenter).imePadding()) {
-                    if (host == null) FadingPanel(shown, title, content) else MorphPanel(key, title, host, content)
+                    MorphPanel(key, title, host, shown, content)
                 }
             }
         }
@@ -168,6 +172,19 @@ private fun MorphHostState.rememberTransitionOf(key: MorphKey, open: Boolean): T
     return transition.createChildTransition(label = "surface") { key in it }
 }
 
+/**
+ * The keyboard of a surface leaves when it starts to close, not when it is gone: what the surface goes back to is under it.
+ */
+@Composable
+private fun HideKeyboardOnClose(open: Boolean) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    var wasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(open) {
+        if (wasOpen && !open) keyboard?.hide()
+        wasOpen = open
+    }
+}
+
 /** The transition of a surface with no host: it starts closed, so an open one plays its opening. */
 @Composable
 private fun rememberOwnTransition(open: Boolean): Transition<Boolean> {
@@ -184,12 +201,12 @@ private fun fadeMillis(): Int = if (LocalReduceMotion.current) MotionTokens.FADE
  * T-05.1-25) until its close has ended, as dark as the flight has got.
  */
 @Composable
-private fun MorphScrim(shown: Transition<Boolean>, flies: Boolean, onDismiss: () -> Unit) {
+private fun MorphScrim(shown: Transition<Boolean>, springs: Boolean, onDismiss: () -> Unit) {
     val fade = fadeMillis()
     val opening = motionSpring<Float>(Springs.morphOpen)
     val closing = motionSpring<Float>(Springs.morphClose)
     val dark by shown.animateFloat(
-        transitionSpec = { if (!flies) tween(fade) else if (targetState) opening else closing },
+        transitionSpec = { if (!springs) tween(fade) else if (targetState) opening else closing },
         label = "scrim",
     ) { if (it) SCRIM_ALPHA else 0f }
     Box(
@@ -207,31 +224,58 @@ private fun MorphScrim(shown: Transition<Boolean>, flies: Boolean, onDismiss: ()
     )
 }
 
-/** A [MorphKind.Panel] that flies: it shares its bounds with the origin of [key]. */
+/** A [MorphKind.Panel] as its flight wants it: sharing its bounds with the origin of [key], or fading. */
 @Composable
-private fun MorphPanel(key: MorphKey, title: String, host: MorphHostState, content: @Composable ColumnScope.() -> Unit) {
+private fun MorphPanel(
+    key: MorphKey,
+    title: String,
+    host: MorphHostState?,
+    shown: Transition<Boolean>,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val morphs = host?.flightOf(key) == MorphFlight.Morph
     val sizes = remember { MorphSize() }
-    val shape = remember(host, key) { MorphShape(origin = { host.origin(key) }, sizes = sizes) }
-    with(host.sharedScope) {
-        val shared = Modifier.sharedBounds(
-            sharedContentState = rememberSharedContentState(key),
-            animatedVisibilityScope = host.rememberVisibility(key, seenWhenOpen = true),
-            enter = EnterTransition.None,
-            exit = ExitTransition.None,
-            boundsTransform = remember(host, key) { host.boundsTransform(key) },
-            resizeMode = ResizeMode.RemeasureToBounds,
-        )
-        GlassPanel(title, shape, shared.then(remember(sizes) { sizes.reader() }), Modifier.skipToLookaheadSize(), content)
-    }
+    val shape = remember(host, key, morphs) { MorphShape(origin = { if (morphs) host?.origin(key) else null }, sizes = sizes) }
+    val flight = if (morphs) host.sharedBoundsOf(key) else rememberFade(shown, scales = host != null)
+    val atRestSize = if (host == null) Modifier else with(host.sharedScope) { Modifier.skipToLookaheadSize() }
+    GlassPanel(title, shape, flight.then(remember(sizes) { sizes.reader() }), atRestSize, content)
 }
 
-/** A [MorphKind.Panel] with no host: a plain fade (`motion.fade`). */
+/** The surface's end of a morph. The other is its origin's ([morphSource]). */
 @Composable
-private fun FadingPanel(shown: Transition<Boolean>, title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun MorphHostState.sharedBoundsOf(key: MorphKey): Modifier = with(sharedScope) {
+    Modifier.sharedBounds(
+        sharedContentState = rememberSharedContentState(key),
+        animatedVisibilityScope = rememberVisibility(key, seenWhenOpen = true),
+        enter = EnterTransition.None,
+        exit = ExitTransition.None,
+        boundsTransform = remember(key) { boundsTransform(key) },
+        resizeMode = ResizeMode.RemeasureToBounds,
+    )
+}
+
+/**
+ * [MorphFlight.Fade]: `motion.fade` and, when it [scales] and reduce motion is off, the short scale
+ * ([MorphTokens.FADE_SCALE]) on the springs of the morphs. It changes no layout.
+ */
+@Composable
+private fun rememberFade(shown: Transition<Boolean>, scales: Boolean): Modifier {
     val fade = fadeMillis()
     val alpha by shown.animateFloat(transitionSpec = { tween(fade) }, label = "fade") { if (it) 1f else 0f }
-    val shape = RoundedCornerShape(topStart = Radii.sheet, topEnd = Radii.sheet)
-    GlassPanel(title, shape, Modifier.graphicsLayer { this.alpha = alpha }, Modifier, content)
+    val scale by if (scales && !LocalReduceMotion.current) {
+        val opening = motionSpring<Float>(Springs.morphOpen)
+        val closing = motionSpring<Float>(Springs.morphClose)
+        shown.animateFloat(transitionSpec = { if (targetState) opening else closing }, label = "scale") {
+            if (it) 1f else MorphTokens.FADE_SCALE
+        }
+    } else {
+        remember { mutableFloatStateOf(1f) }
+    }
+    return Modifier.graphicsLayer {
+        this.alpha = alpha
+        scaleX = scale
+        scaleY = scale
+    }
 }
 
 /** The glass of a [MorphKind.Panel], with what every bottom sheet has. */
