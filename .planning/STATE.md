@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-17-PLAN.md
-last_updated: "2026-12-10T01:03:24.247Z"
+stopped_at: Completed 05.1-18-PLAN.md
+last_updated: "2026-12-10T01:29:21.932Z"
 last_activity: 2026-12-09
-last_activity_desc: 05.1-17 complete (the + becomes the composer and comes back; fade with a short scale; reduce motion)
-state_head: 684132657021afc26af82093ee83e11e78e1c1b8
+last_activity_desc: 05.1-18 complete (a flight can be turned round, follows the back gesture and is cut cleanly by a fold)
+state_head: 08c365230ddcdd034cd2e71071de2c6a4db82f8f
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 94
-  completed_plans: 81
+  completed_plans: 82
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 18 of 27 (order: 17 to 27, then 13, 14 and 15)
+Plan: 19 of 27 (order: 17 to 27, then 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-09 — 05.1-17 complete (the + becomes the composer and comes back, through morphSource and MorphSurface; 1426 tests)
+Last activity: 2026-12-09 — 05.1-18 complete (interruption, the predictive back gesture and a fold mid-flight; 1450 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -141,6 +141,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P12 | 17 min | 3 tasks | 7 files |
 | Phase 05.1 P16 | 5 min code + device | 3 tasks | 13 files |
 | Phase 05.1 P17 | 26 min | 3 tasks | 13 files |
+| Phase 05.1 P18 | 18 min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -277,6 +278,9 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-16: ADR-237 (user, 2026-12-09): the measured scroll speed is accepted; each change is measured against the version before it in the same session and the user is asked if the mean p90 is more than 1 ms worse; no fixed figure from another day
 - [Phase 05.1]: 05.1-17: on closing, the keyboard does not count as covering the origin and is hidden when the close starts; by the letter of the plan nearly every close of the composer would fade (to review on the Fold in 05.1-21)
 - [Phase 05.1]: 05.1-17: the icon and the accent of the + are gone by half the expansion, where the content starts; the icon turns its 45 degrees in that half (to review on the Fold in 05.1-21)
+- [Phase 05.1]: 05.1-18: a reversal rewinds the flight along its own fraction with the close spring, not animateTo, so a surface reopened mid-close has no bounce (to review on the Fold in 05.1-21)
+- [Phase 05.1]: 05.1-18: while a surface opens, a tap in the place of its origin closes it, also over a control drawn there (to review on the Fold in 05.1-21)
+- [Phase 05.1]: 05.1-18: a back gesture that starts mid-flight moves nothing until it ends; BACK_SEEK_MAX is 0.25 (to review on the Fold in 05.1-21)
 
 ### Pending Todos
 
@@ -307,6 +311,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T01:03:23.906Z
-Stopped at: Completed 05.1-17-PLAN.md
+Last session: 2026-12-10T01:29:21.587Z
+Stopped at: Completed 05.1-18-PLAN.md
 Resume file: None
