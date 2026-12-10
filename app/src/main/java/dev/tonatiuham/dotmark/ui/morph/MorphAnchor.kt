@@ -38,7 +38,8 @@ internal class MorphAnchor(val box: Modifier, val place: Modifier)
  * and has the rest of the window to grow into, `space.sm` away from its edges and from the bars. With no origin it goes to
  * the corner of its box under the status bar, where the origin would be.
  *
- * The origin is where it was when the surface opened: what happens to it meanwhile does not move the surface.
+ * The origin is where it was when the surface opened: what happens to it meanwhile does not move the surface. One that a
+ * fold finds open is not seen until it is known where that is, a frame or two later, so it never jumps there.
  */
 @Composable
 internal fun rememberMorphAnchor(key: MorphKey, open: Boolean, thumbSide: ThumbSide, maxWidth: Dp): MorphAnchor {
@@ -48,7 +49,11 @@ internal fun rememberMorphAnchor(key: MorphKey, open: Boolean, thumbSide: ThumbS
     // The box of the surface in the window, which a fold changes.
     var box by remember { mutableStateOf(Rect.Zero) }
     var spot by remember { mutableStateOf<MorphSpot?>(null) }
-    remember(open, box) { if (open) spot = host?.spotOf(key) }
+    var isFound by remember { mutableStateOf(!open) }
+    remember(open, box) {
+        if (open) spot = host?.spotOf(key)
+        if (spot != null) isFound = true
+    }
     LaunchedEffect(open, box) {
         // A surface that a fold finds open is composed before its origin is in its place.
         if (open) {
@@ -57,6 +62,7 @@ internal fun rememberMorphAnchor(key: MorphKey, open: Boolean, thumbSide: ThumbS
                 spot = host?.spotOf(key)
             }
         }
+        isFound = true
     }
     return MorphAnchor(
         box = Modifier.onPlaced { box = Rect(it.positionInRoot(), it.size.toSize()) },
@@ -87,7 +93,7 @@ internal fun rememberMorphAnchor(key: MorphKey, open: Boolean, thumbSide: ThumbS
                 ),
             )
             layout(width, height) {
-                surface.place(if (atEnd) edge - surface.width else edge, if (up) line - surface.height else line)
+                if (isFound) surface.place(if (atEnd) edge - surface.width else edge, if (up) line - surface.height else line)
             }
         },
     )
