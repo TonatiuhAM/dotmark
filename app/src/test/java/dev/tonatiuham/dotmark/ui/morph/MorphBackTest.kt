@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
@@ -50,8 +51,8 @@ class MorphBackTest {
     private lateinit var plus: Rect
     private lateinit var rest: Rect
 
-    private fun launch() {
-        app = rule.launchApp(folder)
+    private fun launch(after: List<String> = emptyList()) {
+        app = rule.launchApp(folder, after = after)
         plus = rule.onNodeWithContentDescription(PLUS).fetchSemanticsNode().boundsInRoot
     }
 
@@ -257,7 +258,8 @@ class MorphBackTest {
 
     /** What is open in the view model: what one "Atrás" has to close a part of. */
     private fun AppViewModel.openNow(): List<Any> =
-        listOf(composer.value != null, deleteConfirm.value != null, editTarget.value != null, menuOpen.value, discardOpen.value, formatListOpen.value, filterSheet.value != null, screen.value)
+        listOf(composer.value != null, deleteConfirm.value != null, editTarget.value != null, menuOpen.value, discardOpen.value, formatListOpen.value, filterSheet.value != null, screen.value) +
+            listOf(fixChoice.value != null, headingPreview.value != null, fixAllConfirm.value != null)
 
     /**
      * The host takes "Atrás" before anything else, so the top of its stack has to be what [AppViewModel.onBack] closes
@@ -265,7 +267,9 @@ class MorphBackTest {
      */
     @Test
     fun whatTheHostClosesIsWhatBackCloses() {
-        launch()
+        launch(after = listOf("  - [ ] torcida", "## 1.dic.mar"))
+        rule.waitUntil(5_000) { app.viewModel.formatProblems.value?.count == 2 }
+        fun AppViewModel.fix(kind: ProblemKind) = onFixProblem(checkNotNull(formatProblems.value).items.first { it.kind == kind })
         val states: List<Pair<String, AppViewModel.() -> Unit>> = listOf(
             "the composer" to { openComposer() },
             "the composer over a section" to {
@@ -299,6 +303,18 @@ class MorphBackTest {
             "the list of problems over a section" to {
                 navigate(Screen.Entries(ListScreen.MIGRADAS))
                 openFormatList()
+            },
+            "the confirmation of a heading over the list of problems" to {
+                openFormatList()
+                fix(ProblemKind.HEADING)
+            },
+            "the corrections of an entry over the list of problems" to {
+                openFormatList()
+                fix(ProblemKind.ENTRY)
+            },
+            "the confirmation of Corregir todo over the list of problems" to {
+                openFormatList()
+                onFixAll(checkNotNull(formatProblems.value))
             },
         )
         for ((name, arrange) in states) {

@@ -68,7 +68,9 @@ import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.sheets.DELETE_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.FIX_ALL_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.FIX_HOIST
+import dev.tonatiuham.dotmark.ui.sheets.FORMAT_FIX_ALL_TAG
 import dev.tonatiuham.dotmark.ui.sheets.FORMAT_LIST_TAG
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import java.io.File
@@ -99,6 +101,10 @@ private const val LEAVE = "Dejar como está"
 private const val PROBLEMS = "Problemas de formato"
 private const val REVIEW = "Revisar"
 private const val FIX = "Corregir"
+
+/** The spoken titles, and the buttons, of the two confirmations of a correction. */
+private const val FIX_HEADING = "Corregir encabezado"
+private const val FIX_ALL = "Corregir todo"
 
 /**
  * One surface over another (spec 18 §3.6, MORPH-15): the confirmation of a delete over the edit panel, and what corrects the
@@ -755,5 +761,315 @@ class MorphStackTest {
         rule.waitForIdle()
         assertNotNull("to the last one", rule.surfaceBounds(FIX))
         assertBounds("and the list does not move", rest, checkNotNull(problems()))
+    }
+
+    // ---- The corrections, over the list ----
+
+    /** A correction over the list: its spoken [title], the button it comes out of, the one that writes, and what it writes. */
+    private inner class Fix(val title: String, val opener: () -> SemanticsNodeInteraction, val confirm: () -> SemanticsNodeInteraction, val write: (String) -> String) {
+        fun bounds(): Rect? = rule.surfaceBounds(title)
+
+        fun button(): Rect = opener().fetchSemanticsNode().boundsInRoot
+
+        /** Opens it; says where it is. */
+        fun open(): Rect {
+            opener().performClick()
+            rule.waitForIdle()
+            return checkNotNull(bounds()) { "$title is not open" }
+        }
+    }
+
+    private fun fixes() = listOf(
+        // The third of the problems: none of the buttons over it is taken for its own.
+        Fix(FIX, { fixOf("ladeada") }, { clickable(FIX_HOIST) }) { it.replace("  - [ ] ladeada", "- [ ] ladeada") },
+        Fix(FIX_HEADING, { fixOf("## 1.dic.mar") }, { clickable(FIX_HEADING) }) { it.replace("## 1.dic.mar", "## 01.Dic.Mar") },
+        Fix(FIX_ALL, { rule.onNodeWithTag(FORMAT_FIX_ALL_TAG) }, { rule.onNodeWithTag(FIX_ALL_CONFIRM_TAG) }) {
+            it.replace("  - [ ]", "\t- [ ]").replace("## 1.dic.mar", "## 01.Dic.Mar")
+        },
+    )
+
+    /** What is on the screen in one frame: the list of problems and what is over it. */
+    private class Over(val list: Rect?, val fix: Rect?)
+
+    private fun Fix.frame() = Over(problems(), bounds())
+
+    private fun Fix.flight(change: () -> Unit): List<Over> = rule.eachFrame(change = change) { frame() }
+
+    private fun assertListStays(list: Rect, frames: List<Over>) {
+        frames.forEachIndexed { i, frame -> assertBounds("the list in frame $i", list, checkNotNull(frame.list), tolerance = 0.5f) }
+    }
+
+    /** Which of the corrections are open. */
+    private fun openFixes(): List<String> = listOfNotNull(
+        FIX.takeIf { viewModel.fixChoice.value != null },
+        FIX_HEADING.takeIf { viewModel.headingPreview.value != null },
+        FIX_ALL.takeIf { viewModel.fixAllConfirm.value != null },
+    )
+
+    private fun closeFixes() {
+        rule.runOnUiThread {
+            viewModel.closeFixChoice()
+            viewModel.onCancelHeadingFix()
+            viewModel.onCancelFixAll()
+        }
+        rule.waitForIdle()
+    }
+
+    private fun assertTheFixesAreTheirButtons(panes: PaneLayout) {
+        launch(*broken, panes = panes)
+        val list = openProblems()
+        val pane = tagged(CONTENT_PANE_TAG)
+        for (fix in fixes()) {
+            val button = fix.button()
+            val ways = listOfNotNull<Pair<String, () -> Unit>>(
+                (LEAVE to { rule.onNodeWithText(LEAVE).performClick(); Unit }).takeIf { fix.title != FIX },
+                "the scrim" to ::tapScrim,
+                "back" to { back() },
+            )
+            for ((way, leave) in ways) {
+                val what = "${fix.title}, $way"
+                val opening = fix.flight { fix.opener().performClick() }
+                val rest = checkNotNull(fix.bounds()) { "$what: it is not open" }
+                assertBounds("$what: the first frame is the button", button, opening.firstNotNullOf { it.fix })
+                assertBounds("$what: the last one is at its place", rest, checkNotNull(opening.last().fix))
+                assertEquals("$what: docked at the bottom", pane.bottom, rest.bottom, 1f)
+                assertEquals("$what: as wide as its pane", pane.left to pane.right, rest.left to rest.right)
+                assertTrue("$what: lower than the list", rest.top > list.top)
+
+                val closing = fix.flight(leave)
+                assertBounds("$what: the last frame is the button", button, closing.mapNotNull { it.fix }.last(), tolerance = 2f)
+                assertNull("$what: it is gone", fix.bounds())
+                assertListStays(list, opening + closing)
+                assertTrue("$what: the list is open", viewModel.formatListOpen.value)
+            }
+            assertBounds("${fix.title}: the button is where it was", button, fix.button())
+        }
+        assertNothingWritten()
+    }
+
+    @Test
+    fun aFixIsBornFromItsButtonOverTheList() = assertTheFixesAreTheirButtons(PaneLayout.ONE)
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun aFixIsBornFromItsButtonOverTheListOnTwoPanes() = assertTheFixesAreTheirButtons(PaneLayout.TWO)
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theListIsDrawnUnderTheFixAndDimmedInEveryFrame() {
+        launch(*broken, glass = PlainGlass(Color.Green))
+        val list = openProblems()
+        val bare = Offset(list.left + 4f, list.top + 60f)
+        fun light(at: Offset): Float = Color(windowPixels(rule.activity).getPixel(at.x.toInt(), at.y.toInt())).green
+        assertEquals("the list", 1f, light(bare), 0.01f)
+        for (fix in fixes()) {
+            val darker = rule.eachFrame(frames = 40, change = { fix.opener().performClick() }) { light(bare) }
+            val rest = checkNotNull(fix.bounds())
+            assertEquals("${fix.title}: the list is dimmed", 0.68f, darker.last(), 0.02f)
+            darker.zipWithNext().forEachIndexed { i, (a, b) -> assertTrue("${fix.title}: never lighter (frame $i): $darker", b <= a + 0.01f) }
+            assertEquals("${fix.title}: and it is not", 1f, light(Offset(rest.left + 4f, rest.center.y)), 0.01f)
+
+            val lighter = rule.eachFrame(frames = 40, change = { back() }) { light(bare) }
+            lighter.zipWithNext().forEachIndexed { i, (a, b) -> assertTrue("${fix.title}: never darker (frame $i): $lighter", b >= a - 0.01f) }
+            assertEquals("${fix.title}: the list again", 1f, lighter.last(), 0.01f)
+        }
+    }
+
+    @Test
+    fun theBackGestureMovesOnlyTheFixAndClosesItBeforeTheList() {
+        launch(*broken)
+        val list = openProblems()
+        for (fix in fixes()) {
+            val rest = fix.open()
+            drag(0.8f)
+            val dragged = fix.frame()
+            val held = checkNotNull(dragged.fix)
+            assertTrue("${fix.title} follows the finger: $held", held.width < rest.width - 4f || held.height < rest.height - 4f)
+            assertListStays(list, listOf(dragged) + fix.flight { back { dispatchOnBackCancelled() } })
+            assertBounds("${fix.title}: let go early it stays", rest, checkNotNull(fix.bounds()))
+
+            drag(0.8f)
+            assertListStays(list, fix.flight { back() })
+            assertNull("${fix.title}: let go late it closes", fix.bounds())
+            assertEquals(emptyList<String>(), openFixes())
+        }
+        drag(0.8f)
+        assertTrue("the next one moves the list", checkNotNull(problems()).width < list.width - 4f)
+        back()
+        rule.waitForIdle()
+        assertNull("and closes it", problems())
+        assertFalse(viewModel.formatListOpen.value)
+        assertNothingWritten()
+    }
+
+    @Test
+    fun onlyTheFixIsThereForTalkBack() {
+        launch(*broken)
+        openProblems()
+        val fix = fixes().first()
+        rule.onNodeWithTag(FORMAT_LIST_TAG).assert(!hidden)
+        fix.open()
+        rule.onNodeWithTag(FORMAT_LIST_TAG).assert(hidden)
+        fix.confirm().assert(!hidden)
+        back()
+        rule.waitForIdle()
+        rule.onNodeWithTag(FORMAT_LIST_TAG).assert(!hidden)
+    }
+
+    @Test
+    fun aFixThatLandsFadesAndKeepsTheList() {
+        launch(*broken)
+        val list = openProblems()
+        var expected = original
+        for (fix in fixes()) {
+            val rest = fix.open()
+            val frames = writing({ fix.confirm().performClick() }) { fix.frame() }
+
+            expected = fix.write(expected)
+            assertEquals("${fix.title} is written", expected, file.readText())
+            assertFades(fix.title, rest, frames.map { it.fix })
+            assertListStays(list, frames)
+            assertEquals(emptyList<String>(), openFixes())
+        }
+        assertTrue("the list is open", viewModel.formatListOpen.value)
+        assertEquals("with no problem left", 0, rule.onAllNodesWithText(FIX).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun ofADiscardedFixOnlyTheListMorphsAndVerQuePasoTakesATap() {
+        launch(*broken)
+        for (index in fixes().indices) {
+            val list = openProblems()
+            val fix = fixes()[index]
+            val rest = fix.open()
+            val outside = file.readText().replace("ladeada", "ladeada $index").replace("## 1.dic.mar", "##  1.dic.mar".takeIf { index == 1 } ?: "## 1.dic.mar")
+            file.writeText(outside)
+            val frames = writing({ fix.confirm().performClick() }) { fix.frame() }
+
+            assertFades(fix.title, rest, frames.map { it.fix })
+            val button = clickable(REVIEW).fetchSemanticsNode().boundsInRoot
+            assertBounds("${fix.title}: the list goes to $REVIEW", button, frames.mapNotNull { it.list }.last(), tolerance = 2f)
+            assertTrue("${fix.title}: from its place", frames.mapNotNull { it.list }.any { it.width in button.width + 4f..list.width - 4f })
+            assertNull("${fix.title}: the list is gone", problems())
+            assertFalse(viewModel.formatListOpen.value)
+            assertEquals("${fix.title} writes nothing", outside, file.readText())
+
+            clickable("Ver qué pasó").performClick()
+            rule.waitForIdle()
+            assertTrue("${fix.title}: the notice takes the tap", viewModel.discardOpen.value)
+            rule.runOnUiThread { viewModel.dismissDiscard() }
+            rule.waitForIdle()
+        }
+    }
+
+    // ---- The corrections write once, and only when they are confirmed ----
+
+    @Test
+    fun twoQuickTapsOnAFixWriteOnceAndATapOnTheScrimAfterOpensNothing() {
+        launch(*broken)
+        openProblems()
+        var expected = original
+        for (fix in fixes()) {
+            fix.open()
+            val place = fix.confirm().fetchSemanticsNode().boundsInRoot.center
+            rule.mainClock.autoAdvance = false
+            tapAt(place)
+            tapAt(place)
+            repeat(3) { oneFrame() }
+            assertNotNull("${fix.title} is closing", fix.bounds())
+            tapAt(place)
+            tapScrim()
+            repeat(3) { oneFrame() }
+            tapScrim()
+            rule.mainClock.autoAdvance = true
+            waitFor(::isSettled)
+
+            expected = fix.write(expected)
+            assertEquals("${fix.title} is written once", expected, file.readText())
+            assertEquals("nothing opens again", emptyList<String>(), openFixes())
+            assertNull(fix.bounds())
+            assertNotNull("the list is open", problems())
+        }
+        assertEquals("nothing can be undone (ADR-138)", 0, rule.onAllNodesWithText("Deshacer").fetchSemanticsNodes().size)
+    }
+
+    /** With the fonts of the phone, and from the last row in sight: what it opens ends over it. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aSecondQuickTapOnWhatOpensAFixWritesNothing() {
+        launch("- [ ] uno", "## 1.dic.mar", "- [ ] dos", *Array(40) { "  - [ ] torcida $it" })
+        openProblems()
+        val last = rule.onAllNodes(hasText(FIX) and hasAnyAncestor(hasTestTag(FORMAT_LIST_TAG))).fetchSemanticsNodes()
+            .map { it.boundsInRoot }.last { it.height >= 48f }
+        val openers = listOf(last, fixOf("## 1.dic.mar").fetchSemanticsNode().boundsInRoot, tagged(FORMAT_FIX_ALL_TAG))
+        for (opener in openers) for (frames in listOf(0, 1, 2, 3, 4, 6, 8, 10, 14)) {
+            for (aside in listOf(Offset.Zero, Offset(-40f, 0f), Offset(0f, -30f), Offset(0f, 30f), Offset(-40f, -30f))) {
+                rule.mainClock.autoAdvance = false
+                tapAt(opener.center)
+                repeat(frames) { oneFrame() }
+                tapAt(opener.center + aside)
+                rule.mainClock.autoAdvance = true
+                waitFor(::isSettled)
+                assertEquals("$opener, after $frames frames, $aside aside", original, file.readText())
+                closeFixes()
+                assertNotNull("the list is open", problems())
+            }
+        }
+    }
+
+    @Test
+    fun aFixThatClosesCanBeOpenedAgainAsItWas() {
+        launch(*broken)
+        openProblems()
+        for (fix in fixes()) {
+            val rest = fix.open()
+            rule.mainClock.autoAdvance = false
+            tapScrim()
+            repeat(6) { oneFrame() }
+            val closing = checkNotNull(fix.bounds())
+            assertTrue("${fix.title} is closing", closing.width < rest.width || closing.height < rest.height)
+            tapScrim()
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+            assertBounds("${fix.title}: a tap beside it opens it again", rest, checkNotNull(fix.bounds()))
+            assertEquals(listOf(fix.title), openFixes())
+            assertNothingWritten()
+            closeFixes()
+        }
+    }
+
+    // ---- A fold ----
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun aFoldWithAFixOpenLeavesItAndTheListOpenAndInOrder() {
+        val restoration = StateRestorationTester(rule)
+        launch(*broken, restoration = restoration)
+        openProblems()
+        for (fix in fixes()) {
+            layout = PaneLayout.ONE
+            restoration.emulateSavedInstanceStateRestore()
+            rule.waitForIdle()
+            fix.open()
+
+            layout = PaneLayout.TWO
+            restoration.emulateSavedInstanceStateRestore()
+            rule.waitForIdle()
+            val list = checkNotNull(problems()) { "the list is not open" }
+            val rest = checkNotNull(fix.bounds()) { "${fix.title} is not open" }
+            val pane = tagged(CONTENT_PANE_TAG)
+            for (it in listOf(list, rest)) assertEquals("at rest in its pane", listOf(pane.left, pane.right, pane.bottom), listOf(it.left, it.right, it.bottom))
+            val frames = fix.flight { }
+            assertListStays(list, frames)
+            frames.forEach { assertBounds("${fix.title} does not move", rest, checkNotNull(it.fix)) }
+
+            val closing = fix.flight { back() }
+            assertBounds("${fix.title} goes first, to its button", fix.button(), closing.mapNotNull { it.fix }.last(), tolerance = 2f)
+            assertListStays(list, closing)
+        }
+        back()
+        rule.waitForIdle()
+        assertNull(problems())
+        assertNothingWritten()
     }
 }

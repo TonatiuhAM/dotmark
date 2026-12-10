@@ -96,16 +96,20 @@ internal class LaunchedApp(val viewModel: AppViewModel, val file: File, layout: 
     var layout by mutableStateOf(layout)
 }
 
-/** The real app over a file in [folder] with one day of [tasks], thirty by default, on [layout] and for the given hand. */
+/**
+ * The real app over a file in [folder] with one day of [tasks], thirty by default, on [layout] and for the given hand. The
+ * lines [after] them are as they are.
+ */
 internal fun ComposeContentTestRule.launchApp(
     folder: TemporaryFolder,
     layout: PaneLayout = PaneLayout.ONE,
     leftHanded: Boolean = false,
     glass: GlassBackend? = null,
     tasks: List<String> = (1..30).map { "tarea $it" },
+    after: List<String> = emptyList(),
 ): LaunchedApp {
     val today = LocalDate.of(2026, 12, 2)
-    val lines = listOf("# 2026", "", dayHeading(today)) + tasks.map { "- [ ] $it" }
+    val lines = listOf("# 2026", "", dayHeading(today)) + tasks.map { "- [ ] $it" } + after
     val file = folder.newFile("bujo.md").also { it.writeText(lines.joinToString("\n", postfix = "\n")) }
     val preferences = InMemoryPreferencesStore()
     runBlocking { preferences.setLeftHanded(leftHanded) }
