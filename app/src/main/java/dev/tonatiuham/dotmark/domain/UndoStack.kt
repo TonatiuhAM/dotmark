@@ -4,8 +4,8 @@ import dev.tonatiuham.dotmark.core.action.EditAction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** The undoable actions (D-07, ADR-138): only these four push an entry. */
-enum class UndoKind { COMPLETED, MIGRATED, CANCELLED, DELETED }
+/** The undoable actions (D-07, ADR-138, ADR-240): only these push an entry. */
+enum class UndoKind { COMPLETED, MIGRATED, CANCELLED, DELETED, CONVERTED_TO_NOTE }
 
 /** One undo level: what was done and the recorded inverse, as an action anchored on the model it was written to. */
 data class UndoEntry(val kind: UndoKind, val action: EditAction)

@@ -12,7 +12,7 @@ import dev.tonatiuham.dotmark.core.parse.EntryScanner
 
 /**
  * Entry actions of spec 03 section 3.11 as edits: edit the text and tags of a task or note, convert a note into a
- * task, and delete an entry with all its descendants (ADR-084). Every written line is re-parsed and must be the
+ * task or a pending task into a note (ADR-240), and delete an entry with all its descendants (ADR-084). Every written line is re-parsed and must be the
  * intended entry (EDIT-05, D-14). MalformedEntry lines, headings and opaque lines are never targets (D-20).
  */
 object EntryEdits {
@@ -69,6 +69,27 @@ object EntryEdits {
         val after = EntryScanner.scan(replacement.text)
         if (after !is LineKind.Task || after.state != TaskState.PENDING || after.level != note.level ||
             after.rawText != note.rawText
+        ) {
+            return EditOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
+        }
+        return EditOutcome.Ready(Edit(listOf(LineOp.ReplaceLine(index, old, replacement))))
+    }
+
+    /**
+     * `- [ ] texto` becomes `- texto` (spec 03 section 3.11, ADR-240): only the checkbox goes, with the one space after it if
+     * there is one. Any other state than pending would be lost, so only a pending task is converted.
+     */
+    fun convertTaskToNote(model: JournalModel, index: Int): EditOutcome {
+        if (index !in 0 until model.size) return EditOutcome.Rejected(RejectReason.INDEX_OUT_OF_RANGE)
+        val task = model.kindAt(index) as? LineKind.Task ?: return EditOutcome.Rejected(RejectReason.NOT_A_TASK)
+        if (task.state != TaskState.PENDING) return EditOutcome.Rejected(RejectReason.TRANSITION_NOT_SUPPORTED)
+
+        val old = model.document.lines[index]
+        val replacement = RawLine(old.text.substring(0, task.indent.length + 2) + task.rawText, old.eol)
+
+        val after = EntryScanner.scan(replacement.text)
+        if (after !is LineKind.Note || after.level != task.level || after.rawText != task.rawText ||
+            after.tags != task.tags || after.text != task.text
         ) {
             return EditOutcome.Rejected(RejectReason.REPARSE_MISMATCH)
         }

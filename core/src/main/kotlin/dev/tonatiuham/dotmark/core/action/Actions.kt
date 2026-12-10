@@ -55,6 +55,11 @@ object Actions {
             EntryEdits.convertNoteToTask(m, i).toPlanResult()
         }
 
+    fun convertTaskToNote(model: JournalModel, index: Int): Action =
+        anchored(model, index, ActionKind.CONVERT_TASK, withDescendants = false) { m, i ->
+            EntryEdits.convertTaskToNote(m, i).toPlanResult()
+        }
+
     fun fixDayHeading(model: JournalModel, index: Int): Action =
         anchored(model, index, ActionKind.FIX_DAY_HEADING, withDescendants = false) { m, i ->
             when (val fix = FixEdits.fixDayHeading(m, i)) {

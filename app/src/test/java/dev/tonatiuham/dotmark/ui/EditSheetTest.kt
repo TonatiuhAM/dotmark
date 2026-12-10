@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -211,12 +212,12 @@ class EditSheetTest {
 
         rule.onNodeWithTag(EDIT_TEXT_TAG).performTextClearance()
         rule.onNodeWithTag(EDIT_TEXT_TAG).performTextInput("nuevo")
-        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performScrollTo().performClick()
         assertEquals(listOf("nuevo" to listOf("CASA")), calls.saved)
 
         // The chip of CASA is removed; saving writes no tags.
-        rule.onAllNodesWithText("CASA")[0].performClick()
-        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+        rule.onAllNodesWithText("CASA")[0].performScrollTo().performClick()
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performScrollTo().performClick()
         assertEquals("nuevo" to emptyList<String>(), calls.saved.last())
     }
 

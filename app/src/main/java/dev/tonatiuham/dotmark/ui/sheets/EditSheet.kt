@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
+import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.domain.entryInputProblem
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.RowKind
@@ -48,13 +49,15 @@ internal const val MORPH_TEXT_TAG = "morphText"
 internal const val ACTION_SAVE = "Guardar cambios"
 internal const val ACTION_ADD_SUBTASK = "Añadir subtarea"
 internal const val ACTION_ADD_SUBNOTE = "Añadir subnota"
-internal const val ACTION_CONVERT = "Convertir en tarea"
+internal const val ACTION_CONVERT_TO_TASK = "Convertir en tarea"
+internal const val ACTION_CONVERT_TO_NOTE = "Convertir en nota"
 internal const val ACTION_DELETE = "Borrar"
 
 /**
  * The edit sheet of an entry (spec 06 section 3.4, spec 08, UI-SPEC "EditSheet and EntryComposer"): the glass panel the
  * card with [morphKey] becomes (spec 18 section 3.3), with the entry's text and tags and, in this order and each only when it applies, "Añadir subtarea" and "Añadir subnota"
- * (first-level entries only, ADR-037), "Convertir en tarea" (notes only), "Corregir" (malformed entries only, which
+ * (first-level entries only, ADR-037), "Convertir en tarea" (notes
+ * only) or "Convertir en nota" (pending tasks only, whose state is not lost, ADR-240), "Corregir" (malformed entries only, which
  * expands "Pasar a nivel superior" and, when [canMakeChild], "Hacer subtarea de la anterior") and "Borrar" in the error
  * color. "Borrar" deletes the entry with its children at once, without a confirmation (ADR-084, ADR-088). "Guardar
  * cambios" is the single accent button; it is disabled for blank text and while [busy]. Every action is disabled while
@@ -147,9 +150,7 @@ fun EditSheet(
             SheetAction(ACTION_ADD_SUBTASK, onClick = { onAddChild(NewEntryKind.TASK) }, enabled = !busy)
             SheetAction(ACTION_ADD_SUBNOTE, onClick = { onAddChild(NewEntryKind.NOTE) }, enabled = !busy)
         }
-        if (row.kind == RowKind.Note) {
-            SheetAction(ACTION_CONVERT, onClick = onConvert, enabled = !busy)
-        }
+        conversionOf(row.kind)?.let { SheetAction(it, onClick = onConvert, enabled = !busy) }
         if (malformed) {
             SheetAction(ACTION_FIX, onClick = { showFix = true }, enabled = !busy)
             if (showFix) {
@@ -166,6 +167,13 @@ fun EditSheet(
             )
         }
     }
+}
+
+/** The conversion an entry of [kind] offers, or null with none (spec 06 section 3.4.2). */
+private fun conversionOf(kind: RowKind): String? = when (kind) {
+    RowKind.Note -> ACTION_CONVERT_TO_TASK
+    is RowKind.Task -> ACTION_CONVERT_TO_NOTE.takeIf { kind.state == TaskState.PENDING }
+    RowKind.Malformed -> null
 }
 
 /** The colors of a field whose text is drawn by [TravellingText]. */

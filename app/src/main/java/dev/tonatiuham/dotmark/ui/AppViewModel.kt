@@ -693,10 +693,17 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /** "Convertir en tarea" of a note. */
+    /** "Convertir en tarea" of a note, and "Convertir en nota" of a pending task (ADR-240). */
     fun onConvert() {
         val target = _editTarget.value ?: return
-        sheetWrite(noteTarget = true) { entryUseCases.convertNoteToTask(target.model, target.row.index) }
+        val isNote = target.row.kind == RowKind.Note
+        sheetWrite(noteTarget = isNote) {
+            if (isNote) {
+                entryUseCases.convertNoteToTask(target.model, target.row.index)
+            } else {
+                container.taskUseCases.convertTaskToNote(target.model, target.row.index)
+            }
+        }
     }
 
     /** "Pasar a nivel superior" of a malformed entry (from its edit sheet or the format list). */
@@ -1074,6 +1081,7 @@ fun UndoKind.noticeText(): String = when (this) {
     UndoKind.MIGRATED -> "Tarea migrada"
     UndoKind.CANCELLED -> "Tarea cancelada"
     UndoKind.DELETED -> "Entrada borrada"
+    UndoKind.CONVERTED_TO_NOTE -> "Convertida en nota"
 }
 
 internal const val WRITE_FAILED_TEXT = "No se pudo guardar el cambio. El archivo no se modificó."

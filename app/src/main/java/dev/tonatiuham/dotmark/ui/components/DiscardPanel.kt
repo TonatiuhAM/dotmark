@@ -73,6 +73,7 @@ internal fun ActionKind.attemptedLabel(): String = when (this) {
     ActionKind.UNCANCEL -> "Descancelar"
     ActionKind.EDIT_ENTRY -> "Guardar cambios"
     ActionKind.CONVERT_NOTE -> "Convertir en tarea"
+    ActionKind.CONVERT_TASK -> "Convertir en nota"
     ActionKind.DELETE_ENTRY -> "Borrar"
     ActionKind.FIX_DAY_HEADING -> "Corregir encabezado"
     ActionKind.HOIST_MALFORMED -> "Pasar a nivel superior"

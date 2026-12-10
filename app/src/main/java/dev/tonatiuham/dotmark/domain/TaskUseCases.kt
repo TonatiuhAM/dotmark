@@ -18,7 +18,7 @@ import dev.tonatiuham.dotmark.data.WriteOutcome
  * action's anchors carry what the user saw, and the repository retargets or discards them against the current file,
  * so a change between render and tap never writes another line (Pitfall 3).
  *
- * An undo entry is pushed only after a written complete, migrate, cancel or delete (D-07, ADR-138).
+ * An undo entry is pushed only after a written complete, migrate, cancel, delete (D-07, ADR-138) or conversion (ADR-240).
  */
 class TaskUseCases(
     private val repository: FileRepository,
@@ -53,6 +53,10 @@ class TaskUseCases(
 
     suspend fun delete(model: JournalModel, index: Int): UseCaseResult =
         run(model, Actions.deleteEntry(model, index), UndoKind.DELETED, targetLine(model, index))
+
+    /** A pending task becomes a note (ADR-240). */
+    suspend fun convertTaskToNote(model: JournalModel, index: Int): UseCaseResult =
+        run(model, Actions.convertTaskToNote(model, index), UndoKind.CONVERTED_TO_NOTE, targetLine(model, index))
 
     /**
      * Applies the newest undo entry. The entry is popped before its write, so it can never be applied twice. It is

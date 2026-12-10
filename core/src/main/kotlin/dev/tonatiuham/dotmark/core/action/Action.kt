@@ -14,6 +14,7 @@ enum class ActionKind {
     UNCANCEL,
     EDIT_ENTRY,
     CONVERT_NOTE,
+    CONVERT_TASK,
     DELETE_ENTRY,
     FIX_DAY_HEADING,
     HOIST_MALFORMED,
