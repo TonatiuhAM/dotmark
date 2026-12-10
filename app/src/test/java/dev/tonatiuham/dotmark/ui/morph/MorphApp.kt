@@ -86,6 +86,10 @@ internal class MorphApp(val rule: AndroidComposeTestRule<*, ComponentActivity>, 
         private set
     lateinit var file: File
         private set
+    private lateinit var container: AppContainer
+
+    /** How many writes there are to undo. */
+    val undoable: Int get() = container.undoStack.size
 
     /** The panes the app is in; changing them is a fold with no recreation. */
     var panes by mutableStateOf(PaneLayout.ONE)
@@ -105,20 +109,24 @@ internal class MorphApp(val rule: AndroidComposeTestRule<*, ComponentActivity>, 
             (if (broken) listOf(" - [ ] mal", "- [ ] buena", "  - [ ] torcida") else emptyList()) +
             (1..30).map { "- [ ] tarea $it" } +
             (if (broken) listOf("", "## 1.dic.mar", "- [ ] rota") else emptyList()) +
-            listOf("", dayHeading(yesterday), "- [ ] vieja", "", dayHeading(LocalDate.of(2026, 11, 28)), "- [ ] de noviembre")
+            listOf("", dayHeading(yesterday), "- [ ] vieja", "- [x] hecha", "", dayHeading(LocalDate.of(2026, 11, 28)), "- [ ] de noviembre")
 
     fun launch(
         layout: PaneLayout,
         broken: Boolean = false,
         glass: GlassBackend? = null,
         keyboard: SoftwareKeyboardController? = null,
+        readOnly: Boolean = false,
     ) {
         panes = layout
         file = folder.newFile("bujo.md").also { it.writeText(journal(broken).joinToString("\n", postfix = "\n")) }
+        // A byte that is not UTF-8 makes it read-only (ADR-148).
+        if (readOnly) file.appendBytes(byteArrayOf(0xE9.toByte(), '\n'.code.toByte()))
         val preferences = InMemoryPreferencesStore()
         val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
         runBlocking { repository.setActiveFile(file.absolutePath) }
-        viewModel = AppViewModel(AppContainer(repository, preferences, PermissionChecker { true }, Clock { today }))
+        container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
+        viewModel = AppViewModel(container)
         rule.setContent {
             if (composed) {
                 CompositionLocalProvider(
@@ -128,7 +136,7 @@ internal class MorphApp(val rule: AndroidComposeTestRule<*, ComponentActivity>, 
                 ) { AppRoot(viewModel, paneLayout = panes) }
             }
         }
-        waitFor { count(SHELL_TITLE_TAG) == 1 && isSettled() && viewModel.recentDone.value != null }
+        waitFor { count(SHELL_TITLE_TAG) == 1 && isSettled() && (readOnly || viewModel.recentDone.value != null) }
     }
 
     /** Whether nothing is being written and what the list shows was read from the file as it is. */
