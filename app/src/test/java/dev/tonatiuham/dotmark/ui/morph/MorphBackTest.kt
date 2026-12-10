@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -328,6 +329,11 @@ class MorphBackTest {
                 navigate(Screen.Entries(ListScreen.MIGRADAS))
                 openDiscard()
             },
+            "the settings" to { openSettings() },
+            "the settings over a section" to {
+                navigate(Screen.Entries(ListScreen.MIGRADAS))
+                openSettings()
+            },
             "Ver qué pasó in the ritual" to {
                 openRitual()
                 openDiscard()
@@ -358,11 +364,14 @@ class MorphBackTest {
         }
 
         // The time picker is the settings' own, so the view model knows only that something is over them.
+        fun scrims() = rule.onAllNodesWithTag(SHEET_SCRIM_TAG).fetchSemanticsNodes().size
         rule.runOnUiThread { app.viewModel.openSettings() }
         rule.waitForIdle()
+        assertEquals("the settings alone dim nothing", 0, scrims())
         rule.onNodeWithTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + "NIGHT").performScrollTo().performClick()
         rule.waitForIdle()
         assertTrue("the time picker is open", app.viewModel.contentOverlayOpen.value)
+        assertEquals("and dims them", 1, scrims())
         for ((screen, left) in listOf("the picker" to Screen.Settings, "the settings" to Screen.Home)) {
             back { onBackPressed() }
             rule.waitForIdle()

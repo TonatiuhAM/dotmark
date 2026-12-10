@@ -58,7 +58,7 @@ private const val INNER_SCREEN = "w933dp-h704dp"
 /**
  * NAV-07 and NAV-08 under Robolectric (spec 17 §4.3, ADR-230, ADR-231): a section change slides only the list, by the order
  * of the form shown, inside a frame whose controls neither slide nor double; a change to or from a screen that is not a
- * section fades; a change of rows inside a section starts no transition; the "+" is back after every section change; and
+ * section does not slide; a change of rows inside a section starts no transition; the "+" is back after every section change; and
  * the E12 backstops of the UI-SPEC (empty, one-row, filtered-to-zero and reloading lists). The main clock is paused to read
  * the frames in the middle of a change.
  */
@@ -224,37 +224,37 @@ class ListSlideTest {
     @Config(qualifiers = INNER_SCREEN)
     fun onTwoPanesADayViewFadesInAndOutWithoutSliding() = aDayViewFadesInAndOutWithoutSliding()
 
-    /** The settings are not a section: opening and leaving them cross-fades with the list, nothing slides (NAV-08). */
-    private fun theSettingsFadeInAndOutWithoutSliding() {
+    /** The settings are not a section: they come out of their control and go back, and nothing slides (NAV-08, spec 18 §3.4). */
+    private fun theSettingsOpenAndCloseWithoutSliding() {
         val viewModel = launch()
         val rest = titleTop("Pendientes")
         navigate(viewModel, Screen.Settings)
         val settingsRest = settingsTop()
-        rule.runOnUiThread { viewModel.onBack() }
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
         assertEquals(listOf("Pendientes"), titles())
 
         navigatePaused(viewModel, Screen.Settings)
-        assertEquals("the settings fade in at their resting top", settingsRest, settingsTop(), 0.5f)
-        assertEquals("the list fades out in place, not cut", rest, titleTop("Pendientes"), 0.5f)
+        assertTrue("the settings are on their way to the top", settingsTop() > settingsRest + 1f)
+        assertEquals("what is under them is not read", emptyList<String>(), titles())
         runToIdle()
+        assertEquals(settingsRest, settingsTop(), 0.5f)
         assertEquals(emptyList<String>(), titles())
 
-        pausedChange { viewModel.onBack() }
-        assertEquals("the list fades back in at its resting top", rest, titleTop("Pendientes"), 0.5f)
-        assertEquals("the settings fade out in place, not cut", 1, settingsShown())
-        assertEquals(settingsRest, settingsTop(), 0.5f)
-        runToIdle()
+        pausedChange { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        assertEquals("the list is at its resting top", rest, titleTop("Pendientes"), 0.5f)
+        assertEquals("the settings are still there", 1, settingsShown())
+        runToIdle { assertEquals("the list does not move", rest, titleTop("Pendientes"), 0.5f) }
         assertEquals(0, settingsShown())
         assertEquals(listOf("Pendientes"), titles())
     }
 
     @Test
-    fun onOnePaneTheSettingsFadeInAndOutWithoutSliding() = theSettingsFadeInAndOutWithoutSliding()
+    fun onOnePaneTheSettingsOpenAndCloseWithoutSliding() = theSettingsOpenAndCloseWithoutSliding()
 
     @Test
     @Config(qualifiers = INNER_SCREEN)
-    fun onTwoPanesTheSettingsFadeInAndOutWithoutSliding() = theSettingsFadeInAndOutWithoutSliding()
+    fun onTwoPanesTheSettingsOpenAndCloseWithoutSliding() = theSettingsOpenAndCloseWithoutSliding()
 
     @Test
     fun tickingARowChangesTheRowsWithoutATransition() {
