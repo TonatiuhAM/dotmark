@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.unit.toSize
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.domain.HeadingFixPreview
@@ -32,6 +35,7 @@ import dev.tonatiuham.dotmark.domain.projection.FormatProblem
 import dev.tonatiuham.dotmark.domain.projection.FormatProblemList
 import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.domain.projection.RowKind
+import dev.tonatiuham.dotmark.ui.components.TAG_PILL_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EditSheet
@@ -105,23 +109,124 @@ class EditSheetTest {
         }
     }
 
-    private fun top(text: String): Float = rule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+    private var shown by mutableStateOf(row())
 
-    private fun topOfTag(tag: String): Float = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top
+    /** The sheet of [shown], a new one every time it changes. */
+    private fun showShown() {
+        rule.setContent {
+            DotmarkTheme {
+                key(shown) {
+                    EditSheet(
+                        row = shown,
+                        suggestions = emptyList(),
+                        busy = false,
+                        canMakeChild = true,
+                        onSave = { _, _ -> },
+                        onAddChild = {},
+                        onConvert = { _, _ -> },
+                        onFixHoist = {},
+                        onFixChild = {},
+                        onDelete = {},
+                        onDismiss = {},
+                        id = shown,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun SemanticsNode.place(): Rect = Rect(positionInRoot, size.toSize())
+
+    /** Where the button [text] is, even out of the window: the panel scrolls. */
+    private fun place(text: String): Rect = rule.onNodeWithText(text).fetchSemanticsNode().place()
+
+    private fun placeOfTag(tag: String): Rect = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().place()
+
+    /** "Borrar" is at the left edge of the panel and "Guardar cambios" at the right one, on one line, under [over]. */
+    private fun assertFoot(over: Rect) {
+        val field = placeOfTag(EDIT_TEXT_TAG)
+        val (delete, save) = place("Borrar") to placeOfTag(EDIT_SAVE_TAG)
+        assertEquals("Borrar, at the left", field.left, delete.left, 0.5f)
+        assertEquals("Guardar cambios, at the right", field.right, save.right, 0.5f)
+        assertTrue("apart: $delete, $save", delete.right < save.left)
+        assertEquals("on one line", delete.center.y, save.center.y, 0.5f)
+        assertTrue("under the rest: $over, $delete", over.bottom < delete.top)
+    }
+
+    /** The two "Añadir" are side by side, from one edge of the panel to the other, and [third] is under the first. */
+    private fun assertTwoColumns(third: String?) {
+        val field = placeOfTag(EDIT_TEXT_TAG)
+        val (subtask, subnote) = place("Añadir subtarea") to place("Añadir subnota")
+        assertTrue("under the tags", placeOfTag(TAG_FIELD_TAG).bottom < subtask.top)
+        assertEquals("side by side", subtask.top, subnote.top, 0f)
+        assertEquals("as wide one as the other", subtask.size, subnote.size)
+        assertEquals("at the left", field.left, subtask.left, 0.5f)
+        assertEquals("at the right", field.right, subnote.right, 0.5f)
+        assertTrue("apart", subtask.right < subnote.left)
+        if (third == null) {
+            assertFoot(subtask)
+        } else {
+            val convert = place(third)
+            assertTrue("$third, on the second row", subtask.bottom < convert.top)
+            assertEquals("$third, under the first", subtask.left to subtask.width, convert.left to convert.width)
+            assertFoot(convert)
+        }
+    }
 
     @Test
     fun aFirstLevelPendingTaskShowsTextTagsChildActionsAndBorrarInThatOrder() {
         showSheet(row())
 
-        val text = topOfTag(EDIT_TEXT_TAG)
-        val tags = topOfTag(TAG_FIELD_TAG)
-        val subtask = top("Añadir subtarea")
-        val subnote = top("Añadir subnota")
-        val delete = top("Borrar")
-        assertTrue("text, tags, subtarea, subnota, Borrar", text < tags && tags < subtask && subtask < subnote && subnote < delete)
+        assertTrue("text, tags", placeOfTag(EDIT_TEXT_TAG).bottom < placeOfTag(TAG_FIELD_TAG).top)
+        assertTwoColumns(third = "Convertir en nota")
         rule.onAllNodesWithText("Convertir en tarea").assertCountEquals(0)
         rule.onAllNodesWithText("Corregir").assertCountEquals(0)
         rule.onNodeWithTag(EDIT_SAVE_TAG).assertExists()
+    }
+
+    @Test
+    fun aSubtaskOffersConvertirEnNotaAloneInTheFirstColumn() {
+        showSheet(row(depth = 1, firstLevel = false))
+
+        val (field, convert) = placeOfTag(EDIT_TEXT_TAG) to place("Convertir en nota")
+        assertEquals("at the left", field.left, convert.left, 0.5f)
+        assertTrue("no wider than a column: $convert", convert.right < field.center.x)
+        assertFoot(convert)
+    }
+
+    @Test
+    fun aDoneFirstLevelTaskOffersTheTwoChildActionsAndNothingElse() {
+        showSheet(row(kind = RowKind.Task(TaskState.DONE)))
+
+        assertTwoColumns(third = null)
+        rule.onAllNodesWithText("Convertir en nota").assertCountEquals(0)
+        rule.onAllNodesWithText("Convertir en tarea").assertCountEquals(0)
+    }
+
+    @Test
+    fun aDoneSubtaskHasOnlyTheFootUnderItsTags() {
+        showSheet(row(kind = RowKind.Task(TaskState.DONE), depth = 1, firstLevel = false))
+
+        assertFoot(placeOfTag(TAG_FIELD_TAG))
+    }
+
+    @Test
+    fun thereIsMoreSpaceOverTheFootThanBetweenAnyTwoOtherGroups() {
+        showShown()
+        for (tags in listOf(emptyList(), listOf("CASA"))) {
+            shown = row(tags = tags)
+            rule.waitForIdle()
+            val groups = listOfNotNull(
+                placeOfTag(EDIT_TEXT_TAG),
+                placeOfTag(TAG_FIELD_TAG),
+                if (tags.isEmpty()) null else placeOfTag(TAG_PILL_TAG),
+                place("Añadir subtarea"),
+                place("Convertir en nota"),
+                place("Borrar"),
+            )
+            val gaps = groups.zipWithNext { above, below -> below.top - above.bottom }
+            assertTrue("with $tags: $gaps", gaps.dropLast(1).all { it > 0f && it < gaps.last() })
+        }
     }
 
     @Test
@@ -146,11 +251,8 @@ class EditSheetTest {
     fun aFirstLevelNoteAlsoOffersConvertirEnTareaBetweenTheChildActionsAndBorrar() {
         showSheet(row(kind = RowKind.Note, text = "idea"))
 
-        val subnote = top("Añadir subnota")
-        val convert = top("Convertir en tarea")
-        val delete = top("Borrar")
-        assertTrue("child actions, Convertir, Borrar", subnote < convert && convert < delete)
-        rule.onNodeWithText("Convertir en tarea").performClick()
+        assertTwoColumns(third = "Convertir en tarea")
+        rule.onNodeWithText("Convertir en tarea").performScrollTo().performClick()
         assertEquals(1, calls.converted.size)
     }
 
@@ -174,27 +276,7 @@ class EditSheetTest {
             row(kind = RowKind.Note, depth = 1) to listOf("Convertir en tarea"),
             row(kind = RowKind.Malformed, firstLevel = false) to emptyList(),
         ) + TaskState.entries.minus(TaskState.PENDING).flatMap { listOf(task(it), task(it).copy(depth = 1, firstLevel = false)) }.map { it to emptyList() }
-        var shown by mutableStateOf(pending)
-        rule.setContent {
-            DotmarkTheme {
-                key(shown) {
-                    EditSheet(
-                        row = shown,
-                        suggestions = emptyList(),
-                        busy = false,
-                        canMakeChild = true,
-                        onSave = { _, _ -> },
-                        onAddChild = {},
-                        onConvert = { _, _ -> },
-                        onFixHoist = {},
-                        onFixChild = {},
-                        onDelete = {},
-                        onDismiss = {},
-                        id = shown,
-                    )
-                }
-            }
-        }
+        showShown()
         for ((row, buttons) in offers) {
             shown = row
             rule.waitForIdle()

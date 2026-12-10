@@ -110,6 +110,13 @@ class ThemeTokensTest {
         assertRgb("#eff1f5", dotmarkColors(dark = false, accent = Accent.MAUVE).glassUnderlay)
     }
 
+    /** ADR-242 (d): Surface1 in the dark theme and white in the light one. */
+    @Test
+    fun theFillOfAnActionButtonIsSurface1InDarkAndWhiteInLight() {
+        assertRgb("#45475a", dotmarkColors(dark = true, accent = Accent.MAUVE).tonal)
+        assertRgb("#ffffff", dotmarkColors(dark = false, accent = Accent.MAUVE).tonal)
+    }
+
     @Test
     fun typographyMatchesSpec() {
         val t = DotmarkTypography

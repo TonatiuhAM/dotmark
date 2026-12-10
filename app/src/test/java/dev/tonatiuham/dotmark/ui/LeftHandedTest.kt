@@ -267,6 +267,17 @@ class LeftHandedTest {
     }
 
     @Test
+    fun leftHandedTheButtonsOfThePanelOfATaskDoNotChangeSide() {
+        launch(leftHanded = true)
+        rule.onNodeWithText("a").performClick()
+        waitFor { count("Borrar") > 0 }
+        val (subtask, subnote) = button("Añadir subtarea") to button("Añadir subnota")
+        assertTrue("$subtask, $subnote", subtask.right < subnote.left && subtask.top == subnote.top)
+        val (delete, save) = button("Borrar") to button("Guardar cambios")
+        assertTrue("$delete, $save", delete.right < save.left && delete.left == subtask.left && save.right == subnote.right)
+    }
+
+    @Test
     fun leftHandedUndoNoticeSitsRightOfThePlusStack() {
         launch(leftHanded = true)
         // Left-handed the list inset moves the whole row content off the controls on the left (ADR-233), so a touch works.
