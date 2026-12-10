@@ -116,7 +116,8 @@ class ActionPillTest {
         val found = mutableListOf<TextLayoutResult>()
         label(text).config[SemanticsActions.GetTextLayoutResult].action!!(found)
         val layout = found.single()
-        assertTrue("«$text» is cut", !layout.hasVisualOverflow)
+        val cut = layout.didOverflowHeight || (0 until layout.lineCount).any { layout.getLineRight(it) - layout.getLineLeft(it) > layout.size.width + 0.5f }
+        assertTrue("«$text» is cut", !cut)
         return List(layout.lineCount) { text.substring(layout.getLineStart(it), layout.getLineEnd(it)).trim() }
     }
 

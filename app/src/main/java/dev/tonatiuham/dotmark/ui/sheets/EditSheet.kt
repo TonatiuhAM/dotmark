@@ -1,7 +1,13 @@
 package dev.tonatiuham.dotmark.ui.sheets
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -16,8 +22,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
@@ -28,6 +36,13 @@ import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.domain.entryInputProblem
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.RowKind
+import dev.tonatiuham.dotmark.ui.components.ActionPill
+import dev.tonatiuham.dotmark.ui.components.ActionPillLook
+import dev.tonatiuham.dotmark.ui.components.PanelIcon
+import dev.tonatiuham.dotmark.ui.components.drawBinIcon
+import dev.tonatiuham.dotmark.ui.components.drawChecklistIcon
+import dev.tonatiuham.dotmark.ui.components.drawNoteIcon
+import dev.tonatiuham.dotmark.ui.components.drawSwapIcon
 import dev.tonatiuham.dotmark.ui.morph.MORPH_TEXT
 import dev.tonatiuham.dotmark.ui.morph.MorphEnd
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
@@ -35,6 +50,7 @@ import dev.tonatiuham.dotmark.ui.morph.MorphKind
 import dev.tonatiuham.dotmark.ui.morph.MorphSurface
 import dev.tonatiuham.dotmark.ui.morph.isTravelling
 import dev.tonatiuham.dotmark.ui.morph.morphElement
+import dev.tonatiuham.dotmark.ui.theme.GlassTokens
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 
@@ -55,18 +71,18 @@ internal const val ACTION_DELETE = "Borrar"
 
 /**
  * The edit sheet of an entry (spec 06 section 3.4, spec 08, UI-SPEC "EditSheet and EntryComposer"): the glass panel the
- * card with [morphKey] becomes (spec 18 section 3.3), with the entry's text and tags and, in this order and each only when it applies, "Añadir subtarea" and "Añadir subnota"
- * (first-level entries only, ADR-037), "Convertir en tarea" (notes
- * only) or "Convertir en nota" (pending tasks only, whose state is not lost, ADR-240), "Corregir" (malformed entries only, which
- * expands "Pasar a nivel superior" and, when [canMakeChild], "Hacer subtarea de la anterior") and "Borrar" in the error
- * color. "Borrar" deletes the entry with its children at once, without a confirmation (ADR-084, ADR-088). "Guardar
- * cambios" is the single accent button; it is disabled for blank text and while [busy], and so is the conversion, which
- * saves what was typed too. Every action is disabled while
- * [busy], so a second tap cannot run a write twice.
+ * card with [morphKey] becomes (spec 18 section 3.3). From top to bottom (section 3.4.1, ADR-239): the text, the tags, the
+ * actions in two columns and the foot. The actions are those that apply, in this order: "Añadir subtarea" and "Añadir
+ * subnota" (first-level entries only, ADR-037) and "Convertir en tarea" (notes only) or "Convertir en nota" (pending tasks
+ * only, whose state is not lost, ADR-240). In the foot, "Borrar" deletes the entry with its children at once, without a
+ * confirmation (ADR-084, ADR-088), and "Guardar cambios" is the single accent button; it is disabled for blank text and
+ * while [busy], and so is the conversion, which saves what was typed too. Every button is disabled while [busy], so a
+ * second tap cannot run a write twice.
  *
  * [initialTags] are the entry's own tags (not the ones inherited from its parent), so saving never writes an inherited
  * tag into the line. A malformed entry has no entry text core can rewrite or delete, so its sheet offers the fixes
- * only; [fixExpanded] opens them at once.
+ * only: "Corregir", which expands "Pasar a nivel superior" and, when [canMakeChild], "Hacer subtarea de la anterior";
+ * [fixExpanded] opens them at once.
  *
  * What is typed belongs to [id], the opening: the panel is the same one for another [id], even in the middle of its close,
  * and only what is in it starts again. In a flight the text and the chips go between the card and the panel. [onReopen] is what a tap that turns its close round does ([MorphSurface]).
@@ -142,17 +158,10 @@ fun EditSheet(
                 suggestions = suggestions,
                 onChosenChange = { chosen = it },
                 onPendingChange = { pending = it },
-                modifier = Modifier.padding(top = Spacing.sm),
+                modifier = Modifier.padding(top = Spacing.lg),
                 error = tagError,
                 morph = morph,
             )
-        }
-        if (row.firstLevel) {
-            SheetAction(ACTION_ADD_SUBTASK, onClick = { onAddChild(NewEntryKind.TASK) }, enabled = !busy)
-            SheetAction(ACTION_ADD_SUBNOTE, onClick = { onAddChild(NewEntryKind.NOTE) }, enabled = !busy)
-        }
-        conversionOf(row.kind)?.let { label ->
-            SheetAction(label, onClick = { if (canSave) onConvert(text, chosen) }, enabled = canSave)
         }
         if (malformed) {
             SheetAction(ACTION_FIX, onClick = { showFix = true }, enabled = !busy)
@@ -160,13 +169,69 @@ fun EditSheet(
                 MalformedFixChoice(canMakeChild = canMakeChild, onHoist = onFixHoist, onChild = onFixChild, enabled = !busy)
             }
         } else {
-            SheetAction(ACTION_DELETE, onClick = onDelete, enabled = !busy, color = colors.error)
-            ConfirmButton(
+            val actions = buildList {
+                if (row.firstLevel) {
+                    add(PanelAction(ACTION_ADD_SUBTASK, DrawScope::drawChecklistIcon, !busy) { onAddChild(NewEntryKind.TASK) })
+                    add(PanelAction(ACTION_ADD_SUBNOTE, DrawScope::drawNoteIcon, !busy) { onAddChild(NewEntryKind.NOTE) })
+                }
+                conversionOf(row.kind)?.let { label ->
+                    add(PanelAction(label, DrawScope::drawSwapIcon, canSave) { if (canSave) onConvert(text, chosen) })
+                }
+            }
+            ActionGrid(actions)
+            PanelFoot(
+                canDelete = !busy,
+                onDelete = onDelete,
+                canSave = canSave,
+                onSave = { if (canSave) onSave(text, chosen) },
+            )
+        }
+    }
+}
+
+/** One of the actions of the panel. */
+private class PanelAction(val label: String, val icon: PanelIcon, val enabled: Boolean, val onClick: () -> Unit)
+
+/** The [actions] in two columns, in order: one that is alone in its row is at the left (spec 06 section 3.4.1 point 4). */
+@Composable
+private fun ActionGrid(actions: List<PanelAction>) {
+    for (pair in actions.chunked(2)) {
+        Row(
+            // One is as high as the other, even if the label of only one of them takes two lines.
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.lg).height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+        ) {
+            for (action in pair) {
+                ActionPill(
+                    label = action.label,
+                    onClick = action.onClick,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    icon = action.icon,
+                    enabled = action.enabled,
+                )
+            }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+/** The foot of the panel, further from what is over it than anything else (spec 06 section 3.4.1 point 5). */
+@Composable
+private fun PanelFoot(canDelete: Boolean, onDelete: () -> Unit, canSave: Boolean, onSave: () -> Unit) {
+    Row(
+        // The panel scrolls, so the edge of the last button needs some room not to be cut.
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xxl, bottom = GlassTokens.rimWidth),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ActionPill(ACTION_DELETE, onDelete, look = ActionPillLook.DELETE, icon = DrawScope::drawBinIcon, enabled = canDelete)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            ActionPill(
                 label = ACTION_SAVE,
+                onClick = onSave,
+                modifier = Modifier.testTag(EDIT_SAVE_TAG),
+                look = ActionPillLook.ACCENT,
                 enabled = canSave,
-                onClick = { if (canSave) onSave(text, chosen) },
-                modifier = Modifier.padding(top = Spacing.lg),
-                buttonModifier = Modifier.testTag(EDIT_SAVE_TAG),
             )
         }
     }

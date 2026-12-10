@@ -10,6 +10,7 @@ private val MochaSubtext0 = Color(0xFFA6ADC8)
 private val MochaOverlay2 = Color(0xFF9399B2)
 private val MochaOverlay1 = Color(0xFF7F849C)
 private val MochaOverlay0 = Color(0xFF6C7086)
+private val MochaSurface1 = Color(0xFF45475A)
 private val MochaSurface0 = Color(0xFF313244)
 private val MochaBase = Color(0xFF1E1E2E)
 private val MochaMantle = Color(0xFF181825)
@@ -49,7 +50,8 @@ internal fun contrast(a: Color, b: Color): Float {
 
 /**
  * Semantic color roles of spec 01 section 4.2 (dark) and 4.3 (light). [glassUnderlay] is the opaque color under the
- * glass tint: Surface0 in dark and Latte Base in light (section 3.1).
+ * glass tint: Surface0 in dark and Latte Base in light (section 3.1). [tonal] is the colour of the action buttons of the
+ * panel, over that (section 7.2, ADR-242 (d)).
  */
 data class DotmarkColors(
     val isDark: Boolean,
@@ -70,6 +72,7 @@ data class DotmarkColors(
     val error: Color,
     val selection: Color,
     val glassUnderlay: Color,
+    val tonal: Color,
 )
 
 fun dotmarkColors(dark: Boolean, accent: Accent): DotmarkColors =
@@ -93,6 +96,7 @@ fun dotmarkColors(dark: Boolean, accent: Accent): DotmarkColors =
             error = MochaRed,
             selection = MochaOverlay2.copy(alpha = SELECTION_ALPHA),
             glassUnderlay = MochaSurface0,
+            tonal = MochaSurface1,
         )
     } else {
         DotmarkColors(
@@ -114,5 +118,6 @@ fun dotmarkColors(dark: Boolean, accent: Accent): DotmarkColors =
             error = MochaRed,
             selection = LatteOverlay2.copy(alpha = SELECTION_ALPHA),
             glassUnderlay = LatteBase,
+            tonal = Color.White,
         )
     }

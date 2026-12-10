@@ -35,6 +35,10 @@ data class RimParams(
     val color: Color = Color.White,
 )
 
+/** This rim with the `press.brighten` response [by] added to both its alphas. */
+internal fun RimParams.brightened(by: Float): RimParams =
+    if (by == 0f) this else copy(topAlpha = (topAlpha + by).coerceIn(0f, 1f), sideAlpha = (sideAlpha + by).coerceIn(0f, 1f))
+
 /**
  * Everything a backend needs to draw one surface. [brighten] is the `press.brighten` response: it is added to the
  * tint alpha and to both rim alphas.
@@ -54,14 +58,7 @@ data class GlassParams(
 
     /** [rim] with [brighten] added to both alphas. */
     val effectiveRim: RimParams
-        get() = if (brighten == 0f) {
-            rim
-        } else {
-            rim.copy(
-                topAlpha = (rim.topAlpha + brighten).coerceIn(0f, 1f),
-                sideAlpha = (rim.sideAlpha + brighten).coerceIn(0f, 1f),
-            )
-        }
+        get() = rim.brightened(brighten)
 }
 
 /**
