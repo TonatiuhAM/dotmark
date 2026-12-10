@@ -252,7 +252,9 @@ internal fun MorphSurface(
                 is MorphKind.Anchored -> kind.place
             }
             PlacedWhile({ host?.isShown(key) != false }, place) {
-                CompositionLocalProvider(LocalMorphTaps provides taps) { MorphPanel(key, kind, title, host, shown, taps, content) }
+                CompositionLocalProvider(LocalMorphTaps provides taps, LocalMorphHolder provides key) {
+                    MorphPanel(key, kind, title, host, shown, taps, content)
+                }
             }
         }
     }

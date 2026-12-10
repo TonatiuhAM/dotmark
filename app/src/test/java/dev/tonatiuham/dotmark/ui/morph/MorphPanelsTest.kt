@@ -594,7 +594,8 @@ class MorphPanelsTest {
         frames(3)
         rule.onRoot().performTouchInput { click(confirm) }
         rule.mainClock.autoAdvance = true
-        rule.waitUntil(5_000) { !viewModel.busy.value && viewModel.composer.value == null && rule.surfaceBounds(case.composer) == null }
+        // Asking what is on the screen first lets the main thread run.
+        rule.waitUntil(5_000) { rule.surfaceBounds(case.composer) == null && !viewModel.busy.value && viewModel.composer.value == null }
         rule.waitForIdle()
         assertEquals("one child, once", original.replace("- [ ] uno\n", "- [ ] uno\n${case.line}\n"), app.file.readText())
     }
@@ -653,7 +654,7 @@ class MorphPanelsTest {
             // It opens before the edit panel has.
             rule.mainClock.autoAdvance = false
             rowOf("uno").performClick()
-            frames(after + 8)
+            frames(after + 14)
             rule.onRoot().performTouchInput { click(button) }
             rule.mainClock.autoAdvance = true
             rule.waitForIdle()

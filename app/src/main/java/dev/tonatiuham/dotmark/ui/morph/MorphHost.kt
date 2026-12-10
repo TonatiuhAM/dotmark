@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
+import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.domain.settings.NotificationKind
 import dev.tonatiuham.dotmark.ui.motion.FullSpeed
@@ -101,8 +102,8 @@ sealed interface MorphKey {
     /** The day [date] of the calendar and its view. */
     data class Day(val date: LocalDate) : MorphKey
 
-    /** "Añadir subtarea" or "Añadir subnota" and the composer of a child. */
-    data object Child : MorphKey
+    /** "Añadir subtarea" or "Añadir subnota", by the [kind] of the child, and its composer. */
+    data class Child(val kind: NewEntryKind) : MorphKey
 
     /** "Borrar" of the edit panel and its confirmation. */
     data object Delete : MorphKey
@@ -356,9 +357,15 @@ internal class MorphHostState(
             val atRest = !isMoving && state.targetState == from
             val inFlight = if (atRest) emptySet() else flying
             // A key in flight is being reversed: it goes back the way it came.
+            // A surface that closes as another one comes out of a button in it: what is in it cannot fly twice, and it fades.
+            val givesWay = opening.mapNotNull { origins[it]?.holder }.toSet()
             val decided = (opening + closing).filterNot { it in inFlight }.associateWith { key ->
-                // Of several that close at once only the lowest morphs: the origins of the others go with it (section 3.6).
-                if (key in closing && key != closing.first()) MorphFlight.Fade else decide(key, closing = key in closing)
+                when {
+                    key in opening -> decide(key, closing = false)
+                    // Of several that close at once only the lowest morphs: the origins of the others go with it (section 3.6).
+                    key != closing.first() || key in givesWay -> MorphFlight.Fade
+                    else -> decide(key, closing = true)
+                }
             }
             flights = flights + decided
             val under = closing.firstOrNull()?.takeIf { flightOf(it) == MorphFlight.Morph }

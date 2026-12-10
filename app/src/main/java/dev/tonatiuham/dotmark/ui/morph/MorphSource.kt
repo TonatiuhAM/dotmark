@@ -39,12 +39,14 @@ internal class MorphFace(val tint: Color, val iconSize: Dp, val icon: DrawScope.
 /**
  * Where an origin is, what its corners are and what it shows, as [morphSource] last saw it placed. [isShown] is what whoever
  * holds it says of it ([LocalOriginsShown]), and [growsUp] whether there is no room under it for what it opens beside it.
+ * [holder] is the surface it is in, if it is in one.
  */
 @Stable
 internal class MorphOrigin(
     private val radius: Dp,
     val face: MorphFace?,
     val growsUp: Boolean = false,
+    val holder: MorphKey? = null,
     val isShown: () -> Boolean = { true },
 ) {
     /** The origin's place in its parent, which does not move in a flight. */
@@ -63,6 +65,9 @@ internal class MorphOrigin(
  * first of them they are nowhere to go back to; nor are the buttons of a list that is about to change.
  */
 internal val LocalOriginsShown = staticCompositionLocalOf<() -> Boolean> { { true } }
+
+/** The key of the [MorphSurface] around the composition, or null outside one. */
+internal val LocalMorphHolder = staticCompositionLocalOf<MorphKey?> { null }
 
 /** Whether one end of a morph is seen, as the visibility a shared element needs. */
 private class MorphVisibility(override val transition: Transition<EnterExitState>) : AnimatedVisibilityScope
@@ -97,7 +102,8 @@ internal fun Modifier.morphSource(
 ): Modifier = composed {
     val host = LocalMorphHost.current ?: return@composed Modifier
     val isShown = LocalOriginsShown.current
-    val origin = remember(host, key, radius, face, growsUp, isShown) { MorphOrigin(radius, face, growsUp, isShown) }
+    val holder = LocalMorphHolder.current
+    val origin = remember(host, key, radius, face, growsUp, holder, isShown) { MorphOrigin(radius, face, growsUp, holder, isShown) }
     DisposableEffect(host, key, origin) {
         host.addOrigin(key, origin)
         onDispose { host.removeOrigin(key, origin) }

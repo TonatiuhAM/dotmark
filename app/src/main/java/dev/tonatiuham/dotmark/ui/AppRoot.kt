@@ -862,8 +862,8 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
         )
     }
     Held(composer) { state, visible ->
-        // The composer of a child opens from the edit panel, not from the "+" (spec 18 section 3.4 row 15).
-        val morphKey = if (state.mode == ComposerMode.CHILD) MorphKey.Child else MorphKey.Plus
+        // The composer of a child comes out of its button in the edit panel, not of the "+" (spec 18 section 3.4 row 15).
+        val morphKey = if (state.mode == ComposerMode.CHILD) MorphKey.Child(state.kind) else MorphKey.Plus
         // One surface for every opening from the same origin, so a new one turns the close of the last one round.
         key(morphKey) {
             EntryComposer(

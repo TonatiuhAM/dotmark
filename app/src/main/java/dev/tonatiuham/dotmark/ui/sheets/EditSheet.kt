@@ -174,8 +174,8 @@ fun EditSheet(
         } else {
             val actions = buildList {
                 if (row.firstLevel) {
-                    add(PanelAction(ACTION_ADD_SUBTASK, DrawScope::drawChecklistIcon, !busy) { onAddChild(NewEntryKind.TASK) })
-                    add(PanelAction(ACTION_ADD_SUBNOTE, DrawScope::drawNoteIcon, !busy) { onAddChild(NewEntryKind.NOTE) })
+                    add(PanelAction(ACTION_ADD_SUBTASK, DrawScope::drawChecklistIcon, !busy, NewEntryKind.TASK) { onAddChild(NewEntryKind.TASK) })
+                    add(PanelAction(ACTION_ADD_SUBNOTE, DrawScope::drawNoteIcon, !busy, NewEntryKind.NOTE) { onAddChild(NewEntryKind.NOTE) })
                 }
                 conversionOf(row.kind)?.let { label ->
                     add(PanelAction(label, DrawScope::drawSwapIcon, canSave) { if (canSave) onConvert(text, chosen) })
@@ -192,8 +192,14 @@ fun EditSheet(
     }
 }
 
-/** One of the actions of the panel. */
-private class PanelAction(val label: String, val icon: PanelIcon, val enabled: Boolean, val onClick: () -> Unit)
+/** One of the actions of the panel; the composer of a [child] of that kind comes out of it. */
+private class PanelAction(
+    val label: String,
+    val icon: PanelIcon,
+    val enabled: Boolean,
+    val child: NewEntryKind? = null,
+    val onClick: () -> Unit,
+)
 
 /** The [actions] in two columns, in order: one that is alone in its row is at the left (spec 06 section 3.4.1 point 4). */
 @Composable
@@ -208,7 +214,10 @@ private fun ActionGrid(actions: List<PanelAction>) {
                 ActionPill(
                     label = action.label,
                     onClick = action.onClick,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .then(action.child?.let { Modifier.morphSource(MorphKey.Child(it)) } ?: Modifier),
                     icon = action.icon,
                     enabled = action.enabled,
                 )
