@@ -3,6 +3,8 @@ package dev.tonatiuham.dotmark.ui.layout
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
@@ -62,6 +64,7 @@ import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.glass.glassTintFor
+import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
 import dev.tonatiuham.dotmark.ui.morph.LocalOriginsShown
 import dev.tonatiuham.dotmark.ui.morph.MorphFace
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
@@ -111,7 +114,8 @@ internal const val SHELL_LIST_TAG = "entryList"
  * (sheets, notices) on top. The frame is
  * composed once and survives a change of section: only the list is animated. [section] is an immutable snapshot of what the
  * rows read; the list slot is one `AnimatedContent` keyed by [sectionScreen], so a change of section slides the list
- * vertically by the order of [form] (or fades, for a screen that is not a section; [sectionMotion]) while the frame, the
+ * vertically by the order of [form] (or fades, for a screen that is not a section; [sectionMotion]), unless a full screen
+ * is over it, while the frame, the
  * glass source, the capsule, the "+", the banners and the overlays stay still, and a change of rows inside the same section
  * starts no transition. Each list composes its own scroll state, a returning section starts at the top, and the outgoing
  * list keeps showing its own snapshot until it has left ([list] and [title] read only the snapshot they are given).
@@ -186,6 +190,7 @@ fun <T> ListFrame(
     }
     val reduceMotion = LocalReduceMotion.current
     val transform = sectionTransform()
+    val host = LocalMorphHost.current
     val shownScreen = sectionScreen(section)
     // The last snapshot each screen showed, so a list that slides out keeps its own rows (RESEARCH Pitfall 2). A plain map
     // written during composition on purpose: it is read only by the composition of the list that is leaving, which never
@@ -217,7 +222,10 @@ fun <T> ListFrame(
             }
             transition.AnimatedContent(
                 modifier = listModifier,
-                transitionSpec = { transform(sectionMotion(initialState, targetState, form, reduceMotion)) },
+                transitionSpec = {
+                    val motion = transform(sectionMotion(initialState, targetState, form, reduceMotion))
+                    if (host?.isFullScreenShown == true) NoMotion else motion
+                },
                 contentAlignment = Alignment.TopStart,
             ) { listScreen ->
                 // The shown section reads the current snapshot; a list that is leaving keeps the last one it showed.
@@ -277,6 +285,7 @@ fun <T> ListFrame(
                             description = DESCRIPTION_SETTINGS,
                             onClick = onSettings,
                             icon = DrawScope::drawSettingsIcon,
+                            modifier = Modifier.morphSource(MorphKey.Settings),
                         )
                         GlassCircleButton(
                             description = DESCRIPTION_FILTER,
@@ -365,6 +374,9 @@ internal fun sectionTransform(): (SectionMotion) -> ContentTransform {
     val slide = motionSpring<IntOffset>(Springs.snappy)
     return { motion -> sectionContentTransform(motion, slide) }
 }
+
+/** A change that is not seen, under a full screen: nothing moves. */
+internal val NoMotion = ContentTransform(EnterTransition.None, ExitTransition.None)
 
 private fun sectionContentTransform(motion: SectionMotion, slide: FiniteAnimationSpec<IntOffset>): ContentTransform {
     val (enter, exit) = when (motion) {

@@ -3,6 +3,7 @@ package dev.tonatiuham.dotmark.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -15,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -53,6 +56,7 @@ import dev.tonatiuham.dotmark.ui.layout.AdaptiveRoot
 import dev.tonatiuham.dotmark.ui.layout.AddButtonSize
 import dev.tonatiuham.dotmark.ui.layout.ListFrame
 import dev.tonatiuham.dotmark.ui.layout.NavPaneHost
+import dev.tonatiuham.dotmark.ui.layout.NoMotion
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.rememberPaneLayout
@@ -69,7 +73,10 @@ import dev.tonatiuham.dotmark.ui.lists.recentDoneBlock
 import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
 import dev.tonatiuham.dotmark.ui.morph.LocalOriginsShown
 import dev.tonatiuham.dotmark.ui.morph.MorphHost
+import dev.tonatiuham.dotmark.ui.morph.MorphHostState
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
+import dev.tonatiuham.dotmark.ui.morph.MorphKind
+import dev.tonatiuham.dotmark.ui.morph.MorphSurface
 import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
@@ -159,7 +166,8 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         val form = if (showNav) NavForm.SIDEBAR else NavForm.ONE_PANE
         // The one pill state of the form shown, derived only from the shown screen and never written back (spec 17 section 3.5,
         // section 4.1): created on the active slot, so after a recreation the pill is already there (ADR-232).
-        val indicator = rememberSectionIndicatorState(screen, form)
+        val under = rememberUnder(viewModel, screen)
+        val indicator = rememberSectionIndicatorState(if (form == NavForm.ONE_PANE) under else screen, form)
         // There is no "Más" popover on two panes (spec 17 sections 3.3 and 6): going to two panes with it open closes it, so
         // back on one pane it starts closed, and a menu state opened while on two panes is closed at once.
         LaunchedEffect(showNav, menuOpen) {
@@ -176,6 +184,7 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
                         viewModel = viewModel,
                         state = state,
                         screen = screen,
+                        under = under,
                         menuOpen = menuOpen,
                         content = content,
                         recentDone = recentDone,
@@ -190,9 +199,29 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
     }
 }
 
+/** What the content shows on its own ground while [screen] is the one shown: that one, or the one the settings were opened from. */
+@Composable
+private fun rememberUnder(viewModel: AppViewModel, screen: Screen): Screen {
+    val last = remember { Last<Screen>() }
+    val under = when {
+        screen != Screen.Settings -> screen
+        viewModel.previousScreen != Screen.Settings -> viewModel.previousScreen
+        else -> last.value ?: Screen.Home
+    }
+    last.value = under
+    return under
+}
+
 /**
- * What the content pane shows (everything the one-pane root showed before the two-pane layout): the settings, which show in
- * every repository state, or by state the ritual, the entry list, the progress bar, a state card or the read-only shell.
+ * Whether what is around is under a full screen, or is one that is going: the notices and the panels are those of the one
+ * that is seen, and only there.
+ */
+private val LocalCovered = compositionLocalOf { false }
+
+/**
+ * What the content pane shows (everything the one-pane root showed before the two-pane layout): by state the ritual, the
+ * entry list, the progress bar, a state card or the read-only shell, and over them, in every repository state, the settings
+ * (spec 18 section 3.6), which leave the screen they were opened from ([under]) as it was.
  * It is composed from one single place, inside the fixed slot of [AdaptiveRoot], so its saved state survives a change
  * between one and two panes. Every sheet, notice, banner and menu it draws is anchored to the pane (D-14).
  */
@@ -201,6 +230,7 @@ private fun ContentHost(
     viewModel: AppViewModel,
     state: RepositoryState,
     screen: Screen,
+    under: Screen,
     menuOpen: Boolean,
     content: ScreenContent?,
     recentDone: ProjectedList?,
@@ -210,49 +240,102 @@ private fun ContentHost(
     indicator: SectionIndicatorState,
 ) {
     // A change between entry screens keeps the one frame (key "frame") and its list slides inside it; any other change of
-    // screen (the settings, the ritual) changes the key and goes through the same motion: by rank between sections (an
-    // entry list and the ritual), a fade for a screen that is not a section (ADR-231, NAV-08). The routing below reads only
-    // the lambda parameter for the screen; the repository state and the content are the current ones.
+    // screen (the ritual) changes the key and goes through the same motion: by rank between sections (an entry list and the
+    // ritual), a fade for a screen that is not a section (ADR-231, NAV-08). One under a full screen does not move. The
+    // routing below reads only the lambda parameter for the screen; the repository state and the content are the current ones.
     val reduceMotion = LocalReduceMotion.current
     val transform = sectionTransform()
-    // The last content that was not null: while the settings fade out into a list, the projection of the list is still
-    // being computed off the main thread, and the frame shows the last rows it had instead of nothing.
+    val host = LocalMorphHost.current
+    // The last content that was not null: while there is no list on screen nothing is projected, and once there is one again
+    // its projection takes a while off the main thread. Meanwhile the frame shows the last rows it had instead of nothing.
     val heldContent = remember { Last<ScreenContent>() }
     if (content != null) heldContent.value = content
-    AnimatedContent(
-        targetState = screen,
-        transitionSpec = { transform(sectionMotion(initialState, targetState, form, reduceMotion)) },
-        contentAlignment = Alignment.TopStart,
-        label = "content",
-        contentKey = { if (it is Screen.Listing) FRAME_KEY else it },
-    ) { shown ->
-        // The settings show in every repository state, so a file that went missing can still be replaced from there, and
-        // they stay composed while a file switch moves the state through Loading (their scroll position and sheet stay).
-        if (shown == Screen.Settings) {
-            SettingsHost(viewModel)
-        } else when (state) {
-            is RepositoryState.Loaded, RepositoryState.Loading -> {
-                // Loaded and reloading reach the one entry frame below, so a reload never re-creates it and the loading
-                // bar stays in the frame's overlay, never inside the sliding list.
-                val loading = state == RepositoryState.Loading
-                val previous = lastContent
-                val shownContent = if (loading) previous?.let { ScreenContent(it, null, filteredEmpty = false) } else content ?: heldContent.value
-                if (shown == Screen.Ritual) {
-                    RitualHost(viewModel, thumbSide)
-                } else if (shownContent != null && shown is Screen.Listing) {
-                    EntriesScreen(
-                        viewModel, shown, shownContent.list, if (loading) null else recentDone, menuOpen,
-                        loading = loading, sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
-                        thumbSide = thumbSide, form = form, indicator = indicator,
-                    )
-                } else if (loading) {
-                    LoadingBar(Modifier.statusBarsPadding())
+    val heldRecentDone = remember { Last<ProjectedList>() }
+    if (recentDone != null) heldRecentDone.value = recentDone
+    if (state !is RepositoryState.Loaded || (screen is Screen.Listing && screen != Screen.Home)) heldRecentDone.value = null
+    val settingsOpen = screen == Screen.Settings
+    val covered = settingsOpen
+    // The ritual is left once the settings are over it, and starts again as they go.
+    val ritualGone = rememberRitualGone(settingsOpen, host)
+    Box(if (covered) Modifier.clearAndSetSemantics { } else Modifier) {
+        CompositionLocalProvider(LocalCovered provides covered) {
+            AnimatedContent(
+                targetState = under.takeUnless { it == Screen.Ritual && ritualGone },
+                transitionSpec = {
+                    val (from, to) = initialState to targetState
+                    val still = from == null || to == null || covered || host?.isFullScreenShown == true
+                    if (still) NoMotion else transform(sectionMotion(from, to, form, reduceMotion))
+                },
+                contentAlignment = Alignment.TopStart,
+                label = "content",
+                contentKey = { if (it is Screen.Listing) FRAME_KEY else it },
+            ) { shown ->
+                if (shown != null) {
+                    when (state) {
+                        is RepositoryState.Loaded, RepositoryState.Loading -> {
+                            // Loaded and reloading reach the one entry frame below, so a reload never re-creates it and the
+                            // loading bar stays in the frame's overlay, never inside the sliding list.
+                            val loading = state == RepositoryState.Loading
+                            val previous = lastContent?.let { ScreenContent(it, null, filteredEmpty = false) }
+                            val shownContent = if (loading) previous else content ?: heldContent.value ?: previous
+                            if (shown == Screen.Ritual) {
+                                RitualHost(viewModel, thumbSide)
+                            } else if (shownContent != null && shown is Screen.Listing) {
+                                EntriesScreen(
+                                    viewModel, shown, shownContent.list, if (loading) null else recentDone ?: heldRecentDone.value, menuOpen,
+                                    loading = loading, sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
+                                    thumbSide = thumbSide, form = form, indicator = indicator,
+                                )
+                            } else if (loading) {
+                                LoadingBar(Modifier.statusBarsPadding())
+                            }
+                        }
+                        RepositoryState.NoFile, RepositoryState.NoPermission, is RepositoryState.NotFound, is RepositoryState.ReadFailed ->
+                            StateScreen(viewModel, state)
+                        is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, shown, menuOpen, thumbSide, form, indicator)
+                    }
                 }
             }
-            RepositoryState.NoFile, RepositoryState.NoPermission, is RepositoryState.NotFound, is RepositoryState.ReadFailed ->
-                StateScreen(viewModel, state)
-            is RepositoryState.ReadOnly -> ReadOnlyScreen(viewModel, shown, menuOpen, thumbSide, form, indicator)
         }
+    }
+    SettingsSurface(viewModel, settingsOpen)
+}
+
+/** Whether the settings, which are [open], have come to rest over what is under them: until they close, whatever moves them. */
+@Composable
+private fun rememberRitualGone(open: Boolean, host: MorphHostState?): Boolean {
+    // Open from the first frame (a fold), they are there already.
+    var gone by remember { mutableStateOf(open) }
+    val atRest = host == null || host.isAtRest(MorphKey.Settings)
+    LaunchedEffect(open, atRest) {
+        if (!open) gone = false else if (atRest) gone = true
+    }
+    return open && gone
+}
+
+/**
+ * The settings, out of their circle or the gear and back into it (spec 18 section 3.4 row 3). They show in every repository
+ * state, so a file that went missing can still be replaced from there, and they stay composed while a file switch moves the
+ * state through Loading and in both pane forms (their scroll position and their panel stay). Only "Atrás" takes them back:
+ * any other change of screen leaves them where they are to fade (ADR-231).
+ */
+@Composable
+private fun SettingsSurface(app: AppViewModel, open: Boolean) {
+    val left = remember { Last<Screen>() }
+    if (open) left.value = null
+    MorphSurface(
+        key = MorphKey.Settings,
+        open = open,
+        kind = MorphKind.FullScreen,
+        title = null,
+        onDismiss = {
+            app.onBack()
+            left.value = app.screen.value.takeIf { it != Screen.Settings }
+        },
+        onReopen = app::openSettings,
+        fades = { left.value == null },
+    ) {
+        CompositionLocalProvider(LocalCovered provides !open) { SettingsHost(app) }
     }
 }
 
@@ -443,7 +526,7 @@ internal fun EntriesScreen(
                     text = if (discardIsNote) NOTE_CHANGED_BANNER_TEXT else DISCARD_BANNER_TEXT,
                     actionLabel = ACTION_WHAT_HAPPENED,
                     onAction = viewModel::openDiscard,
-                    actionModifier = Modifier.morphSource(MorphKey.Discard),
+                    actionModifier = if (LocalCovered.current) Modifier else Modifier.morphSource(MorphKey.Discard),
                 )
             }
         },
@@ -590,6 +673,7 @@ private enum class NoticeLayer { ALL, UNDO, MESSAGE }
  */
 @Composable
 private fun Notices(viewModel: AppViewModel, position: Modifier, layer: NoticeLayer = NoticeLayer.ALL) {
+    if (LocalCovered.current) return
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val noticeTimeout = rememberNoticeTimeoutMillis()
     notice?.takeIf { layer == NoticeLayer.ALL || (layer == NoticeLayer.UNDO) == (it is Notice.Undo) }?.let { shown ->
@@ -660,7 +744,7 @@ private fun RitualHost(app: AppViewModel, thumbSide: ThumbSide) {
                     text = if (discardIsNote) NOTE_CHANGED_BANNER_TEXT else DISCARD_BANNER_TEXT,
                     actionLabel = ACTION_WHAT_HAPPENED,
                     onAction = app::openDiscard,
-                    actionModifier = Modifier.morphSource(MorphKey.Discard),
+                    actionModifier = if (LocalCovered.current) Modifier else Modifier.morphSource(MorphKey.Discard),
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .statusBarsPadding()
@@ -681,7 +765,7 @@ private fun RitualHost(app: AppViewModel, thumbSide: ThumbSide) {
 }
 
 /**
- * The settings in place of the shell (spec 15): the stored options, the file switch through the recents and the system
+ * The settings over the shell (spec 15): the stored options, the file switch through the recents and the system
  * picker, and the two permissions. The storage permission and the notification block are read again on every resume,
  * after the user may have used the system screen that [SettingsScreen] sends them to. The root's notice draws above it.
  */
@@ -759,6 +843,7 @@ private fun <T : Any> Held(value: T?, content: @Composable (held: T, visible: Bo
 /** The panel "Ver qué pasó", over the entry screens and the ritual. */
 @Composable
 private fun WhatHappened(app: AppViewModel) {
+    if (LocalCovered.current) return
     val discard by app.discard.collectAsStateWithLifecycle()
     val open by app.discardOpen.collectAsStateWithLifecycle()
     Held(discard.takeIf { open }) { info, visible ->

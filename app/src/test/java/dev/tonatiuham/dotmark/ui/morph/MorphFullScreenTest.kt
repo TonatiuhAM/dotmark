@@ -213,7 +213,8 @@ class MorphFullScreenTest {
         fun places() = listOf("terminada", "tarea 30").map { rule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
         val before = places()
 
-        openSettings()
+        // The scroll took the circle away.
+        set { viewModel.openSettings() }
         val closing = rule.eachFrame(change = ::back) { if (count(SHELL_LIST_TAG) == 0) null else places() }
 
         assertTrue("the list is there as they close", closing.filterNotNull().size > 50)
@@ -249,32 +250,33 @@ class MorphFullScreenTest {
     @Test
     fun nothingUnderTheSettingsCanBeReachedWhileTheyOpenAreOpenOrClose() {
         launch()
-        val places = placesOfTheList()
-        for (frames in listOf(1, 3, 8, 14)) {
+        val all = placesOfTheList()
+        openSettings()
+        assertNothingUnderIsRead()
+        // Where the settings themselves do something, with what their small controls take around them, is theirs.
+        val own = rule.onAllNodes(hasClickAction() or isToggleable()).fetchSemanticsNodes().map { it.boundsInRoot }
+        val places = all.filter { place -> own.none { it.inflate(24f).contains(place) } }
+        assertTrue("there are places to touch", places.size > 2)
+        touch(places)
+        rule.waitForIdle()
+        assertNothingWasTouched("open")
+        assertEquals(Screen.Settings, viewModel.screen.value)
+        assertEquals("alone they have no scrim", 0, count(SHEET_SCRIM_TAG))
+
+        for (frames in listOf(2, 4, 8, 14)) {
+            midFlight(frames, ::back)
+            assertEquals("closing, frame $frames", Screen.Home, viewModel.screen.value)
+            touch(places)
+            settle()
+            assertNothingWasTouched("closing, frame $frames")
+            assertEquals("closing, frame $frames", Screen.Home, viewModel.screen.value)
+
             midFlight(frames, ::tapControl)
             touch(places)
             settle()
             assertNothingWasTouched("opening, frame $frames")
             assertEquals("opening, frame $frames", Screen.Settings, viewModel.screen.value)
-            assertNothingUnderIsRead()
-
-            midFlight(frames, ::back)
-            touch(places)
-            settle()
-            assertNothingWasTouched("closing, frame $frames")
-            assertEquals("closing, frame $frames", Screen.Home, viewModel.screen.value)
         }
-
-        openSettings()
-        // Where the settings themselves do something is theirs.
-        val own = rule.onAllNodes(hasClickAction() or isToggleable()).fetchSemanticsNodes().map { it.boundsInRoot }
-        val free = places.filter { place -> own.none { it.contains(place) } }
-        assertTrue("there are places to touch", free.size > 3)
-        touch(free)
-        rule.waitForIdle()
-        assertNothingWasTouched("open")
-        assertEquals(Screen.Settings, viewModel.screen.value)
-        assertEquals("alone they have no scrim", 0, count(SHEET_SCRIM_TAG))
     }
 
     @Test

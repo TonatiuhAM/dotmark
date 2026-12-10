@@ -11,6 +11,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.createChildTransition
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -47,6 +48,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -87,6 +89,7 @@ import dev.tonatiuham.dotmark.ui.motion.Springs
 import dev.tonatiuham.dotmark.ui.motion.motionSpring
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.sheetScroll
+import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Radii
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import kotlin.math.abs
@@ -97,7 +100,7 @@ import kotlin.math.abs
  */
 internal val LocalMorphProgress = staticCompositionLocalOf<() -> Float> { { 1f } }
 
-/** What a surface opens as (spec 18 section 3.2). The full-screen kind comes with the openings that use it. */
+/** What a surface opens as (spec 18 section 3.2). */
 internal sealed interface MorphKind {
     /** A glass panel docked at the bottom of its pane and as wide as it, over a scrim. */
     data object Panel : MorphKind
@@ -113,6 +116,12 @@ internal sealed interface MorphKind {
      * [place] puts in the surface's box and gives its room. Its options appear one after another ([morphOption]).
      */
     class Anchored(val place: Modifier, val level: GlassLevel = GlassLevel.SHEET, val brighten: Float = 0f) : MorphKind
+
+    /**
+     * The whole of its pane, over no scrim (spec 18 section 3.6): a screen, which draws its own background. Whoever opens it
+     * hides what is under it from accessibility services.
+     */
+    data object FullScreen : MorphKind
 }
 
 /** The flight of the anchored surface around while it is a morph, or null: what its options follow. */
@@ -198,17 +207,19 @@ private class MorphShape(private val sizes: MorphSize, private val top: Dp, priv
  * play its close; what it shows is composed only while it is seen.
  *
  * It is drawn inside the window, with a scrim below it that covers its box from the first frame and is a "Cerrar" button
- * that calls [onDismiss]. [title] is its spoken title (`paneTitle`, ADR-180). As a [MorphKind.Panel] it is glass at the sheet
+ * that calls [onDismiss]. [title] is its spoken title (`paneTitle`, ADR-180), if it has one. As a [MorphKind.Panel] it is glass at the sheet
  * level, docked at the bottom of [modifier]'s box and lifted by the keyboard, and so it is as a [MorphKind.TallPanel], which
  * fills that box; as a [MorphKind.FloatingPanel] or a [MorphKind.Anchored] one it is where that says, and a drag on the scrim
- * of the second does nothing (ADR-230 R-8). It swallows the taps on itself.
+ * of the second does nothing (ADR-230 R-8). A [MorphKind.FullScreen] has no scrim: what is under it only gets no taps. It
+ * swallows the taps on itself.
  *
  * A flight can be turned round at any moment (spec 18 section 3.5). A surface that closes is inert: it and its scrim take
  * every tap, and one on the scrim, in the place of the origin or on a control that only closes it ([morphClose]) calls
  * [onReopen], which has to make [open] true again with what the surface had, or with something new if it has written.
  *
  * It comes out of its origin and goes back into it when that is in sight, and otherwise fades at its place with a short
- * scale ([MorphFlight], decided once for each opening and each close). In a morph the surface is remeasured to the animated
+ * scale ([MorphFlight], decided once for each opening and each close). One that [fades] as it closes does not go back: it
+ * gives way to another screen, and only fades. In a morph the surface is remeasured to the animated
  * bounds while its content is laid out once, at the size it rests at, and appears from half the expansion. Without a
  * [MorphHost] it only fades (`motion.fade`), and "Atrás" closes it.
  */
@@ -217,14 +228,15 @@ internal fun MorphSurface(
     key: MorphKey,
     open: Boolean,
     kind: MorphKind,
-    title: String,
+    title: String?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     onReopen: () -> Unit = {},
+    fades: () -> Boolean = { false },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val host = LocalMorphHost.current
-    val shown = if (host == null) rememberOwnTransition(open) else host.rememberTransitionOf(key, open, onDismiss)
+    val shown = if (host == null) rememberOwnTransition(open) else host.rememberTransitionOf(key, open, onDismiss, fades)
     // Not an `AnimatedVisibility`: it keeps its content two frames after the transition ends, and with the flight over the
     // shared bounds would give it those at its full size.
     val seen = if (host == null) shown.currentState || shown.targetState else host.isShown(key)
@@ -234,8 +246,12 @@ internal fun MorphSurface(
     if (host == null) BackHandler(enabled = open, onBack = onDismiss)
     // That of a surface over another one is the other's, which stays open, or goes with it.
     HideKeyboardOnClose(open) { host?.isStacked(key) != true }
-    Box(modifier.fillMaxSize().then(stackingOf(host, key))) {
-        if (open || seen) {
+    val fullScreen = kind == MorphKind.FullScreen
+    Box(modifier.fillMaxSize().then(stackingOf(host, key, hides = !fullScreen))) {
+        if (fullScreen) {
+            // In a flight it does not cover all its pane, and what is around it gets no taps (T-05.1-29).
+            if (open || seen) Box(Modifier.fillMaxSize().flightTaps(taps, unseen = { true }))
+        } else if (open || seen) {
             MorphScrim(
                 shown = shown,
                 springs = host != null && !LocalReduceMotion.current,
@@ -250,6 +266,7 @@ internal fun MorphSurface(
                 is MorphKind.FloatingPanel ->
                     Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(Spacing.lg).widthIn(max = kind.maxWidth)
                 is MorphKind.Anchored -> kind.place
+                MorphKind.FullScreen -> Modifier
             }
             PlacedWhile({ host?.isShown(key) != false }, place) {
                 CompositionLocalProvider(LocalMorphTaps provides taps, LocalMorphHolder provides key) {
@@ -275,12 +292,18 @@ private fun PlacedWhile(shown: () -> Boolean, modifier: Modifier, content: @Comp
 /** Keeps [key] in the host's list while [open], and follows the host's one transition. */
 @OptIn(ExperimentalTransitionApi::class)
 @Composable
-private fun MorphHostState.rememberTransitionOf(key: MorphKey, open: Boolean, onDismiss: () -> Unit): Transition<Boolean> {
+private fun MorphHostState.rememberTransitionOf(
+    key: MorphKey,
+    open: Boolean,
+    onDismiss: () -> Unit,
+    fades: () -> Boolean,
+): Transition<Boolean> {
     val dismiss by rememberUpdatedState(onDismiss)
+    val onlyFades by rememberUpdatedState(fades)
     DisposableEffect(this, key, open) {
         val back = { dismiss() }
         if (open) open(key, back)
-        onDispose { if (open) close(key, back) }
+        onDispose { if (open) close(key, back, onlyFades()) }
     }
     if (open) seed(key)
     return transition.createChildTransition(label = "surface") { isIn(it, key) }
@@ -288,15 +311,15 @@ private fun MorphHostState.rememberTransitionOf(key: MorphKey, open: Boolean, on
 
 /**
  * What being under or over another surface does to that of [key] (spec 18 section 3.6). One that has another over it is
- * hidden from accessibility services, as what is behind a sheet is. One that fades over another that morphs, as the two
- * close at once, is drawn over it as it was.
+ * hidden from accessibility services, as what is behind a sheet is, if it [hides]: a full screen has the one over it inside.
+ * One that fades over another that morphs, as the two close at once, is drawn over it as it was.
  */
 @Composable
-private fun stackingOf(host: MorphHostState?, key: MorphKey): Modifier {
+private fun stackingOf(host: MorphHostState?, key: MorphKey, hides: Boolean): Modifier {
     if (host == null) return Modifier
     val covered by remember(host, key) { derivedStateOf { host.isCovered(key) } }
     val lifted by remember(host, key) { derivedStateOf { host.isLifted(key) } }
-    val hidden = if (covered) Modifier.semantics { hideFromAccessibility() } else Modifier
+    val hidden = if (covered && hides) Modifier.semantics { hideFromAccessibility() } else Modifier
     if (!lifted) return hidden
     return with(host.sharedScope) { hidden.renderInSharedTransitionScopeOverlay(zIndexInOverlay = MorphTokens.LIFTED_Z) }
 }
@@ -363,7 +386,7 @@ private fun MorphScrim(shown: Transition<Boolean>, springs: Boolean, holdsDrags:
 private fun MorphPanel(
     key: MorphKey,
     kind: MorphKind,
-    title: String,
+    title: String?,
     host: MorphHostState?,
     shown: Transition<Boolean>,
     taps: MorphTaps,
@@ -386,25 +409,42 @@ private fun MorphPanel(
             MorphKind.Panel, MorphKind.TallPanel -> MorphShape(sizes, top = Radii.sheet, bottom = 0.dp)
             is MorphKind.FloatingPanel -> MorphShape(sizes, top = Radii.sheet, bottom = Radii.sheet)
             is MorphKind.Anchored -> MorphShape(sizes, top = Radii.surface, bottom = Radii.surface)
+            MorphKind.FullScreen -> MorphShape(sizes, top = 0.dp, bottom = 0.dp)
         }
     }
-    val flight = if (morphs) host.sharedBoundsOf(key) else rememberFade(shown, scales = host != null)
+    val flight = if (morphs) host.sharedBoundsOf(key) else rememberFade(shown, scales = host != null && host.flightOf(key) != MorphFlight.Plain)
     val atRestSize = if (host == null) Modifier else with(host.sharedScope) { Modifier.skipToLookaheadSize() }
     // The options of an anchored one appear by themselves ([morphOption]).
     val contentAlpha = { if (anchored) 1f else MorphTokens.contentAlpha(sizes.progress) }
     val late = if (anchored) Modifier else Modifier.graphicsLayer { alpha = contentAlpha() }
-    GlassPanel(
-        kind = kind,
-        title = title,
-        shape = shape,
-        modifier = flight.then(remember(sizes) { sizes.reader() }).flightTaps(taps, unseen = { contentAlpha() == 0f }),
-        contentModifier = atRestSize.then(late),
-        behind = { if (morphs) OriginFace(sizes) },
-    ) {
+    val surface = flight.then(remember(sizes) { sizes.reader() }).flightTaps(taps, unseen = { contentAlpha() == 0f })
+    val inside: @Composable ColumnScope.() -> Unit = {
         CompositionLocalProvider(
             LocalMorphProgress provides { sizes.progress },
             LocalMorphOptions provides shown.takeIf { anchored && morphs },
         ) { content() }
+    }
+    if (kind == MorphKind.FullScreen) {
+        ScreenPanel(shape, surface, atRestSize.then(late), inside)
+        return
+    }
+    GlassPanel(
+        kind = kind,
+        title = title,
+        shape = shape,
+        modifier = surface,
+        contentModifier = atRestSize.then(late),
+        behind = { if (morphs) OriginFace(sizes) },
+        content = inside,
+    )
+}
+
+/** The surface of a full screen. What it shows fills it. */
+@Composable
+private fun ScreenPanel(shape: Shape, modifier: Modifier, contentModifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val background = LocalDotmarkColors.current.background
+    Box(modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }.clip(shape).background(background)) {
+        Column(contentModifier.fillMaxSize(), content = content)
     }
 }
 
@@ -484,7 +524,7 @@ private fun rememberFade(shown: Transition<Boolean>, scales: Boolean): Modifier 
 @Composable
 private fun GlassPanel(
     kind: MorphKind,
-    title: String,
+    title: String?,
     shape: Shape,
     modifier: Modifier,
     contentModifier: Modifier,
@@ -495,13 +535,13 @@ private fun GlassPanel(
     val size = when (kind) {
         MorphKind.Panel, is MorphKind.FloatingPanel -> Modifier.fillMaxWidth()
         MorphKind.TallPanel -> Modifier.fillMaxSize()
-        is MorphKind.Anchored -> Modifier
+        is MorphKind.Anchored, MorphKind.FullScreen -> Modifier
     }
     val inside = when (kind) {
         MorphKind.Panel -> Modifier.navigationBarsPadding().sheetScroll(rememberScrollState())
         MorphKind.TallPanel -> Modifier.navigationBarsPadding().padding(Spacing.lg).fillMaxSize()
         is MorphKind.FloatingPanel -> Modifier.verticalScroll(rememberScrollState()).padding(Spacing.lg)
-        is MorphKind.Anchored -> Modifier
+        is MorphKind.Anchored, MorphKind.FullScreen -> Modifier
     }
     // The surface swallows taps so one on itself never reaches the scrim and closes it. A pointer handler, not `clickable`,
     // which merges the whole surface into one accessibility node: only a floating panel is one.
@@ -517,7 +557,7 @@ private fun GlassPanel(
         shadow = anchored != null,
         modifier = modifier
             .then(size)
-            .semantics { paneTitle = title }
+            .semantics { if (title != null) paneTitle = title }
             .then(swallow),
     ) {
         behind()

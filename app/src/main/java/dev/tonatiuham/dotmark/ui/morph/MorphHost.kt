@@ -124,6 +124,9 @@ internal enum class MorphFlight {
 
     /** At its final place: a fade with a short scale, or only the fade with reduce motion (spec 18 sections 3.5 and 4.3). */
     Fade,
+
+    /** At its final place: `motion.fade` and nothing else, for a full screen that gives way to another screen (ADR-231). */
+    Plain,
 }
 
 /**
@@ -200,6 +203,9 @@ internal class MorphHostState(
     /** What closes each open surface. */
     private val dismissals = HashMap<MorphKey, () -> Unit>()
 
+    /** The keys that closed without going back to where they came from ([MorphFlight.Plain]). */
+    private val plain = HashSet<MorphKey>()
+
     /** The keys that opened over another one, which was open already. */
     private val stacked = HashSet<MorphKey>()
 
@@ -225,6 +231,7 @@ internal class MorphHostState(
     /** The surface of [key] opens: it goes on top of the open ones. [onDismiss] is what "Atrás" does to it. */
     fun open(key: MorphKey, onDismiss: () -> Unit) {
         dismissals[key] = onDismiss
+        plain.remove(key)
         if (key in asked) return
         if (asked.isEmpty()) stacked.remove(key) else stacked.add(key)
         asked = asked + key
@@ -232,11 +239,12 @@ internal class MorphHostState(
 
     /**
      * The surface of [key] that opened with this [onDismiss] closes, or is gone. While one screen gives way to another both
-     * may have that of one key: the one that goes does not close the one that stays.
+     * may have that of one key: the one that goes does not close the one that stays. If it [fades] it does that and no more.
      */
-    fun close(key: MorphKey, onDismiss: () -> Unit) {
+    fun close(key: MorphKey, onDismiss: () -> Unit, fades: Boolean) {
         if (dismissals[key] !== onDismiss) return
         dismissals.remove(key)
+        if (fades) plain.add(key)
         asked = asked - key
     }
 
@@ -252,6 +260,12 @@ internal class MorphHostState(
     /** Whether the surface of [key] is open, opening or closing: its origin is then not drawn. */
     fun isShown(key: MorphKey): Boolean =
         isIn(transition.currentState, key) || key in transition.targetState || isFlying(key)
+
+    /** Whether the surface of [key] is open and nothing moves it, not even a back gesture. */
+    fun isAtRest(key: MorphKey): Boolean = key in transition.currentState && key in transition.targetState
+
+    /** Whether a full screen is over the content: a change of what is under it is not seen, and does not move. */
+    val isFullScreenShown: Boolean get() = isShown(MorphKey.Settings) || isShown(MorphKey.Ritual)
 
     /** Whether [key] is opening or closing now. */
     fun isFlying(key: MorphKey): Boolean = isMoving && key in flying
@@ -362,6 +376,7 @@ internal class MorphHostState(
             val decided = (opening + closing).filterNot { it in inFlight }.associateWith { key ->
                 when {
                     key in opening -> decide(key, closing = false)
+                    key in plain -> MorphFlight.Plain
                     // Of several that close at once only the lowest morphs: the origins of the others go with it (section 3.6).
                     key != closing.first() || key in givesWay -> MorphFlight.Fade
                     else -> decide(key, closing = true)

@@ -69,6 +69,8 @@ import dev.tonatiuham.dotmark.ui.filter.InlineFilter
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
+import dev.tonatiuham.dotmark.ui.morph.MorphKey
+import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.ProvideRubberBandOverscroll
@@ -347,6 +349,7 @@ private fun SidebarGear(onClick: () -> Unit) {
     val press = rememberPressFeedback(source, MotionTokens.PRESS_SCALE_CONTROL)
     Box(
         modifier = Modifier
+            .morphSource(MorphKey.Settings)
             .size(SidebarHeaderHeight)
             .testTag(NAV_GEAR_TAG)
             .graphicsLayer {
