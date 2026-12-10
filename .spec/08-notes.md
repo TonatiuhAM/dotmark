@@ -31,7 +31,7 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 ### Flujo: convertir en tarea
 1. En la edición, "convertir en tarea".
 2. La línea pasa a `- [ ] texto`; la entrada sale de Notas y aparece en Pendientes con su **fecha original** (ADR-057).
-3. El texto y los tags sin guardar se escriben a la vez, y aparece «Convertida en tarea» con "Deshacer" ([06](06-task-actions.md) §3.4.2, ADR-240). El camino inverso, «Convertir en nota», está en el mismo sitio.
+3. El texto y los tags sin guardar (no lo que siga escrito en el campo «Tags», ADR-243) se escriben a la vez, y aparece «Convertida en tarea» con "Deshacer" ([06](06-task-actions.md) §3.4.2, ADR-240). El camino inverso, «Convertir en nota», está en el mismo sitio.
 
 ### Flujo: borrar
 1. En la edición, el botón "borrar".

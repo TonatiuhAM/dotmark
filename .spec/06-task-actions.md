@@ -68,25 +68,25 @@ De arriba abajo:
    - Cada tag es una **píldora rellena con su color** ([09](09-tags.md) §3.5), con el texto oscuro o claro que más contraste con ese color.
    - **Asignado:** color sólido y una «×» a la derecha; tocarla lo quita. **Disponible:** un «+» a la izquierda y algo más atenuada; tocarla lo asigna.
    - Primero los asignados y después los disponibles. Al asignar o quitar, la píldora cambia de aspecto con suavidad y la fila se reordena con animación.
-   - **Escribir en el campo filtra la fila**, asignados y disponibles, con la regla de coincidencia de hoy (el tag empieza por lo escrito, sin distinguir mayúsculas). Si **ninguno** coincide y el nombre es válido, aparece la píldora **«+ Crear «texto»»**, que crea el tag y lo asigna. Espacio y Enter siguen creándolo, también cuando hay coincidencias. Con un nombre no válido no hay «+ Crear»: se muestra el error de siempre (ADR-160).
+   - **Escribir en el campo filtra la fila**, asignados y disponibles, con la regla de coincidencia de hoy (el tag empieza por lo escrito, sin distinguir mayúsculas). Si **ninguno** coincide y el nombre es válido, aparece la píldora **«+ Crear «texto»»**, que crea el tag y lo asigna. Espacio y Enter siguen creándolo, también cuando hay coincidencias. Con un nombre no válido no hay «+ Crear»; el error de siempre (ADR-160) aparece al intentar crearlo con espacio o Enter (ADR-243).
    - Desaparecen los chips de encima del campo y la lista vertical de sugerencias.
-   - La hoja sigue guardando solo los tags propios (ADR-085), y lo escrito sin confirmar sigue contando como un tag al guardar (ADR-173).
+   - La hoja sigue guardando solo los tags propios (ADR-085), y **lo escrito en el campo sin confirmar no es un tag**: al guardar o convertir se descarta sin aviso (ADR-243).
 4. **Acciones:** botones en una cuadrícula de **dos columnas**: «Añadir subtarea» (icono de lista), «Añadir subnota» (icono de nota) y, en la segunda fila a la izquierda, «Convertir en nota» o «Convertir en tarea» (icono de flechas de intercambio). Los que no correspondan a la entrada no se muestran y los demás ocupan su sitio en el mismo orden.
 5. **Pie**, con más espacio por encima: **«Borrar»** a la izquierda y **«Guardar cambios»** a la derecha.
 
 Aspecto: [01](01-design.md) §7.2. Qué hace «Guardar cambios», cómo se añaden hijas y cuándo está desactivado cada botón no cambian. La hoja de crear, en [07](07-create-entries.md).
 
 #### 3.4.2 Convertir (ADR-240)
-- **«Convertir en nota»** en una tarea **pendiente** `[ ]`, de cualquier nivel: `- [ ] texto` → `- texto` ([03](03-markdown-format.md) §3.11). **No se ofrece** en una hecha, migrada o cancelada: perderían su estado. Para `UNKNOWN`, ver §8.
+- **«Convertir en nota»** en una tarea **pendiente** `[ ]`, de cualquier nivel: `- [ ] texto` → `- texto` ([03](03-markdown-format.md) §3.11). **No se ofrece** en una hecha, migrada o cancelada: perderían su estado. Tampoco en una `UNKNOWN`, que perdería su carácter.
 - **«Convertir en tarea»** en una nota ([08](08-notes.md)).
-- **Guarda lo que haya sin guardar:** si el texto o los tags cambiaron en el panel, se escriben **en la misma escritura** que la conversión, sobre la misma línea. Está desactivado cuando lo estaría «Guardar cambios»: texto vacío, tag no válido o una escritura en curso.
+- **Guarda lo que haya sin guardar:** si el texto o los tags cambiaron en el panel, se escriben **en la misma escritura** que la conversión, sobre la misma línea. Está desactivado cuando lo estaría «Guardar cambios»: texto vacío o que es solo un prefijo de tag, o una escritura en curso. Lo que quede escrito en el campo «Tags» se descarta (ADR-243).
 - Se conservan el título, los tags, la fecha y las hijas: solo cambia la línea de la entrada.
 - Al terminar, el panel se cierra ([18](18-morph-transitions.md) §3.3) y, si la entrada deja la lista, se anima su salida. Qué lista la muestra lo deciden las reglas de hoy: una nota recién convertida puede seguir en Pendientes si el ajuste muestra notas o si tiene subtareas pendientes ([05](05-views.md), [15](15-settings.md)).
 - Aparece «Convertida en nota» o «Convertida en tarea» con **«Deshacer»** (§3.5).
 - Si la línea resultante se leería de otra manera (por ejemplo, un texto que empieza por `[x] `), no se escribe nada, se avisa como en cualquier escritura fallida y el panel sigue abierto con lo escrito. Si la línea cambió por fuera, se descarta con «Ver qué pasó», como las demás; la acción se llama como su botón.
 
 #### 3.4.3 Confirmar el borrado (ADR-241)
-- «Borrar» abre un panel de confirmación que **nace del propio botón** ([18](18-morph-transitions.md) §3.4, fila 16). Dice que se borra la entrada y, si tiene hijas, **que se borran también y cuántas son** (todas las que se borrarían, ADR-084).
+- «Borrar» abre un panel de confirmación que **nace del propio botón** ([18](18-morph-transitions.md) §3.4, fila 16). Dice que se borra la entrada y, si tiene hijas, **que se borran también y cuántas son** (todas las que se borrarían, ADR-084). Textos: ADR-242 (a).
 - Al confirmar, se borra y se cierran los dos paneles; aparece «Deshacer». Al cancelar (su botón, «atrás» o el velo), se vuelve al panel de edición con lo escrito intacto.
 
 ### 3.5 Deshacer (ADR-046)
@@ -121,9 +121,10 @@ Aspecto: [01](01-design.md) §7.2. Qué hace «Guardar cambios», cómo se añad
 | Guardar la edición con texto vacío | No se permite. |
 | Añadir hija a una subtarea | No se ofrece (un nivel máximo). |
 | Fallo de escritura | La UI vuelve al estado anterior y se muestra el error. |
-| Tarea `UNKNOWN` | Admite todos los gestos y la edición, como una pendiente. |
+| Tarea `UNKNOWN` | Admite todos los gestos y la edición, como una pendiente, salvo «Convertir en nota» (ADR-240). |
 | Convertir en nota la copia pendiente de una migrada | Deja de ser su copia: [03](03-markdown-format.md) §3.9.1 solo cuenta tareas. La original `[>]` sale de Pendientes y des-migrarla ya no borra la copia. Deshacer, o volver a convertirla con el mismo texto, recupera el vínculo. Es lo único que no se conserva (ADR-240). |
-| Convertir con el texto vacío o un tag no válido | El botón está desactivado. |
+| Convertir con el texto vacío o que es solo un prefijo de tag | El botón está desactivado. |
+| Texto sin confirmar en el campo «Tags», válido o no, al guardar o convertir | Se descarta sin aviso y no impide guardar (ADR-243). |
 | La fila de tags no cabe | Se desplaza en horizontal; nunca salta de línea. |
 | Archivo sin tags | No hay píldoras; se crean escribiendo. |
 | Des-migrar con la copia modificada | Solo cambia la original; la copia se queda y se avisa. |
@@ -141,23 +142,22 @@ Aspecto: [01](01-design.md) §7.2. Qué hace «Guardar cambios», cómo se añad
 - [x] Hay feedback háptico al marcar, al pasar el umbral del swipe y al migrar.
 - [x] Soltar antes del umbral no escribe nada.
 
-Panel de edición (ADR-239 a ADR-242, fase 5.1):
+Panel de edición (ADR-239 a ADR-243, fase 5.1):
 - [ ] El panel muestra, en este orden, título, campo «Tags», fila de tags, acciones en dos columnas y pie con «Borrar» y «Guardar cambios»; no hay chips encima del campo ni lista vertical de sugerencias.
 - [ ] La fila de tags es una sola línea con desplazamiento horizontal: asignados primero (sólidos, con «×»), después disponibles (atenuados, con «+»), cada uno con su color y texto legible.
 - [ ] Tocar una «×» quita el tag y tocar un «+» lo asigna; la fila se reordena con animación.
-- [ ] Escribir filtra la fila; si nada coincide y el nombre es válido aparece «+ Crear «texto»»; espacio y Enter siguen creando; un nombre no válido muestra el error de ADR-160 y no «+ Crear».
-- [ ] Una tarea pendiente ofrece «Convertir en nota» y una nota «Convertir en tarea»; una hecha, migrada, cancelada o mal formada no ofrece ninguna.
+- [ ] Escribir filtra la fila; si nada coincide y el nombre es válido aparece «+ Crear «texto»»; espacio y Enter siguen creando; un nombre no válido no ofrece «+ Crear» y muestra el error de ADR-160 al intentar crearlo.
+- [ ] Un texto que queda escrito en el campo «Tags» sin confirmar, válido o no, no se guarda como tag ni impide guardar o convertir (ADR-243).
+- [ ] Una tarea pendiente ofrece «Convertir en nota» y una nota «Convertir en tarea»; una hecha, migrada, cancelada, `UNKNOWN` o mal formada no ofrece ninguna.
 - [ ] Convertir una tarea en nota sin otros cambios solo quita el checkbox de su línea; hijas, tags, fecha y todas las demás líneas quedan byte a byte iguales.
-- [ ] Convertir con texto o tags sin guardar los escribe en la misma escritura; con texto vacío o tag no válido el botón está desactivado.
+- [ ] Convertir con texto o tags sin guardar los escribe en la misma escritura; con texto vacío el botón está desactivado.
 - [ ] Tras convertir, en los dos sentidos, aparece «Deshacer», y un solo toque restaura la línea exacta de antes.
 - [ ] Una conversión cuya línea se leería de otra manera no escribe nada y el panel sigue abierto.
 - [ ] «Borrar» pide confirmación en un panel que nace del botón y dice cuántas hijas se borran; cancelar vuelve a la edición sin perder nada; confirmar borra y ofrece «Deshacer».
 - [ ] La entrada mal formada sigue ofreciendo solo sus correcciones, con los botones nuevos.
 
 ## 8. Preguntas abiertas
-- **`UNKNOWN` → nota:** para las acciones, una tarea `[?]` cuenta como pendiente (ADR-081), pero convertirla borra su carácter, y la decisión del usuario dejó fuera a las que pierden su estado. ¿Se ofrece «Convertir en nota»? Recomendación: **no**.
-- **«Deshacer» tras borrar (ADR-241):** el usuario no respondió si se mantiene junto a la confirmación. Se mantiene, según la lectura que se le comunicó; a confirmar.
-- Los detalles de ADR-242 (Propuesta).
+- El texto «Convertida en tarea», la regla de coincidencia y los valores visuales de ADR-242 (b) a (d) (Propuesta); los valores se confirman en la revisión del Fold.
 
 ## 9. Estado
 - **Estado:** Implementado, salvo el panel de edición de la fase 5.1 (§3.4.1 a §3.4.3, **Aprobado** con las preguntas de §8)
