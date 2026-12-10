@@ -301,6 +301,7 @@ private fun ReadOnlyScreen(
     // The section the frame shows: the day while a day view is shown, else the list (the last one while another screen is).
     val shown: Screen.Listing = (screen as? Screen.Day) ?: Screen.Entries(list)
     val sheetOpen by app.sheetOpen.collectAsStateWithLifecycle()
+    val editTarget by app.editTarget.collectAsStateWithLifecycle()
     ListFrame(
         section = shown,
         sectionScreen = { it },
@@ -334,7 +335,7 @@ private fun ReadOnlyScreen(
             val noticePosition = undoNoticePosition(thumbSide)
             // UI-SPEC "Shell" layer order: the undo notice is drawn before the scrim and the sheets, so it stays below them.
             Notices(app, noticePosition, NoticeLayer.UNDO)
-            Sheets(app, thumbSide)
+            Sheets(app, thumbSide, editTarget)
             Notices(app, noticePosition, NoticeLayer.MESSAGE)
         },
     )
@@ -389,8 +390,12 @@ internal fun EntriesScreen(
     val views by viewModel.views.collectAsStateWithLifecycle()
     val view = views.getValue(screen.viewKey)
     val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
-    // Everything the rows read, fixed for this section: the list that slides out keeps showing its own snapshot.
-    val section = EntriesSection(screen, list, sections, filteredEmpty, view, recentDone)
+    val editTarget by viewModel.editTarget.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val editReturn = rememberEditReturn(viewModel)
+    // Everything the rows read, fixed for this section: the list that slides out keeps showing its own snapshot, and so does
+    // the one an edit panel goes back to until it is known where (spec 18 section 3.3).
+    val section = editReturn.sectionFor(EntriesSection(screen, list, sections, filteredEmpty, view, recentDone), editTarget, busy)
     // The controls inset of every list item but the title: 76 dp on the thumb side on one pane, none on two (spec 17 §3.6,
     // ADR-232 (b), ADR-233). It follows the form and the hand only, never the scroll (ADR-230 R-5).
     val inset = listInsetFor(form, thumbSide)
@@ -499,7 +504,7 @@ internal fun EntriesScreen(
             // sheets, so a failed write is told while the sheet stays open.
             val noticePosition = undoNoticePosition(thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.UNDO)
-            Sheets(viewModel, thumbSide)
+            Sheets(viewModel, thumbSide, editTarget, editReturn)
             Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
             val discarded = discard
             if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = viewModel::closeDiscard)
@@ -513,7 +518,7 @@ internal fun EntriesScreen(
  * the recent-done block. Identity equality on purpose: a new snapshot of the same screen re-composes the rows without a
  * transition, and comparing the projections deeply on every frame would cost for nothing.
  */
-private class EntriesSection(
+internal class EntriesSection(
     val screen: Screen.Listing,
     val list: ProjectedList,
     val sections: List<TagSection>?,
@@ -746,15 +751,14 @@ private fun <T : Any> Held(value: T?, content: @Composable (held: T, visible: Bo
  * edit sheet, the composer and the two format confirmations. Each is a sibling overlay with its own scrim, drawn in this
  * order, so the confirmations sit over the list and the edit sheet gives way to the child composer. The filter sheet grows
  * from the bottom corner of the [thumbSide], where the "+" is, in both layouts; its position and size do not change in
- * left-handed mode (D-11).
+ * left-handed mode (D-11). [editTarget] is the open edit, and [editReturn] where it goes back to after a write.
  */
 @Composable
-private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
+private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: EditTarget?, editReturn: EditReturn? = null) {
     val filterSheet by viewModel.filterSheet.collectAsStateWithLifecycle()
     val views by viewModel.views.collectAsStateWithLifecycle()
     val formatListOpen by viewModel.formatListOpen.collectAsStateWithLifecycle()
     val formatProblems by viewModel.formatProblems.collectAsStateWithLifecycle()
-    val editTarget by viewModel.editTarget.collectAsStateWithLifecycle()
     val composer by viewModel.composer.collectAsStateWithLifecycle()
     val fixChoice by viewModel.fixChoice.collectAsStateWithLifecycle()
     val headingPreview by viewModel.headingPreview.collectAsStateWithLifecycle()
@@ -811,7 +815,8 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
                 visible = visible,
                 morphKey = morphKey,
                 id = target.id,
-                onReopen = { viewModel.reopen() },
+                // After a write what was open is of a file that is no more: it opens what became of it.
+                onReopen = { if (!viewModel.reopen()) editReturn?.reopen() },
             )
         }
     }

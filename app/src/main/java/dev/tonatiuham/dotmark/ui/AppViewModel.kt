@@ -419,6 +419,13 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** The entry whose edit sheet is open (tap on its body), with the model the sheet was opened from. */
     val editTarget: StateFlow<EditTarget?> = _editTarget.asStateFlow()
 
+    /**
+     * The edit whose sheet closed last because it was written (or its write discarded), or null once another opens or the file
+     * changes: the sheet then goes back to what became of its entry (spec 18 section 3.3).
+     */
+    var writtenEdit: EditTarget? = null
+        private set
+
     private val _composer = MutableStateFlow<ComposerState?>(null)
 
     /** The open composer (a new entry from the "+", or a child of the entry being edited), or null. */
@@ -601,6 +608,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun openEdit(list: ProjectedList, row: EntryRow) {
         dismissed = null
+        writtenEdit = null
         _editTarget.value = EditTarget(++sheetSequence, list.model, row, ownTagsOf(list.model, row.index))
     }
 
@@ -755,16 +763,20 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 val result = call()
                 handle(result, noteTarget)
                 if (closeFormatListOnWarn && result is UseCaseResult.Warn) _formatListOpen.value = false
-                if (result is UseCaseResult.Done || result is UseCaseResult.Warn) closeSheets()
+                if (result is UseCaseResult.Done || result is UseCaseResult.Warn) closeSheets(written = _editTarget.value)
             } finally {
                 _busy.value = false
             }
         }
     }
 
-    /** Closes every sheet that writes, after one wrote or with the file it was planned on: none of them can be put back. */
-    private fun closeSheets() {
+    /**
+     * Closes every sheet that writes, after one wrote or with the file it was planned on: none of them can be put back.
+     * [written] is the edit that wrote.
+     */
+    private fun closeSheets(written: EditTarget? = null) {
         dismissed = null
+        writtenEdit = written
         _composer.value = null
         _editTarget.value = null
         _fixChoice.value = null

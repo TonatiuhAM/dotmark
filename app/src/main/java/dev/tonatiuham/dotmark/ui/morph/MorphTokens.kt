@@ -20,6 +20,9 @@ internal object MorphTokens {
      */
     const val BACK_SEEK_MAX: Float = 0.25f
 
+    /** How long a panel that has written waits for the list to show it, in milliseconds, before it closes without a card. */
+    const val CARD_WAIT_MS: Long = 100L
+
     /** How far the icon of an origin turns while it fades, in degrees (spec 18 section 4.3). */
     const val ICON_TURN: Float = 45f
 

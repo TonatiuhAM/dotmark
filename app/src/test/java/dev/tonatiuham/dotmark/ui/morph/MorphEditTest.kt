@@ -3,9 +3,18 @@ package dev.tonatiuham.dotmark.ui.morph
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -22,6 +31,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -32,6 +42,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -114,8 +125,13 @@ class MorphEditTest {
             clip(params.shape).background(Color.Green)
     }
 
-    /** Opens the app on a journal with [lines] under today's heading. */
-    private fun launch(vararg lines: String, layout: PaneLayout = PaneLayout.ONE, flatGlass: Boolean = false) {
+    /** Opens the app on a journal with [lines] under today's heading; [restoration] can then recreate its composition. */
+    private fun launch(
+        vararg lines: String,
+        layout: PaneLayout = PaneLayout.ONE,
+        flatGlass: Boolean = false,
+        restoration: StateRestorationTester? = null,
+    ) {
         file = folder.newFile("bujo.md").also {
             it.writeText((listOf("# 2026", "", dayHeading(today)) + lines).joinToString("\n", postfix = "\n"))
         }
@@ -123,10 +139,11 @@ class MorphEditTest {
         val repository = testRepository(prefs = preferences, watcher = watcher, debounceMillis = 50)
         runBlocking { repository.setActiveFile(file.absolutePath) }
         viewModel = AppViewModel(AppContainer(repository, preferences, PermissionChecker { true }, Clock { today }))
-        rule.setContent {
+        val app = @Composable {
             val backend = if (flatGlass) FlatGlass else LocalGlassBackend.current
             CompositionLocalProvider(LocalGlassBackend provides backend) { AppRoot(viewModel, paneLayout = layout) }
         }
+        if (restoration == null) rule.setContent(app) else restoration.setContent(app)
         waitFor { rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().size == 1 && isSettled() && viewModel.recentDone.value != null }
     }
 
@@ -905,6 +922,75 @@ class MorphEditTest {
         assertNull("nothing opens", viewModel.editTarget.value)
         assertNull(rule.surfaceBounds(EDIT))
         assertChanged(before, listOf("- [ ] dos"), emptyList())
+    }
+
+    /** A fold recreates the Activity: the panel is still open, and it still goes back to the card it came out of. */
+    @Test
+    fun afterAFoldItStillGoesBackToItsCard() {
+        val restoration = StateRestorationTester(rule)
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres", restoration = restoration)
+        val before = card("dos")
+        tapCard("dos")
+        rule.waitForIdle()
+
+        restoration.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+        assertNotNull(rule.surfaceBounds(EDIT))
+
+        val bounds = rule.eachFrame(change = ::tapScrim) { rule.surfaceBounds(EDIT) }.filterNotNull()
+        assertBounds("the last frame of the close is the card", before, bounds.last(), tolerance = 2f)
+    }
+
+    /** The panel waits to know where its card is, but not for long; and when it does not get to know, it has no card. */
+    @Test
+    fun aPanelWaitsForItsCardATenthOfASecondAtMost() {
+        var open by mutableStateOf(false)
+        lateinit var host: MorphHostState
+        rule.setContent {
+            MorphHost {
+                host = checkNotNull(LocalMorphHost.current)
+                val card = host.card ?: return@MorphHost
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.padding(20.dp).morphSource(card.key).size(200.dp, 60.dp))
+                    MorphSurface(card.key, open, MorphKind.Panel, EDIT, onDismiss = { open = false }) {
+                        Box(Modifier.fillMaxWidth().height(200.dp))
+                    }
+                }
+            }
+        }
+        fun opened(): Rect {
+            rule.runOnUiThread {
+                host.openFromCard("fila")
+                open = true
+            }
+            rule.waitForIdle()
+            return checkNotNull(rule.surfaceBounds(EDIT))
+        }
+        fun closes(found: Int?): List<Rect> {
+            var frame = 0
+            return rule.eachFrame(change = {
+                rule.runOnUiThread {
+                    host.awaitCard()
+                    open = false
+                }
+            }) {
+                if (frame++ == found) rule.runOnUiThread { host.cardIsAt("otra fila") }
+                rule.surfaceBounds(EDIT)
+            }.filterNotNull()
+        }
+        rule.waitForIdle()
+        val rest = opened()
+
+        val never = closes(found = null)
+        val waited = never.takeWhile { sameBounds(it, rest, 0f) }.size * FRAME_MS
+        assertTrue("it waits, $waited ms", waited in 90..170)
+        assertTrue("it fades", never.all { it.width >= rest.width * 0.9f })
+
+        opened()
+        val found = closes(found = 2)
+        val less = found.takeWhile { sameBounds(it, rest, 0f) }.size * FRAME_MS
+        assertTrue("it waits no more, $less ms", less < waited - FRAME_MS)
+        assertEquals("it goes back to its card", 200f, found.last().width, 4f)
     }
 }
 

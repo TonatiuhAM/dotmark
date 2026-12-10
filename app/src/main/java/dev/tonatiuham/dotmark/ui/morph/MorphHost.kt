@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Test tag of the one [MorphHost] at the root of the app. */
 internal const val MORPH_HOST_TAG = "morphHost"
@@ -103,10 +104,11 @@ sealed interface MorphKey {
 
 /**
  * The card the edit panel comes out of and goes back to: that of the list item whose key in the list is [item]. [key] is
- * what they fly under. The two part when a write changes the key of the item, whose card goes on being the same one.
+ * what they fly under. The two part when a write changes the key of the item, whose card goes on being the same one. A card
+ * that is [gone] is still there to be seen, for a moment, but nothing goes back to it.
  */
 @Immutable
-internal data class MorphCard(val key: MorphKey.Row, val item: String)
+internal data class MorphCard(val key: MorphKey.Row, val item: String, val gone: Boolean = false)
 
 /** How one surface opens or closes. */
 internal enum class MorphFlight {
@@ -138,6 +140,9 @@ internal class MorphHostState(
     /** The only card of the lists that is an origin: the last one that was tapped. */
     var card: MorphCard? by card
         private set
+
+    /** Whether where the card is, or if it still is, is not known yet: its panel does not close until it is. */
+    private var awaitsCard by mutableStateOf(false)
 
     /** What the surfaces ask for: the keys open now. The transition follows it, a few frames later. */
     private var asked by mutableStateOf(emptyList<MorphKey>())
@@ -251,6 +256,7 @@ internal class MorphHostState(
      * does not count: the one in front of the origin is that of the surface that closes, and it goes with it.
      */
     private fun decide(key: MorphKey, closing: Boolean): MorphFlight {
+        if (card?.key == key && card?.gone == true) return MorphFlight.Fade
         val place = origins[key]?.coordinates?.takeIf { it.isAttached }
         val inSight = place != null && isInSight(place.boundsInRoot(), window(), if (closing) 0 else keyboard())
         return if (inSight && !reduceMotion()) MorphFlight.Morph else MorphFlight.Fade
@@ -258,7 +264,28 @@ internal class MorphHostState(
 
     /** The card of the list item [item] is the one that opens now. */
     fun openFromCard(item: String) {
-        if (card?.item != item) card = MorphCard(MorphKey.Row(item), item)
+        if (card?.item != item || card?.gone == true) card = MorphCard(MorphKey.Row(item), item)
+    }
+
+    /** The panel of the card closes, and the list is about to change under it. */
+    fun awaitCard() {
+        awaitsCard = true
+    }
+
+    fun stopAwaitingCard() {
+        awaitsCard = false
+    }
+
+    /** The card is now that of the list item [item]. */
+    fun cardIsAt(item: String) {
+        card = card?.copy(item = item)
+        awaitsCard = false
+    }
+
+    /** The card is in the list no more. */
+    fun cardIsGone() {
+        card = card?.copy(gone = true)
+        awaitsCard = false
     }
 
     fun addOrigin(key: MorphKey, origin: MorphOrigin) {
@@ -285,6 +312,10 @@ internal class MorphHostState(
             if (next == from) return@collectLatest
             val opening = next - from.toSet()
             val closing = from - next.toSet()
+            if (awaitsCard && closing.any { it == card?.key }) {
+                val told = withTimeoutOrNull(MorphTokens.CARD_WAIT_MS) { snapshotFlow { awaitsCard }.first { !it } }
+                if (told == null) cardIsGone()
+            }
             val atRest = !isMoving && state.targetState == from
             val inFlight = if (atRest) emptySet() else flying
             // A key in flight is being reversed: it goes back the way it came.
