@@ -18,9 +18,12 @@ import dev.tonatiuham.dotmark.ui.components.ShowAllButton
 import dev.tonatiuham.dotmark.ui.components.SwipeAction
 import dev.tonatiuham.dotmark.ui.components.SwipeRow
 import dev.tonatiuham.dotmark.ui.components.TaskRow
+import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
+import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.motion.Springs
 import dev.tonatiuham.dotmark.ui.motion.motionSpring
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
+import dev.tonatiuham.dotmark.ui.theme.Radii
 import java.time.LocalDate
 
 /** Key of the "Ver todas" item; row keys start with a day number, so it never collides with one. */
@@ -33,7 +36,8 @@ private const val EMPTY_KEY = "empty-state"
  * One list item per row of [list], keyed by [EntryRow.key] so a write animates as an insert, a delete or a move
  * (`animateItem` with `spring.bouncy`, honouring reduce motion). A note renders as [NoteRow], every other entry as
  * [TaskRow]; task rows are wrapped in a `SwipeRow` (D-06) that calls [onSwipe]. Every row takes [inset], the controls
- * inset of the one-pane list (spec 17 §3.6), inside its background and its swipe.
+ * inset of the one-pane list (spec 17 §3.6), inside its background and its swipe. With [opens] the card of the row tapped
+ * becomes its edit panel (spec 18 §3.3); a list that is leaving the screen does not.
  */
 fun LazyListScope.entryRows(
     list: ProjectedList,
@@ -43,9 +47,10 @@ fun LazyListScope.entryRows(
     onSwipe: (EntryRow, SwipeAction) -> Unit,
     onBodyClick: (EntryRow) -> Unit,
     inset: ListInset = ListInset.None,
+    opens: Boolean = true,
 ) {
     items(list.rows, key = { it.key }) { row ->
-        EntryItem(row, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset)
+        EntryItem(row, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens)
     }
 }
 
@@ -73,6 +78,7 @@ fun LazyListScope.groupedRows(
     onSwipe: (EntryRow, SwipeAction) -> Unit,
     onBodyClick: (EntryRow) -> Unit,
     inset: ListInset = ListInset.None,
+    opens: Boolean = true,
 ) {
     for (section in sections) {
         item(key = HEADER_KEY_PREFIX + (section.tag ?: NO_TAG_KEY), contentType = "section-header") {
@@ -91,6 +97,7 @@ fun LazyListScope.groupedRows(
                 onSwipe = { target, action -> onSwipe(target.withoutSection(), action) },
                 onBodyClick = { onBodyClick(it.withoutSection()) },
                 inset = inset,
+                opens = opens,
             )
         }
     }
@@ -98,6 +105,9 @@ fun LazyListScope.groupedRows(
 
 /** The row with the key it has in the projection: `groupByTag` prefixes it with `SECTION/`, and a section has no `/`. */
 private fun EntryRow.withoutSection(): EntryRow = copy(key = key.substringAfter('/'))
+
+/** Whether the list item with the key [item] is that of [row], by itself or in one of the sections of [groupedRows]. */
+internal fun isItemOf(item: String, row: EntryRow): Boolean = item == row.key || item.substringAfter('/') == row.key
 
 /**
  * The recent-done block of Pendientes (spec 05 section 3.1): the rows of [list] (the done tasks of
@@ -113,9 +123,10 @@ fun LazyListScope.recentDoneBlock(
     onBodyClick: (EntryRow) -> Unit,
     onShowAll: () -> Unit,
     inset: ListInset = ListInset.None,
+    opens: Boolean = true,
 ) {
     if (list.rows.isEmpty()) return
-    entryRows(list, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset)
+    entryRows(list, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens)
     item(key = SHOW_ALL_KEY) { ShowAllButton(onClick = onShowAll, modifier = Modifier.listInset(inset)) }
 }
 
@@ -144,16 +155,25 @@ private fun LazyItemScope.EntryItem(
     onSwipe: (EntryRow, SwipeAction) -> Unit,
     onBodyClick: (EntryRow) -> Unit,
     inset: ListInset,
+    opens: Boolean,
 ) {
     val modifier = Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy))
     val label = dateLabel(row.date)
+    val host = LocalMorphHost.current
+    // Only the card that was tapped shares anything with its panel: every other row has nothing more to lay out or draw.
+    val card = host?.card?.takeIf { opens && it.item == row.key }
+    val source = if (card != null) Modifier.morphSource(card.key, radius = Radii.row) else Modifier
+    val open = {
+        if (opens) host?.openFromCard(row.key)
+        onBodyClick(row)
+    }
     if (row.kind is RowKind.Note) {
         NoteRow(
             row = row,
             dateLabel = label,
             tagColor = tagColor,
-            onBodyClick = { onBodyClick(row) },
-            modifier = modifier,
+            onBodyClick = open,
+            modifier = modifier.then(source),
             inset = inset,
         )
     } else if (row.kind is RowKind.Task) {
@@ -164,8 +184,9 @@ private fun LazyItemScope.EntryItem(
                 dateLabel = label,
                 tagColor = tagColor,
                 onCircleTap = { onCircleTap(row) },
-                onBodyClick = { onBodyClick(row) },
-                onFix = { onBodyClick(row) },
+                onBodyClick = open,
+                onFix = open,
+                modifier = source,
                 inset = inset,
             )
         }
@@ -175,9 +196,9 @@ private fun LazyItemScope.EntryItem(
             dateLabel = label,
             tagColor = tagColor,
             onCircleTap = { onCircleTap(row) },
-            onBodyClick = { onBodyClick(row) },
-            onFix = { onBodyClick(row) },
-            modifier = modifier,
+            onBodyClick = open,
+            onFix = open,
+            modifier = modifier.then(source),
             inset = inset,
         )
     }

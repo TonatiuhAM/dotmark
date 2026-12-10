@@ -6,12 +6,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,6 +21,9 @@ import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.domain.entryInputProblem
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.RowKind
+import dev.tonatiuham.dotmark.ui.morph.MorphKey
+import dev.tonatiuham.dotmark.ui.morph.MorphKind
+import dev.tonatiuham.dotmark.ui.morph.MorphSurface
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 
@@ -34,8 +39,8 @@ internal const val ACTION_CONVERT = "Convertir en tarea"
 internal const val ACTION_DELETE = "Borrar"
 
 /**
- * The edit sheet of an entry (spec 06 section 3.4, spec 08, UI-SPEC "EditSheet and EntryComposer"): a glass sheet with
- * the entry's text and tags and, in this order and each only when it applies, "Añadir subtarea" and "Añadir subnota"
+ * The edit sheet of an entry (spec 06 section 3.4, spec 08, UI-SPEC "EditSheet and EntryComposer"): the glass panel the
+ * card with [morphKey] becomes (spec 18 section 3.3), with the entry's text and tags and, in this order and each only when it applies, "Añadir subtarea" and "Añadir subnota"
  * (first-level entries only, ADR-037), "Convertir en tarea" (notes only), "Corregir" (malformed entries only, which
  * expands "Pasar a nivel superior" and, when [canMakeChild], "Hacer subtarea de la anterior") and "Borrar" in the error
  * color. "Borrar" deletes the entry with its children at once, without a confirmation (ADR-084, ADR-088). "Guardar
@@ -45,6 +50,9 @@ internal const val ACTION_DELETE = "Borrar"
  * [initialTags] are the entry's own tags (not the ones inherited from its parent), so saving never writes an inherited
  * tag into the line. A malformed entry has no entry text core can rewrite or delete, so its sheet offers the fixes
  * only; [fixExpanded] opens them at once.
+ *
+ * What is typed belongs to [id], the opening: the panel is the same one for another [id], even in the middle of its close,
+ * and only what is in it starts again. [onReopen] is what a tap that turns its close round does ([MorphSurface]).
  */
 @Composable
 fun EditSheet(
@@ -63,20 +71,31 @@ fun EditSheet(
     initialTags: List<String> = row.tags,
     fixExpanded: Boolean = false,
     visible: Boolean = true,
-    origin: TransformOrigin = SheetOrigin,
+    morphKey: MorphKey = MorphKey.Row(row.key),
+    id: Any = Unit,
+    onReopen: () -> Unit = {},
 ) {
     val colors = LocalDotmarkColors.current
     val malformed = row.kind == RowKind.Malformed
-    var text by rememberSaveable { mutableStateOf(row.text) }
-    var chosen by rememberSaveable { mutableStateOf(initialTags) }
-    var pending by rememberSaveable { mutableStateOf("") }
-    var showFix by rememberSaveable { mutableStateOf(fixExpanded) }
+    val draft = key(id) { rememberEditDraft(row.text, initialTags, fixExpanded) }
+    var text by draft.text
+    var chosen by draft.chosen
+    var pending by draft.pending
+    var showFix by draft.showFix
     val tags = withPending(chosen, pending)
     // ADR-160: a tag core rejects, or a text that is only a tag prefix, blocks saving with an inline error.
     val tagError = if (!malformed && entryInputProblem(text, tags) != null) TAG_ERROR_TEXT else null
     val canSave = text.isNotBlank() && !busy && tagError == null
 
-    GlassSheet(title = if (malformed) ACTION_FIX else ACTION_SAVE, visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
+    MorphSurface(
+        key = morphKey,
+        open = visible,
+        kind = MorphKind.Panel,
+        title = if (malformed) ACTION_FIX else ACTION_SAVE,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        onReopen = onReopen,
+    ) {
         if (malformed) {
             // Core rewrites and deletes entries only; a malformed line is fixed first (spec 03 section 3.9).
             Text(
@@ -128,4 +147,21 @@ fun EditSheet(
             )
         }
     }
+}
+
+/** What is typed and chosen in an edit sheet. */
+private class EditDraft(
+    val text: MutableState<String>,
+    val chosen: MutableState<List<String>>,
+    val pending: MutableState<String>,
+    val showFix: MutableState<Boolean>,
+)
+
+@Composable
+private fun rememberEditDraft(text: String, tags: List<String>, fixExpanded: Boolean): EditDraft {
+    val typed = rememberSaveable { mutableStateOf(text) }
+    val chosen = rememberSaveable { mutableStateOf(tags) }
+    val pending = rememberSaveable { mutableStateOf("") }
+    val showFix = rememberSaveable { mutableStateOf(fixExpanded) }
+    return remember { EditDraft(typed, chosen, pending, showFix) }
 }

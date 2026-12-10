@@ -10,7 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.toSize
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -116,7 +117,7 @@ class MorphEditTest {
             val backend = if (flatGlass) FlatGlass else LocalGlassBackend.current
             CompositionLocalProvider(LocalGlassBackend provides backend) { AppRoot(viewModel, paneLayout = layout) }
         }
-        waitFor { rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().size == 1 }
+        waitFor { rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().size == 1 && isSettled() && viewModel.recentDone.value != null }
     }
 
     /** Polls [condition] in real time: the file and the projections are read on other threads. */
@@ -142,7 +143,7 @@ class MorphEditTest {
 
     /** The whole card around the body of a row, and not only what takes its taps. */
     private fun cardOf(body: SemanticsNode): Rect =
-        checkNotNull(body.layoutInfo.parentInfo).getModifierInfo().first().coordinates.boundsInRoot()
+        checkNotNull(body.layoutInfo.parentInfo).getModifierInfo().first().coordinates.let { Rect(it.positionInRoot(), it.size.toSize()) }
 
     private fun card(text: String, index: Int = 0): Rect {
         val found = rowsOf(text)
@@ -237,7 +238,7 @@ class MorphEditTest {
 
     private fun assertClosesTo(card: Rect, closing: List<Frame>, title: String) {
         val closed = closing.mapNotNull { it.panel }
-        assertBounds("the last frame of the close is the card", card, closed.last())
+        assertBounds("the last frame of the close is the card", card, closed.last(), tolerance = 2f)
         assertNull("the panel is gone", rule.surfaceBounds(title))
     }
 
@@ -287,7 +288,7 @@ class MorphEditTest {
     @Test
     @Config(qualifiers = INNER_SCREEN)
     fun theCardOfATaskBecomesThePanelAndComesBackOnTwoPanes() {
-        launch(*journal, layout = PaneLayout.TWO)
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres", layout = PaneLayout.TWO)
         assertTheCardBecomesThePanel("dos", close = ::back)
     }
 

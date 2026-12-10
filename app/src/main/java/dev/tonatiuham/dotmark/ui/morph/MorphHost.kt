@@ -15,13 +15,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -59,8 +63,8 @@ sealed interface MorphKey {
     /** The "+" and the composer of a new entry. */
     data object Plus : MorphKey
 
-    /** The card of the list item [itemKey] and the edit panel. */
-    data class Row(val itemKey: Any) : MorphKey
+    /** The card of the list item [itemKey] when it was tapped ([MorphCard]) and the edit panel. */
+    data class Row(val itemKey: String) : MorphKey
 
     /** The "Más" segment and its menu. */
     data object More : MorphKey
@@ -96,6 +100,13 @@ sealed interface MorphKey {
     data object Child : MorphKey
 }
 
+/**
+ * The card the edit panel comes out of and goes back to: that of the list item whose key in the list is [item]. [key] is
+ * what they fly under. The two part when a write changes the key of the item, whose card goes on being the same one.
+ */
+@Immutable
+internal data class MorphCard(val key: MorphKey.Row, val item: String)
+
 /** How one surface opens or closes. */
 internal enum class MorphFlight {
     /** Out of its origin or back into it: the shared bounds, and nothing else. */
@@ -121,7 +132,12 @@ internal class MorphHostState(
     private val window: () -> IntSize,
     private val reduceMotion: () -> Boolean,
     private val keyboard: () -> Int,
+    card: MutableState<MorphCard?>,
 ) {
+    /** The only card of the lists that is an origin: the last one that was tapped. */
+    var card: MorphCard? by card
+        private set
+
     /** What the surfaces ask for: the keys open now. The transition follows it, a few frames later. */
     private var asked by mutableStateOf(emptyList<MorphKey>())
 
@@ -218,6 +234,11 @@ internal class MorphHostState(
         val place = origins[key]?.coordinates?.takeIf { it.isAttached }
         val inSight = place != null && isInSight(place.boundsInRoot(), window(), if (closing) 0 else keyboard())
         return if (inSight && !reduceMotion()) MorphFlight.Morph else MorphFlight.Fade
+    }
+
+    /** The card of the list item [item] is the one that opens now. */
+    fun openFromCard(item: String) {
+        if (card?.item != item) card = MorphCard(MorphKey.Row(item), item)
     }
 
     fun addOrigin(key: MorphKey, origin: MorphOrigin) {
@@ -345,6 +366,12 @@ internal class MorphHostState(
     }
 }
 
+/** The card outlives a fold, which finds the edit panel open. */
+private val CardSaver = listSaver<MorphCard?, String>(
+    save = { card -> if (card == null) emptyList() else listOf(card.key.itemKey, card.item) },
+    restore = { (key, item) -> MorphCard(MorphKey.Row(key), item) },
+)
+
 /** Whether an origin with these [bounds] (what its clips leave of it) is in sight in the [window], above the [keyboard]. */
 internal fun isInSight(bounds: Rect, window: IntSize, keyboard: Int): Boolean {
     val area = bounds.intersect(Rect(0f, 0f, window.width.toFloat(), (window.height - keyboard).toFloat()))
@@ -379,9 +406,10 @@ internal fun MorphHost(content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val keyboard by rememberUpdatedState(WindowInsets.ime.let { ime -> { ime.getBottom(density) } })
     var window by remember { mutableStateOf(IntSize.Zero) }
+    val card = rememberSaveable(stateSaver = CardSaver) { mutableStateOf(null) }
     SharedTransitionLayout(Modifier.fillMaxSize().onSizeChanged { window = it }.testTag(MORPH_HOST_TAG)) {
         val host = remember(this, transition) {
-            MorphHostState(this, state, transition, { window }, { reduceMotion }, { keyboard() })
+            MorphHostState(this, state, transition, { window }, { reduceMotion }, { keyboard() }, card)
         }
         CompositionLocalProvider(LocalMorphHost provides host) { content() }
         val scope = rememberCoroutineScope()

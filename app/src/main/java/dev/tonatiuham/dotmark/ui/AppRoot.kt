@@ -61,9 +61,11 @@ import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.entryRows
 import dev.tonatiuham.dotmark.ui.lists.filterEmptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.groupedRows
+import dev.tonatiuham.dotmark.ui.lists.isItemOf
 import dev.tonatiuham.dotmark.ui.lists.listInset
 import dev.tonatiuham.dotmark.ui.lists.listInsetFor
 import dev.tonatiuham.dotmark.ui.lists.recentDoneBlock
+import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
 import dev.tonatiuham.dotmark.ui.morph.MorphHost
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
@@ -460,6 +462,7 @@ internal fun EntriesScreen(
                     onSwipe = { row, action -> viewModel.onSwipe(shownList, row, action) },
                     onBodyClick = { row -> viewModel.openEdit(shownList, row) },
                     inset = inset,
+                    opens = shownScreen == screen,
                 )
             } else {
                 entryRows(
@@ -470,6 +473,7 @@ internal fun EntriesScreen(
                     onSwipe = { row, action -> viewModel.onSwipe(shownList, row, action) },
                     onBodyClick = { row -> viewModel.openEdit(shownList, row) },
                     inset = inset,
+                    opens = shownScreen == screen,
                 )
             }
             val shownRecentDone = shown.recentDone
@@ -483,6 +487,7 @@ internal fun EntriesScreen(
                     onBodyClick = { row -> viewModel.openEdit(shownRecentDone, row) },
                     onShowAll = viewModel::showAll,
                     inset = inset,
+                    opens = shownScreen == screen,
                 )
             }
         },
@@ -785,7 +790,9 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
         )
     }
     Held(editTarget) { target, visible ->
-        key(target.id) {
+        // One surface for every edit of the same card, so a new one turns the close of the last one round.
+        val morphKey = editMorphKey(target)
+        key(morphKey) {
             val malformed = target.row.kind == RowKind.Malformed
             EditSheet(
                 row = target.row,
@@ -802,6 +809,9 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
                 initialTags = target.ownTags,
                 fixExpanded = malformed,
                 visible = visible,
+                morphKey = morphKey,
+                id = target.id,
+                onReopen = { viewModel.reopen() },
             )
         }
     }
@@ -854,4 +864,15 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
             visible = visible,
         )
     }
+}
+
+/** What the edit panel of [target] flies under: the card that was tapped, or that of its row if nothing was. */
+@Composable
+private fun editMorphKey(target: EditTarget): MorphKey.Row {
+    val host = LocalMorphHost.current ?: return remember(target.id) { MorphKey.Row(target.row.key) }
+    remember(host, target.id) {
+        val tapped = host.card?.item
+        if (tapped == null || !isItemOf(tapped, target.row)) host.openFromCard(target.row.key)
+    }
+    return host.card?.key ?: MorphKey.Row(target.row.key)
 }
