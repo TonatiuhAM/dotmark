@@ -32,7 +32,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onSizeChanged
@@ -42,6 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
 import dev.tonatiuham.dotmark.domain.settings.NotificationKind
+import dev.tonatiuham.dotmark.ui.motion.FullSpeed
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.Springs
 import java.time.LocalDate
@@ -462,14 +462,6 @@ private val CardSaver = listSaver<MorphCard?, String>(
 internal fun isInSight(bounds: Rect, window: IntSize, keyboard: Int): Boolean {
     val area = bounds.intersect(Rect(0f, 0f, window.width.toFloat(), (window.height - keyboard).toFloat()))
     return area.width > 0f && area.height > 0f
-}
-
-/**
- * Reduce motion is the animations of the system turned off, and with them off Compose ends every animation at once; the
- * fade of spec 18 section 4.3 lasts its 150 ms all the same.
- */
-private object FullSpeed : MotionDurationScale {
-    override val scaleFactor: Float get() = 1f
 }
 
 /** The [MorphHost] around the composition, or null outside one (a screen composed on its own). */

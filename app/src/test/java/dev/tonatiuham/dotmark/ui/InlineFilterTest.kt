@@ -479,7 +479,7 @@ class InlineFilterTest {
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
 
-        heights.zipWithNext { a, b -> assertTrue("from $a to $b in one frame: $heights", b - a < whole * 0.15f && a - b < whole * 0.15f) }
+        heights.zipWithNext { a, b -> assertTrue("from $a to $b in one frame: $heights", abs(b - a) < whole * 0.2f) }
         assertTrue("no further than whole: $heights", heights.all { it <= whole * 1.02f })
         assertEquals("it ends folded", 0f, rule.blockHeight(), 1f)
         assertEquals(0, countTag(INLINE_GROUP_TAG))

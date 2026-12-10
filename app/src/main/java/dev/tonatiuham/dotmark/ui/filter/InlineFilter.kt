@@ -1,9 +1,21 @@
 package dev.tonatiuham.dotmark.ui.filter
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -26,14 +39,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.layout.IconSize
 import dev.tonatiuham.dotmark.ui.layout.IconStroke
 import dev.tonatiuham.dotmark.ui.layout.STATE_FILTER_ACTIVE
 import dev.tonatiuham.dotmark.ui.layout.drawFilterListIcon
+import dev.tonatiuham.dotmark.ui.motion.FullSpeed
+import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
+import dev.tonatiuham.dotmark.ui.motion.MotionTokens
+import dev.tonatiuham.dotmark.ui.motion.Springs
+import dev.tonatiuham.dotmark.ui.motion.motionSpring
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
+import kotlinx.coroutines.withContext
 
 /** Test tag of the "Filtros" row of the sidebar's Tags block. */
 internal const val NAV_FILTERS_TAG = "navFilters"
@@ -54,7 +74,7 @@ private val RowTarget = 48.dp
 /**
  * The inline filter of the sidebar (spec 17 section 3.3, D7, ADR-224; UI-SPEC "Inline filter in the Tags block"): a 48 dp
  * "Filtros" row that is one toggle, with the label at the start and the filter_list icon at the end (a round `selection`
- * fill while expanded, the accent dot while [filterActive]). Collapsed by default; expanded, it shows below it the shared
+ * fill while expanded, the accent dot while [filterActive]). Collapsed by default; expanded, it unfolds below it the shared
  * [FilterOptions] of the filter sheet for [filter] and [grouped], over the [available] tags of the file. Every choice is
  * reported at once to [onChange] as the filter and group mode [FilterSelection] gives for it, so the result is the one the
  * sheet would give; there is no "Aplicar filtro". The row is read "Filtros" with the state "Plegado" or "Desplegado", plus
@@ -112,7 +132,7 @@ internal fun InlineFilter(
                 }
             }
         }
-        if (open) {
+        Unfolding(open) {
             FilterOptions(
                 available = available,
                 selection = FilterSelection.from(filter, grouped),
@@ -125,4 +145,28 @@ internal fun InlineFilter(
             )
         }
     }
+}
+
+/**
+ * [content] unfolds downwards from under what is above it when [open], and folds back, with `spring.snappy` and a fade (spec
+ * 18 section 4.3); with reduce motion it takes its place at once and only fades. What is already open when it is composed
+ * is open with no animation.
+ */
+@Composable
+private fun ColumnScope.Unfolding(open: Boolean, content: @Composable () -> Unit) {
+    val reduceMotion = LocalReduceMotion.current
+    val shown = if (reduceMotion) {
+        val state = remember { SeekableTransitionState(open) }
+        LaunchedEffect(open) { withContext(FullSpeed) { state.animateTo(open) } }
+        rememberTransition(state, label = "inline filter")
+    } else {
+        updateTransition(open, label = "inline filter")
+    }
+    val fade = if (reduceMotion) MotionTokens.FADE_REDUCED_MS else MotionTokens.FADE_MS
+    val spring = motionSpring<IntSize>(Springs.snappy)
+    shown.AnimatedVisibility(
+        visible = { it },
+        enter = fadeIn(tween(fade)) + if (reduceMotion) EnterTransition.None else expandVertically(spring, expandFrom = Alignment.Top),
+        exit = fadeOut(tween(fade)) + if (reduceMotion) ExitTransition.None else shrinkVertically(spring, shrinkTowards = Alignment.Top),
+    ) { content() }
 }
