@@ -295,6 +295,11 @@ class MorphBackTest {
                 openEdit(checkNotNull(current.value), checkNotNull(current.value).rows.first())
                 openChildComposer(NewEntryKind.TASK)
             },
+            "the list of problems" to { openFormatList() },
+            "the list of problems over a section" to {
+                navigate(Screen.Entries(ListScreen.MIGRADAS))
+                openFormatList()
+            },
         )
         for ((name, arrange) in states) {
             fun arranged() {

@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
@@ -37,8 +38,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -65,6 +68,8 @@ import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.sheets.DELETE_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.FIX_HOIST
+import dev.tonatiuham.dotmark.ui.sheets.FORMAT_LIST_TAG
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import java.io.File
 import java.time.LocalDate
@@ -90,9 +95,14 @@ private const val EDIT = "Guardar cambios"
 private const val DELETE = "Borrar"
 private const val LEAVE = "Dejar como está"
 
+/** The spoken title of the list of problems, the button of its banner and the one of each problem. */
+private const val PROBLEMS = "Problemas de formato"
+private const val REVIEW = "Revisar"
+private const val FIX = "Corregir"
+
 /**
- * One surface over another (spec 18 §3.6, MORPH-15): the confirmation of a delete over the edit panel, in the real app over
- * a real file. The one on top comes out of its origin in the one below and goes back to it; the one below does not move,
+ * One surface over another (spec 18 §3.6, MORPH-15): the confirmation of a delete over the edit panel, and what corrects the
+ * format over the list of problems, in the real app over a real file. The one on top comes out of its origin in the one below and goes back to it; the one below does not move,
  * is dimmed and answers to nothing.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -641,5 +651,109 @@ class MorphStackTest {
             seen.filterNotNull().forEach { assertBounds("$what does not move", at, it, tolerance = 0.5f) }
             assertNull("$what is gone", seen.last())
         }
+    }
+
+    // ---- The list of problems ----
+
+    /** Three entries and a heading with a problem. */
+    private val broken = arrayOf("- [ ] uno", "  - [ ] torcida", "- [ ] dos", "  - [ ] doblada", "  - [ ] ladeada", "## 1.dic.mar", "- [ ] tres")
+
+    private fun clickable(text: String) = rule.onNode(hasText(text) and hasClickAction())
+
+    private fun problems(): Rect? = rule.surfaceBounds(PROBLEMS)
+
+    /** "Revisar"; says where the list of problems is. */
+    private fun openProblems(): Rect {
+        waitFor { rule.onAllNodesWithText(REVIEW).fetchSemanticsNodes().isNotEmpty() }
+        clickable(REVIEW).performClick()
+        rule.waitForIdle()
+        return checkNotNull(problems())
+    }
+
+    /** "Corregir" of the problem whose line says [line]. */
+    private fun fixOf(line: String): SemanticsNodeInteraction {
+        val inProblems = hasAnyAncestor(hasTestTag(FORMAT_LIST_TAG))
+        val row = rule.onNode(hasText(line, substring = true) and inProblems).fetchSemanticsNode().boundsInRoot
+        val buttons = rule.onAllNodes(hasText(FIX) and inProblems)
+        val index = buttons.fetchSemanticsNodes().indexOfFirst { it.boundsInRoot.center.y in row.top..row.bottom }
+        check(index >= 0) { "no $FIX for $line" }
+        return buttons[index]
+    }
+
+    private fun withInsets(type: Int, insets: Insets) {
+        rule.runOnUiThread {
+            val all = WindowInsetsCompat.Builder().setInsets(type, insets).setVisible(type, true).build()
+            ViewCompat.dispatchApplyWindowInsets(rule.activity.window.decorView, all)
+        }
+        rule.waitForIdle()
+    }
+
+    private fun assertTheListIsBornFromRevisar(panes: PaneLayout) {
+        launch(*broken, panes = panes)
+        val bar = 40
+        withInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, bar, 0, 0))
+        waitFor { rule.onAllNodesWithText(REVIEW).fetchSemanticsNodes().isNotEmpty() }
+        val button = clickable(REVIEW).fetchSemanticsNode().boundsInRoot
+        val pane = tagged(CONTENT_PANE_TAG)
+        fun around() = listOf(
+            rule.onNodeWithText("Hay 4 problemas de formato").fetchSemanticsNode().boundsInRoot,
+            tagged(SHELL_LIST_TAG),
+            tagged(SHELL_TITLE_TAG),
+        )
+        val still = around()
+
+        class Seen(val list: Rect?, val around: List<Rect>)
+        fun fly(change: () -> Unit) = rule.eachFrame(change = change) { Seen(problems(), around()) }
+        val ways = listOf<Pair<String, () -> Unit>>("the scrim" to ::tapScrim, "back" to { back() })
+        for ((way, leave) in ways) {
+            val opening = fly { clickable(REVIEW).performClick() }
+            val rest = checkNotNull(problems())
+            assertBounds("the first frame is the button", button, opening.firstNotNullOf { it.list })
+            assertBounds("the last one is at its place", rest, checkNotNull(opening.last().list))
+            assertBounds("it fills its pane below the status bar", Rect(pane.left, pane.top + bar, pane.right, pane.bottom), rest)
+
+            val closing = fly(leave)
+            assertBounds("$way: the last frame is the button", button, closing.mapNotNull { it.list }.last(), tolerance = 2f)
+            assertNull("$way: it is gone", problems())
+            (opening + closing).forEachIndexed { i, seen -> assertEquals("$way: nothing around moves, frame $i", still, seen.around) }
+        }
+        assertNothingWritten()
+    }
+
+    @Test
+    fun theListOfProblemsIsBornFromRevisar() = assertTheListIsBornFromRevisar(PaneLayout.ONE)
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun theListOfProblemsIsBornFromRevisarOnTwoPanes() = assertTheListIsBornFromRevisar(PaneLayout.TWO)
+
+    @Test
+    fun withTheLastProblemFixedTheListClosesWithTheFade() {
+        launch("- [ ] uno", "  - [ ] torcida")
+        val rest = openProblems()
+        fixOf("torcida").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(FIX_HOIST).performClick()
+        waitFor { isSettled() && rule.onAllNodesWithText(REVIEW).fetchSemanticsNodes().isEmpty() }
+        assertBounds("the list is still there", rest, checkNotNull(problems()))
+
+        assertFades("the list", rest, rule.eachFrame(change = { back() }) { problems() })
+        assertFalse(viewModel.formatListOpen.value)
+    }
+
+    @Test
+    fun aLongListOfProblemsScrollsInside() {
+        launch("- [ ] uno", *Array(60) { "  - [ ] torcida $it" })
+        val rest = openProblems()
+
+        rule.onNodeWithTag(FORMAT_LIST_TAG).performTouchInput { swipeUp() }
+        rule.waitForIdle()
+        val first = hasText("- [ ] torcida 0", substring = true) and hasAnyAncestor(hasTestTag(FORMAT_LIST_TAG))
+        assertEquals("it scrolls", 0, rule.onAllNodes(first).fetchSemanticsNodes().size)
+        rule.onNodeWithTag(FORMAT_LIST_TAG).performScrollToIndex(59)
+        fixOf("torcida 59").performClick()
+        rule.waitForIdle()
+        assertNotNull("to the last one", rule.surfaceBounds(FIX))
+        assertBounds("and the list does not move", rest, checkNotNull(problems()))
     }
 }
