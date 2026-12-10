@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-18-PLAN.md
-last_updated: "2026-12-10T01:29:21.932Z"
+stopped_at: Completed 05.1-19-PLAN.md
+last_updated: "2026-12-10T02:08:18.080Z"
 last_activity: 2026-12-09
-last_activity_desc: 05.1-18 complete (a flight can be turned round, follows the back gesture and is cut cleanly by a fold)
-state_head: 08c365230ddcdd034cd2e71071de2c6a4db82f8f
+last_activity_desc: 05.1-19 complete (a card becomes its edit panel and comes back as it was saved; its text and tags travel)
+state_head: ea5a180fb9f0734bff1a33b2d5454da02c184924
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 94
-  completed_plans: 82
+  completed_plans: 83
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 19 of 27 (order: 17 to 27, then 13, 14 and 15)
+Plan: 20 of 27 (order: 17 to 27, then 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-09 — 05.1-18 complete (interruption, the predictive back gesture and a fold mid-flight; 1450 tests)
+Last activity: 2026-12-09 — 05.1-19 complete (a card becomes its edit panel, its text and tags travel, and it comes back as it was saved; 1490 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -142,6 +142,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P16 | 5 min code + device | 3 tasks | 13 files |
 | Phase 05.1 P17 | 26 min | 3 tasks | 13 files |
 | Phase 05.1 P18 | 18 min | 3 tasks | 12 files |
+| Phase 05.1 P19 | not measured | 4 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -281,6 +282,9 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-18: a reversal rewinds the flight along its own fraction with the close spring, not animateTo, so a surface reopened mid-close has no bounce (to review on the Fold in 05.1-21)
 - [Phase 05.1]: 05.1-18: while a surface opens, a tap in the place of its origin closes it, also over a control drawn there (to review on the Fold in 05.1-21)
 - [Phase 05.1]: 05.1-18: a back gesture that starts mid-flight moves nothing until it ends; BACK_SEEK_MAX is 0.25 (to review on the Fold in 05.1-21)
+- [Phase 05.1]: 05.1-19: the text and the tags travel between the card and the edit panel (nested shared pairs work in Compose 1.10.4, RESEARCH A6); the text travels unscaled (to review on the Fold in 05.1-21)
+- [Phase 05.1]: 05.1-19: after a write the card is the line that the unchanged lines of the file point to (lineAfter), not the same key or line, which after a delete is another entry; if ambiguous the panel fades
+- [Phase 05.1]: 05.1-19: a row that leaves the list after its panel fades is drawn again for a moment before its exit (to review on the Fold in 05.1-21)
 
 ### Pending Todos
 
@@ -311,6 +315,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T01:29:21.587Z
-Stopped at: Completed 05.1-18-PLAN.md
+Last session: 2026-12-10T02:08:17.748Z
+Stopped at: Completed 05.1-19-PLAN.md
 Resume file: None
