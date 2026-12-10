@@ -99,9 +99,9 @@ fun EditSheet(
     var chosen by draft.chosen
     var pending by draft.pending
     var showFix by draft.showFix
-    val tags = withPending(chosen, pending)
-    // ADR-160: a tag core rejects, or a text that is only a tag prefix, blocks saving with an inline error.
-    val tagError = if (!malformed && entryInputProblem(text, tags) != null) TAG_ERROR_TEXT else null
+    // ADR-160, ADR-243: a text that is only a tag prefix blocks saving, with an inline error. What is left typed in the tag
+    // field is not a tag and blocks nothing.
+    val tagError = if (!malformed && entryInputProblem(text, chosen) != null) TAG_ERROR_TEXT else null
     val canSave = text.isNotBlank() && !busy && tagError == null
 
     MorphSurface(
@@ -152,7 +152,7 @@ fun EditSheet(
             SheetAction(ACTION_ADD_SUBNOTE, onClick = { onAddChild(NewEntryKind.NOTE) }, enabled = !busy)
         }
         conversionOf(row.kind)?.let { label ->
-            SheetAction(label, onClick = { if (canSave) onConvert(text, tags) }, enabled = canSave)
+            SheetAction(label, onClick = { if (canSave) onConvert(text, chosen) }, enabled = canSave)
         }
         if (malformed) {
             SheetAction(ACTION_FIX, onClick = { showFix = true }, enabled = !busy)
@@ -164,7 +164,7 @@ fun EditSheet(
             ConfirmButton(
                 label = ACTION_SAVE,
                 enabled = canSave,
-                onClick = { if (canSave) onSave(text, tags) },
+                onClick = { if (canSave) onSave(text, chosen) },
                 modifier = Modifier.padding(top = Spacing.lg),
                 buttonModifier = Modifier.testTag(EDIT_SAVE_TAG),
             )

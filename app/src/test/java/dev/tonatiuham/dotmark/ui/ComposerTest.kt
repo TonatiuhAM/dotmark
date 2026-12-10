@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
@@ -197,7 +198,7 @@ class ComposerTest {
             rule.onNodeWithTag(TAG_FIELD_TAG).performTextReplacement(left)
             rule.onNodeWithTag(TAG_ERROR_TAG, useUnmergedTree = true).assertDoesNotExist()
             rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).assertIsEnabled()
-            rule.onNodeWithTag(COMPOSER_TEXT_TAG).performKeyInput { pressKey(Key.Enter) }
+            rule.onNodeWithTag(COMPOSER_TEXT_TAG).requestFocus().performKeyInput { pressKey(Key.Enter) }
             assertEquals(Confirmed(NewEntryKind.TASK, "hija", emptyList()), confirmed.last())
         }
         assertEquals(2, confirmed.size)
@@ -245,7 +246,7 @@ class ComposerTest {
 
         field.performTextReplacement("año")
         field.performKeyInput { pressKey(Key.Enter) }
-        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performKeyInput { pressKey(Key.Enter) }
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).requestFocus().performKeyInput { pressKey(Key.Enter) }
         assertEquals("it is dropped", listOf(Confirmed(NewEntryKind.TASK, "llamar", emptyList())), confirmed)
     }
 

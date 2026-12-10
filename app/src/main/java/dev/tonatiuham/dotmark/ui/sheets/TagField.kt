@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -16,6 +17,11 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -46,9 +52,8 @@ internal const val TAG_SUGGESTIONS_TAG = "tagSuggestions"
 internal const val TAG_FIELD_PLACEHOLDER = "Tags"
 
 /**
- * The inline error of the tag field when a tag has characters core does not accept or the text is only a tag prefix
- * (ADR-160). It names the allowed characters; the exact wording is not in the specs yet, so this is a placeholder to be
- * confirmed by the user (open question of plan 04-14).
+ * The inline error of the tag field when a tag that was tried has characters core does not accept, or the text is only a
+ * tag prefix (ADR-160; the wording is that of spec 07 section 3).
  */
 internal const val TAG_ERROR_TEXT = "Los tags solo admiten letras A-Z sin acentos, dígitos y _."
 
@@ -88,10 +93,10 @@ internal fun sheetTextFieldColors(): TextFieldColors {
  * composed at all when there is nothing to suggest, so a file with no tags allows free typing only. A tag is committed
  * with a space or Enter, or by tapping a suggestion; it is shown and kept uppercase.
  *
- * The state is hoisted: [chosen] are the committed tags, [pending] the text being typed. The owner reads both on confirm
- * so a tag typed but not yet committed is not lost. Characters core does not accept are never removed in silence
- * (ADR-160): a word that is not a valid tag is not committed and stays in the input, and [error], when set, is shown
- * inline under the field so the user sees why the sheet will not confirm.
+ * The state is hoisted: [chosen] are the committed tags, [pending] the text being typed, which is not a tag until it is
+ * committed (ADR-243). The "Listo" of the keyboard commits it too, and hides the keyboard. Characters core does not accept
+ * are never removed in silence (ADR-160): a word that is not a valid tag is not committed and stays in the input, with the
+ * error under it until something else is typed. [error], when set, is what keeps the sheet from confirming, shown there too.
  *
  * The chosen chips travel with the [morph] they are in (spec 18 section 3.3).
  */
@@ -116,6 +121,26 @@ fun TagField(
         if (next != chosen) onChosenChange(next)
     }
 
+    /** The last name that was tried and refused. */
+    var refused by rememberSaveable { mutableStateOf("") }
+    SideEffect { if (refused != pending) refused = "" }
+
+    /** Leaves [text] in the input after trying to commit it. */
+    fun refuse(text: String) {
+        refused = text
+        onPendingChange(text)
+    }
+
+    /** What is typed becomes a tag, if it is a valid one. */
+    fun commitPending() {
+        if (isValidTagName(pending)) {
+            commit(listOf(pending))
+            onPendingChange("")
+        } else {
+            refuse(pending)
+        }
+    }
+
     Column(modifier.fillMaxWidth()) {
         if (chosen.isNotEmpty()) {
             FlowRow(
@@ -137,6 +162,7 @@ fun TagField(
                 }
             }
         }
+        val message = error ?: TAG_ERROR_TEXT.takeIf { refused.isNotEmpty() && refused == pending }
         OutlinedTextField(
             value = pending,
             onValueChange = { typed ->
@@ -152,7 +178,7 @@ fun TagField(
                         onPendingChange(words.last())
                     } else {
                         commit(words.take(firstInvalid))
-                        onPendingChange(words.drop(firstInvalid).joinToString(""))
+                        refuse(words.drop(firstInvalid).joinToString(""))
                     }
                 }
             },
@@ -161,10 +187,8 @@ fun TagField(
                 .testTag(TAG_FIELD_TAG)
                 .onPreviewKeyEvent { event ->
                     if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
-                        if (event.type == KeyEventType.KeyDown && isValidTagName(pending)) {
-                            commit(listOf(pending))
-                            onPendingChange("")
-                        }
+                        // Taken here, both ways, so the field never turns it into "Listo".
+                        if (event.type == KeyEventType.KeyDown) commitPending()
                         true
                     } else {
                         false
@@ -173,11 +197,17 @@ fun TagField(
             placeholder = { Text(TAG_FIELD_PLACEHOLDER, style = MaterialTheme.typography.bodyLarge) },
             textStyle = MaterialTheme.typography.bodyLarge,
             singleLine = true,
-            isError = error != null,
-            supportingText = error?.let { message ->
-                { Text(message, modifier = Modifier.testTag(TAG_ERROR_TAG), style = MaterialTheme.typography.bodySmall) }
+            isError = message != null,
+            supportingText = message?.let {
+                { Text(it, modifier = Modifier.testTag(TAG_ERROR_TAG), style = MaterialTheme.typography.bodySmall) }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    commitPending()
+                    defaultKeyboardAction(ImeAction.Done)
+                },
+            ),
             shape = MaterialTheme.shapes.medium,
             colors = sheetTextFieldColors(),
         )

@@ -49,7 +49,6 @@ import dev.tonatiuham.dotmark.ui.morph.MorphSurface
 import dev.tonatiuham.dotmark.ui.morph.MorphTokens
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
-import java.util.Locale
 import kotlinx.coroutines.flow.first
 
 /** Test tags of the composer. */
@@ -67,12 +66,6 @@ internal const val CONFIRM_NOTE = "Agregar nota"
 /** The 48 dp touch target (spec 01 section 6). */
 private val Target = 48.dp
 
-/** [chosen] plus the tag still being typed in [pending], uppercase and without repeating one already chosen. */
-internal fun withPending(chosen: List<String>, pending: String): List<String> {
-    val tag = pending.uppercase(Locale.ROOT)
-    return if (tag.isEmpty() || tag in chosen) chosen else chosen + tag
-}
-
 /** How the composer is used: a new entry under today's heading, or a child of the entry being edited. */
 enum class ComposerMode { NEW, CHILD }
 
@@ -87,8 +80,8 @@ internal fun flattenLineBreaks(text: String): String = text.replace("\r\n", " ")
  * becomes, the "+" unless it is told another (spec 18 section 3.4 row 1), with the focus in the text field. The
  * Tarea/Nota switch always starts on Tarea (ADR-094) for [ComposerMode.NEW]; for [ComposerMode.CHILD] the kind is
  * [startKind], chosen by the edit sheet action, and the switch is hidden. The confirm button follows the kind ("Agregar
- * tarea" or "Agregar nota"), is disabled for blank text and while [busy], and a hardware Enter confirms. There is no date control: the date is the day of confirming (ADR-056). A tag typed but not committed
- * is part of the tags passed to [onConfirm].
+ * tarea" or "Agregar nota"), is disabled for blank text and while [busy], and a hardware Enter confirms. There is no date control: the date is the day of confirming (ADR-056).
+ * The tags passed to [onConfirm] are the assigned ones and no other: what is left typed in the tag field is dropped (ADR-243).
  *
  * The typed values survive a configuration change (fold, unfold), so a half-written entry is not lost. They belong to [id],
  * the opening: the panel is the same one for another [id], even in the middle of its close, and only what is in it starts
@@ -115,12 +108,12 @@ fun EntryComposer(
     var pending by draft.pending
 
     val kind = if (isNote) NewEntryKind.NOTE else NewEntryKind.TASK
-    val tags = withPending(chosen, pending)
-    // ADR-160: a tag core rejects, or a text that is only a tag prefix, blocks the confirmation with an inline error.
-    val tagError = if (entryInputProblem(text, tags) != null) TAG_ERROR_TEXT else null
+    // ADR-160, ADR-243: a text that is only a tag prefix blocks the confirmation, with an inline error. What is left
+    // typed in the tag field is not a tag and blocks nothing.
+    val tagError = if (entryInputProblem(text, chosen) != null) TAG_ERROR_TEXT else null
     val canConfirm = text.isNotBlank() && !busy && tagError == null
     fun confirm() {
-        if (canConfirm) onConfirm(kind, text, tags)
+        if (canConfirm) onConfirm(kind, text, chosen)
     }
 
     MorphSurface(
