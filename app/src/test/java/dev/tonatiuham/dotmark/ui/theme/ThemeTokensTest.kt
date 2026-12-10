@@ -1,11 +1,16 @@
 package dev.tonatiuham.dotmark.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tonatiuham.dotmark.domain.settings.Accent
+import dev.tonatiuham.dotmark.ui.components.TagPillKind
+import dev.tonatiuham.dotmark.ui.components.pillFill
+import dev.tonatiuham.dotmark.ui.components.pillInk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Spec 01 tokens (ADR-103..105) and roles (section 4.2, 4.3) checked by value on the JVM. */
@@ -123,5 +128,31 @@ class ThemeTokensTest {
         assertEquals(12.sp, t.labelMedium.fontSize)
         assertEquals(16.sp, t.labelMedium.lineHeight)
         assertEquals(500, t.labelMedium.fontWeight?.weight)
+    }
+
+    /** Spec 01 section 7.2: on every pill the dark or the light, whichever is easier to read, and easy enough. */
+    @Test
+    fun whatIsWrittenOnAPillIsTheMoreReadableOfTheDarkAndTheLight() {
+        val (darkInk, lightInk) = Color(0xFF1E1E2E) to Color(0xFFCDD6F4)
+        for (theme in listOf(true, false)) for (accent in Accent.entries) for (kind in TagPillKind.entries) {
+            val colors = dotmarkColors(dark = theme, accent = Accent.MAUVE)
+            val seen = pillFill(accent.color(), kind).compositeOver(colors.glassUnderlay)
+            val ink = pillInk(accent.color(), kind, colors)
+            val other = if (ink == darkInk) lightInk else darkInk
+            val pill = "$accent $kind, dark theme $theme"
+            assertTrue("$pill: $ink", ink == darkInk || ink == lightInk)
+            assertTrue("$pill: the other reads better", contrast(ink, seen) >= contrast(other, seen))
+            assertTrue("$pill: ${contrast(ink, seen)}", contrast(ink, seen) > 4.4f)
+        }
+        assertEquals(lightInk, inkOn(Color.Black))
+        assertEquals(darkInk, inkOn(Color.White))
+    }
+
+    @Test
+    fun theContrastOfTwoColorsIsThatOfWcag() {
+        assertEquals(21f, contrast(Color.Black, Color.White), 0.01f)
+        assertEquals(21f, contrast(Color.White, Color.Black), 0.01f)
+        assertEquals(1f, contrast(Color.Red, Color.Red), 0f)
+        assertEquals(4f, contrast(Color.Red, Color.White), 0.01f)
     }
 }

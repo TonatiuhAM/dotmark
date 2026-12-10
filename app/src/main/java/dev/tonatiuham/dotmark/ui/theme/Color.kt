@@ -1,6 +1,7 @@
 package dev.tonatiuham.dotmark.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import dev.tonatiuham.dotmark.domain.settings.Accent
 
 // Catppuccin Mocha neutrals (spec 01 section 4.1).
@@ -36,6 +37,15 @@ private const val SELECTION_ALPHA = 0.25f
 
 /** The accent as an opaque Compose color. */
 fun Accent.color(): Color = Color(0xFF000000 or rgb)
+
+/** The one of the palette's dark (Base) and light (Text) that is easier to read on [fill], which is opaque (spec 01 section 7.2). */
+fun inkOn(fill: Color): Color = listOf(MochaBase, MochaText).maxBy { contrast(it, fill) }
+
+/** The contrast ratio of two opaque colors, from 1 to 21 (WCAG). */
+internal fun contrast(a: Color, b: Color): Float {
+    val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
+    return (light + 0.05f) / (dark + 0.05f)
+}
 
 /**
  * Semantic color roles of spec 01 section 4.2 (dark) and 4.3 (light). [glassUnderlay] is the opaque color under the

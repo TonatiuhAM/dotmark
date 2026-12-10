@@ -96,7 +96,9 @@ class TagRowTest {
 
     private val inTheRow = hasAnyAncestor(hasTestTag("tagRow"))
 
-    private fun pillNodes() = rule.onAllNodes(hasClickAction() and inTheRow).fetchSemanticsNodes().sortedBy { it.positionInRoot.x }
+    /** The pills that are laid out: a lazy row can have others composed for later. */
+    private fun pillNodes() = rule.onAllNodes(hasClickAction() and inTheRow).fetchSemanticsNodes()
+        .filter { it.layoutInfo.isPlaced }.sortedBy { it.positionInRoot.x }
 
     /** What the pills say, from the start of the row. */
     private fun pills(): List<String> = pillNodes().map { it.config[SemanticsProperties.Text].joinToString(" ") }
@@ -293,11 +295,17 @@ class TagRowTest {
         assertEquals(places, tops())
         assertEquals(listOf("ETIQUETA_B", "ETIQUETA_L"), chosen)
 
-        rule.runOnIdle { chosen = chosen + "ETIQUETA_K" }
+        rule.runOnIdle { chosen = List(12) { "ETIQUETA_" + ('A' + it) } }
         rule.waitForIdle()
         rule.onNodeWithTag("tagRow").performScrollToIndex(11)
         rule.waitForIdle()
-        assertTrue("still at the end", !canScrollMore())
+        assertEquals("the places at the end are the same", places, tops())
+        tap("ETIQUETA_J")
+        rule.waitForIdle()
+        assertEquals("an assigned one is removed: ${pills()}", end, scroll().value(), 0f)
+        assertEquals(places, tops())
+        assertEquals("ETIQUETA_J", pills().last())
+        assertEquals(11, chosen.size)
     }
 
     private fun canScrollMore(): Boolean = scroll().let { it.value() < it.maxValue() }
@@ -305,6 +313,7 @@ class TagRowTest {
     // ---- What it feels and sounds like ----
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun everyPillIsBigEnoughToTouchAndSaysWhatItDoes() {
         show(file = listOf("CASA"), own = listOf("SUYA"))
         fun assertPills(expected: Map<String, String>) {

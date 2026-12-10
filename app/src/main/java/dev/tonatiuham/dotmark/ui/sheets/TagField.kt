@@ -1,14 +1,14 @@
 package dev.tonatiuham.dotmark.ui.sheets
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -30,23 +29,26 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
 import dev.tonatiuham.dotmark.domain.isValidTagName
-import dev.tonatiuham.dotmark.domain.tags.tagAccent
-import dev.tonatiuham.dotmark.ui.components.TagChip
+import dev.tonatiuham.dotmark.ui.components.PillGap
+import dev.tonatiuham.dotmark.ui.components.TagPill
+import dev.tonatiuham.dotmark.ui.components.TagPillKind
 import dev.tonatiuham.dotmark.ui.morph.MorphEnd
 import dev.tonatiuham.dotmark.ui.morph.morphElement
 import dev.tonatiuham.dotmark.ui.morph.morphTag
+import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
+import dev.tonatiuham.dotmark.ui.motion.MotionTokens
+import dev.tonatiuham.dotmark.ui.motion.Springs
+import dev.tonatiuham.dotmark.ui.motion.motionSpring
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
-import dev.tonatiuham.dotmark.ui.theme.color
 import java.util.Locale
 
-/** Test tags of the tag field, its suggestion list and the rows of that list. */
+/** Test tags of the tag field and of the row of pills under it. */
 internal const val TAG_FIELD_TAG = "tagInput"
-internal const val TAG_SUGGESTIONS_TAG = "tagSuggestions"
+internal const val TAG_ROW_TAG = "tagRow"
 
 /** Placeholder of the tag field (UI-SPEC "Composer placeholders, tags field"). */
 internal const val TAG_FIELD_PLACEHOLDER = "Tags"
@@ -59,12 +61,6 @@ internal const val TAG_ERROR_TEXT = "Los tags solo admiten letras A-Z sin acento
 
 /** Test tag of the inline error of the tag field. */
 internal const val TAG_ERROR_TAG = "tagError"
-
-/** Click label of a chosen tag chip: a tap removes it. */
-internal const val ACTION_REMOVE_TAG = "Quitar"
-
-/** The 48 dp touch target of chips that act and of suggestion rows (spec 01 section 6). */
-private val Target = 48.dp
 
 /** The colors of the text fields of the sheets: no accent, which is reserved (UI-SPEC "Color", accent list). */
 @Composable
@@ -87,20 +83,19 @@ internal fun sheetTextFieldColors(): TextFieldColors {
 }
 
 /**
- * The tag field of the composer and the edit sheet (spec 07 section 3, spec 09): the chosen tags as removable
- * uppercase chips, the input where a new tag is typed and, directly below, an in-window list of the file's tags that are
- * not chosen yet and start with what was typed (no `DropdownMenu`: that is a separate window). The list is not
- * composed at all when there is nothing to suggest, so a file with no tags allows free typing only. A tag is committed
- * with a space or Enter, or by tapping a suggestion; it is shown and kept uppercase.
+ * The tag field of the composer and the edit sheet (spec 06 section 3.4.1, ADR-239): the input where a tag is searched or a
+ * new one is typed and, right under it, one row of pills that scrolls sideways: the tags that are [chosen], as they were
+ * assigned, and then the others of the file ([suggestions]). Typing leaves those that start with it, or, when there are none
+ * and it is a valid name, a pill that creates it. A tag is committed with a space or Enter, or by tapping a pill; it is
+ * shown and kept uppercase. With no pill there is no row.
  *
  * The state is hoisted: [chosen] are the committed tags, [pending] the text being typed, which is not a tag until it is
  * committed (ADR-243). The "Listo" of the keyboard commits it too, and hides the keyboard. Characters core does not accept
  * are never removed in silence (ADR-160): a word that is not a valid tag is not committed and stays in the input, with the
  * error under it until something else is typed. [error], when set, is what keeps the sheet from confirming, shown there too.
  *
- * The chosen chips travel with the [morph] they are in (spec 18 section 3.3).
+ * The pills of the chosen tags travel with the [morph] they are in (spec 18 section 3.3).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TagField(
     chosen: List<String>,
@@ -112,7 +107,7 @@ fun TagField(
     error: String? = null,
     morph: MorphEnd? = null,
 ) {
-    val colors = LocalDotmarkColors.current
+    val row = rememberLazyListState()
 
     /** Commits the valid [names] in order on top of [chosen]; a name already chosen is not added twice. */
     fun commit(names: List<String>) {
@@ -142,30 +137,11 @@ fun TagField(
     }
 
     Column(modifier.fillMaxWidth()) {
-        if (chosen.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                modifier = Modifier.padding(bottom = Spacing.sm),
-            ) {
-                chosen.forEach { tag ->
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = Target)
-                            .clickable(onClickLabel = ACTION_REMOVE_TAG, role = Role.Button) {
-                                onChosenChange(chosen - tag)
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        TagChip(name = tag, color = tagAccent(tag).color(), modifier = Modifier.morphElement(morph, morphTag(tag)))
-                    }
-                }
-            }
-        }
         val message = error ?: TAG_ERROR_TEXT.takeIf { refused.isNotEmpty() && refused == pending }
         OutlinedTextField(
             value = pending,
             onValueChange = { typed ->
+                if (typed != pending) row.requestScrollToItem(0)
                 if (typed.none(Char::isWhitespace)) {
                     onPendingChange(typed)
                 } else {
@@ -211,31 +187,68 @@ fun TagField(
             shape = MaterialTheme.shapes.medium,
             colors = sheetTextFieldColors(),
         )
-        val remaining = suggestions
-            .filter { name -> chosen.none { it.equals(name, ignoreCase = true) } }
-            .filter { name -> name.startsWith(pending, ignoreCase = true) }
-        if (remaining.isNotEmpty()) {
-            Column(Modifier.fillMaxWidth().testTag(TAG_SUGGESTIONS_TAG)) {
-                remaining.forEach { name ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = Target)
-                            .clickable(role = Role.Button) {
-                                commit(listOf(name))
-                                onPendingChange("")
-                            }
-                            .padding(horizontal = Spacing.md),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        Text(
-                            text = name.uppercase(Locale.ROOT),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.textPrimary,
-                        )
+        val pills = pillsOf(chosen, suggestions, typed = pending)
+        if (pills.isNotEmpty()) {
+            TagRow(
+                pills = pills,
+                state = row,
+                onTap = { pill ->
+                    // The row stays where it is, and does not follow the pill it had first to its new place.
+                    row.requestScrollToItem(row.firstVisibleItemIndex, row.firstVisibleItemScrollOffset)
+                    if (pill.kind == TagPillKind.ASSIGNED) {
+                        onChosenChange(chosen.filterNot { it.equals(pill.name, ignoreCase = true) })
+                    } else {
+                        commit(listOf(pill.name))
+                        onPendingChange("")
                     }
-                }
-            }
+                },
+                modifier = Modifier.padding(top = Spacing.xs),
+                morph = morph,
+            )
+        }
+    }
+}
+
+/** One pill of the row. */
+private data class Pill(val name: String, val kind: TagPillKind) {
+    /** Its identity in the row: a tag is one, on either side and whatever its capitals; the one that creates is the other. */
+    val key: String get() = if (kind == TagPillKind.NEW) "" else name
+}
+
+/** The pills there are with [typed] in the field, in the order of the row (spec 06 section 3.4.1 point 3). */
+private fun pillsOf(chosen: List<String>, suggestions: List<String>, typed: String): List<Pill> {
+    val assigned = chosen.map { it.uppercase(Locale.ROOT) }.distinct()
+    val available = suggestions.map { it.uppercase(Locale.ROOT) }.distinct() - assigned.toSet()
+    val found = assigned.map { Pill(it, TagPillKind.ASSIGNED) } + available.map { Pill(it, TagPillKind.AVAILABLE) }
+    val left = found.filter { it.name.startsWith(typed, ignoreCase = true) }
+    return if (left.isEmpty() && isValidTagName(typed)) listOf(Pill(typed, TagPillKind.NEW)) else left
+}
+
+/** The [pills] on one line that scrolls sideways, where one that changes place moves to it. */
+@Composable
+private fun TagRow(
+    pills: List<Pill>,
+    state: LazyListState,
+    onTap: (Pill) -> Unit,
+    modifier: Modifier,
+    morph: MorphEnd?,
+) {
+    val reduce = LocalReduceMotion.current
+    val fade = tween<Float>(if (reduce) MotionTokens.FADE_REDUCED_MS else MotionTokens.FADE_MS)
+    val move = if (reduce) null else motionSpring<IntOffset>(Springs.bouncy)
+    LazyRow(
+        modifier = modifier.fillMaxWidth().testTag(TAG_ROW_TAG),
+        state = state,
+        horizontalArrangement = Arrangement.spacedBy(PillGap),
+    ) {
+        items(pills, key = Pill::key) { pill ->
+            TagPill(
+                name = pill.name,
+                kind = pill.kind,
+                onClick = { onTap(pill) },
+                modifier = Modifier.animateItem(fadeInSpec = fade, placementSpec = move, fadeOutSpec = fade),
+                face = Modifier.morphElement(morph.takeIf { pill.kind == TagPillKind.ASSIGNED }, morphTag(pill.name)),
+            )
         }
     }
 }
