@@ -43,6 +43,7 @@ import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.settings.Accent
 import dev.tonatiuham.dotmark.domain.settings.ThemeMode
 import dev.tonatiuham.dotmark.ui.components.ActionPill
+import dev.tonatiuham.dotmark.ui.components.ActionPillFace
 import dev.tonatiuham.dotmark.ui.components.ActionPillLook
 import dev.tonatiuham.dotmark.ui.components.PanelIcon
 import dev.tonatiuham.dotmark.ui.components.actionPillFace
@@ -50,6 +51,8 @@ import dev.tonatiuham.dotmark.ui.components.drawBinIcon
 import dev.tonatiuham.dotmark.ui.components.drawChecklistIcon
 import dev.tonatiuham.dotmark.ui.components.drawNoteIcon
 import dev.tonatiuham.dotmark.ui.components.drawSwapIcon
+import dev.tonatiuham.dotmark.ui.glass.RimParams
+import dev.tonatiuham.dotmark.ui.glass.glassShadow
 import dev.tonatiuham.dotmark.ui.morph.windowPixels
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.sheets.EditSheet
@@ -488,6 +491,38 @@ class ActionPillTest {
             inked.toSet()
         }
         assertEquals("they are four icons", 4, drawn.distinct().size)
+    }
+
+    // ---- The values of the user ----
+
+    /** Those of ADR-242 (d), which the user accepted as built on the Z Fold on 2026-12-09. */
+    @Test
+    fun theValuesTheUserChoseOnTheFold() {
+        for (dark in listOf(true, false)) {
+            val colors = dotmarkColors(dark, Accent.MAUVE)
+            // The shadow is glass.shadow whatever it is: its value is chosen in plan 05.1-13.
+            val shadow = glassShadow(colors)
+            val tonal = if (dark) Color(0xFF45475A) else Color.White
+            assertEquals(
+                "an action, dark: $dark",
+                ActionPillFace(tonal.copy(alpha = 0.60f), colors.textPrimary, RimParams(), Color.White.copy(alpha = 0.21f), shadow),
+                actionPillFace(ActionPillLook.TONAL, enabled = true, colors),
+            )
+            val delete = if (dark) {
+                val edge = RimParams(topAlpha = 0.35f, sideAlpha = 0.35f, color = RED)
+                ActionPillFace(RED.copy(alpha = 0.15f), RED, edge, RED.copy(alpha = 0.21f), shadow)
+            } else {
+                ActionPillFace(RED, Color(0xFF1E1E2E), shadow = shadow)
+            }
+            assertEquals("Borrar, dark: $dark", delete, actionPillFace(ActionPillLook.DELETE, enabled = true, colors))
+        }
+
+        showPanel(320.dp, fontScale = 1f)
+        val (subtask, subnote) = pill("Añadir subtarea") to pill("Añadir subnota")
+        val convert = pill("Convertir en nota")
+        assertEquals("between the columns", 16f, subnote.left - subtask.right, 0.5f)
+        assertEquals("between the rows", 16f, convert.top - subtask.bottom, 0.5f)
+        assertEquals("over the foot", 32f, minOf(pill("Borrar").top, pill("Guardar cambios").top) - convert.bottom, 0.5f)
     }
 
     private companion object {

@@ -37,6 +37,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.tags.tagAccent
+import dev.tonatiuham.dotmark.ui.components.TagPillKind
+import dev.tonatiuham.dotmark.ui.components.pillFill
 import dev.tonatiuham.dotmark.ui.morph.FRAME_MS
 import dev.tonatiuham.dotmark.ui.morph.eachFrame
 import dev.tonatiuham.dotmark.ui.morph.windowPixels
@@ -329,6 +331,23 @@ class TagRowTest {
         assertPills(mapOf("SUYA" to "Quitar", "CASA" to "Añadir"))
         type("otra")
         assertPills(mapOf("Crear «otra»" to "Añadir"))
+    }
+
+    /** Those of ADR-242 (d), which the user accepted as built on the Z Fold on 2026-12-09. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theValuesTheUserChoseOnTheFold() {
+        val accent = tagAccent("CASA").color()
+        assertEquals("assigned", accent, pillFill(accent, TagPillKind.ASSIGNED))
+        for (kind in listOf(TagPillKind.AVAILABLE, TagPillKind.NEW)) {
+            assertEquals("$kind", accent.copy(alpha = 0.70f), pillFill(accent, kind))
+        }
+
+        show(file = listOf("BETA", "CASA"), own = listOf("ALFA"))
+        val faces = rule.onAllNodes(hasTestTag("tagPill") and inTheRow, useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }.sortedBy { it.left }
+        assertEquals("how high each is", listOf(32f, 32f, 32f), faces.map { it.height })
+        faces.zipWithNext().forEach { (a, b) -> assertEquals("between one and the next", 8f, b.left - a.right, 0.5f) }
     }
 
     // ---- How it moves ----
