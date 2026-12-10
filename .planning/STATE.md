@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-29-PLAN.md
-last_updated: "2026-12-10T04:23:41.000Z"
+stopped_at: Completed 05.1-30-PLAN.md
+last_updated: "2026-12-10T04:39:10.000Z"
 last_activity: 2026-12-09
-last_activity_desc: 05.1-29 complete (the tags of the panel are one row of pills, and only what is committed is a tag, ADR-239 and ADR-243)
-state_head: c4f05fb1e64ac1a5c59ff1eb35f1686e9f18b0f7
+last_activity_desc: 05.1-30 complete (the panel has its buttons in two columns, their icons and a foot, ADR-239 and ADR-242)
+state_head: 349561c4b3bc62f1e8fa98721e7ea2f5cbf4cdcc
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 99
-  completed_plans: 87
+  completed_plans: 88
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 30, the third of the create and edit panel (32 in all; order: 28 to 32, then 22 to 27, then 13, 14 and 15)
+Plan: 31, the fourth of the create and edit panel (32 in all; order: 28 to 32, then 22 to 27, then 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-09 — 05.1-29 complete (the tags of the panel are one row of pills, and only what is committed is a tag; 1568 tests)
+Last activity: 2026-12-09 — 05.1-30 complete (the panel has its buttons in two columns, their icons and a foot; 1595 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -146,6 +146,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P20 | 15 min | 2 tasks | 9 files |
 | Phase 05.1 P28 | 13 min | 3 tasks | 20 files |
 | Phase 05.1 P29 | 23 min | 3 tasks | 12 files |
+| Phase 05.1 P30 | 15 min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -295,6 +296,7 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-28: a conversion given the text and tags the entry has (as they are in the file, or by the rule of an edit) moves only the checkbox; otherwise it writes the normalized line of an edit
 - [Phase 05.1]: 05.1-29: a pill is as wide assigned as available (its sign changes side), so a tap moves the others only by the change of order (to review on the Fold in 05.1-32)
 - [Phase 05.1]: 05.1-29: a pill flies only if the whole of it is in sight; one cut by the edge of the row fades like those out of it (to review on the Fold in 05.1-32)
+- [Phase 05.1]: 05.1-30: 16 dp between the rows and columns of buttons (ADR-242 (d) and the mockup), and between the title and the Tags field (the mockup; to review on the Fold in 05.1-32)
 
 ### Pending Todos
 
@@ -325,6 +327,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T04:23:41.000Z
-Stopped at: Completed 05.1-29-PLAN.md
+Last session: 2026-12-10T04:39:10.000Z
+Stopped at: Completed 05.1-30-PLAN.md
 Resume file: None
