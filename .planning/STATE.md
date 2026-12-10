@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-23-PLAN.md
-last_updated: "2026-12-10T05:54:24.346Z"
+stopped_at: Completed 05.1-24-PLAN.md
+last_updated: "2026-12-10T15:04:50.419Z"
 last_activity: 2026-12-10
-last_activity_desc: 05.1-23 complete (the format list and its confirmations grow from their buttons)
-state_head: 97811f66f24bf0fae0f781ad596ff3d9c815d892
+last_activity_desc: 05.1-24 complete (Ver qué pasó, the time picker and the child composer grow from their buttons)
+state_head: 1fd0c39f07f061c4696dc4d198cada301e7c5e42
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 99
-  completed_plans: 92
+  completed_plans: 93
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 24, the third of the rest of the morph (32 in all; order: 24 to 27, then 13, 14 and 15)
+Plan: 25, the fourth of the rest of the morph (32 in all; order: 25 to 27, then 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-10 — 05.1-23 complete (the format list and its confirmations, stacked; 1676 tests)
+Last activity: 2026-12-10 — 05.1-24 complete (Ver qué pasó, the time picker and the child composer; 1703 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -301,6 +301,7 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-29: a pill flies only if the whole of it is in sight; one cut by the edge of the row fades like those out of it (to review on the Fold in 05.1-32)
 - [Phase 05.1]: 05.1-30: 16 dp between the rows and columns of buttons (ADR-242 (d) and the mockup), and between the title and the Tags field (the mockup; to review on the Fold in 05.1-32)
 - [Phase 05.1]: 05.1-32: the user accepted the create and edit panel on the Fold as built («esta bien y continua», 2026-12-09), with what ADR-242 proposes; plan 05.1-15 turns it to Aprobada. Undoing a conversion was not shown on the phone: plan 05.1-14 checks it
+- [Phase 05.1]: 05.1-24: a surface that closes while another comes out of a button in it fades where it is; row 15 is built as the spec says, with no change to the view model (to review on the Fold in 05.1-14)
 
 ### Pending Todos
 
@@ -331,6 +332,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T05:54:23.982Z
-Stopped at: Completed 05.1-22-PLAN.md
+Last session: 2026-12-10T15:04:39.504Z
+Stopped at: Completed 05.1-24-PLAN.md
 Resume file: None
