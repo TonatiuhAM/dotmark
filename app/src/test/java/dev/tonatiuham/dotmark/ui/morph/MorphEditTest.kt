@@ -662,8 +662,8 @@ class MorphEditTest {
 
     // ---- The tags that cannot be seen in the row of the panel do not travel (criterion 30) ----
 
-    /** Ten tags, more than the row of the panel shows, all of which fit in the card. */
-    private val many = List(10) { "ETIQUETA_" + ('A' + it) }
+    /** Eight tags, more than the row of the panel shows, that fit on one line of the card: their names are short. */
+    private val many = List(8) { "ET" + ('A' + it) }
     private val withMany = "- [ ] " + many.joinToString("") { "\$$it: " } + "uno"
 
     /** The tags whose pills are whole in the visible part of the row. */
@@ -733,7 +733,7 @@ class MorphEditTest {
 
         val seen = inSight()
         val others = many - seen.toSet()
-        assertTrue("some fit and some do not: $seen", seen.size > 2 && others.size > 2)
+        assertTrue("some fit and some do not: $seen", seen.size > 2 && others.size > 1)
         val pills = pills(many)
         val rest = checkNotNull(rule.surfaceBounds(EDIT))
         val inPlace = pills.mapValues { it.value.translate(-rest.left, -rest.top) }
@@ -854,7 +854,7 @@ class MorphEditTest {
 
         val opening = flight({ inPanel("CASA") }) { tapCard("uno") }
         val rest = checkNotNull(rule.surfaceBounds(EDIT))
-        val closing = flight({ inCard("CASA") }) { tapScrim() }
+        val closing = flight({ inCard("CASA") }) { tapScrim() }.dropWhile { (_, at) -> sameBounds(at, chip) }
 
         assertTrue("it is there in the open panel", opening.last().let { (shot, at) -> shot.cross(at) } > 0.3f)
         val (first, at) = opening.first()

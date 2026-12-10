@@ -2,12 +2,13 @@ package dev.tonatiuham.dotmark.ui.sheets
 
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,8 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,13 +31,16 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
 import dev.tonatiuham.dotmark.domain.isValidTagName
 import dev.tonatiuham.dotmark.ui.components.PillGap
 import dev.tonatiuham.dotmark.ui.components.TagPill
 import dev.tonatiuham.dotmark.ui.components.TagPillKind
+import dev.tonatiuham.dotmark.ui.components.pillWidth
 import dev.tonatiuham.dotmark.ui.morph.MorphEnd
 import dev.tonatiuham.dotmark.ui.morph.morphElement
 import dev.tonatiuham.dotmark.ui.morph.morphTag
@@ -236,19 +242,61 @@ private fun TagRow(
     val reduce = LocalReduceMotion.current
     val fade = tween<Float>(if (reduce) MotionTokens.FADE_REDUCED_MS else MotionTokens.FADE_MS)
     val move = if (reduce) null else motionSpring<IntOffset>(Springs.bouncy)
-    LazyRow(
-        modifier = modifier.fillMaxWidth().testTag(TAG_ROW_TAG),
-        state = state,
-        horizontalArrangement = Arrangement.spacedBy(PillGap),
-    ) {
-        items(pills, key = Pill::key) { pill ->
-            TagPill(
-                name = pill.name,
-                kind = pill.kind,
-                onClick = { onTap(pill) },
-                modifier = Modifier.animateItem(fadeInSpec = fade, placementSpec = move, fadeOutSpec = fade),
-                face = Modifier.morphElement(morph.takeIf { pill.kind == TagPillKind.ASSIGNED }, morphTag(pill.name)),
-            )
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val fitting = if (morph == null) 0 else rememberFitting(pills, constraints.maxWidth)
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().testTag(TAG_ROW_TAG),
+            state = state,
+            horizontalArrangement = Arrangement.spacedBy(PillGap),
+        ) {
+            itemsIndexed(pills, key = { _, pill -> pill.key }) { i, pill ->
+                val travels = pill.kind == TagPillKind.ASSIGNED && state.isInSight(pill.key, atFirst = i < fitting)
+                TagPill(
+                    name = pill.name,
+                    kind = pill.kind,
+                    onClick = { onTap(pill) },
+                    modifier = Modifier.animateItem(fadeInSpec = fade, placementSpec = move, fadeOutSpec = fade),
+                    face = Modifier.morphElement(morph.takeIf { travels }, morphTag(pill.name)),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Whether the whole of the item [key] is in the visible part of the row: one that is not, or that is only composed for
+ * later, is not an end of any flight (spec 18 section 3.3 point 2). Before the first layout, [atFirst].
+ */
+@Composable
+private fun LazyListState.isInSight(key: Any, atFirst: Boolean): Boolean {
+    val inSight by remember(this, key, atFirst) {
+        derivedStateOf {
+            val row = layoutInfo
+            if (row.visibleItemsInfo.isEmpty()) return@derivedStateOf atFirst
+            row.visibleItemsInfo.any {
+                it.key == key && it.offset >= row.viewportStartOffset && it.offset + it.size <= row.viewportEndOffset
+            }
+        }
+    }
+    return inSight
+}
+
+/**
+ * How many of the [pills] are whole in a row [room] wide that is at its start. The flight of a panel that opens begins with
+ * the first layout of its row, so which ones it takes has to be known before that.
+ */
+@Composable
+private fun rememberFitting(pills: List<Pill>, room: Int): Int {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelMedium
+    val density = LocalDensity.current
+    return remember(pills, room, measurer, style, density) {
+        with(density) {
+            var end = -PillGap.roundToPx()
+            pills.takeWhile { pill ->
+                end += PillGap.roundToPx() + pillWidth(measurer.measure(pill.name, style, maxLines = 1, softWrap = false).size.width)
+                end <= room
+            }.size
         }
     }
 }

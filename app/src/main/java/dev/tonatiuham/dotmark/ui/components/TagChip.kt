@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.ui.morph.MorphEnd
+import dev.tonatiuham.dotmark.ui.morph.isTravelling
 import dev.tonatiuham.dotmark.ui.morph.morphElement
 import dev.tonatiuham.dotmark.ui.morph.morphTag
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
@@ -59,6 +60,10 @@ fun TagChipRow(tags: List<String>, tagColor: (String) -> Color, modifier: Modifi
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        tags.forEach { tag -> TagChip(name = tag, color = tagColor(tag), modifier = Modifier.morphElement(morph, morphTag(tag))) }
+        val flies = isTravelling(morph)
+        tags.forEach { tag ->
+            val flight = Modifier.morphElement(morph, morphTag(tag))
+            if (flies) FlyingTagChip(tag, tagColor(tag), flight) else TagChip(tag, tagColor(tag), flight)
+        }
     }
 }
