@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-20-PLAN.md
-last_updated: "2026-12-10T02:23:45.234Z"
+stopped_at: Completed 05.1-21-PLAN.md
+last_updated: "2026-12-10T03:24:08.655Z"
 last_activity: 2026-12-09
-last_activity_desc: 05.1-20 complete (what a scrim covers is blurred, behind one token; the frame script measures flights)
-state_head: 47cadec1156cb86aeb03c800e8c18477dcbb1f68
+last_activity_desc: 05.1-21 complete (Fold review; no scrim blur and a short scale of 0.92, ADR-238)
+state_head: 801cb65ae5eea045745df7665ea25adecf413841
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 94
-  completed_plans: 84
+  completed_plans: 85
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 21 of 27 (order: 17 to 27, then 13, 14 and 15)
+Plan: 22 of 27 (order: 17 to 27, then 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-09 — 05.1-20 complete (the scrim blur behind one token, and safe tap and hand modes of measure-frames.sh; 1500 tests)
+Last activity: 2026-12-09 — 05.1-21 complete (the user reviewed the "+" and the card on the Fold; no scrim blur, ADR-238; 1503 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -288,6 +288,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-19: a row that leaves the list after its panel fades is drawn again for a moment before its exit (to review on the Fold in 05.1-21)
 - [Phase 05.1]: 05.1-20: the scrim blur is one line on what is covered (underScrim), as far as the scrim is dark, with no layer while nothing is open; the radius, 8 dp, is the user's to pick on the Fold in 05.1-21
 - [Phase 05.1]: 05.1-20: the undo notice and the loading bar, which the scrim covers too, take the blur
+- [Phase 05.1]: 05.1-21: ADR-238 (user, 2026-12-09, on the Fold): the scrim only dims (black 0.32), with no blur, and the blur is out of the code; the short scale stays at 0.92
+- [Phase 05.1]: 05.1-21: measured folded only: the card's flight with no blur was no slower than before the morph (one run); the composer, and everything unfolded, are measured in plan 14, which also asks what the user left with no comment
 
 ### Pending Todos
 
@@ -318,6 +320,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T02:23:44.880Z
-Stopped at: Completed 05.1-20-PLAN.md
+Last session: 2026-12-10T03:24:08.297Z
+Stopped at: Completed 05.1-21-PLAN.md
 Resume file: None

@@ -283,7 +283,7 @@ Plans:
   4. The active section and the pill position survive folding and unfolding; all filter, settings and entry-creation behaviour is unchanged and the file-integrity tests stay green.
   5. Any discarded fix from the "Problemas de formato" list ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior") closes the list so "Ver qué pasó" is visible (ADR-221, extended by ADR-232), with a test.
   6. Everything that opens is born from the control that opened it and shrinks back into it, as one glass surface and with one mechanism (spec 18): menus, panels and full screens, with the back gesture under the finger, reversible half way, a short fade with reduce motion; section changes keep the slide, no logic changes and nothing is written.
-**Plans:** 17/27 plans executed
+**Plans:** 18/27 plans executed
 
 Plans:
 - [x] 05.1-01-PLAN.md — Tracer: ListFrame with the vertical section slide (SectionSlots, one list slot, non-section cross-fade)
@@ -303,7 +303,7 @@ Plans:
 - [x] 05.1-18-PLAN.md — Interruption, the predictive back gesture and a fold in the middle of a flight (wave 10)
 - [x] 05.1-19-PLAN.md — A card becomes its edit panel, with its text and tags travelling (asks only if they cannot travel) (wave 11)
 - [x] 05.1-20-PLAN.md — Scrim blur behind one token (removed in 05.1-21), and safe tap and hand modes for the frame script (wave 12)
-- [ ] 05.1-21-PLAN.md — Fold review of the first two morphs: the user chose no scrim blur and a short scale of 0.92 (ADR-238) (wave 13)
+- [x] 05.1-21-PLAN.md — Fold review of the first two morphs: the user chose no scrim blur and a short scale of 0.92 (ADR-238) (wave 13)
 - [ ] 05.1-22-PLAN.md — "Más" and the Filtros popover, anchored; the inline Filtros unfolds (wave 14)
 - [ ] 05.1-23-PLAN.md — The format list and its confirmations, stacked (wave 15)
 - [ ] 05.1-24-PLAN.md — "Ver qué pasó", the time picker and the child composer (asks only if the last cannot be built) (wave 16)
