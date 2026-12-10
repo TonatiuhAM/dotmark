@@ -272,6 +272,11 @@ class MorphBackTest {
                 navigate(Screen.Entries(ListScreen.MIGRADAS))
                 openComposer()
             },
+            "the menu" to { openMenu() },
+            "the menu over a section" to {
+                navigate(Screen.Entries(ListScreen.MIGRADAS))
+                openMenu()
+            },
             "the composer and the menu" to {
                 openMenu()
                 openComposer()
