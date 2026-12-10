@@ -471,15 +471,16 @@ class InlineFilterTest {
         val before = rule.blockHeight()
         assertTrue("it is on its way: $before of $whole", before > whole * 0.1f && before < whole * 0.95f)
 
-        val heights = listOf(before) + List(60) {
-            if (it == 0) tapFiltros()
+        // The tap takes a frame of its own.
+        tapFiltros()
+        val heights = listOf(before, rule.blockHeight()) + List(60) {
             rule.mainClock.advanceTimeByFrame()
             rule.blockHeight()
         }
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
 
-        heights.zipWithNext { a, b -> assertTrue("from $a to $b in one frame: $heights", abs(b - a) < whole * 0.2f) }
+        heights.zipWithNext { a, b -> assertTrue("from $a to $b in one frame: $heights", abs(b - a) < whole * 0.1f) }
         assertTrue("no further than whole: $heights", heights.all { it <= whole * 1.02f })
         assertEquals("it ends folded", 0f, rule.blockHeight(), 1f)
         assertEquals(0, countTag(INLINE_GROUP_TAG))
