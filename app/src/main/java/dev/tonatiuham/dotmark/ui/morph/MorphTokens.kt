@@ -23,6 +23,15 @@ internal object MorphTokens {
     /** How long a panel that has written waits for the list to show it, in milliseconds, before it closes without a card. */
     const val CARD_WAIT_MS: Long = 100L
 
+    /** How far apart the options of an anchored surface appear (spec 18 section 3.2). */
+    const val STAGGER_MS: Int = 25
+
+    /**
+     * What half of an expansion takes, in milliseconds: the first option of an anchored surface waits for it to appear, and
+     * all of them leave in it. To be felt on the Fold in plan 05.1-14.
+     */
+    const val HALF_WAY_MS: Int = 100
+
     /** How far the icon of an origin turns while it fades, in degrees (spec 18 section 4.3). */
     const val ICON_TURN: Float = 45f
 

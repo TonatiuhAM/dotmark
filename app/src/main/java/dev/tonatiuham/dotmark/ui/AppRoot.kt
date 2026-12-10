@@ -547,6 +547,7 @@ private fun MoreHost(app: AppViewModel, screen: Screen, readOnly: Boolean, menuO
         onSelect = { app.navigate(Screen.Entries(it)) },
         onRitual = if (readOnly) app::closeMenu else app::openRitual,
         onDismiss = app::closeMenu,
+        onReopen = app::openMenu,
     )
 }
 

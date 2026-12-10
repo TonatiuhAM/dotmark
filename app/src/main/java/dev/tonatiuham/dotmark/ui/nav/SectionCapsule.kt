@@ -51,6 +51,8 @@ import dev.tonatiuham.dotmark.ui.layout.SectionIcon
 import dev.tonatiuham.dotmark.ui.layout.drawMoreIcon
 import dev.tonatiuham.dotmark.ui.layout.navIconColors
 import dev.tonatiuham.dotmark.ui.layout.sectionIcon
+import dev.tonatiuham.dotmark.ui.morph.MorphKey
+import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.PressFeedback
@@ -110,7 +112,7 @@ private fun nameInMore(screen: Screen): String? = when (screen) {
  * circle inset `space.xs` (P-1), its height stretched along its travel by [SectionIndicatorState.stretch] (P-13, never with
  * reduce motion) around its own center, faded by the indicator's alpha (P-14). A press scales the segment to
  * `press.scale.control` 0,92 and brightens the whole capsule (NAV-20, NAV-21, ADR-168). A tap on Pendientes, Notas or
- * Terminadas calls [onSection]; a tap on "Más" calls [onMore]; neither writes to the file. The capsule carries the test
+ * Terminadas calls [onSection]; a tap on "Más" calls [onMore], and the menu is that segment, grown; neither writes to the file. The capsule carries the test
  * semantics [PillSlot] and [PillVisible], and each segment [ActiveIcon].
  *
  * A vertical drag on the capsule (D1, spec 17 §3.2; UI-SPEC "The capsule: tap and drag") starts past the touch slop and
@@ -209,6 +211,7 @@ fun SectionCapsule(
                 icon = (if (inMore) sectionIcon(shown) else null) ?: DrawScope::drawMoreIcon,
                 active = lit == MORE_SLOT,
                 iconColors = iconColors,
+                modifier = Modifier.morphSource(MorphKey.More),
             )
         }
     }
@@ -335,9 +338,10 @@ private fun CapsuleSegment(
     icon: SectionIcon,
     active: Boolean,
     iconColors: NavIconColors,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(CapsuleSegmentSize)
             .graphicsLayer {
                 scaleX = press.scale

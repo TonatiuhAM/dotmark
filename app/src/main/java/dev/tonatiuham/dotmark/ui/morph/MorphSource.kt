@@ -14,6 +14,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
@@ -35,9 +36,12 @@ import kotlin.math.min
 @Stable
 internal class MorphFace(val tint: Color, val iconSize: Dp, val icon: DrawScope.(alpha: Float) -> Unit)
 
-/** Where an origin is, what its corners are and what it shows, as [morphSource] last saw it placed. */
+/**
+ * Where an origin is, what its corners are and what it shows, as [morphSource] last saw it placed. [isShown] is what whoever
+ * holds it says of it ([LocalOriginsShown]).
+ */
 @Stable
-internal class MorphOrigin(private val radius: Dp, val face: MorphFace?) {
+internal class MorphOrigin(private val radius: Dp, val face: MorphFace?, val isShown: () -> Boolean = { true }) {
     /** The origin's place in its parent, which does not move in a flight. */
     var coordinates: LayoutCoordinates? = null
 
@@ -48,6 +52,12 @@ internal class MorphOrigin(private val radius: Dp, val face: MorphFace?) {
     fun radiusPx(density: Density): Float =
         if (radius.isSpecified) with(density) { radius.toPx() } else min(size.width, size.height) / 2f
 }
+
+/**
+ * Whether the origins inside are shown. The controls that a scroll hides take some frames to leave the screen, and from the
+ * first of them they are nowhere to go back to.
+ */
+internal val LocalOriginsShown = staticCompositionLocalOf<() -> Boolean> { { true } }
 
 /** Whether one end of a morph is seen, as the visibility a shared element needs. */
 private class MorphVisibility(override val transition: Transition<EnterExitState>) : AnimatedVisibilityScope
@@ -79,7 +89,8 @@ internal fun Modifier.morphSource(
     fades: Boolean = false,
 ): Modifier = composed {
     val host = LocalMorphHost.current ?: return@composed Modifier
-    val origin = remember(host, key, radius, face) { MorphOrigin(radius, face) }
+    val isShown = LocalOriginsShown.current
+    val origin = remember(host, key, radius, face, isShown) { MorphOrigin(radius, face, isShown) }
     DisposableEffect(host, key, origin) {
         host.addOrigin(key, origin)
         onDispose { host.removeOrigin(key, origin) }

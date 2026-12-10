@@ -274,13 +274,13 @@ internal class MorphHostState(
     fun flightOf(key: MorphKey): MorphFlight = flights[key] ?: MorphFlight.Fade
 
     /**
-     * Decides how [key] opens or closes, once for that flight: it morphs if reduce motion is off and its origin is composed
-     * and in sight; otherwise there is nothing to come out of or to go back into, and it fades. On [closing] the keyboard
+     * Decides how [key] opens or closes, once for that flight: it morphs if reduce motion is off and its origin is composed,
+     * shown and in sight; otherwise there is nothing to come out of or to go back into, and it fades. On [closing] the keyboard
      * does not count: the one in front of the origin is that of the surface that closes, and it goes with it.
      */
     private fun decide(key: MorphKey, closing: Boolean): MorphFlight {
         if (card?.key == key && card?.gone == true) return MorphFlight.Fade
-        val place = origins[key]?.coordinates?.takeIf { it.isAttached }
+        val place = origins[key]?.takeIf { it.isShown() }?.coordinates?.takeIf { it.isAttached }
         val inSight = place != null && isInSight(place.boundsInRoot(), window(), if (closing) 0 else keyboard())
         return if (inSight && !reduceMotion()) MorphFlight.Morph else MorphFlight.Fade
     }

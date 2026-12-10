@@ -11,6 +11,7 @@ import androidx.compose.animation.core.createChildTransition
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -38,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -62,9 +65,11 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.center
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
 import dev.tonatiuham.dotmark.ui.components.ACTION_CLOSE
@@ -85,10 +90,38 @@ import kotlin.math.abs
  */
 internal val LocalMorphProgress = staticCompositionLocalOf<() -> Float> { { 1f } }
 
-/** What a surface opens as (spec 18 section 3.2). The anchored and full-screen kinds come with the openings that use them. */
-internal enum class MorphKind {
+/** What a surface opens as (spec 18 section 3.2). The full-screen kind comes with the openings that use it. */
+internal sealed interface MorphKind {
     /** A glass panel docked at the bottom of its pane and as wide as it, over a scrim. */
-    Panel,
+    data object Panel : MorphKind
+
+    /**
+     * A menu or a popover beside its origin, over a scrim: glass at [level] with [brighten], as big as what it shows, which
+     * [place] puts in the surface's box and gives its room. Its options appear one after another ([morphOption]).
+     */
+    class Anchored(val place: Modifier, val level: GlassLevel = GlassLevel.SHEET, val brighten: Float = 0f) : MorphKind
+}
+
+/** The flight of the anchored surface around while it is a morph, or null: what its options follow. */
+private val LocalMorphOptions = compositionLocalOf<Transition<Boolean>?> { null }
+
+/**
+ * One of the options of an anchored surface, the [index]th: in a morph they appear one after another from half the expansion,
+ * and all leave at once (spec 18 sections 3.2 and 4.3). In a fade, and out of an anchored surface, it does nothing.
+ */
+internal fun Modifier.morphOption(index: Int): Modifier = composed {
+    val shown = LocalMorphOptions.current ?: return@composed Modifier
+    val seen by shown.animateFloat(
+        transitionSpec = {
+            if (targetState) {
+                tween(MotionTokens.FADE_MS, delayMillis = MorphTokens.HALF_WAY_MS + index * MorphTokens.STAGGER_MS)
+            } else {
+                tween(MorphTokens.HALF_WAY_MS)
+            }
+        },
+        label = "option",
+    ) { if (it) 1f else 0f }
+    Modifier.graphicsLayer { alpha = seen }
 }
 
 /** The scrim over what is behind an open surface (ADR-167, ADR-223). */
@@ -130,19 +163,18 @@ private class MorphSize(val origin: () -> MorphOrigin?) {
 }
 
 /**
- * The outline of a surface in flight: its corners go from those of its origin to the panel's (`radius.sheet` at the top,
- * square at the bottom, where it is docked), following the height of the surface itself. It needs no animated state: the
- * bounds already are it. In a fade it is the panel's.
+ * The outline of a surface in flight: its corners go from those of its origin to its own, which are [top] and [bottom],
+ * following the height of the surface itself. It needs no animated state: the bounds already are it. In a fade it is its own.
  */
-private class MorphShape(private val sizes: MorphSize) : Shape {
+private class MorphShape(private val sizes: MorphSize, private val top: Dp, private val bottom: Dp) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val sheet = with(density) { Radii.sheet.toPx() }
+        val (ownTop, ownBottom) = with(density) { top.toPx() to bottom.toPx() }
         val from = sizes.origin()
         val travel = if (from == null) 0 else sizes.rest.height - from.size.height
         val way = if (from == null || travel == 0) 1f else ((size.height - from.size.height) / travel).coerceIn(0f, 1f)
-        val radius = from?.radiusPx(density) ?: sheet
-        val top = CornerRadius(lerp(radius, sheet, way))
-        val bottom = CornerRadius(lerp(radius, 0f, way))
+        val radius = from?.radiusPx(density) ?: 0f
+        val top = CornerRadius(lerp(radius, ownTop, way))
+        val bottom = CornerRadius(lerp(radius, ownBottom, way))
         return Outline.Rounded(RoundRect(size.toRect(), top, top, bottom, bottom))
     }
 }
@@ -154,7 +186,8 @@ private class MorphShape(private val sizes: MorphSize) : Shape {
  *
  * It is drawn inside the window, with a scrim below it that covers its box from the first frame and is a "Cerrar" button
  * that calls [onDismiss]. [title] is its spoken title (`paneTitle`, ADR-180). As a [MorphKind.Panel] it is glass at the sheet
- * level, docked at the bottom of [modifier]'s box and lifted by the keyboard; it swallows the taps on itself.
+ * level, docked at the bottom of [modifier]'s box and lifted by the keyboard; as a [MorphKind.Anchored] one it is where that
+ * says, and a drag on its scrim does nothing (ADR-230 R-8). It swallows the taps on itself.
  *
  * A flight can be turned round at any moment (spec 18 section 3.5). A surface that closes is inert: it and its scrim take
  * every tap, and one on the scrim, in the place of the origin or on a control that only closes it ([morphClose]) calls
@@ -186,12 +219,21 @@ internal fun MorphSurface(
     // That of a surface over another one is the other's, which stays open, or goes with it.
     HideKeyboardOnClose(open) { host?.isStacked(key) != true }
     Box(modifier.fillMaxSize().then(stackingOf(host, key))) {
-        if (open || seen) MorphScrim(shown, springs = host != null && !LocalReduceMotion.current, onClick = taps::turn)
+        if (open || seen) {
+            MorphScrim(
+                shown = shown,
+                springs = host != null && !LocalReduceMotion.current,
+                holdsDrags = kind is MorphKind.Anchored,
+                onClick = taps::turn,
+            )
+        }
         if (seen) {
-            when (kind) {
-                MorphKind.Panel -> PlacedWhile({ host?.isShown(key) != false }, Modifier.align(Alignment.BottomCenter).imePadding()) {
-                    CompositionLocalProvider(LocalMorphTaps provides taps) { MorphPanel(key, title, host, shown, taps, content) }
-                }
+            val place = when (kind) {
+                MorphKind.Panel -> Modifier.align(Alignment.BottomCenter).imePadding()
+                is MorphKind.Anchored -> kind.place
+            }
+            PlacedWhile({ host?.isShown(key) != false }, place) {
+                CompositionLocalProvider(LocalMorphTaps provides taps) { MorphPanel(key, kind, title, host, shown, taps, content) }
             }
         }
     }
@@ -264,10 +306,11 @@ private fun fadeMillis(): Int = if (LocalReduceMotion.current) MotionTokens.FADE
 
 /**
  * The scrim under a surface: from the frame that opens it (a tap during the flight never reaches what is behind,
- * T-05.1-25) until its close has ended, as dark as the flight has got. It blurs nothing (ADR-238).
+ * T-05.1-25) until its close has ended, as dark as the flight has got. It blurs nothing (ADR-238). One that [holdsDrags]
+ * takes a drag for what it is and not for a tap, so a swipe never closes the surface (ADR-230 R-8).
  */
 @Composable
-private fun MorphScrim(shown: Transition<Boolean>, springs: Boolean, onClick: () -> Unit) {
+private fun MorphScrim(shown: Transition<Boolean>, springs: Boolean, holdsDrags: Boolean, onClick: () -> Unit) {
     val fade = fadeMillis()
     val opening = motionSpring<Float>(Springs.morphOpen)
     val closing = motionSpring<Float>(Springs.morphClose)
@@ -275,6 +318,8 @@ private fun MorphScrim(shown: Transition<Boolean>, springs: Boolean, onClick: ()
         transitionSpec = { if (!springs) tween(fade) else if (targetState) opening else closing },
         label = "scrim",
     ) { if (it) SCRIM_ALPHA else 0f }
+    // Inside the clickable, so it sees the moves first and what it consumes cancels the tap.
+    val drags = if (holdsDrags) Modifier.pointerInput(Unit) { detectDragGestures { change, _ -> change.consume() } } else Modifier
     Box(
         Modifier
             .fillMaxSize()
@@ -286,14 +331,16 @@ private fun MorphScrim(shown: Transition<Boolean>, springs: Boolean, onClick: ()
                 role = Role.Button,
                 onClick = onClick,
             )
+            .then(drags)
             .testTag(SHEET_SCRIM_TAG),
     )
 }
 
-/** A [MorphKind.Panel] as its flight wants it: sharing its bounds with the origin of [key], or fading. */
+/** The surface of [key] as its flight wants it: sharing its bounds with its origin, or fading. */
 @Composable
 private fun MorphPanel(
     key: MorphKey,
+    kind: MorphKind,
     title: String,
     host: MorphHostState?,
     shown: Transition<Boolean>,
@@ -311,18 +358,26 @@ private fun MorphPanel(
             onDispose { host.removeProgress(key, progress) }
         }
     }
-    val shape = remember(sizes) { MorphShape(sizes) }
+    val anchored = kind is MorphKind.Anchored
+    val shape = remember(sizes, anchored) {
+        if (anchored) MorphShape(sizes, top = Radii.surface, bottom = Radii.surface) else MorphShape(sizes, top = Radii.sheet, bottom = 0.dp)
+    }
     val flight = if (morphs) host.sharedBoundsOf(key) else rememberFade(shown, scales = host != null)
     val atRestSize = if (host == null) Modifier else with(host.sharedScope) { Modifier.skipToLookaheadSize() }
-    val late = Modifier.graphicsLayer { alpha = MorphTokens.contentAlpha(sizes.progress) }
+    // The options of an anchored one appear by themselves ([morphOption]).
+    val late = if (anchored) Modifier else Modifier.graphicsLayer { alpha = MorphTokens.contentAlpha(sizes.progress) }
     GlassPanel(
+        kind = kind,
         title = title,
         shape = shape,
         modifier = flight.then(remember(sizes) { sizes.reader() }).flightTaps(taps),
         contentModifier = atRestSize.then(late),
         behind = { if (morphs) OriginFace(sizes) },
     ) {
-        CompositionLocalProvider(LocalMorphProgress provides { sizes.progress }) { content() }
+        CompositionLocalProvider(
+            LocalMorphProgress provides { sizes.progress },
+            LocalMorphOptions provides shown.takeIf { anchored && morphs },
+        ) { content() }
     }
 }
 
@@ -398,9 +453,10 @@ private fun rememberFade(shown: Transition<Boolean>, scales: Boolean): Modifier 
     }
 }
 
-/** The glass of a [MorphKind.Panel], with what every bottom sheet has. */
+/** The glass of a surface: that of a [MorphKind.Panel] with what every bottom sheet has, and a popover's as it is. */
 @Composable
 private fun GlassPanel(
+    kind: MorphKind,
     title: String,
     shape: Shape,
     modifier: Modifier,
@@ -408,20 +464,21 @@ private fun GlassPanel(
     behind: @Composable BoxScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val anchored = kind as? MorphKind.Anchored
+    val inside = if (anchored == null) Modifier.navigationBarsPadding().sheetScroll(rememberScrollState()) else Modifier
     GlassSurface(
-        level = GlassLevel.SHEET,
+        level = anchored?.level ?: GlassLevel.SHEET,
         shape = shape,
+        brighten = anchored?.brighten ?: 0f,
+        shadow = anchored != null,
         modifier = modifier
-            .fillMaxWidth()
+            .then(if (anchored == null) Modifier.fillMaxWidth() else Modifier)
             .semantics { paneTitle = title }
             // The surface swallows taps so one on itself never reaches the scrim and closes it. A pointer handler, not
             // `clickable`: that would merge the whole surface into one accessibility node.
             .pointerInput(Unit) { detectTapGestures { } },
     ) {
         behind()
-        Column(
-            contentModifier.navigationBarsPadding().sheetScroll(rememberScrollState()),
-            content = content,
-        )
+        Column(contentModifier.then(inside), content = content)
     }
 }

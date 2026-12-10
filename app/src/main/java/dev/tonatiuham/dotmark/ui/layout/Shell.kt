@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +62,7 @@ import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.glass.glassTintFor
+import dev.tonatiuham.dotmark.ui.morph.LocalOriginsShown
 import dev.tonatiuham.dotmark.ui.morph.MorphFace
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.morph.morphSource
@@ -285,52 +287,56 @@ fun <T> ListFrame(
                         )
                     }
                 }
-                // TOP: under the title, 18 dp from the thumb-side edge, in their own group that slides off the top edge. The
-                // top padding is inside the visibility so the slide of its full height takes the circles off screen.
-                if (placement == ControlsPlacement.TOP) {
+                // Controls that a scroll hides are nowhere for what they opened to go back to, from the first frame.
+                val originsShown = remember(hide) { { hide.shown } }
+                CompositionLocalProvider(LocalOriginsShown provides originsShown) {
+                    // TOP: under the title, 18 dp from the thumb-side edge, in their own group that slides off the top edge. The
+                    // top padding is inside the visibility so the slide of its full height takes the circles off screen.
+                    if (placement == ControlsPlacement.TOP) {
+                        AnimatedVisibility(
+                            visible = hide.shown,
+                            modifier = Modifier.align(if (thumbSide == ThumbSide.Start) Alignment.TopStart else Alignment.TopEnd),
+                            enter = circlesEnter(),
+                            exit = circlesExit(),
+                        ) {
+                            circles(Modifier.padding(top = listTop + TITLE_BLOCK_DP.dp).edgePadding(thumbSide, ControlsEdge).then(behind))
+                        }
+                    }
+                    // The padding is inside the visibility so the slide of its full height takes the stack off screen.
                     AnimatedVisibility(
                         visible = hide.shown,
-                        modifier = Modifier.align(if (thumbSide == ThumbSide.Start) Alignment.TopStart else Alignment.TopEnd),
-                        enter = circlesEnter(),
-                        exit = circlesExit(),
+                        modifier = Modifier.align(if (thumbSide == ThumbSide.Start) Alignment.BottomStart else Alignment.BottomEnd),
+                        enter = railEnter(),
+                        exit = railExit(),
                     ) {
-                        circles(Modifier.padding(top = listTop + TITLE_BLOCK_DP.dp).edgePadding(thumbSide, ControlsEdge).then(behind))
-                    }
-                }
-                // The padding is inside the visibility so the slide of its full height takes the stack off screen.
-                AnimatedVisibility(
-                    visible = hide.shown,
-                    modifier = Modifier.align(if (thumbSide == ThumbSide.Start) Alignment.BottomStart else Alignment.BottomEnd),
-                    enter = railEnter(),
-                    exit = railExit(),
-                ) {
-                    Column(
-                        modifier = Modifier.navigationBarsPadding().padding(vertical = Spacing.lg).then(behind),
-                        horizontalAlignment = if (thumbSide == ThumbSide.Start) Alignment.Start else Alignment.End,
-                    ) {
-                        // ABOVE_CAPSULE (ADR-231): the circles join the top of the bottom stack, 18 dp from the edge, 12 dp above the
-                        // capsule, so they hide and return with it.
-                        if (placement == ControlsPlacement.ABOVE_CAPSULE) {
-                            circles(Modifier.edgePadding(thumbSide, ControlsEdge))
-                            Spacer(Modifier.height(Spacing.md))
-                        }
-                        // The capsule 18 dp from the edge, 12 dp above the "+", which keeps its 16 dp margin: one axis (ADR-234). On
-                        // the inner screen the sidebar holds the sections (spec 17 §3.3) and only "+" stays here.
-                        if (showRail) {
-                            SectionCapsule(
-                                shown = shownScreen,
-                                indicator = indicator,
-                                onSection = onSection,
-                                onMore = onMore,
-                                modifier = Modifier.edgePadding(thumbSide, ControlsEdge),
+                        Column(
+                            modifier = Modifier.navigationBarsPadding().padding(vertical = Spacing.lg).then(behind),
+                            horizontalAlignment = if (thumbSide == ThumbSide.Start) Alignment.Start else Alignment.End,
+                        ) {
+                            // ABOVE_CAPSULE (ADR-231): the circles join the top of the bottom stack, 18 dp from the edge, 12 dp above the
+                            // capsule, so they hide and return with it.
+                            if (placement == ControlsPlacement.ABOVE_CAPSULE) {
+                                circles(Modifier.edgePadding(thumbSide, ControlsEdge))
+                                Spacer(Modifier.height(Spacing.md))
+                            }
+                            // The capsule 18 dp from the edge, 12 dp above the "+", which keeps its 16 dp margin: one axis (ADR-234). On
+                            // the inner screen the sidebar holds the sections (spec 17 §3.3) and only "+" stays here.
+                            if (showRail) {
+                                SectionCapsule(
+                                    shown = shownScreen,
+                                    indicator = indicator,
+                                    onSection = onSection,
+                                    onMore = onMore,
+                                    modifier = Modifier.edgePadding(thumbSide, ControlsEdge),
+                                )
+                                Spacer(Modifier.height(Spacing.md))
+                            }
+                            AddButton(
+                                onClick = onAdd,
+                                enabled = writesEnabled,
+                                modifier = Modifier.edgePadding(thumbSide, Spacing.lg).morphSource(MorphKey.Plus, face = rememberPlusFace()),
                             )
-                            Spacer(Modifier.height(Spacing.md))
                         }
-                        AddButton(
-                            onClick = onAdd,
-                            enabled = writesEnabled,
-                            modifier = Modifier.edgePadding(thumbSide, Spacing.lg).morphSource(MorphKey.Plus, face = rememberPlusFace()),
-                        )
                     }
                 }
                 // The "Más" popover and its scrim: above the list, the circles, the capsule and the "+", below the sheets.
