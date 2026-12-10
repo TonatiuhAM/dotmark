@@ -1,14 +1,16 @@
 package dev.tonatiuham.dotmark.ui.morph
 
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.SemanticsNode
@@ -41,7 +43,9 @@ import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.settings.Accent
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.domain.tags.tagAccent
 import dev.tonatiuham.dotmark.ui.AppRoot
 import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.Screen
@@ -56,8 +60,10 @@ import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
+import dev.tonatiuham.dotmark.ui.theme.dotmarkColors
 import java.io.File
 import java.time.LocalDate
+import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -436,4 +442,194 @@ class MorphEditTest {
         rule.waitForIdle()
         assertNotEquals("it is drawn again", behind(card), inside(card))
     }
+
+    // ---- The text and the tags travel ----
+
+    /** The text of a row or the chip of one of its tags, and not the row. */
+    private fun inCard(text: String): Rect? =
+        rule.onAllNodes(hasText(text) and inTheList, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+
+    /** The text on its way between a card and its panel. */
+    private fun travelling(): Rect? =
+        rule.onAllNodesWithTag("morphText", useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+
+    private fun inPanel(text: String): Rect? =
+        rule.onAllNodes(hasText(text) and !inTheList, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+
+    /** Where [element] is in each frame that shows the panel titled [title]. */
+    private fun path(title: String = EDIT, element: () -> Rect?, change: () -> Unit): List<Rect> =
+        rule.eachFrame(change = change) { rule.surfaceBounds(title)?.let { element() } }.filterNotNull()
+
+    /** [path] goes from [from] to [to] with no jump: between the two but for the bounce, and never far from the frame before. */
+    private fun assertTravels(what: String, from: Offset, to: Offset, path: List<Rect>) {
+        val travel = (to - from).getDistance()
+        assertTrue("$what goes somewhere", travel > 20f)
+        val near = travel * 0.03f
+        path.forEachIndexed { i, at ->
+            val x = minOf(from.x, to.x) - near - 1f..maxOf(from.x, to.x) + near + 1f
+            val y = minOf(from.y, to.y) - near - 1f..maxOf(from.y, to.y) + near + 1f
+            assertTrue("$what is at $at in frame $i, between $from and $to", at.left in x && at.top in y)
+        }
+        path.zipWithNext().forEachIndexed { i, (a, b) ->
+            assertTrue("$what jumps after frame $i, from $a to $b", (a.topLeft - b.topLeft).getDistance() < travel * 0.3f)
+        }
+    }
+
+    /** Where the text of the edit field is: inside it, at the padding of a field. */
+    private fun textInField(): Offset = tagged(EDIT_TEXT_TAG).topLeft + Offset(16f, 16f)
+
+    private fun assertAt(what: String, expected: Offset, actual: Offset, tolerance: Float) =
+        assertTrue("$what: at $actual, not $expected", (actual - expected).getDistance() <= tolerance)
+
+    @Test
+    fun theTextTravelsToThePanelAndBack() {
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres")
+        val from = checkNotNull(inCard("uno"))
+        assertNull("no text travels at rest", travelling())
+
+        val out = path(element = ::travelling) { tapCard("uno") }
+        val to = textInField()
+        assertBounds("it leaves from the card", from, out.first())
+        assertAt("it lands in the field", to, out.last().topLeft, 1.5f)
+        assertTravels("the text", from.topLeft, to, out)
+        assertNull("it has arrived", travelling())
+
+        val back = path(element = { inCard("uno") }) { tapScrim() }.dropWhile { sameBounds(it, from) }
+        assertAt("it leaves from the field", to, back.first().topLeft, (to - from.topLeft).getDistance() * 0.1f)
+        assertAt("it lands on the card", from.topLeft, back.last().topLeft, 2f)
+        assertTravels("the text back", to, from.topLeft, back)
+        assertBounds("it is where it was", from, checkNotNull(inCard("uno")))
+    }
+
+    @Test
+    fun theTagsOfTheEntryTravelToThePanelAndBack() {
+        launch("- [ ] \$CASA: \$OFICINA: uno", "- [ ] dos")
+        for (tag in listOf("CASA", "OFICINA")) {
+            val from = checkNotNull(inCard(tag))
+            val out = path(element = { inPanel(tag) }) { tapCard("uno") }
+            val to = checkNotNull(inPanel(tag))
+            assertBounds("$tag leaves from the card", from, out.first())
+            assertBounds("$tag lands in the panel", to, out.last())
+            assertTravels(tag, from.topLeft, to.topLeft, out)
+
+            val back = path(element = { inCard(tag) }) { tapScrim() }.dropWhile { sameBounds(it, from) }
+            assertAt("$tag lands on the card", from.topLeft, back.last().topLeft, 2f)
+            assertTravels("$tag back", to.topLeft, from.topLeft, back)
+        }
+    }
+
+    @Test
+    fun theTextOfAMalformedEntryTravelsToo() {
+        launch("- [ ] uno", " - [ ] mal")
+        val from = checkNotNull(inCard("mal"))
+        val out = path(FIX, { inPanel("mal") }) { tapCard("mal") }
+        val to = checkNotNull(inPanel("mal"))
+        assertAt("it leaves from the card", from.topLeft, out.first().topLeft, 1f)
+        assertAt("it lands in the panel", to.topLeft, out.last().topLeft, 1f)
+        assertTravels("the text", from.topLeft, to.topLeft, out)
+    }
+
+    /** One frame with the panel, and its picture. */
+    private class Shot(val panel: Rect, private val pixels: Bitmap) {
+        fun at(x: Int, y: Int): Color = Color(pixels.getPixel(x.coerceIn(0, pixels.width - 1), y.coerceIn(0, pixels.height - 1)))
+
+        /** Every place of [area] where [test] is true of the colour. */
+        fun where(area: Rect, test: (Color) -> Boolean): List<Offset> = buildList {
+            for (y in area.top.toInt() until area.bottom.toInt()) for (x in area.left.toInt() until area.right.toInt()) {
+                if (y in 0 until pixels.height && x in 0 until pixels.width && test(at(x, y))) add(Offset(x.toFloat(), y.toFloat()))
+            }
+        }
+
+        /** How much something in [area] stands out from what is around it. */
+        fun contrast(area: Rect): Float {
+            val ground = at(area.left.toInt(), area.top.toInt())
+            return where(area) { true }.maxOf { p -> far(at(p.x.toInt(), p.y.toInt()), ground) }
+        }
+    }
+
+    private fun shots(change: () -> Unit): List<Shot> =
+        rule.eachFrame(frames = 40, change = change) { rule.surfaceBounds(EDIT)?.let { Shot(it, windowPixels(rule.activity)) } }.filterNotNull()
+
+    /** How far [shot] is from the [card] (0) to the panel at [rest] (1). */
+    private fun progress(shot: Shot, card: Rect, rest: Rect): Float = (shot.panel.height - card.height) / (rest.height - card.height)
+
+    private fun box(points: List<Offset>): Rect = Rect(points.minOf { it.x }, points.minOf { it.y }, points.maxOf { it.x }, points.maxOf { it.y })
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theTextIsDrawnOnceInEveryFrame() {
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres", flatGlass = true)
+        val ink = dotmarkColors(dark = true, accent = Accent.MAUVE).textPrimary
+        val card = card("uno")
+        val opening = shots { tapCard("uno") }
+        val rest = checkNotNull(rule.surfaceBounds(EDIT))
+        fun drawn(shot: Shot, area: Rect): Rect? = shot.where(area) { far(it, ink) < 0.06f }.takeIf { it.isNotEmpty() }?.let(::box)
+
+        val early = opening.filter { progress(it, card, rest) < 0.45f }
+        assertTrue("${early.size} frames", early.size > 3)
+        val size = checkNotNull(drawn(early.first(), early.first().panel)) { "the text is not in the first frame" }
+        early.forEachIndexed { i, shot ->
+            val text = checkNotNull(drawn(shot, shot.panel)) { "the text is not drawn in frame $i" }
+            assertTrue("it is drawn once in frame $i, as $text like $size", text.width <= size.width + 2f && text.height <= size.height + 2f)
+        }
+        // It lands where the field's own text is.
+        val field = Rect(textInField(), Size(60f, 24f)).inflate(4f)
+        val flying = checkNotNull(drawn(opening.first { sameBounds(it.panel, rest, 0.5f) }, field)) { "the text does not land" }
+        assertBounds("the text of the field", checkNotNull(drawn(opening.last(), field)), flying, tolerance = 1.5f)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theCircleAndTheDateFadeInTheFlight() {
+        launch("- [ ] uno", "- [ ] dos", "- [ ] tres", flatGlass = true)
+        val card = card("uno")
+        val date = rule.onAllNodes(hasText("02.Dic.Mie") and inTheList, useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+        // Right of the text, which travels over the rest of the date.
+        val dateEnd = Rect(checkNotNull(inCard("uno")).right + 4f, date.top, date.right, date.bottom)
+        val circle = Rect(card.left + 8f, card.top + 8f, card.left + 40f, card.top + 40f)
+        fun parts(shot: Shot): List<Float> = listOf(circle, dateEnd).map { shot.contrast(it.translate(shot.panel.topLeft - card.topLeft)) }
+
+        val opening = shots { tapCard("uno") }
+        val rest = checkNotNull(rule.surfaceBounds(EDIT))
+        val closing = shots { tapScrim() }
+
+        val first = parts(opening.first())
+        assertTrue("both are there in the first frame: $first", first.all { it > 0.15f })
+        for ((way, flight) in listOf("opening" to opening, "closing" to closing.asReversed())) {
+            val early = flight.filter { progress(it, card, rest) < 0.5f }
+            for (part in 0..1) {
+                val left = early.map { parts(it)[part] }
+                left.zipWithNext().forEachIndexed { i, (a, b) -> assertTrue("$way: part $part comes back after frame $i: $left", b <= a + 0.03f) }
+                assertTrue("$way: part $part goes little by little: $left", left.any { it > 0.04f && it < first[part] - 0.04f })
+            }
+        }
+        val halfway = opening.first { progress(it, card, rest) >= 0.5f }
+        assertTrue("the circle is gone half way: ${parts(halfway)}", parts(halfway)[0] < 0.04f)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aTagOfTheParentFadesWithTheCardAndDoesNotTravel() {
+        launch("- [ ] \$CASA: padre", "\t- [ ] hijo", flatGlass = true)
+        val card = card("hijo")
+        val chips = rule.onAllNodes(hasText("CASA") and inTheList, useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals("the card of the child shows the tag of its parent", 2, chips.size)
+        val chip = chips[1].boundsInRoot
+        val fill = dotmarkColors(dark = true, accent = tagAccent("CASA")).accent
+
+        val opening = shots { tapCard("hijo") }
+
+        val rest = checkNotNull(rule.surfaceBounds(EDIT))
+        fun whole(shot: Shot): Int = shot.where(shot.panel) { far(it, fill) < 0.03f }.size
+        assertTrue("it is whole in the first frame", whole(opening.first()) > 100)
+        opening.filter { progress(it, card, rest) > 0.5f }.forEachIndexed { i, shot ->
+            assertEquals("none of it is left in frame $i", 0, whole(shot))
+        }
+        val early = opening.first { progress(it, card, rest) in 0.05f..0.4f }
+        val place = chip.translate(early.panel.topLeft - card.topLeft)
+        assertTrue("it stays in its place in the card", early.contrast(place.inflate(2f)) > 0.1f)
+    }
 }
+
+/** How far [a] is from [b], as the channel that changes most. */
+private fun far(a: Color, b: Color): Float = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
