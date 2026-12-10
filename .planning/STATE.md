@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-25-PLAN.md
-last_updated: "2026-12-10T15:35:36.955Z"
+stopped_at: Completed 05.1-26-PLAN.md
+last_updated: "2026-12-10T15:58:22.902Z"
 last_activity: 2026-12-10
-last_activity_desc: 05.1-25 complete (Configuración and, on one pane, the ritual open as full screens out of their controls)
-state_head: 784879dbf137b9a3c71359d85d1f47820bce3ca4
+last_activity_desc: 05.1-26 complete (on two panes a tapped day of Fechas grows out of its cell)
+state_head: 22841b3deb4bfabfc4f3f26b1104ad7f83b98e98
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 99
-  completed_plans: 94
+  completed_plans: 95
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 26, the fifth of the rest of the morph (32 in all; order: 26, 27, then 13, 14 and 15)
+Plan: 27, the last of the rest of the morph (32 in all; order: 27, then 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-10 — 05.1-25 complete (full screen morphs, Configuración and the ritual; 1737 tests)
+Last activity: 2026-12-10 — 05.1-26 complete (full screen morph, a day of Fechas; 1763 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -150,6 +150,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P31 | 20 min | 2 tasks | 13 files |
 | Phase 05.1 P32 | about 20 min, with the review | 3 tasks | 6 files |
 | Phase 05.1 P22 | 30 min | 3 tasks | 19 files |
+| Phase 05.1 P26 | 15min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -303,6 +304,7 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-32: the user accepted the create and edit panel on the Fold as built («esta bien y continua», 2026-12-09), with what ADR-242 proposes; plan 05.1-15 turns it to Aprobada. Undoing a conversion was not shown on the phone: plan 05.1-14 checks it
 - [Phase 05.1]: 05.1-24: a surface that closes while another comes out of a button in it fades where it is; row 15 is built as the spec says, with no change to the view model (to review on the Fold in 05.1-14)
 - [Phase 05.1]: 05.1-25: row 5 is built as the spec says; the ritual is left as its surface starts to close, as the plan says, so on one pane Atrás while the last decision is being written no longer completes it (to review on the Fold in 05.1-14)
+- [Phase 05.1]: 05.1-26: row 13 is built; a tapped day is a full screen over the lists of its frame, and any other way to a day keeps its fade. Its cell stays drawn and marked while it is open (to review on the Fold in 05.1-14)
 
 ### Pending Todos
 
@@ -333,6 +335,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T15:35:36.554Z
-Stopped at: Completed 05.1-25-PLAN.md
+Last session: 2026-12-10T15:58:22.508Z
+Stopped at: Completed 05.1-26-PLAN.md
 Resume file: None
