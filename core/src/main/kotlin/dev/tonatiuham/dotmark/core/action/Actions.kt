@@ -50,14 +50,24 @@ object Actions {
             EntryEdits.editEntry(m, i, newText, fieldTags).toPlanResult()
         }
 
-    fun convertNoteToTask(model: JournalModel, index: Int): Action =
+    fun convertNoteToTask(
+        model: JournalModel,
+        index: Int,
+        newText: String? = null,
+        fieldTags: List<String>? = null,
+    ): Action =
         anchored(model, index, ActionKind.CONVERT_NOTE, withDescendants = false) { m, i ->
-            EntryEdits.convertNoteToTask(m, i).toPlanResult()
+            EntryEdits.convertNoteToTask(m, i, newText, fieldTags).toPlanResult()
         }
 
-    fun convertTaskToNote(model: JournalModel, index: Int): Action =
+    fun convertTaskToNote(
+        model: JournalModel,
+        index: Int,
+        newText: String? = null,
+        fieldTags: List<String>? = null,
+    ): Action =
         anchored(model, index, ActionKind.CONVERT_TASK, withDescendants = false) { m, i ->
-            EntryEdits.convertTaskToNote(m, i).toPlanResult()
+            EntryEdits.convertTaskToNote(m, i, newText, fieldTags).toPlanResult()
         }
 
     fun fixDayHeading(model: JournalModel, index: Int): Action =

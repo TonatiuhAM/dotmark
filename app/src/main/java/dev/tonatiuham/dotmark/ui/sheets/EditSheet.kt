@@ -60,7 +60,8 @@ internal const val ACTION_DELETE = "Borrar"
  * only) or "Convertir en nota" (pending tasks only, whose state is not lost, ADR-240), "Corregir" (malformed entries only, which
  * expands "Pasar a nivel superior" and, when [canMakeChild], "Hacer subtarea de la anterior") and "Borrar" in the error
  * color. "Borrar" deletes the entry with its children at once, without a confirmation (ADR-084, ADR-088). "Guardar
- * cambios" is the single accent button; it is disabled for blank text and while [busy]. Every action is disabled while
+ * cambios" is the single accent button; it is disabled for blank text and while [busy], and so is the conversion, which
+ * saves what was typed too. Every action is disabled while
  * [busy], so a second tap cannot run a write twice.
  *
  * [initialTags] are the entry's own tags (not the ones inherited from its parent), so saving never writes an inherited
@@ -78,7 +79,7 @@ fun EditSheet(
     canMakeChild: Boolean,
     onSave: (String, List<String>) -> Unit,
     onAddChild: (NewEntryKind) -> Unit,
-    onConvert: () -> Unit,
+    onConvert: (String, List<String>) -> Unit,
     onFixHoist: () -> Unit,
     onFixChild: () -> Unit,
     onDelete: () -> Unit,
@@ -150,7 +151,9 @@ fun EditSheet(
             SheetAction(ACTION_ADD_SUBTASK, onClick = { onAddChild(NewEntryKind.TASK) }, enabled = !busy)
             SheetAction(ACTION_ADD_SUBNOTE, onClick = { onAddChild(NewEntryKind.NOTE) }, enabled = !busy)
         }
-        conversionOf(row.kind)?.let { SheetAction(it, onClick = onConvert, enabled = !busy) }
+        conversionOf(row.kind)?.let { label ->
+            SheetAction(label, onClick = { if (canSave) onConvert(text, tags) }, enabled = canSave)
+        }
         if (malformed) {
             SheetAction(ACTION_FIX, onClick = { showFix = true }, enabled = !busy)
             if (showFix) {

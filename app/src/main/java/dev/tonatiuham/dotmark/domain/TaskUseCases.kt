@@ -54,9 +54,22 @@ class TaskUseCases(
     suspend fun delete(model: JournalModel, index: Int): UseCaseResult =
         run(model, Actions.deleteEntry(model, index), UndoKind.DELETED, targetLine(model, index))
 
-    /** A pending task becomes a note (ADR-240). */
-    suspend fun convertTaskToNote(model: JournalModel, index: Int): UseCaseResult =
-        run(model, Actions.convertTaskToNote(model, index), UndoKind.CONVERTED_TO_NOTE, targetLine(model, index))
+    /**
+     * A pending task becomes a note, with [text] and [tags], in one write (spec 06 section 3.4.2, ADR-240); core changes only
+     * the checkbox when they are the ones it has. Blank text is refused as in an edit.
+     */
+    suspend fun convertTaskToNote(model: JournalModel, index: Int, text: String, tags: List<String>): UseCaseResult {
+        if (text.isBlank()) return UseCaseResult.RolledBack(EntryUseCases.EMPTY_TEXT)
+        val action = Actions.convertTaskToNote(model, index, text, tags)
+        return run(model, action, UndoKind.CONVERTED_TO_NOTE, targetLine(model, index))
+    }
+
+    /** A note becomes a pending task of its own day, as [convertTaskToNote] (NOTE-02). */
+    suspend fun convertNoteToTask(model: JournalModel, index: Int, text: String, tags: List<String>): UseCaseResult {
+        if (text.isBlank()) return UseCaseResult.RolledBack(EntryUseCases.EMPTY_TEXT)
+        val action = Actions.convertNoteToTask(model, index, text, tags)
+        return run(model, action, UndoKind.CONVERTED_TO_TASK, targetLine(model, index))
+    }
 
     /**
      * Applies the newest undo entry. The entry is popped before its write, so it can never be applied twice. It is

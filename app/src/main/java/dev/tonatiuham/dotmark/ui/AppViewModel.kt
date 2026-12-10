@@ -693,16 +693,18 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /** "Convertir en tarea" of a note, and "Convertir en nota" of a pending task (ADR-240). */
-    fun onConvert() {
+    /**
+     * "Convertir en tarea" of a note and "Convertir en nota" of a pending task, with the [text] and [tags] of the panel in
+     * the same write (ADR-240). Nothing else is converted.
+     */
+    fun onConvert(text: String, tags: List<String>) {
         val target = _editTarget.value ?: return
-        val isNote = target.row.kind == RowKind.Note
-        sheetWrite(noteTarget = isNote) {
-            if (isNote) {
-                entryUseCases.convertNoteToTask(target.model, target.row.index)
-            } else {
-                container.taskUseCases.convertTaskToNote(target.model, target.row.index)
-            }
+        if (entryInputProblem(text, tags) != null) return
+        val useCases = container.taskUseCases
+        when (target.row.kind) {
+            RowKind.Note -> sheetWrite(noteTarget = true) { useCases.convertNoteToTask(target.model, target.row.index, text, tags) }
+            is RowKind.Task -> sheetWrite(noteTarget = false) { useCases.convertTaskToNote(target.model, target.row.index, text, tags) }
+            RowKind.Malformed -> Unit
         }
     }
 
@@ -1082,6 +1084,7 @@ fun UndoKind.noticeText(): String = when (this) {
     UndoKind.CANCELLED -> "Tarea cancelada"
     UndoKind.DELETED -> "Entrada borrada"
     UndoKind.CONVERTED_TO_NOTE -> "Convertida en nota"
+    UndoKind.CONVERTED_TO_TASK -> "Convertida en tarea"
 }
 
 internal const val WRITE_FAILED_TEXT = "No se pudo guardar el cambio. El archivo no se modificó."

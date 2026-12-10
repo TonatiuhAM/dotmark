@@ -29,7 +29,8 @@ sealed interface HeadingFixPreview {
  * text. The only check made here is [String.isBlank], the "no se permite confirmar con el texto vacío" rule of
  * spec 07 section 3, so blank input never reaches the repository.
  *
- * Nothing here pushes an undo entry: only complete, migrate, cancel and delete are undoable (D-07, ADR-138).
+ * Nothing here pushes an undo entry: only complete, migrate, cancel, delete (D-07, ADR-138) and the two conversions
+ * (ADR-240) are undoable, all in [TaskUseCases].
  */
 class EntryUseCases(
     private val repository: FileRepository,
@@ -73,10 +74,6 @@ class EntryUseCases(
         if (newText.isBlank()) return UseCaseResult.RolledBack(EMPTY_TEXT)
         return run(model, Actions.editEntry(model, index, newText, tags))
     }
-
-    /** `- texto` becomes `- [ ] texto`: only the checkbox is inserted, the line keeps its day (NOTE-02). */
-    suspend fun convertNoteToTask(model: JournalModel, index: Int): UseCaseResult =
-        run(model, Actions.convertNoteToTask(model, index))
 
     /**
      * The heading as it is now and the exact line the fix would write, so the user confirms before anything is
@@ -167,7 +164,9 @@ class EntryUseCases(
     companion object {
         /** The reason of the `RolledBack` result of [switchFile] for a path that does not exist. */
         const val FILE_NOT_FOUND = "FILE_NOT_FOUND"
-        private const val EMPTY_TEXT = "EMPTY_TEXT"
+
+        /** The reason of the `RolledBack` result of every write refused because its text is blank. */
+        internal const val EMPTY_TEXT = "EMPTY_TEXT"
         private const val NOT_FIRST_LEVEL = "NOT_FIRST_LEVEL"
     }
 }
