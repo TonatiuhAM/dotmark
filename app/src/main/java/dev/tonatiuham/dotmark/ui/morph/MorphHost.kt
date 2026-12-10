@@ -14,6 +14,12 @@ import androidx.compose.ui.platform.testTag
 /** Test tag of the one [MorphHost] at the root of the app. */
 internal const val MORPH_HOST_TAG = "morphHost"
 
+/** Names one opening: its origin and what it opens carry the same key. */
+internal sealed interface MorphKey {
+    /** The "+" and the composer. */
+    data object Plus : MorphKey
+}
+
 /** What [MorphHost] gives the app inside it: the [sharedScope] an origin and what it opens share their bounds in. */
 @Stable
 internal class MorphHostState(val sharedScope: SharedTransitionScope)

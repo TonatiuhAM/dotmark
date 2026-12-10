@@ -44,6 +44,21 @@ class MotionTokensTest {
         assertSpring(Springs.reduced, 1.00f, 322.3f)
     }
 
+    /** `spring.morph.*` (ADR-236): reduce motion replaces them like every other spring. */
+    @Test
+    fun theMorphSpringsEqualSpecSection8AndGiveWayToReduceMotion() {
+        assertSpring(Springs.morphOpen, 0.80f, 247f)
+        assertSpring(Springs.morphClose, 1.00f, 504f)
+        for (token in listOf(Springs.morphOpen, Springs.morphClose)) {
+            val moving = token.spec<Float>(reduce = false)
+            assertEquals(token.dampingRatio, moving.dampingRatio, 0f)
+            assertEquals(token.stiffness, moving.stiffness, 0f)
+            val reduced = token.spec<Float>(reduce = true)
+            assertEquals(Springs.reduced.dampingRatio, reduced.dampingRatio, 0f)
+            assertEquals(Springs.reduced.stiffness, reduced.stiffness, 0f)
+        }
+    }
+
     @Test
     fun timingAndPressTokensEqualSpecSection8() {
         assertEquals(180, MotionTokens.FADE_MS)

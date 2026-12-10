@@ -6,8 +6,11 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,7 +18,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
@@ -23,6 +28,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
@@ -36,8 +42,10 @@ import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -47,11 +55,14 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.LocalDate
+import org.robolectric.annotation.GraphicsMode
 
 private const val SOURCE_TAG = "morphTestSource"
 private const val TARGET_TAG = "morphTestTarget"
 private const val PAIR_KEY = "pair"
+private const val SLOT_TAG = "morphTestSlot"
+private const val CONTENT_TAG = "morphTestContent"
+private const val PANEL = "Panel de prueba"
 
 /**
  * The morph host at the root of the app (spec 18 section 4.1): it is there once on one and on two panes with the list inside
@@ -132,13 +143,6 @@ class MorphHostTest {
 
     private fun bounds(tag: String): Rect = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
 
-    private fun assertBounds(message: String, expected: Rect, actual: Rect) {
-        assertEquals("$message: left", expected.left, actual.left, 1f)
-        assertEquals("$message: top", expected.top, actual.top, 1f)
-        assertEquals("$message: right", expected.right, actual.right, 1f)
-        assertEquals("$message: bottom", expected.bottom, actual.bottom, 1f)
-    }
-
     @Test
     fun aSharedPairInsideTheHostStartsOnItsSource() {
         var open by mutableStateOf(false)
@@ -162,5 +166,121 @@ class MorphHostTest {
         assertBounds("the last frame of the flight is the destination", target, flight.last())
         val between = flight.count { it.width > source.width + 1f && it.width < target.width - 1f }
         assertTrue("it grows from one to the other ($between frames in between)", between > 3)
+    }
+
+    /** The bounds the source's slot takes in its parent: what is around it would move with this, not with the source. */
+    private fun slot(): Rect = bounds(SLOT_TAG)
+
+    private fun window(): Rect = rule.onRoot().fetchSemanticsNode().boundsInRoot
+
+    /** A 56 dp source at [at] and the panel it opens, 200 dp of content at the bottom, over a white screen. */
+    private fun showPair(at: Alignment = Alignment.BottomEnd, open: () -> Boolean) {
+        rule.setContent {
+            MorphHost {
+                Box(Modifier.fillMaxSize().background(Color.White)) {
+                    Box(Modifier.align(at).testTag(SLOT_TAG)) {
+                        Box(Modifier.morphSource(MorphKey.Plus).testTag(SOURCE_TAG).size(56.dp).background(Color.Red))
+                    }
+                    MorphSurface(MorphKey.Plus, open(), MorphKind.Panel, PANEL, onDismiss = {}) {
+                        Box(Modifier.fillMaxWidth().height(200.dp).testTag(CONTENT_TAG))
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    private fun flight(change: () -> Unit): List<Rect> =
+        rule.eachFrame(change = { rule.runOnUiThread(change) }) { rule.surfaceBounds(PANEL) }.filterNotNull()
+
+    @Test
+    fun theSurfaceOpensFromItsSourceAndClosesOnIt() {
+        var open by mutableStateOf(false)
+        showPair { open }
+        val source = bounds(SOURCE_TAG)
+
+        val opening = flight { open = true }
+
+        val rest = checkNotNull(rule.surfaceBounds(PANEL))
+        assertBounds("the first frame of the opening is the source", source, opening.first())
+        assertBounds("the opening settles on its own", rest, opening.last())
+        assertEquals("the panel is docked at the bottom", window().bottom, rest.bottom, 1f)
+        assertEquals("the panel has the width of the window", window().width, rest.width, 1f)
+        assertTrue("the content is inside the panel", rest.contains(bounds(CONTENT_TAG).center))
+
+        val closing = flight { open = false }
+
+        assertBounds("the close starts on the panel", rest, closing.first())
+        assertBounds("the close ends on the source", source, closing.last())
+        assertNull("nothing is left after the close", rule.surfaceBounds(PANEL))
+        assertBounds("the source is back in its place", source, bounds(SOURCE_TAG))
+    }
+
+    @Test
+    fun theSlotOfTheSourceKeepsItsBoundsInEveryFrame() {
+        var open by mutableStateOf(false)
+        showPair { open }
+        val slot = slot()
+
+        val opening = rule.eachFrame(change = { rule.runOnUiThread { open = true } }) { slot() }
+        assertNotNull("the panel is open", rule.surfaceBounds(PANEL))
+        val frames = opening + slot() + rule.eachFrame(change = { rule.runOnUiThread { open = false } }) { slot() }
+
+        frames.forEachIndexed { i, bounds -> assertBounds("the slot in frame $i", slot, bounds) }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theSourceIsNotDrawnWhileItsSurfaceIsOpen() {
+        var open by mutableStateOf(false)
+        showPair(Alignment.TopEnd) { open }
+        val spot = slot().center
+        val beside = Offset(spot.x - slot().width, spot.y)
+        fun pixel(at: Offset): Int = windowPixels(rule.activity).getPixel(at.x.toInt(), at.y.toInt())
+        assertNotEquals("the source is drawn while nothing is open", pixel(beside), pixel(spot))
+
+        open = true
+        rule.waitForIdle()
+        assertEquals("the background shows where the source was", pixel(beside), pixel(spot))
+
+        open = false
+        rule.waitForIdle()
+        assertNotEquals("the source is drawn again", pixel(beside), pixel(spot))
+    }
+
+    /**
+     * MORPH-18 by its definition: the time from the first frame in which the surface leaves its source until the first frame
+     * after which every frame is within 1 % of the travel ([settleMillis]). Neither the first crossing of the target (about
+     * 265 ms) nor full rest (about 480 ms) is what is measured.
+     */
+    @Test
+    fun theOpeningSettlesInItsRange() {
+        var open by mutableStateOf(false)
+        showPair { open }
+        val source = bounds(SOURCE_TAG)
+
+        val opening = flight { open = true }
+
+        val settle = settleMillis(opening, source, checkNotNull(rule.surfaceBounds(PANEL)))
+        assertTrue("the opening settles in $settle ms, not in 350 to 450", settle in 350..450)
+    }
+
+    /**
+     * MORPH-18 by the same definition ([settleMillis]), neither the first crossing nor full rest: 250 to 300 ms, plus one
+     * 16 ms frame, rounded up to 320.
+     */
+    @Test
+    fun theClosingSettlesInItsRange() {
+        var open by mutableStateOf(false)
+        showPair { open }
+        val source = bounds(SOURCE_TAG)
+        open = true
+        rule.waitForIdle()
+        val rest = checkNotNull(rule.surfaceBounds(PANEL))
+
+        val closing = flight { open = false }
+
+        val settle = settleMillis(closing, rest, source)
+        assertTrue("the close settles in $settle ms, not in 250 to 320", settle in 250..320)
     }
 }

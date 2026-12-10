@@ -21,6 +21,12 @@ object Springs {
     /** Response to a press. */
     val press = SpringToken(dampingRatio = 0.90f, stiffness = 987.0f)
 
+    /** `spring.morph.open`. */
+    val morphOpen = SpringToken(dampingRatio = 1.00f, stiffness = 157.9f)
+
+    /** `spring.morph.close`. */
+    val morphClose = SpringToken(dampingRatio = 1.00f, stiffness = 157.9f)
+
     /** Every spring when reduce motion is on. */
     val reduced = SpringToken(dampingRatio = 1.00f, stiffness = 322.3f)
 }
