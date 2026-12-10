@@ -176,10 +176,10 @@ class GlassBackendTest {
     fun noBlurBackendComposesAGlassSurfaceOverAList() = renderWith(NoBlurGlassBackend)
 
     @Test
-    fun shadowTokensAreTheStartingValueOfP9() {
+    fun shadowTokensAreWhatTheUserChoseOnTheFold() {
         assertEquals(0.25f, GlassTokens.shadowAlphaDark, 0f)
         assertEquals(0.12f, GlassTokens.shadowAlphaLight, 0f)
-        assertEquals(8.dp, GlassTokens.shadowElevation)
+        assertEquals(12.dp, GlassTokens.shadowElevation)
     }
 
     @Test

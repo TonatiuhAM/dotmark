@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-27-PLAN.md
+stopped_at: Completed 05.1-13-PLAN.md
 last_updated: "2026-12-10T16:57:36.426Z"
 last_activity: 2026-12-10
-last_activity_desc: 05.1-27 complete (the sweep: every opening in one table, with the same checks on each)
+last_activity_desc: 05.1-13 complete (glass.shadow is 12 dp, chosen on the Fold)
 state_head: 09346536d46ebee85342ca7658cfacf0d0454110
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 99
-  completed_plans: 96
+  completed_plans: 97
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 13, on the Fold with the user (32 in all; order: 13, 14 and 15)
+Plan: 14, on the Fold with the user (32 in all; order: 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-10 — 05.1-27 complete (the sweep over every opening; 2254 tests)
+Last activity: 2026-12-10 — 05.1-13 complete (glass.shadow is 12 dp; 2254 tests)
 
 Progress: [██████░░░░] 56%
 

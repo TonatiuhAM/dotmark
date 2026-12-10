@@ -33,12 +33,11 @@ object GlassTokens {
     val rimWidth: Dp = 1.dp
 
     /**
-     * `glass.shadow` (ADR-229, "Por medir"): these three are its starting value (UI-SPEC P-9), a diffuse black shadow
-     * at alpha 0,25 in the dark theme and 0,12 in the light one, with an 8 dp radius. The value is picked on the Fold
-     * (plan 05.1-13) among 4, 8 and 12 dp at these alphas; the pick replaces [shadowElevation] here and is written to
-     * spec 01 section 3.1 and ADR-229.
+     * `glass.shadow` (ADR-229): a diffuse black shadow at alpha 0,25 in the dark theme and 0,12 in the light one, with a
+     * 12 dp radius. The user chose the radius on the Z Fold on 2026-12-10, among 4, 8 and 12 dp at these alphas (plan
+     * 05.1-13; the ADR and spec 01 section 3.1 are pending in plan 05.1-15).
      */
     const val shadowAlphaDark: Float = 0.25f
     const val shadowAlphaLight: Float = 0.12f
-    val shadowElevation: Dp = 8.dp
+    val shadowElevation: Dp = 12.dp
 }
