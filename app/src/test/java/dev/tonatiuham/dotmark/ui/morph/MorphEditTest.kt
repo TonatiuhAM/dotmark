@@ -1,6 +1,7 @@
 package dev.tonatiuham.dotmark.ui.morph
 
 import android.graphics.Bitmap
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -74,6 +75,7 @@ import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
+import dev.tonatiuham.dotmark.ui.sheets.TAG_ROW_TAG
 import dev.tonatiuham.dotmark.ui.theme.dotmarkColors
 import java.io.File
 import java.time.LocalDate
@@ -656,6 +658,220 @@ class MorphEditTest {
         val early = opening.first { progress(it, card, rest) in 0.05f..0.4f }
         val place = chip.translate(early.panel.topLeft - card.topLeft)
         assertTrue("it stays in its place in the card", early.contrast(place.inflate(2f)) > 0.1f)
+    }
+
+    // ---- The tags that cannot be seen in the row of the panel do not travel (criterion 30) ----
+
+    /** Ten tags, more than the row of the panel shows, all of which fit in the card. */
+    private val many = List(10) { "ETIQUETA_" + ('A' + it) }
+    private val withMany = "- [ ] " + many.joinToString("") { "\$$it: " } + "uno"
+
+    /** The tags whose pills are whole in the visible part of the row. */
+    private fun inSight(tags: List<String> = many): List<String> {
+        val row = rule.onNodeWithTag(TAG_ROW_TAG).fetchSemanticsNode().boundsInRoot
+        return tags.filter { tag -> pillOf(tag)?.let { it.left >= row.left - 0.5f && it.right <= row.right + 0.5f } == true }
+    }
+
+    /** The whole of the pill [tag], with what the row clips of it, or null if it is not laid out. */
+    private fun pillOf(tag: String): Rect? =
+        rule.onAllNodes(hasText(tag) and hasAnyAncestor(hasTestTag(TAG_ROW_TAG)) and hasClickAction()).fetchSemanticsNodes()
+            .firstOrNull { it.layoutInfo.isPlaced }?.whole()
+
+    /** Where the panel is in a frame, and where each tag is in the card and in the panel. */
+    private class TagFrame(val panel: Rect, val inCard: Map<String, Rect>, val inPanel: Map<String, Rect>)
+
+    private fun tagFlight(tags: List<String>, change: () -> Unit): List<TagFrame> = rule.eachFrame(change = change) {
+        rule.surfaceBounds(EDIT)?.let { panel ->
+            fun found(where: (String) -> Rect?) = tags.mapNotNull { tag -> where(tag)?.let { tag to it } }.toMap()
+            TagFrame(panel, found(::inCard), found(::inPanel))
+        }
+    }.filterNotNull()
+
+    /** In every frame of [flight] the chip of each of [tags] is where it was in the [card] that flies, and goes nowhere. */
+    private fun assertStayInTheCard(tags: List<String>, card: Rect, chips: Map<String, Rect>, flight: List<TagFrame>) {
+        for (tag in tags) {
+            val place = chips.getValue(tag).topLeft - card.topLeft
+            flight.forEachIndexed { i, frame ->
+                val at = frame.inCard[tag] ?: return@forEachIndexed
+                val here = at.topLeft - frame.panel.topLeft
+                val there = chips.getValue(tag).topLeft
+                assertTrue("$tag flies in frame $i: at $here of the card, not $place", (here - place).getDistance() < 2f || (at.topLeft - there).getDistance() < 2f)
+            }
+        }
+    }
+
+    /** In every frame of [flight] the pill of each of [tags], if there is one, is in its place in the panel, which is at [rest]. */
+    private fun assertStayInThePanel(tags: List<String>, pills: Map<String, Rect>, flight: List<TagFrame>) {
+        for (tag in tags) {
+            val place = pills[tag] ?: continue
+            flight.forEachIndexed { i, frame ->
+                val at = frame.inPanel[tag] ?: return@forEachIndexed
+                assertEquals("$tag flies in frame $i: at $at, not $place", place.left, at.left - frame.panel.left, 1.5f)
+            }
+        }
+    }
+
+    private fun assertFly(tags: List<String>, from: (TagFrame) -> Map<String, Rect>, start: Map<String, Rect>, end: Map<String, Rect>, flight: List<TagFrame>) {
+        for (tag in tags) {
+            val path = flight.mapNotNull { from(it)[tag] }.dropWhile { (it.topLeft - start.getValue(tag).topLeft).getDistance() > 0f && it.topLeft == end.getValue(tag).topLeft }
+            assertAt("$tag lands", end.getValue(tag).topLeft, path.last().topLeft, 2f)
+            assertTravels(tag, start.getValue(tag).topLeft, end.getValue(tag).topLeft, path)
+        }
+    }
+
+    private fun chips(tags: List<String>) = tags.associateWith { checkNotNull(inCard(it)) { "$it is not in the card" } }
+
+    private fun pills(tags: List<String>) = tags.mapNotNull { tag -> inPanel(tag)?.let { tag to it } }.toMap()
+
+    @Test
+    fun onlyTheTagsWhosePillsCanBeSeenTravelToThePanelAndBack() {
+        launch(withMany, "- [ ] dos")
+        val card = card("uno")
+        val chips = chips(many)
+
+        val out = tagFlight(many) { tapCard("uno") }
+
+        val seen = inSight()
+        val others = many - seen.toSet()
+        assertTrue("some fit and some do not: $seen", seen.size > 2 && others.size > 2)
+        val pills = pills(many)
+        val rest = checkNotNull(rule.surfaceBounds(EDIT))
+        val inPlace = pills.mapValues { it.value.translate(-rest.left, -rest.top) }
+        assertFly(seen, { it.inPanel }, chips, pills, out)
+        assertStayInTheCard(others, card, chips, out)
+        assertStayInThePanel(others, inPlace, out)
+
+        val back = tagFlight(many) { tapScrim() }
+        assertFly(seen, { it.inCard }, pills, chips, back)
+        assertStayInTheCard(others, card, chips, back)
+        assertStayInThePanel(others, inPlace, back)
+        assertEquals("they are where they were", chips, chips(many))
+    }
+
+    @Test
+    fun theTagsThatTravelBackAreThoseInSightInTheRowAsItWasScrolled() {
+        launch(withMany, "- [ ] dos")
+        val card = card("uno")
+        val chips = chips(many)
+        tapCard("uno")
+        rule.waitForIdle()
+        val atFirst = inSight()
+        rule.onNodeWithTag(TAG_ROW_TAG).performScrollToIndex(many.lastIndex)
+        rule.waitForIdle()
+        val seen = inSight()
+        assertTrue("the first is out of sight and the last is in it: $seen", many.last() in seen && many.first() !in seen && many.first() in atFirst)
+        val pills = pills(many)
+
+        val back = tagFlight(many) { tapScrim() }
+
+        assertFly(seen, { it.inCard }, pills, chips, back)
+        assertStayInTheCard(many - seen.toSet(), card, chips, back)
+    }
+
+    @Test
+    fun aTagThatIsAddedOrRemovedAndSavedComesFromItsPillOrOnlyFades() {
+        launch("- [ ] \$CASA: \$VIEJA: uno", "- [ ] \$NUEVA: dos", "- [ ] \$VIEJA: tres")
+        val before = file.readBytes()
+        tapCard("uno")
+        rule.waitForIdle()
+        rule.onNode(hasText("VIEJA") and hasClickAction() and !inTheList).performClick()
+        rule.onNode(hasText("NUEVA") and hasClickAction() and !inTheList).performClick()
+        rule.waitForIdle()
+        val tags = listOf("CASA", "NUEVA", "VIEJA")
+        val pills = pills(tags)
+        val rest = checkNotNull(rule.surfaceBounds(EDIT))
+
+        rule.mainClock.autoAdvance = false
+        save()
+        val back = List(60) {
+            waitFor(::isSettled)
+            rule.mainClock.advanceTimeByFrame()
+            rule.waitForIdle()
+            rule.surfaceBounds(EDIT)?.let { panel ->
+                TagFrame(panel, tags.mapNotNull { tag -> inCardOf("uno", tag)?.let { tag to it } }.toMap(), pills(tags))
+            }
+        }.filterNotNull()
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+
+        assertChanged(before, listOf("- [ ] \$CASA: \$VIEJA: uno"), listOf("- [ ] \$CASA: \$NUEVA: uno"))
+        val chips = listOf("CASA", "NUEVA").associateWith { checkNotNull(inCardOf("uno", it)) }
+        val moving = back.filter { it.panel.height < rest.height - 1f }
+        assertTrue("it goes back to the card", moving.size > 5)
+        for (tag in chips.keys) {
+            val path = moving.mapNotNull { it.inCard[tag] }
+            assertAt("$tag comes from its pill", pills.getValue(tag).topLeft, path.first().topLeft, (pills.getValue(tag).topLeft - chips.getValue(tag).topLeft).getDistance() * 0.2f)
+            assertTravels(tag, pills.getValue(tag).topLeft, chips.getValue(tag).topLeft, path)
+        }
+        assertNull("the one that was removed is not in the card", inCardOf("uno", "VIEJA"))
+        assertStayInThePanel(listOf("VIEJA"), pills.mapValues { it.value.translate(-rest.left, -rest.top) }, back)
+    }
+
+    /** The chip of [tag] in the card that says [text]. */
+    private fun inCardOf(text: String, tag: String): Rect? {
+        val card = rowsOf(text).fetchSemanticsNodes().firstOrNull() ?: return null
+        return rule.onAllNodes(hasText(tag) and inTheList, useUnmergedTree = true).fetchSemanticsNodes()
+            .firstOrNull { node -> generateSequence(node) { it.parent }.any { it.id == card.id } }?.whole()
+    }
+
+    @Test
+    fun withReduceMotionNoTagTravels() {
+        Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        launch("- [ ] \$CASA: \$OFICINA: uno", "- [ ] dos")
+        val tags = listOf("CASA", "OFICINA")
+        val chips = chips(tags)
+
+        val out = tagFlight(tags) { tapCard("uno") }
+        val pills = pills(tags)
+        val back = tagFlight(tags) { tapScrim() }
+
+        assertTrue("it opens and closes", out.isNotEmpty() && back.isNotEmpty())
+        for (frame in out + back) {
+            assertEquals("the chips stay in the card", chips, frame.inCard)
+            assertEquals("the pills stay in the panel", pills, frame.inPanel)
+        }
+    }
+
+    /** How much the "×" at the right of the name [at] stands out in [shot]: what is between the name and the end of a chip. */
+    private fun Shot.cross(at: Rect): Float = contrast(Rect(at.right + 2f, at.center.y - 4f, at.right + 22f, at.center.y + 4f))
+
+    /** No "×" at all: the only room a chip has at the right of its name is empty. */
+    private fun Shot.noCross(at: Rect): Boolean = contrast(Rect(at.right + 2f, at.center.y - 4f, at.right + 6f, at.center.y + 4f)) < 0.05f
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theSignOfAPillGoesAndComesWithTheContentOfThePanel() {
+        launch("- [ ] \$CASA: uno", "- [ ] dos", flatGlass = true)
+        val card = card("uno")
+        val chip = checkNotNull(inCard("CASA"))
+        val plain = windowPixels(rule.activity)
+
+        fun flight(where: () -> Rect?, change: () -> Unit): List<Pair<Shot, Rect>> = rule.eachFrame(frames = 40, change = change) {
+            val panel = rule.surfaceBounds(EDIT)
+            val at = where()
+            if (panel != null && at != null) Shot(panel, windowPixels(rule.activity)) to at else null
+        }.filterNotNull()
+
+        val opening = flight({ inPanel("CASA") }) { tapCard("uno") }
+        val rest = checkNotNull(rule.surfaceBounds(EDIT))
+        val closing = flight({ inCard("CASA") }) { tapScrim() }
+
+        assertTrue("it is there in the open panel", opening.last().let { (shot, at) -> shot.cross(at) } > 0.3f)
+        val (first, at) = opening.first()
+        assertBounds("the name leaves from that of the chip", chip, at)
+        // All of the chip but its corners, which show what is behind.
+        first.where(chip.inflate(3f)) { true }.forEach { p ->
+            val was = Color(plain.getPixel(p.x.toInt(), p.y.toInt()))
+            assertTrue("the first frame is the chip at $p: ${first.at(p.x.toInt(), p.y.toInt())}, $was", far(first.at(p.x.toInt(), p.y.toInt()), was) < 0.03f)
+        }
+        assertTrue("it is there when it leaves the panel", closing.first().let { (shot, name) -> shot.cross(name) } > 0.3f)
+        for ((way, flight) in listOf("opening" to opening, "closing" to closing)) {
+            val early = flight.filter { (shot, _) -> progress(shot, card, rest) in 0f..0.45f }
+            assertTrue("$way: ${early.size} frames", early.size > 3)
+            early.forEachIndexed { i, (shot, name) -> assertTrue("$way: it is seen in frame $i of ${early.size}", shot.noCross(name)) }
+        }
+        val fading = closing.filter { (shot, _) -> progress(shot, card, rest) > 0.75f }.map { (shot, name) -> shot.cross(name) }
+        assertTrue("it goes little by little: $fading", fading.any { it > 0.04f && it < fading.first() - 0.04f })
     }
 
     // ---- Closing after a change, and a card that is gone ----
