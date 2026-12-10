@@ -49,7 +49,7 @@ import dev.tonatiuham.dotmark.ui.theme.DotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 
-// The values of ADR-242 (d), to be confirmed on the Fold (plan 05.1-32).
+// The values of ADR-242 (d), chosen on the Z Fold on 2026-12-09: the user kept them as they were. Plan 05.1-15 writes it there.
 
 /** How much of its colour (`tonal`) the fill of a tonal button has. */
 private const val TONAL_ALPHA_DARK = 0.60f

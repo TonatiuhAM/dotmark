@@ -56,7 +56,7 @@ import dev.tonatiuham.dotmark.ui.theme.inkOn
 import java.util.Locale
 import kotlin.math.roundToInt
 
-// The values of ADR-242 (d), to be confirmed on the Fold (plan 05.1-32).
+// The values of ADR-242 (d), chosen on the Z Fold on 2026-12-09: the user kept them as they were. Plan 05.1-15 writes it there.
 
 /** How high a pill is to the eye. */
 private val PillHeight = 32.dp
