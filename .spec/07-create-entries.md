@@ -5,7 +5,7 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 
 ## 2. Alcance
 ### Incluye
-- **Compositor** con **interruptor tarea / nota**, campo de texto y **campo de tags** (desplegable de tags existentes y escritura libre) (ADR-054).
+- **Compositor** con **interruptor tarea / nota**, campo de texto y **campo de tags** (fila con los tags existentes y escritura libre) (ADR-054, ADR-239).
 - Siempre con fecha de **hoy, en el momento de confirmar** (ADR-017, ADR-056).
 - Crear **hijos** (subtarea o subnota) de una entrada de primer nivel, **un nivel máximo** (ADR-037), desde la edición de la entrada ([06](06-task-actions.md) §3.4, [08](08-notes.md)).
 - Punto de entrada principal: botón **"+"** ([14](14-foldable-layout.md)). También lo reutilizan el tile y "Compartir" ([11](11-quick-entry.md)) y el widget ([12](12-widget.md)).
@@ -20,7 +20,7 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 2. Se abre el `EntryComposer`, con el foco en el texto.
 3. Con el **interruptor** elige **tarea** (el compositor **siempre empieza en tarea**, ADR-094) o **nota**.
 4. Escribe el texto.
-5. **Justo debajo**, el campo de tags: puede elegir uno o varios del **desplegable** (tags existentes en el archivo) o **escribir** uno nuevo. Se convierten a **MAYÚSCULAS**.
+5. **Justo debajo**, el campo de tags: puede elegir uno o varios de la **fila de tags** (los existentes en el archivo; ADR-239, antes un desplegable) o **escribir** uno nuevo. Se convierten a **MAYÚSCULAS**.
 6. Confirma. Se inserta bajo el heading de hoy ([03](03-markdown-format.md) §3.8):
    - Tarea: `- [ ] $TAG1: $TAG2: texto`.
    - Nota: `- $TAG1: texto`.
@@ -39,9 +39,10 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 - **Tag no admitido:** si un tag escrito en el campo de tags tiene caracteres fuera de `A–Z`, dígitos y `_` (p. ej. `año`; [03](03-markdown-format.md) §3.7), o el texto es solo un prefijo de tag, el compositor bloquea la confirmación con un error en línea en el campo de tags que nombra los caracteres permitidos; no se escribe nada y la hoja sigue abierta (ADR-160). El texto del error es «Los tags solo admiten letras A-Z sin acentos, dígitos y _.», el mismo para el texto que es solo un prefijo de tag (ADR-173).
 
 ## 4. UI e interacción
-- `AddButton`, `EntryComposer` (con interruptor y `TagField` con desplegable) ([01-design.md](01-design.md) §7). Animación de apertura desde el "+" (§8).
+- `AddButton`, `EntryComposer` (con interruptor y `TagField` con su fila de tags) ([01-design.md](01-design.md) §7). Animación de apertura desde el "+" (§8).
 - Con teclado físico, Enter confirma ([16](16-dex-keyboard.md)).
-- **Campo de tags y teclado (ADR-173):** un Enter de teclado físico confirma en el campo de texto y, en el campo de tags, confirma el tag escrito; el «Listo» del teclado en pantalla solo oculta el teclado. Con el campo de tags vacío se sugieren todos los tags que aún no están elegidos. Confirmar incluye como un tag más, en mayúsculas, el texto que siga escrito en el campo de tags sin confirmar.
+- **Campo de tags y teclado (ADR-173):** un Enter de teclado físico confirma en el campo de texto y, en el campo de tags, confirma el tag escrito; el «Listo» del teclado en pantalla solo oculta el teclado. Con el campo de tags vacío, la fila muestra los elegidos y después todos los demás (ADR-239). Confirmar incluye como un tag más, en mayúsculas, el texto que siga escrito en el campo de tags sin confirmar.
+- **Tags y botones del panel nuevo (ADR-239):** el compositor, también el de hijas, usa la misma fila de tags que la edición ([06](06-task-actions.md) §3.4.1, puntos 2 y 3): sustituye al desplegable y a los chips. El botón de confirmar conserva su texto y su acción, con el relleno de acento. No hay «Borrar» ni acciones; el interruptor tarea/nota es el de hoy y hace de «Crear como nota».
 - **Compositor de hijas (ADR-173):** reutiliza «Agregar tarea» o «Agregar nota» según el tipo elegido y no lleva título.
 - **Cerrar una hoja (ADR-173):** tocar el velo o atrás cierra la hoja y descarta lo escrito, sin pedir confirmación.
 
@@ -73,10 +74,11 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 - [x] Se pueden crear hijos de un solo nivel desde la edición de una entrada de primer nivel.
 - [x] Los saltos de línea se reemplazan por espacios.
 - [x] No cambia ninguna otra línea del archivo.
+- [ ] El compositor y el de hijas usan la fila de tags nueva, conservan el interruptor (solo el primero) y no muestran «Borrar» ni acciones (ADR-239, fase 5.1).
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Implementado
-- **Última actualización:** 2026-12-05
+- **Estado:** Implementado, salvo la fila de tags de ADR-239 (fase 5.1, Aprobado)
+- **Última actualización:** 2026-12-09

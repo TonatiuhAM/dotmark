@@ -31,10 +31,12 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 ### Flujo: convertir en tarea
 1. En la edición, "convertir en tarea".
 2. La línea pasa a `- [ ] texto`; la entrada sale de Notas y aparece en Pendientes con su **fecha original** (ADR-057).
+3. El texto y los tags sin guardar se escriben a la vez, y aparece «Convertida en tarea» con "Deshacer" ([06](06-task-actions.md) §3.4.2, ADR-240). El camino inverso, «Convertir en nota», está en el mismo sitio.
 
 ### Flujo: borrar
 1. En la edición, el botón "borrar".
-2. Se eliminan la línea **y sus hijas**, sin confirmación; aparece "Deshacer" (ADR-084, ADR-088).
+2. Se pide **confirmación** ([06](06-task-actions.md) §3.4.3, ADR-241).
+3. Se eliminan la línea **y sus hijas**; aparece "Deshacer" (ADR-084).
 
 ## 4. UI e interacción
 - `NoteRow`, `TagChip` y `EditSheet` ([01-design.md](01-design.md) §7).
@@ -57,8 +59,10 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 ## 7. Criterios de aceptación
 - [x] Existe una pantalla con todas las notas, su fecha y sus hijas.
 - [x] Se pueden editar el texto y los tags; no se puede guardar vacía.
-- [x] Convertir en tarea solo inserta `[ ] ` y conserva la fecha.
-- [x] Se puede borrar una nota (con sus hijas), con "Deshacer" y sin confirmación.
+- [x] Convertir en tarea sin otros cambios solo inserta `[ ] ` y conserva la fecha.
+- [ ] Convertir en tarea guarda también lo no guardado y ofrece "Deshacer" (ADR-240, fase 5.1).
+- [ ] Borrar una nota pide confirmación y mantiene "Deshacer" (ADR-241, fase 5.1).
+- [x] Se puede borrar una nota (con sus hijas), con "Deshacer". (La confirmación, arriba.)
 - [x] Las notas no tienen gestos de swipe; todo se hace desde la edición.
 - [x] Filtrado y agrupación por tag.
 - [x] Las notas no tienen checkbox ni gestos de estado.
@@ -67,5 +71,5 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Implementado
-- **Última actualización:** 2026-12-05
+- **Estado:** Implementado, salvo ADR-240 y ADR-241 (fase 5.1, Aprobado)
+- **Última actualización:** 2026-12-09

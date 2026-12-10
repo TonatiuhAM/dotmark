@@ -35,7 +35,7 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 
 - [x] **EDIT-01**: State edits change only the state character at its exact position: toggle `[ ]` ↔ `[x]`; cancelling writes `[-]`; un-cancelling `[-]` or `[/]` writes `[ ]`; the circle on a `[>]`, `[-]`, `[/]` or `UNKNOWN` task writes `[x]`; changing an `UNKNOWN` task writes the new state's character. An existing `[/]` is respected until the user changes its state. — `.spec/03-markdown-format.md` §3.4; `.spec/06-task-actions.md` §3.1, §3.3; `.spec/testing.md` §4.3; ADR-030, ADR-081, ADR-087
 - [x] **EDIT-02**: Completing or cancelling a parent also sets its pending children to the same state; reverting the parent changes only the parent. — `.spec/06-task-actions.md` §3.1, §3.3; `.spec/testing.md` §4.3; ADR-089
-- [x] **EDIT-03**: Edit rewrites only that line, preserving indentation and state, in the normalized form `- [c] $TAG: texto` or `- $TAG: texto` with uppercase tags. Converting a note to a task only inserts `[ ] ` after `- `. Deleting removes the entry's line and all its children's lines and nothing else. — `.spec/03-markdown-format.md` §3.11; `.spec/testing.md` §4.3; ADR-057, ADR-084
+- [x] **EDIT-03**: Edit rewrites only that line, preserving indentation and state, in the normalized form `- [c] $TAG: texto` or `- $TAG: texto` with uppercase tags. Converting a note to a task only inserts `[ ] ` after `- `. Deleting removes the entry's line and all its children's lines and nothing else. Amended in Phase 05.1: a pending task can also become a note, by removing its checkbox, and either conversion also saves unsaved text and tags (PANEL-06, PANEL-07, ADR-240). — `.spec/03-markdown-format.md` §3.11; `.spec/testing.md` §4.3; ADR-057, ADR-084
 - [x] **EDIT-04**: Format correction rewrites only the affected line: a `MalformedEntry` gets "pasar a nivel superior" or "hacer subtarea de la anterior" (one level of the file's unit); a `MalformedDayHeading` is rewritten as `## DD.Mmm.Ddd` with the weekday recalculated and the user's confirmation. Nothing is corrected unless the user asks. Amended in Phase 5: "Corregir todo" fixes every fixable problem in one confirmed, verified write (ADR-210). — `.spec/03-markdown-format.md` §3.9; `.spec/testing.md` §4.3; ADR-083
 - [x] **EDIT-05**: Edits are line operations (`ReplaceStateChar`, `ReplaceLine`, `InsertLines`, `DeleteLines`), never "rewrite the model", and each produces its recorded inverse so that applying the inverse restores exactly the previous content (the basis of undo). Every modification is validated before writing. — `.spec/02-architecture.md` §4; `.spec/03-markdown-format.md` §3.11; `.spec/testing.md` §4.3
 
@@ -73,8 +73,8 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 - [x] **ACT-01**: Tap on the circle toggles `[ ]` ↔ `[x]` with vibration and a marking animation and offers "Deshacer"; on a migrated, cancelled or `UNKNOWN` task it marks done; completing a parent also completes its pending children, unchecking changes only the parent. — `.spec/06-task-actions.md` §3.1, §7; ADR-044, ADR-087, ADR-089
 - [x] **ACT-02**: Swipe right on a pending task migrates it (original and pending subtasks to `[>]`, copies under tomorrow); swipe right on a `[>]` returns it to pending and deletes an unmodified copy (a modified copy is kept and the user warned); vibration on crossing the threshold; releasing before the threshold writes nothing; "Deshacer" appears. — `.spec/06-task-actions.md` §3.2, §7; ADR-019, ADR-041, ADR-042, ADR-045, ADR-087
 - [x] **ACT-03**: Swipe left on a pending or `UNKNOWN` task sets it and its pending children to `[-]`; swipe left on a cancelled task (`[-]` or `[/]`) returns only that task to `[ ]`; vibration on crossing the threshold; "Deshacer" appears. — `.spec/06-task-actions.md` §3.3, §7; ADR-019, ADR-045, ADR-089
-- [x] **ACT-04**: Tap on the task or its text opens a glass edit sheet: change text (cannot be empty) and tags (uppercase), add a subtask or subnote (only on first-level entries; one level maximum), fix the format if malformed, and delete the task with its children with a dedicated button and no confirmation. An `UNKNOWN` task admits all gestures and editing like a pending one. — `.spec/06-task-actions.md` §3.4, §7; ADR-044, ADR-047, ADR-084, ADR-088
-- [x] **ACT-05**: After completing, migrating, cancelling or deleting, a notice with "Deshacer" appears; undo reverts exactly the lines that action wrote (including inserted copies) through the same verified pipeline, and is discarded with a warning if those lines changed externally. Haptic feedback on marking, on crossing the swipe threshold and on migrating. Actions apply on all task screens and in the ritual. A write failure reverts the UI to the previous state and shows the error. — `.spec/06-task-actions.md` §3.5–§3.6, §6, §7; ADR-046, ADR-069
+- [x] **ACT-04**: Tap on the task or its text opens a glass edit sheet: change text (cannot be empty) and tags (uppercase), add a subtask or subnote (only on first-level entries; one level maximum), fix the format if malformed, and delete the task with its children with a dedicated button and no confirmation. An `UNKNOWN` task admits all gestures and editing like a pending one. Amended in Phase 05.1: deleting asks for confirmation (PANEL-09, ADR-241) and a pending task can be converted into a note (PANEL-06, ADR-240). — `.spec/06-task-actions.md` §3.4, §7; ADR-044, ADR-047, ADR-084, ADR-088
+- [x] **ACT-05**: After completing, migrating, cancelling or deleting, a notice with "Deshacer" appears; undo reverts exactly the lines that action wrote (including inserted copies) through the same verified pipeline, and is discarded with a warning if those lines changed externally. Haptic feedback on marking, on crossing the swipe threshold and on migrating. Actions apply on all task screens and in the ritual. A write failure reverts the UI to the previous state and shows the error. Amended in Phase 05.1: converting a task into a note, or a note into a task, also offers "Deshacer" (PANEL-08, ADR-240). — `.spec/06-task-actions.md` §3.5–§3.6, §6, §7; ADR-046, ADR-069
 
 ### Creating Entries
 
@@ -87,7 +87,7 @@ All requirements are v1 (the specs define a single release scope). Each maps to 
 Source: `.spec/08-notes.md` (classified SPEC in the ingest; its behavior is carried in `.planning/intel/constraints.md` "Notes screen: behavior and data" and is a Phase 4 deliverable per `.spec/roadmap.md` Fase 3).
 
 - [x] **NOTE-01**: A Notas screen, reached from the screens menu, lists all notes of the file (`- text` lines without checkbox) as a flat list, newest on top, each with its small original date, tags and indented children; empty state when there are none. — `.spec/08-notes.md` §3 "Flujo: ver notas", §6, §7; ADR-053, ADR-090
-- [x] **NOTE-02**: From the note's edit sheet the user can edit text (cannot be empty) and tags (uppercase); convert the note to a task (`- texto` → `- [ ] texto`, keeping its original date; it leaves Notas and appears in Pendientes with that date); delete the note with its children via a button, without confirmation and with "Deshacer"; add a subnote or subtask to a first-level note (one level). A note changed externally is discarded, the screen reloads and the user is warned. — `.spec/08-notes.md` §3 "Flujo: editar / convertir / borrar", §6, §7; ADR-036, ADR-037, ADR-057, ADR-084, ADR-088
+- [x] **NOTE-02**: From the note's edit sheet the user can edit text (cannot be empty) and tags (uppercase); convert the note to a task (`- texto` → `- [ ] texto`, keeping its original date; it leaves Notas and appears in Pendientes with that date); delete the note with its children via a button, without confirmation and with "Deshacer"; add a subnote or subtask to a first-level note (one level). A note changed externally is discarded, the screen reloads and the user is warned. Amended in Phase 05.1: deleting asks for confirmation, keeping "Deshacer" (PANEL-09, ADR-241), and converting saves unsaved changes and offers "Deshacer" (PANEL-07, PANEL-08, ADR-240). — `.spec/08-notes.md` §3 "Flujo: editar / convertir / borrar", §6, §7; ADR-036, ADR-037, ADR-057, ADR-084, ADR-088
 - [x] **NOTE-03**: Notes are not interactive like tasks: no checkbox, no state gestures, no swipe; every action is done from the edit sheet. Tag filter and group-by-tag work on Notas (spec 09). — `.spec/08-notes.md` §2, §7; ADR-101 (agent-chosen)
 
 ### Tags
@@ -191,6 +191,19 @@ One requirement per acceptance criterion of `.spec/18-morph-transitions.md` §7,
 - [ ] **MORPH-26**: Folding or unfolding halfway through a transition leaves the surface in its final state and keeps its content (continuity tests stay green). — `.spec/18-morph-transitions.md` §6, §7; ADR-232
 - [ ] **MORPH-27**: No transition changes the logic or writes to the file (the integrity tests stay green). — `.spec/18-morph-transitions.md` §3.7, §7; `.spec/03-markdown-format.md`; `.spec/04-file-sync.md`; ADR-235
 - [ ] **MORPH-28**: Before any morph is built the list-scroll cost is measured on the Fold, and afterwards the frames of the flight, with `measure-frames.sh`; a result more than 1 ms worse (mean p90) than the version before the change, measured in the same session (ADR-237), is reported to the user before the flight's material is changed. — `.spec/18-morph-transitions.md` §4.5, §7; ADR-236, ADR-237
+
+### Edit Panel (Phase 5.1)
+
+- [ ] **PANEL-01**: Panel order: title, "Tags" field, one tag row, action buttons in two columns, footer with "Borrar" left and "Guardar cambios" right with extra space above; the loose chips and the vertical suggestion list are gone. Saving and adding children are unchanged. — `.spec/06-task-actions.md` §3.4.1; ADR-239
+- [ ] **PANEL-02**: The tag row is one horizontally scrolling line that never wraps: assigned tags first (solid, "×" removes), then available ones (dimmer, "+" assigns), each filled with its tag color and with readable dark or light text; a change of state animates and the row reorders. — `.spec/06-task-actions.md` §3.4.1; `.spec/01-design.md` §7.2; ADR-239
+- [ ] **PANEL-03**: Typing in "Tags" filters the row; when nothing matches and the name is valid, "+ Crear «texto»" creates and assigns it. Space and Enter still create; an invalid name shows the ADR-160 error and no "+ Crear". — `.spec/06-task-actions.md` §3.4.1; ADR-239, ADR-160
+- [ ] **PANEL-04**: Action buttons are tonal pills about 52 dp high, fully rounded, slightly lighter than the panel with the glass rim, icon on the left; they and the footer buttons press with `press.scale`. Icons are drawn in the project; no new dependency. — `.spec/01-design.md` §7.2; ADR-239
+- [ ] **PANEL-05**: The create composer and the child composer use the same tag row; the first keeps its Tarea/Nota switch; neither shows "Borrar" nor the actions. A malformed entry offers only its fixes, in the new button style. — `.spec/07-create-entries.md` §4; `.spec/06-task-actions.md` §3.4; ADR-239
+- [ ] **PANEL-06**: A pending task, at any level, offers "Convertir en nota"; done, migrated, cancelled and malformed ones do not. With nothing else changed it only removes the checkbox of that line; children, tags, date and every other line stay byte for byte. — `.spec/03-markdown-format.md` §3.11; `.spec/06-task-actions.md` §3.4.2; ADR-240
+- [ ] **PANEL-07**: Converting, both ways, also saves the unsaved text and tags in the same write; it is disabled whenever "Guardar cambios" would be; a result that would be read differently (text starting with `[x] `) writes nothing and the panel stays open with what was typed. — `.spec/03-markdown-format.md` §3.11; `.spec/06-task-actions.md` §3.4.2; ADR-240
+- [ ] **PANEL-08**: After converting, both ways, the panel closes, the row leaves the list with its exit animation if it no longer belongs there, and a notice offers "Deshacer", which restores exactly the previous line. — `.spec/06-task-actions.md` §3.4.2, §3.5; ADR-240
+- [ ] **PANEL-09**: "Borrar" asks for confirmation in a panel born from the button, stacked over the edit panel, that says how many children are deleted too; cancelling returns with nothing lost; confirming deletes and still offers "Deshacer". — `.spec/06-task-actions.md` §3.4.3; `.spec/18-morph-transitions.md` §3.4, §3.6; ADR-241
+- [ ] **PANEL-10**: The card's tag chips travel to the assigned pills of the panel; those outside the visible part of the row fade instead. — `.spec/18-morph-transitions.md` §3.3; ADR-239
 
 ### Widget
 
@@ -369,6 +382,16 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | MORPH-26 | Phase 05.1 | Pending |
 | MORPH-27 | Phase 05.1 | Pending |
 | MORPH-28 | Phase 05.1 | Pending |
+| PANEL-01 | Phase 05.1 | Pending |
+| PANEL-02 | Phase 05.1 | Pending |
+| PANEL-03 | Phase 05.1 | Pending |
+| PANEL-04 | Phase 05.1 | Pending |
+| PANEL-05 | Phase 05.1 | Pending |
+| PANEL-06 | Phase 05.1 | Pending |
+| PANEL-07 | Phase 05.1 | Pending |
+| PANEL-08 | Phase 05.1 | Pending |
+| PANEL-09 | Phase 05.1 | Pending |
+| PANEL-10 | Phase 05.1 | Pending |
 | WID-01 | Phase 6 | Pending |
 | WID-02 | Phase 6 | Pending |
 | WID-03 | Phase 6 | Pending |
@@ -386,10 +409,10 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | DSGN-04 | Phase 8 | Pending |
 
 **Coverage:**
-- v1 requirements: 133 total
-- Mapped to phases: 133
+- v1 requirements: 143 total
+- Mapped to phases: 143
 - Unmapped: 0 ✓
-- Per phase: Phase 1 = 2, Phase 2 = 14, Phase 3 = 13, Phase 4 = 28, Phase 5 = 5, Phase 05.1 = 56, Phase 6 = 3, Phase 7 = 8, Phase 8 = 4
+- Per phase: Phase 1 = 2, Phase 2 = 14, Phase 3 = 13, Phase 4 = 28, Phase 5 = 5, Phase 05.1 = 66, Phase 6 = 3, Phase 7 = 8, Phase 8 = 4
 
 ## Intel Crosswalk
 
@@ -440,4 +463,4 @@ Every requirement ID of `.planning/intel/requirements.md` (39) and the Notes scr
 
 ---
 *Requirements defined: 2026-12-01*
-*Last updated: 2026-12-09 — NAV-28 (ADR-234) and MORPH-01..MORPH-28 (spec 18 §7, ADR-235, ADR-236) added for Phase 05.1*
+*Last updated: 2026-12-09 — NAV-28 (ADR-234) and MORPH-01..MORPH-28 (spec 18 §7, ADR-235, ADR-236) added for Phase 05.1; then PANEL-01..PANEL-10 (ADR-239 to ADR-241)*

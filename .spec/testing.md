@@ -49,6 +49,7 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 - [x] Editar normaliza solo esa línea (tags en mayúsculas).
 - [x] Borrar elimina la línea y todas las de sus hijos, y nada más.
 - [x] Convertir nota en tarea solo inserta `[ ] `.
+- [ ] Convertir tarea pendiente en nota solo quita `[ ] `; con texto o tags nuevos, una sola línea cambia; deshacer restaura el archivo byte a byte; un texto que empieza por `[x] ` se rechaza (ADR-240).
 - [x] Corregir una entrada o un heading mal formados reescribe solo esa línea.
 - [x] «Corregir todo» reescribe solo las líneas corregidas, cada una igual que su corrección individual, y deja con su aviso los problemas sin corrección (ADR-210).
 - [x] Deshacer restaura exactamente el contenido anterior.
@@ -105,4 +106,4 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 
 ## 9. Estado
 - **Estado:** Aprobado (§4.1–§4.5 implementados; §4.6 queda para las fases de UI, widget, plegable y DeX)
-- **Última actualización:** 2026-12-08
+- **Última actualización:** 2026-12-09

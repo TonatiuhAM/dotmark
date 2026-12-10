@@ -39,7 +39,7 @@ Hoy los menús, hojas, paneles y pantallas aparecen deslizándose desde abajo o 
 
 ### 3.3 Caso especial: tarjeta de tarea o nota → panel de edición
 1. Al tocar el texto de una tarjeta ([06](06-task-actions.md)), **esa tarjeta** se expande y se convierte en el panel de edición. No aparece un panel nuevo encima.
-2. **Elementos compartidos:** el **título (texto) y los chips de tag** viajan desde su lugar en la tarjeta a su lugar en el panel, en vez de desaparecer y reaparecer. El **círculo de estado (✓) y la fecha se funden**: el panel de edición no los muestra y su contenido no cambia (ADR-236). Un elemento que la fila no dibuja (ADR-165) no viaja.
+2. **Elementos compartidos:** el **título (texto) y los chips de tag** viajan desde su lugar en la tarjeta a su lugar en el panel, en vez de desaparecer y reaparecer. El **círculo de estado (✓) y la fecha se funden**: el panel de edición no los muestra y su contenido no cambia (ADR-236). Un elemento que la fila no dibuja (ADR-165) no viaja. Los chips de la tarjeta viajan a sus **píldoras asignadas** en la fila de tags del panel ([06](06-task-actions.md) §3.4.1), que empieza por ellas. El que quede **fuera de la parte visible** de esa fila, al abrir o al cerrar, se funde en su sitio en vez de viajar (ADR-239).
 3. El panel de edición queda **acoplado abajo**, donde está hoy la hoja de edición, con el teclado debajo (decisión 5), y en reposo es de vidrio, como la hoja de hoy (ADR-236). En dos paneles, sobre el panel derecho y a su ancho (ADR-194).
 4. Mientras está abierto, el **hueco de la tarjeta en la lista se conserva**: la lista no salta ni se reacomoda.
 5. Al cerrar, el panel se encoge de vuelta a la tarjeta **en su posición actual**.
@@ -66,6 +66,7 @@ El tipo y el destino vienen del inventario del 2026-12-09 y de las decisiones de
 | 13 | Día del calendario de «Fechas» | Vista de un día | Pantalla completa | La vista de un día no se abre desde un panel (no hay calendario); ver §6. | Del día tocado al panel de contenido, que llena entero; la barra lateral sigue a la vista (decisión 4). |
 | 14 | «Filtros» de la barra lateral | Opciones del filtro en línea | Expansión en línea | No existe. | Sigue siendo **expansión en línea** encima de los chips ([17](17-navigation.md) §3.3), con una **animación corta de desplegar y plegar**; no es un morph ni lleva velo (decisión 3). |
 | 15 | «Añadir subtarea» y «Añadir subnota» del panel de edición (fuera del inventario, ADR-236) | Compositor de hijas | Panel | Del botón al panel. El panel de edición se cierra al abrirlo, así que **se cierra con el fundido y la escala corta** (§3.5). | Igual, sobre el panel derecho. |
+| 16 | «Borrar» del panel de edición (ADR-241) | Confirmación de borrado | Panel | Del botón «Borrar» al panel acoplado abajo; queda encima del de edición (§3.6). | Igual, sobre el panel derecho. |
 
 ### 3.5 Cerrar, atrás predictivo e interrupción
 - **Atrás predictivo de Android:** con el gesto atrás, lo abierto se va **encogiendo hacia su origen siguiendo el dedo**. Si se suelta pasado el punto de confirmación del sistema, el cierre se completa; si no, se **revierte** y lo abierto vuelve a su tamaño.
@@ -81,6 +82,7 @@ El tipo y el destino vienen del inventario del 2026-12-09 y de las decisiones de
 - Cuando una superficie se abre desde otra que sigue abierta (por ejemplo, la lista «Problemas de formato» y encima las correcciones o la confirmación de «Corregir todo»), la de arriba **nace de su origen dentro de la de abajo** (el botón «Corregir» o «Corregir todo» de la lista) y se encoge de vuelta a él.
 - El orden de «atrás» y de las capas no cambia: «atrás» cierra primero la de arriba.
 - Si dos superficies apiladas se cierran **a la vez** (por ejemplo, por ADR-221), solo la **de abajo** hace el morph a su origen; la de arriba se va con el fundido y la escala corta (su origen se va con la de abajo).
+- **Confirmar el borrado** (fila 16) cierra las dos a la vez: la confirmación, con el fundido y la escala corta, y el panel de edición, como una tarjeta que sale de la lista (§3.3). Cancelar la encoge hasta «Borrar» y el panel de edición sigue abierto.
 - ADR-221 no cambia: cuando una corrección se descarta, la lista se cierra para que se vea el aviso con «Ver qué pasó».
 
 ### 3.7 Lo que no cambia
@@ -137,7 +139,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 | Origen fuera de la vista al cerrar (la lista se desplazó) | Cierre con fundido y escala corta, sea cual sea el origen (§3.5). |
 | Origen oculto por ocultar al desplazar (cápsula, círculos o «+» ocultos) | El menú «Más» se cierra con la cápsula, como hoy ([17](17-navigation.md) §3.4). Los demás cierran con el fundido y la escala corta (§3.5). |
 | Origen eliminado mientras el destino está abierto (la entrada se borró o cambió por fuera, recarga) | Como una tarjeta que ya no está: fundido y escala corta; lo que pasa con la edición es lo de hoy ([04](04-file-sync.md)). |
-| La edición saca la tarjeta de la sección (marcada como hecha, migrada o cancelada) | Fundido y escala corta, y después la salida de la fila (§3.3). |
+| La edición saca la tarjeta de la sección (marcada como hecha, migrada o cancelada; convertida o borrada, ADR-240 y ADR-241) | Fundido y escala corta, y después la salida de la fila (§3.3). |
 | Plegar o desplegar a mitad de una transición | La actividad se recrea (ADR-232 (e)): la transición se corta y la superficie queda en su estado final, abierta o cerrada; lo abierto se conserva con su contenido como hoy ([14](14-foldable-layout.md) §3.5, ADR-194). |
 | Vista de un día abierta en dos paneles y cerrada tras plegar | En un panel no hay calendario: no hay origen visible: fundido y escala corta (§3.5). |
 | Archivo de solo lectura | El «+» desactivado no abre nada; el filtro abre su popover sobre una lista vacía; la opción del ritual de «Más» solo cierra el menú, sin morph de pantalla completa; la fila del ritual de la barra lateral sigue inerte (ADR-177, ADR-201). |
@@ -180,6 +182,8 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - [ ] 26. Al plegar o desplegar a mitad de una transición, la superficie queda en su estado final y se conserva su contenido (las pruebas de continuidad siguen en verde).
 - [ ] 27. Ninguna transición cambia la lógica ni escribe en el archivo (las pruebas de integridad siguen en verde).
 - [ ] 28. Antes de construir ningún morph se mide en el Fold el costo del desplazamiento de la lista, y después los fotogramas del vuelo, con `measure-frames.sh`; un resultado más de 1 ms peor (media de p90) que la versión anterior al cambio, medida en la misma sesión (ADR-237), se informa al usuario antes de cambiar el material del vuelo.
+- [ ] 29. «Borrar» abre su confirmación con el morph desde el botón, encima del panel de edición; «atrás» la cierra primero; confirmar cierra las dos.
+- [ ] 30. Los chips de la tarjeta viajan a las píldoras asignadas del panel; los que quedan fuera de la parte visible de la fila se funden.
 
 ## 8. Preguntas abiertas
 Ninguna.

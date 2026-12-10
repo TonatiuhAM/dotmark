@@ -155,6 +155,8 @@ Se usa para saber si una `[>]` se muestra en Pendientes ([05](05-views.md)) y pa
 ### 3.11 Otras modificaciones de una línea
 - **Editar** (tareas y notas): se reescribe la línea conservando la indentación y el estado, con forma normalizada `- [c] $TAG: texto` o `- $TAG: texto` (tags en mayúsculas). El texto se normaliza como al crear (saltos de línea a espacio, extremos recortados, `$NOMBRE: ` inicial a tag; ADR-113). Si no cambian ni el texto ni los tags, no se escribe nada. Se rechaza la edición si la línea reescrita se leería con otro tipo, estado, nivel, tags o texto (p. ej. una nota cuyo texto empieza por `[x] `; ADR-114).
 - **Convertir nota en tarea:** `- texto` → `- [ ] texto` (se inserta `[ ] ` después de `- `). Conserva la fecha original.
+- **Convertir tarea pendiente en nota** (ADR-240): la inversa, `- [ ] texto` → `- texto`: se quita `[ ]` y el espacio que lo sigue, si lo hay (`- [ ]texto` también pasa a `- texto`). Solo tareas `[ ]`. La indentación, las hijas y el resto de la línea quedan igual.
+- **Las dos conversiones** (ADR-240): sin cambios de texto ni de tags, solo se inserta o se quita el checkbox y el resto de la línea queda byte a byte igual. Con cambios, la línea se reescribe normalizada como al editar, en la misma y única escritura. Se rechazan, sin escribir, si la línea resultante se leería con otro tipo, estado, nivel, tags o texto (ADR-114): `- [ ] [x] algo` no puede pasar a `- [x] algo`, que sería una tarea hecha. Su inverso restaura la línea original exacta.
 - **Borrar:** elimina la línea de la entrada **y las de todos sus hijos** (ADR-084). Las líneas opacas y mal formadas que haya entre ellas se conservan (ADR-109).
 - Toda modificación se valida antes de escribir ([04-file-sync.md](04-file-sync.md)).
 
@@ -250,6 +252,7 @@ Se asume que ya existe `## 01.Dic.Mar` (de 3.12.3) y que todavía no existe el h
 -- $NAVIDAD: Posibles regalos son...
 +- [ ] $NAVIDAD: Posibles regalos son...
 ```
+El camino inverso (convertir la tarea pendiente en nota) es el mismo diff al revés.
 
 #### 3.12.7 Primer día de 2027 (viernes 1 de enero), con `TAGS:` al inicio
 ```markdown
@@ -310,6 +313,7 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 - [x] Año nuevo justo antes del primer `# AAAA` existente, sin mover el contenido sin fecha.
 - [x] Migrar marca `[>]` en la original y en sus subtareas pendientes, y las copia (con sus notas hijas) bajo **mañana**.
 - [x] Borrar elimina la entrada y todos sus hijos.
+- [ ] Convertir una tarea pendiente en nota solo quita su checkbox; una conversión que se leería de otra manera se rechaza sin escribir (ADR-240, fase 5.1).
 - [x] La relación original–copia se deduce según §3.9.1.
 - [x] Las líneas nuevas usan el separador dominante; un archivo no UTF-8 queda en solo lectura.
 - [x] «Corregir todo» corrige de una vez todos los problemas que tienen corrección, tras una sola confirmación, y solo cambian esas líneas (ADR-210).
@@ -321,5 +325,5 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 - **Migrar con el día destino ya con una línea idéntica:** migrar inserta una copia más (no fusiona) y §3.9.1 toma como copia la más temprana, que puede ser la línea que ya existía; al des-migrar se borra esa. ¿Debe fusionarse o contarse como copia la recién insertada?
 
 ## 9. Estado
-- **Estado:** Implementado
-- **Última actualización:** 2026-12-08
+- **Estado:** Implementado, salvo la conversión de ADR-240 (fase 5.1, Aprobado)
+- **Última actualización:** 2026-12-09

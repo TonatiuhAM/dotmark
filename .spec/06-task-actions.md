@@ -9,8 +9,8 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 - **Tap en la tarea o su texto:** abrir la **edición** de la tarea (ADR-044).
 - **Swipe a la derecha:** **migrar** (y des-migrar, en toggle).
 - **Swipe a la izquierda:** **cancelar** (y des-cancelar, en toggle).
-- **Edición:** texto, tags, crear subtarea o subnota, y **borrar** con un botón específico (ADR-047).
-- **Deshacer** tras completar, migrar o cancelar (ADR-046).
+- **Edición:** texto, tags, crear subtarea o subnota, **convertir en nota** (ADR-240) y **borrar** con un botón específico (ADR-047) y confirmación (ADR-241).
+- **Deshacer** tras completar, migrar, cancelar, borrar o convertir (ADR-046, ADR-240).
 - Feedback háptico ([01](01-design.md) §8).
 - Menú contextual con clic derecho (DeX, [16](16-dex-keyboard.md)).
 
@@ -53,16 +53,46 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 2. El usuario puede:
    - Cambiar el texto (no puede quedar vacío) y los tags (en mayúsculas).
    - **Añadir subtarea o subnota** (solo si la tarea es de primer nivel: un nivel máximo, ADR-037).
-   - **Borrar** la tarea **y sus hijos** con un botón específico. **Sin confirmación**: aparece el aviso "Deshacer" (ADR-084, ADR-088).
+   - **Borrar** la tarea **y sus hijos** con un botón específico. **Pide confirmación** (§3.4.3) y después aparece el aviso "Deshacer" (ADR-084, ADR-241).
+   - **Convertir en nota**, si es una tarea pendiente (§3.4.2).
    - Corregir el formato, si la entrada está mal formada ([03](03-markdown-format.md) §3.9).
 3. Al guardar, se reescribe la línea ([03](03-markdown-format.md) §3.11).
 - **Tags propios (ADR-173):** la hoja muestra y guarda los tags propios de la entrada; los que hereda de su padre no se escriben en su línea (ADR-085).
-- **Entrada mal formada (ADR-173):** la hoja solo ofrece las correcciones de [03](03-markdown-format.md) §3.9; la entrada no se edita ni se borra hasta corregirla.
+- **Entrada mal formada (ADR-173):** la hoja solo ofrece las correcciones de [03](03-markdown-format.md) §3.9; la entrada no se edita ni se borra hasta corregirla. Sus correcciones llevan el aspecto de los botones de acción (§3.4.1).
+
+#### 3.4.1 El panel (ADR-239)
+De arriba abajo:
+1. **Título:** el campo de texto, como hoy.
+2. **Campo «Tags»:** escribir, buscar o crear.
+3. **Fila de tags:** justo debajo, una sola línea con desplazamiento horizontal que nunca salta de línea.
+   - Cada tag es una **píldora rellena con su color** ([09](09-tags.md) §3.5), con el texto oscuro o claro que más contraste con ese color.
+   - **Asignado:** color sólido y una «×» a la derecha; tocarla lo quita. **Disponible:** un «+» a la izquierda y algo más atenuada; tocarla lo asigna.
+   - Primero los asignados y después los disponibles. Al asignar o quitar, la píldora cambia de aspecto con suavidad y la fila se reordena con animación.
+   - **Escribir en el campo filtra la fila**, asignados y disponibles, con la regla de coincidencia de hoy (el tag empieza por lo escrito, sin distinguir mayúsculas). Si **ninguno** coincide y el nombre es válido, aparece la píldora **«+ Crear «texto»»**, que crea el tag y lo asigna. Espacio y Enter siguen creándolo, también cuando hay coincidencias. Con un nombre no válido no hay «+ Crear»: se muestra el error de siempre (ADR-160).
+   - Desaparecen los chips de encima del campo y la lista vertical de sugerencias.
+   - La hoja sigue guardando solo los tags propios (ADR-085), y lo escrito sin confirmar sigue contando como un tag al guardar (ADR-173).
+4. **Acciones:** botones en una cuadrícula de **dos columnas**: «Añadir subtarea» (icono de lista), «Añadir subnota» (icono de nota) y, en la segunda fila a la izquierda, «Convertir en nota» o «Convertir en tarea» (icono de flechas de intercambio). Los que no correspondan a la entrada no se muestran y los demás ocupan su sitio en el mismo orden.
+5. **Pie**, con más espacio por encima: **«Borrar»** a la izquierda y **«Guardar cambios»** a la derecha.
+
+Aspecto: [01](01-design.md) §7.2. Qué hace «Guardar cambios», cómo se añaden hijas y cuándo está desactivado cada botón no cambian. La hoja de crear, en [07](07-create-entries.md).
+
+#### 3.4.2 Convertir (ADR-240)
+- **«Convertir en nota»** en una tarea **pendiente** `[ ]`, de cualquier nivel: `- [ ] texto` → `- texto` ([03](03-markdown-format.md) §3.11). **No se ofrece** en una hecha, migrada o cancelada: perderían su estado. Para `UNKNOWN`, ver §8.
+- **«Convertir en tarea»** en una nota ([08](08-notes.md)).
+- **Guarda lo que haya sin guardar:** si el texto o los tags cambiaron en el panel, se escriben **en la misma escritura** que la conversión, sobre la misma línea. Está desactivado cuando lo estaría «Guardar cambios»: texto vacío, tag no válido o una escritura en curso.
+- Se conservan el título, los tags, la fecha y las hijas: solo cambia la línea de la entrada.
+- Al terminar, el panel se cierra ([18](18-morph-transitions.md) §3.3) y, si la entrada deja la lista, se anima su salida. Qué lista la muestra lo deciden las reglas de hoy: una nota recién convertida puede seguir en Pendientes si el ajuste muestra notas o si tiene subtareas pendientes ([05](05-views.md), [15](15-settings.md)).
+- Aparece «Convertida en nota» o «Convertida en tarea» con **«Deshacer»** (§3.5).
+- Si la línea resultante se leería de otra manera (por ejemplo, un texto que empieza por `[x] `), no se escribe nada, se avisa como en cualquier escritura fallida y el panel sigue abierto con lo escrito. Si la línea cambió por fuera, se descarta con «Ver qué pasó», como las demás; la acción se llama como su botón.
+
+#### 3.4.3 Confirmar el borrado (ADR-241)
+- «Borrar» abre un panel de confirmación que **nace del propio botón** ([18](18-morph-transitions.md) §3.4, fila 16). Dice que se borra la entrada y, si tiene hijas, **que se borran también y cuántas son** (todas las que se borrarían, ADR-084).
+- Al confirmar, se borra y se cierran los dos paneles; aparece «Deshacer». Al cancelar (su botón, «atrás» o el velo), se vuelve al panel de edición con lo escrito intacto.
 
 ### 3.5 Deshacer (ADR-046)
-- Tras completar, migrar, cancelar o **borrar**, aparece un aviso breve con **"Deshacer"** (ADR-088).
+- Tras completar, migrar, cancelar, **borrar** o **convertir**, aparece un aviso breve con **"Deshacer"** (ADR-088, ADR-240).
 - Deshacer revierte **exactamente** las líneas que escribió esa acción (incluidas las copias insertadas al migrar), usando el mismo pipeline verificado ([04](04-file-sync.md)). Si esas líneas cambiaron por fuera, el deshacer se descarta y se avisa.
-- **Alcance:** "Deshacer" se ofrece solo tras completar, migrar, cancelar y borrar (incluida una nota). No se ofrece tras desmarcar, des-migrar, des-cancelar, editar, crear, convertir una nota en tarea ni corregir formato (ADR-138).
+- **Alcance:** "Deshacer" se ofrece solo tras completar, migrar, cancelar, borrar (incluida una nota) y **convertir** una tarea en nota o una nota en tarea (ADR-240). No se ofrece tras desmarcar, des-migrar, des-cancelar, editar, crear ni corregir formato (ADR-138). Deshacer una conversión deja la línea **exactamente** como estaba antes, incluido el cambio de texto o de tags que se guardó con ella.
 - **Pila de varios niveles:** cada acción deshacible apunta su inverso; deshacer aplica la entrada más nueva por el pipeline verificado y, si sus líneas cambiaron por fuera, la descarta con un aviso y la saca de la pila (ADR-139).
 - **Aviso:** dura unos 5 s (más si accesibilidad lo pide). Al tocar "Deshacer", si quedan entradas, un aviso nuevo ofrece la siguiente. Un aviso que vence no quita su entrada de la pila (ADR-140).
 - **Un aviso a la vez (ADR-172):** hay un solo aviso y gana el más nuevo. Un fallo o un «copia conservada» reemplaza un aviso de deshacer (su entrada sigue en la pila, solo desaparece el ofrecimiento) y un ofrecimiento nuevo reemplaza un mensaje; los mensajes duran lo mismo que el de deshacer. Un deshacer descartado muestra solo «No se pudo deshacer: esas líneas cambiaron por fuera.», sin banner ni «Ver qué pasó», y después, en otro aviso, el siguiente ofrecimiento. El aviso va abajo al inicio, alineado con la pila del «+» y el riel, junto a ella y no encima.
@@ -92,6 +122,10 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 | Añadir hija a una subtarea | No se ofrece (un nivel máximo). |
 | Fallo de escritura | La UI vuelve al estado anterior y se muestra el error. |
 | Tarea `UNKNOWN` | Admite todos los gestos y la edición, como una pendiente. |
+| Convertir en nota la copia pendiente de una migrada | Deja de ser su copia: [03](03-markdown-format.md) §3.9.1 solo cuenta tareas. La original `[>]` sale de Pendientes y des-migrarla ya no borra la copia. Deshacer, o volver a convertirla con el mismo texto, recupera el vínculo. Es lo único que no se conserva (ADR-240). |
+| Convertir con el texto vacío o un tag no válido | El botón está desactivado. |
+| La fila de tags no cabe | Se desplaza en horizontal; nunca salta de línea. |
+| Archivo sin tags | No hay píldoras; se crean escribiendo. |
 | Des-migrar con la copia modificada | Solo cambia la original; la copia se queda y se avisa. |
 
 ## 7. Criterios de aceptación
@@ -103,13 +137,28 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 - [x] El swipe a la izquierda cancela; sobre una cancelada, la devuelve a pendiente.
 - [x] La edición permite cambiar el texto y los tags, añadir una hija (un nivel) y borrar con un botón específico.
 - [x] "Deshacer" aparece tras completar, migrar, cancelar o borrar, y revierte exactamente lo escrito.
-- [x] Borrar no pide confirmación y elimina también los hijos.
+- [x] Borrar elimina también los hijos. (Antes decía «no pide confirmación»; lo cambia ADR-241, abajo.)
 - [x] Hay feedback háptico al marcar, al pasar el umbral del swipe y al migrar.
 - [x] Soltar antes del umbral no escribe nada.
 
+Panel de edición (ADR-239 a ADR-242, fase 5.1):
+- [ ] El panel muestra, en este orden, título, campo «Tags», fila de tags, acciones en dos columnas y pie con «Borrar» y «Guardar cambios»; no hay chips encima del campo ni lista vertical de sugerencias.
+- [ ] La fila de tags es una sola línea con desplazamiento horizontal: asignados primero (sólidos, con «×»), después disponibles (atenuados, con «+»), cada uno con su color y texto legible.
+- [ ] Tocar una «×» quita el tag y tocar un «+» lo asigna; la fila se reordena con animación.
+- [ ] Escribir filtra la fila; si nada coincide y el nombre es válido aparece «+ Crear «texto»»; espacio y Enter siguen creando; un nombre no válido muestra el error de ADR-160 y no «+ Crear».
+- [ ] Una tarea pendiente ofrece «Convertir en nota» y una nota «Convertir en tarea»; una hecha, migrada, cancelada o mal formada no ofrece ninguna.
+- [ ] Convertir una tarea en nota sin otros cambios solo quita el checkbox de su línea; hijas, tags, fecha y todas las demás líneas quedan byte a byte iguales.
+- [ ] Convertir con texto o tags sin guardar los escribe en la misma escritura; con texto vacío o tag no válido el botón está desactivado.
+- [ ] Tras convertir, en los dos sentidos, aparece «Deshacer», y un solo toque restaura la línea exacta de antes.
+- [ ] Una conversión cuya línea se leería de otra manera no escribe nada y el panel sigue abierto.
+- [ ] «Borrar» pide confirmación en un panel que nace del botón y dice cuántas hijas se borran; cancelar vuelve a la edición sin perder nada; confirmar borra y ofrece «Deshacer».
+- [ ] La entrada mal formada sigue ofreciendo solo sus correcciones, con los botones nuevos.
+
 ## 8. Preguntas abiertas
-- Ninguna por ahora.
+- **`UNKNOWN` → nota:** para las acciones, una tarea `[?]` cuenta como pendiente (ADR-081), pero convertirla borra su carácter, y la decisión del usuario dejó fuera a las que pierden su estado. ¿Se ofrece «Convertir en nota»? Recomendación: **no**.
+- **«Deshacer» tras borrar (ADR-241):** el usuario no respondió si se mantiene junto a la confirmación. Se mantiene, según la lectura que se le comunicó; a confirmar.
+- Los detalles de ADR-242 (Propuesta).
 
 ## 9. Estado
-- **Estado:** Implementado
-- **Última actualización:** 2026-12-05
+- **Estado:** Implementado, salvo el panel de edición de la fase 5.1 (§3.4.1 a §3.4.3, **Aprobado** con las preguntas de §8)
+- **Última actualización:** 2026-12-09

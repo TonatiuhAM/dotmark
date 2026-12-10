@@ -126,11 +126,11 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `space.lg` | 16 dp | Márgenes de pantalla y de hojas | Propuesta del agente; cuadrícula de 4 dp. [research](research/glass-motion.md) §8.2 |
 | `space.xl` | 24 dp | Separación entre grupos | Propuesta del agente; cuadrícula de 4 dp. [research](research/glass-motion.md) §8.2 |
 | `space.xxl` | 32 dp | Separación entre bloques grandes | Propuesta del agente; cuadrícula de 4 dp. [research](research/glass-motion.md) §8.2 |
-| `radius.chip` | 8 dp | `TagChip` | Elegido por el usuario frente a la píldora. [research](research/glass-motion.md) §7, §8.2 |
+| `radius.chip` | 8 dp | `TagChip` (las píldoras del panel de crear y editar usan `radius.pill`, ADR-239) | Elegido por el usuario frente a la píldora. [research](research/glass-motion.md) §7, §8.2 |
 | `radius.row` | 12 dp | Filas (`TaskRow`, `NoteRow`) | Elegido por el usuario frente a 16 dp. [research](research/glass-motion.md) §7, §8.2 |
 | `radius.surface` | 16 dp | Riel, menús, avisos | Elegido por el usuario frente a 20 dp. [research](research/glass-motion.md) §7, §8.2 |
 | `radius.sheet` | 28 dp | Hojas | Elegido por el usuario frente a 24 dp. [research](research/glass-motion.md) §7, §8.2 |
-| `radius.pill` | La mitad de la altura del control | Botones del riel y "+" | Propuesta del agente; forma de píldora. [research](research/glass-motion.md) §8.2 |
+| `radius.pill` | La mitad de la altura del control | Botones del riel y "+"; píldoras de tag, botones de acción y pie del panel de crear y editar (ADR-239) | Propuesta del agente; forma de píldora. [research](research/glass-motion.md) §8.2 |
 
 ## 7. Componentes
 | Componente | Descripción | Usado en |
@@ -152,8 +152,11 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `DatesCalendar` (nombre propuesto) | Calendario de mes de «Fechas»: días atenuados, brillo de acento alrededor del número de los días con entradas, fondo `selection` en el día mostrado y flechas solo entre meses con entradas (ADR-208). | [14](14-foldable-layout.md), este spec |
 | `FixAllConfirm` (nombre propuesto) | Confirmación de «Corregir todo»: la lista de cambios, «Corregir todo» y «Dejar como está» (ADR-210). | [03](03-markdown-format.md), [04](04-file-sync.md) |
 | `SwipeBackground` | Fondo que se revela al deslizar: derecha = migrar (`stateMigrated`), izquierda = cancelar (`stateCancelled`). | [06](06-task-actions.md) |
-| `EditSheet` | Hoja de edición: texto, tags, añadir hija, convertir en tarea (notas), corregir y botón **Borrar**. | [06](06-task-actions.md), [08](08-notes.md) |
-| `EntryComposer` | Hoja de creación: **interruptor tarea/nota**, texto y `TagField` debajo (desplegable más escritura libre). | [07](07-create-entries.md), [11](11-quick-entry.md) |
+| `EditSheet` | Hoja de edición: texto, tags en una fila de píldoras, acciones en dos columnas (añadir hija, convertir), corregir y pie con **Borrar** y «Guardar cambios» (ADR-239, §7.2). | [06](06-task-actions.md), [08](08-notes.md) |
+| `EntryComposer` | Hoja de creación: **interruptor tarea/nota**, texto y `TagField` debajo (escritura libre y fila de píldoras, ADR-239). | [07](07-create-entries.md), [11](11-quick-entry.md) |
+| `TagPill` (nombre propuesto) | Píldora de tag del panel de crear y editar: asignada, disponible o «+ Crear» (§7.2). | [06](06-task-actions.md), [07](07-create-entries.md) |
+| `ActionPill` (nombre propuesto) | Botón de acción tonal, con icono a la izquierda; con variante de borrado y de acento para el pie (§7.2). | [06](06-task-actions.md), [07](07-create-entries.md) |
+| `DeleteConfirm` (nombre propuesto) | Confirmación de borrado, que nace de «Borrar» (ADR-241). | [06](06-task-actions.md), [08](08-notes.md) |
 | `UndoSnackbar` | Aviso de vidrio con "Deshacer". | [06](06-task-actions.md) |
 | `ContextMenu` | Menú de clic derecho (DeX). | [16](16-dex-keyboard.md) |
 | `MigrationCard` | Tarjeta del ritual con migrar y cancelar. | [10](10-migration-ritual.md) |
@@ -167,6 +170,16 @@ Una fila con la fecha o el texto vacíos no dibuja esa línea ni pone texto de r
 - Los velos de esas superficies son botones con la etiqueta «Cerrar».
 - Las flechas del calendario de «Fechas» se leen «Mes anterior» y «Mes siguiente» (ADR-208).
 - Una fila de tarea lee su estado junto al texto con los nombres de [03](03-markdown-format.md) §3.2: Pendiente, Hecha, Migrada, Cancelada y Desconocido.
+
+### 7.2 Panel de crear y editar (ADR-239)
+- **Píldora de tag:** rellena con el color del tag, `radius.pill`, una línea. El texto, la «×» y el «+» van en oscuro o claro, lo que más contraste con el relleno que se ve. La disponible, algo más atenuada que la asignada.
+- **Botón de acción:** píldora de unos **52 dp** de alto, totalmente redondeada, con relleno **tonal algo más claro que el panel** y el borde fino de vidrio (`glass.rim.*`, más intenso arriba). Icono a la izquierda y texto al lado. No lleva desenfoque propio: el panel ya es de vidrio.
+- **Pie:** «Borrar», píldora con fondo rojo o rosa tenue y translúcido a partir del rol `error`, icono de papelera y texto en rosa o rojo; «Guardar cambios», rellena de `accent` con `onAccent`, como hoy. Más espacio por encima que entre los demás grupos.
+- **Al pulsar** un botón de acción o del pie: `press.scale` (0,96) con `spring.press`. La petición decía «~0,95»: se reutiliza el token existente.
+- **Reordenar la fila de tags:** con spring; con reducir movimiento, sin desplazamiento y con `motion.fade.reduced`.
+- **Iconos** (lista, nota, flechas de intercambio y papelera): dibujados en el proyecto, sin dependencias nuevas.
+- **Objetivo táctil** de 48 dp también en las píldoras, aunque se vean más bajas. TalkBack lee «Quitar» o «Añadir» y el nombre del tag.
+- El título hablado de la hoja no cambia (§7.1); el de la confirmación de borrado es «Borrar».
 
 ## 8. Animaciones, transiciones y hápticos
 Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
@@ -284,12 +297,14 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - [x] Sin barra inferior; "+" y riel flotantes en la zona del pulgar, que se ocultan al hacer scroll con spring bouncy.
 - [ ] Objetivos táctiles de al menos 48dp, salvo las celdas del calendario de «Fechas» (ADR-208).
 - [ ] Animaciones y hápticos de la tabla de §8; se respeta la preferencia de reducir movimiento.
+- [ ] El panel de crear y editar sigue §7.2 en los dos temas: píldoras legibles, botones de acción tonales y pie con «Borrar» y «Guardar cambios» (ADR-239).
 - [x] Existe `.spec/research/glass-motion.md` y sus tokens están aprobados.
 - [ ] Existen todos los estados de §9.
 
 ## 12. Preguntas abiertas
-- Ninguna por ahora.
+- **Valores del panel de crear y editar (§7.2):** ningún token actual da el relleno de los botones, el de «Borrar» ni la atenuación de la píldora disponible. Valores propuestos en ADR-242 (d), a confirmar en el Fold.
+- **«Borrar» en el tema claro:** §4.3 prohíbe los acentos de Mocha como texto fino sobre fondo claro, y la petición quiere texto e icono en rosa o rojo. Recomendación (ADR-242 (d)): en el tema claro, fondo `error` sólido con texto e icono oscuros; en el oscuro, como la petición.
 
 ## 13. Estado
 - **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229)
-- **Última actualización:** 2026-12-08
+- **Última actualización:** 2026-12-09

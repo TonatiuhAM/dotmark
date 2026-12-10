@@ -54,6 +54,8 @@ Todos los specs están en **Aprobado** (2026-12-01, ADR-102).
 
 [18-morph-transitions.md](18-morph-transitions.md) está en **Aprobado** (2026-12-09, fase 5.1), con sus ADR-235 a ADR-238.
 
+El **rediseño del panel de crear y editar** (2026-12-09, fase 5.1) está en [06](06-task-actions.md) §3.4 y [01](01-design.md) §7.2, con sus ADR-239 a ADR-241 aprobadas y ADR-242 en **Propuesta**.
+
 ## Preguntas al usuario
 - [`../PREGUNTAS.md`](../PREGUNTAS.md): primera ronda, **respondida e integrada** en los specs (decisiones ADR-029 a ADR-080).
 - [`../PREGUNTAS-2.md`](../PREGUNTAS-2.md): segunda ronda, **respondida e integrada** (ADR-081 a ADR-101).

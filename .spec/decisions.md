@@ -234,6 +234,7 @@ Las decisiones marcadas como **(agente)** las tomó el agente porque el usuario 
 
 ### ADR-057 — Notas: edición completa y no vacías
 - **Decisión:** se puede editar el texto y los tags, convertir en tarea (conserva la fecha original) y borrar; no se puede guardar una nota vacía.
+- **Ampliada por ADR-240** (también una tarea pendiente se convierte en nota; la conversión guarda lo no guardado y se deshace).
 
 ### ADR-058 — Tags: filtro booleano, agrupación activable y colores automáticos
 - **Decisión:** el filtro combina tags con lógica booleana y no se recuerda al cerrar la app; los tags salen del archivo; agrupar por tag es un modo que se activa; a cada tag se le asigna un acento de Mocha (se pueden repetir).
@@ -342,6 +343,7 @@ Las decisiones marcadas como **(agente)** las tomó el agente porque el usuario 
 
 ### ADR-088 — Borrar sin confirmación, con "Deshacer"
 - **Decisión:** como dice el título.
+- **Sustituida en parte por ADR-241** (borrar pide confirmación; "Deshacer" se mantiene).
 
 ### ADR-089 — Completar o cancelar un padre arrastra a sus hijos pendientes
 - **Decisión:** los hijos pendientes toman el mismo estado; al revertir el padre, solo cambia el padre.
@@ -401,6 +403,7 @@ El usuario vio los cinco grupos de tokens de [01](01-design.md) (con su origen: 
 - **Decisión:** el usuario aprueba la tabla «Tokens de espaciado y radios» de [01](01-design.md) §6 (2026-12-02): `space.xs` 4, `space.sm` 8, `space.md` 12, `space.lg` 16, `space.xl` 24 y `space.xxl` 32 dp; `radius.chip` 8, `radius.row` 12, `radius.surface` 16 y `radius.sheet` 28 dp; `radius.pill` la mitad de la altura del control. Es la misma escala en las dos pantallas.
 - **Descartadas:** `radius.chip` en píldora; `radius.row` 16 dp; `radius.surface` 20 dp; `radius.sheet` 24 dp.
 - **Motivo:** los cuatro radios son elecciones del usuario en el Z Fold 8. La escala de espaciado y `radius.pill` son propuestas del agente (cuadrícula de 4 dp) que el usuario aprobó sin comentarios.
+- **Modificada por ADR-239** (en el panel de crear y editar los tags son píldoras, `radius.pill`; `radius.chip` sigue en 8 dp en las filas y el filtro).
 
 ### ADR-105 — Tokens de tipografía aprobados
 - **Decisión:** el usuario aprueba la tabla «Tokens de tipografía» de [01](01-design.md) §5 (2026-12-02), sobre la escala de Material 3 (ADR-023): `type.screenTitle` `titleLarge` 22/28 sp peso 400, `type.entry` `bodyLarge` 16/24 sp peso 400, `type.secondary` `bodySmall` 12/16 sp peso 400, `type.tag` `labelMedium` 12/16 sp peso 500 en mayúsculas y `type.label` `labelLarge` 14/20 sp peso 500.
@@ -552,6 +555,7 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 ### ADR-138 — «Deshacer» solo tras completar, migrar, cancelar y borrar
 - **Decisión:** el aviso «Deshacer» aparece únicamente tras completar, migrar, cancelar y borrar (incluida una nota, [08](08-notes.md)). No aparece tras desmarcar, des-migrar, des-cancelar, editar, crear, convertir una nota en tarea ni corregir formato (D-07 de la fase 4; precisa ADR-046 y ADR-088; la respuesta Q9 de la UI-SPEC retira la promesa de deshacer tras corregir formato en 03 §3.9).
 - **Motivo:** es exactamente el alcance de 06 §3.5; las acciones inversas ya se deshacen con el gesto contrario.
+- **Sustituida en parte por ADR-240** (convertir, en los dos sentidos, también ofrece «Deshacer»).
 
 ### ADR-139 — La pila de deshacer es de varios niveles
 - **Decisión:** cada acción deshacible apunta su inverso en una pila. Deshacer toma la entrada más nueva y la aplica por el pipeline verificado ([04](04-file-sync.md)). Si las líneas de esa entrada cambiaron por fuera, la entrada se descarta con un aviso y sale de la pila (D-08 de la fase 4; precisa ADR-046 y ADR-126).
@@ -730,6 +734,7 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Motivo:** respuesta del usuario del 2026-12-05 («ok para mantener 27-92») a las preguntas abiertas 1 a 9 del SUMMARY del plan 04-14; confirma lo implementado y cierra la pregunta abierta de 07 §8 sobre el texto del error (ADR-160).
 - **Resuelto (punto 49):** decisión del usuario del 2026-12-05, tomada al cerrar el plan 04-21: el aviso «Deshacer» sigue el orden de capas de la UI-SPEC (aviso, velo y, encima, menú y hojas) y se dibuja por debajo del velo y de las hojas mientras hay una hoja abierta, no encima. Implementado en el commit `9345e54`: las pantallas de entradas y la de solo lectura dibujan el aviso de deshacer antes que las hojas; los mensajes (por ejemplo un fallo de escritura que se cuenta con la hoja abierta) siguen dibujándose después de las hojas, porque la decisión solo nombra a «Deshacer». Prueba: `SheetsFlowTest.theUndoNoticeIsDrawnBelowTheScrimWhileASheetIsOpen`.
 - **Sustituida en parte por ADR-235** (punto 48: el origen en el centro inferior o en la esquina del «+» y la escala inicial 0,8 de las hojas se cambian por el morph desde el elemento que las abre; el velo, los anchos y lo demás siguen; [18](18-morph-transitions.md)).
+- **Modificada por ADR-239** (las sugerencias y los chips del campo de tags pasan a una fila de píldoras; lo escrito sin confirmar sigue contando como tag).
 
 ### ADR-174 — Filtro y agrupación por tag (plan 04-15, puntos 50 a 58)
 - **Decisión:** (50) «Quitar filtro» limpia solo el filtro y deja el modo agrupar como está; (51) la única forma de salir del modo agrupar es el interruptor «Agrupar por tag» de la hoja del filtro, y el punto del riel y la fila de chips se refieren solo al filtro; (52) con un archivo sin tags, la hoja muestra sus rótulos, las áreas Incluir y Excluir vacías, sin texto, y el interruptor; (53) los segmentos se rotulan «Y (todos)» y «O (alguno)» y la fila de chips muestra «Y» u «O» a secas entre los tags incluidos; (54) tocar un chip de la fila lo quita (etiqueta de clic «Quitar», sin glifo de x), como los tags elegidos del campo de tags; (55) el segmento Y u O elegido usa el rol `selection`, no el acento, porque la lista del acento de la UI-SPEC sigue cerrada; (56) en la hoja, un tag sin elegir es el chip con contorno del color del tag y texto `textPrimary`, uno elegido es el `TagChip` relleno, y una cabecera de sección es texto `type.label` en el color del tag («sin tag» en `textSecondary`); la legibilidad del color del tag como texto en el tema claro se juzga en la prueba en dispositivo y es provisional (ADR-178); (57) la hoja crece desde el extremo inferior final (`PlusOrigin`), porque el riel y el «+» comparten esa esquina; (58) los chips de la fila van en este orden: los tags incluidos en el orden del conjunto del filtro (el de `availableTags` al aplicar desde la hoja), luego los NO y al final «Quitar filtro».
@@ -1116,6 +1121,7 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Motivo:** respuestas del usuario del 2026-12-09 a las preguntas de [18](18-morph-transitions.md) §8; las recomendaciones y las medidas de los springs vienen de `.planning/phases/05.1-liquid-glass-navigation/05.1-RESEARCH-MORPH.md`.
 - **Modificada por ADR-237** (punto (m): la medición previa está hecha y el usuario la aceptó; en lo que sigue el límite no es ADR-220 sino la versión anterior al cambio, medida en la misma sesión).
 - **Modificada por ADR-238** (punto (f): el velo solo atenúa, sin desenfoque; y la escala corta del punto (j) es 0,92).
+- **Modificada por ADR-239** (punto (b), «el contenido del panel no cambia»: el panel de edición se rediseña; lo que viaja sigue igual, salvo los chips que quedan fuera de la vista).
 
 ### ADR-237 — Costo de fotogramas: se acepta el medido el 2026-12-09 y cada cambio se compara con la versión anterior (modifica ADR-218, ADR-220, ADR-227 (f) y ADR-236 (m))
 - **Estado:** Aprobada por el usuario el 2026-12-09 (respuesta «Yes» a la pregunta «Shall I accept today's scrolling speed, use that new comparison rule, and continue with "+" and the task card?»).
@@ -1130,3 +1136,28 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Medido:** p90 medio de abrir y cerrar la edición de una tarjeta, plegado, en la misma sesión: 16,7 ms antes del morph; con el morph y sin desenfoque 14,9 ms (**una sola pasada**); con 4, 8 y 12 dp de desenfoque 23,4, 22,4 y 19,5 ms (tres pasadas cada uno), los tres más de 1 ms peores (ADR-237). Desplegado y con el compositor no se midió.
 - **Descartadas:** un desenfoque de 4, 8 o 12 dp en el velo; dejar el desenfoque en el código con radio 0.
 - **Motivo:** preferencia del usuario al verlo en el Fold. «El fase» se leyó como «el fade» (el fundido y escala corta). Las cifras están en `.planning/phases/05.1-liquid-glass-navigation/05.1-21-SUMMARY.md`.
+
+### ADR-239 — Rediseño del panel de crear y editar (modifica ADR-104, ADR-173 y ADR-236 (b))
+- **Estado:** Aprobada por el usuario el 2026-12-09 (petición con imagen de referencia y respuesta «1.A , 2.A , 3.A , 5.A»).
+- **Decisión:** (a) **Orden:** título, campo «Tags», fila de tags, acciones en dos columnas y pie con «Borrar» y «Guardar cambios» ([06](06-task-actions.md) §3.4.1). (b) **Tags:** una fila horizontal que nunca salta de línea, de píldoras rellenas con el color del tag (el de su nombre, ADR-092): asignadas con «×» y después disponibles con «+», algo más atenuadas. Escribir filtra; sin coincidencias aparece «+ Crear «texto»». Se quitan los chips sueltos y la lista de sugerencias. (c) **Acciones** como píldoras tonales de unos 52 dp, con icono. (d) **Crear:** la misma fila de tags; conserva el interruptor tarea/nota, sin «Borrar». (e) **Mal formadas:** solo sus correcciones, con los botones nuevos. (f) **Tres componentes compartidos:** píldora de tag, botón de acción y confirmación; iconos propios, sin dependencias. (g) **Al pulsar** se reutiliza `press.scale` 0,96 en vez de «~0,95». (h) Se construye en la fase 5.1, antes de los planes 22 a 27. No cambia cómo se guarda ni cómo se añaden hijas.
+- **Descartadas:** una fase aparte; tags en varias líneas; colores de tag elegidos a mano; un token nuevo de escala al pulsar; cambiar el interruptor de crear por un botón «Crear como nota».
+- **Motivo:** petición del usuario del 2026-12-09 (`.planning/phases/05.1-liquid-glass-navigation/05.1-REQUEST-EDIT-PANEL.md`). En la imagen los tags disponibles se ven tan vivos como los asignados; manda el texto, que los pide más atenuados.
+
+### ADR-240 — Convertir una tarea en nota, y «Deshacer» al convertir en los dos sentidos (amplía ADR-057; sustituye en parte ADR-138)
+- **Estado:** Aprobada por el usuario el 2026-12-09 (decisiones 1.A, 2.A y 3.A).
+- **Decisión:** (a) **Solo las pendientes** `[ ]` ofrecen «Convertir en nota»: las hechas, migradas y canceladas perderían su estado. `[?]` es una pregunta abierta de [06](06-task-actions.md) §8. (b) Cambia **una línea**, `- [ ] texto` → `- texto`; hijas, tags y fecha quedan igual. (c) **Se guarda también** el texto y los tags sin guardar, en la misma escritura y con un solo «Deshacer», en los dos sentidos. (d) **«Deshacer»** restaura la línea exacta. (e) **Sin regla nueva de visibilidad:** una tarea convertida puede seguir en Pendientes si se muestran notas o tiene subtareas pendientes. (f) Una conversión que se leería de otra manera se rechaza sin escribir (ADR-114).
+- **No se conserva:** el vínculo con la original si la tarea es la **copia de una migrada** (ADR-086): la original deja de verse en Pendientes y des-migrarla ya no borra la copia. El usuario pidió saber antes de implementar qué no se puede conservar.
+- **Descartadas:** convertir cualquier tarea perdiendo su estado; descartar lo no guardado; ocultar siempre de Pendientes la nota recién convertida.
+- **Motivo:** petición y respuestas del usuario del 2026-12-09 (`.planning/phases/05.1-liquid-glass-navigation/05.1-REQUEST-EDIT-PANEL.md`). Con (c), el gesto contrario ya no basta para volver atrás, que era el motivo de ADR-138.
+
+### ADR-241 — Borrar pide confirmación y mantiene «Deshacer» (sustituye en parte ADR-088)
+- **Estado:** Aprobada por el usuario el 2026-12-09 en cuanto a la confirmación, que está en su petición. **«Deshacer» se mantiene por lectura:** el usuario no respondió a la pregunta 4; se le comunicó que se mantendría y queda a confirmar ([06](06-task-actions.md) §8).
+- **Decisión:** «Borrar» abre una confirmación que nace del botón con el morph ([18](18-morph-transitions.md) §3.4, fila 16), encima del panel de edición. Dice que las hijas se borran también y cuántas son. Después de borrar sigue apareciendo «Deshacer».
+- **Depende de** las superficies apiladas de [18](18-morph-transitions.md) §3.6, que iba a construir el plan 05.1-23.
+- **Descartadas:** un diálogo del sistema; borrar sin confirmación.
+- **Motivo:** petición del usuario del 2026-12-09 (`.planning/phases/05.1-liquid-glass-navigation/05.1-REQUEST-EDIT-PANEL.md`).
+
+### ADR-242 — Detalles del panel de crear y editar que el usuario no ha fijado
+- **Estado:** **Propuesta** (2026-12-09).
+- **Decisión:** (a) **Confirmación:** «¿Borrar esta tarea?» o «¿Borrar esta nota?»; con hijas, debajo, «También se borrará su hija.» o «También se borrarán sus N hijas.»; botones «Dejar como está» (como ADR-210) y «Borrar». (b) **Avisos:** «Convertida en nota» (petición) y, por simetría, «Convertida en tarea». (c) **Coincidencia** al escribir: la de hoy (el tag empieza por lo escrito). (d) **Valores** (se confirman en el Fold): relleno del botón de acción, Surface1 con alfa 0,60 en el tema oscuro y blanco con alfa 0,60 en el claro; «Borrar», `error` con alfa 0,15 y borde `error` con alfa 0,35 en el oscuro, y `error` sólido con texto oscuro en el claro ([01](01-design.md) §4.3); píldora disponible, su color con alfa 0,70 sobre el panel; píldoras de 32 dp de alto visible; entre píldoras y entre filas de botones `space.sm` y `space.lg`; encima del pie, `space.xxl`.
+- **Motivo:** la petición los deja abiertos («ligeramente», «muy tenue», «espacio adicional») o no los menciona.

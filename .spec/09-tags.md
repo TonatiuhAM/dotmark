@@ -52,6 +52,7 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 ### 3.5 Colores
 - A cada tag se le **asigna automáticamente** un color de los acentos de **Catppuccin Mocha**. Los colores **se pueden repetir** si hay más tags que colores (ADR-058; detalle en [01](01-design.md) §4).
 - La asignación es **estable**: el color se **deriva del nombre** (hash del nombre en mayúsculas → índice en la lista de acentos), así que el mismo tag tiene siempre el mismo color, en cualquier dispositivo y sesión (ADR-092).
+- En el panel de crear y editar, los tags son **píldoras rellenas con ese mismo color** ([06](06-task-actions.md) §3.4.1, ADR-239). Los chips de las filas y del filtro no cambian.
 
 ## 4. UI e interacción
 - `TagChip`, `TagFilterSheet`, `SectionHeader` y el botón filtrar del `ActionRail` ([01-design.md](01-design.md) §7).
@@ -84,4 +85,4 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 
 ## 9. Estado
 - **Estado:** Implementado
-- **Última actualización:** 2026-12-07
+- **Última actualización:** 2026-12-09
