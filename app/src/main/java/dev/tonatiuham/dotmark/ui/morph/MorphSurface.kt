@@ -185,13 +185,10 @@ internal fun MorphSurface(
     SideEffect { taps.update(open, onDismiss, onReopen) }
     HideKeyboardOnClose(open)
     Box(modifier.fillMaxSize()) {
-        if (open || seen) MorphScrim(key, shown, host, onClick = taps::turn)
+        if (open || seen) MorphScrim(shown, springs = host != null && !LocalReduceMotion.current, onClick = taps::turn)
         if (seen) {
             when (kind) {
-                MorphKind.Panel -> PlacedWhile(
-                    { host?.isShown(key) != false },
-                    Modifier.align(Alignment.BottomCenter).imePadding().underScrim(key),
-                ) {
+                MorphKind.Panel -> PlacedWhile({ host?.isShown(key) != false }, Modifier.align(Alignment.BottomCenter).imePadding()) {
                     CompositionLocalProvider(LocalMorphTaps provides taps) { MorphPanel(key, title, host, shown, taps, content) }
                 }
             }
@@ -250,25 +247,17 @@ private fun fadeMillis(): Int = if (LocalReduceMotion.current) MotionTokens.FADE
 
 /**
  * The scrim under a surface: from the frame that opens it (a tap during the flight never reaches what is behind,
- * T-05.1-25) until its close has ended, as dark as the flight has got. What it covers is blurred as far ([underScrim]).
+ * T-05.1-25) until its close has ended, as dark as the flight has got. It blurs nothing (ADR-238).
  */
 @Composable
-private fun MorphScrim(key: MorphKey, shown: Transition<Boolean>, host: MorphHostState?, onClick: () -> Unit) {
+private fun MorphScrim(shown: Transition<Boolean>, springs: Boolean, onClick: () -> Unit) {
     val fade = fadeMillis()
-    val springs = host != null && !LocalReduceMotion.current
     val opening = motionSpring<Float>(Springs.morphOpen)
     val closing = motionSpring<Float>(Springs.morphClose)
     val dark by shown.animateFloat(
         transitionSpec = { if (!springs) tween(fade) else if (targetState) opening else closing },
         label = "scrim",
     ) { if (it) SCRIM_ALPHA else 0f }
-    if (host != null) {
-        DisposableEffect(host, key) {
-            val darkness = { (dark / SCRIM_ALPHA).coerceIn(0f, 1f) }
-            host.addScrim(key, darkness)
-            onDispose { host.removeScrim(key, darkness) }
-        }
-    }
     Box(
         Modifier
             .fillMaxSize()

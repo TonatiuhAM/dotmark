@@ -68,7 +68,6 @@ import dev.tonatiuham.dotmark.ui.lists.recentDoneBlock
 import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
 import dev.tonatiuham.dotmark.ui.morph.MorphHost
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
-import dev.tonatiuham.dotmark.ui.morph.underScrim
 import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
@@ -498,13 +497,13 @@ internal fun EntriesScreen(
             }
         },
         overlays = {
-            if (loading) LoadingBar(Modifier.align(Alignment.TopCenter).statusBarsPadding().underScrim())
+            if (loading) LoadingBar(Modifier.align(Alignment.TopCenter).statusBarsPadding())
             // The notice stays anchored at the bottom start; its padding on the side of the thumb keeps it clear of the "+" and
             // the section capsule stack (Q2), and it clears the keyboard. The undo notice follows the UI-SPEC "Shell" layer order: drawn before the scrim and the
             // sheets, it stays below them while a sheet is open (user decision, point 49). A message is drawn after the
             // sheets, so a failed write is told while the sheet stays open.
             val noticePosition = undoNoticePosition(thumbSide)
-            Notices(viewModel, noticePosition.underScrim(), NoticeLayer.UNDO)
+            Notices(viewModel, noticePosition, NoticeLayer.UNDO)
             Sheets(viewModel, thumbSide, editTarget, editReturn)
             Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
             val discarded = discard

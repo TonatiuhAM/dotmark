@@ -64,7 +64,6 @@ import dev.tonatiuham.dotmark.ui.glass.glassTintFor
 import dev.tonatiuham.dotmark.ui.morph.MorphFace
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.morph.morphSource
-import dev.tonatiuham.dotmark.ui.morph.underScrim
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.ProvideRubberBandOverscroll
@@ -169,8 +168,6 @@ fun <T> ListFrame(
     // While a sheet, the "Más" popover or the "Ver qué pasó" panel is open, the list, the banners, the capsule and the "+" are
     // behind it: a screen reader must not focus or activate them (the overlays are in-window, not separate windows).
     val behind = if (backgroundHidden) Modifier.semantics { hideFromAccessibility() } else Modifier
-    // What floats over the list, which the scrim of an open surface blurs as it does the list (spec 18 section 4.2).
-    val floatingBehind = behind.underScrim()
     // One hide-on-scroll state for the frame; it reads the scroll state of the active list, which that list publishes.
     val activeList = remember { ActiveList() }
     val thresholdPx = with(LocalDensity.current) { HideScrollThreshold.toPx() }
@@ -217,8 +214,7 @@ fun <T> ListFrame(
                 SideEffect { snapshots.keys.retainAll { it == shownScreen } }
             }
             transition.AnimatedContent(
-                // Outside the recording the glass samples, so the glass over it blurs the plain list, once.
-                modifier = Modifier.underScrim().then(listModifier),
+                modifier = listModifier,
                 transitionSpec = { transform(sectionMotion(initialState, targetState, form, reduceMotion)) },
                 contentAlignment = Alignment.TopStart,
             ) { listScreen ->
@@ -268,7 +264,7 @@ fun <T> ListFrame(
                         .onSizeChanged { bannersBottomPx = it.height }
                         .statusBarsPadding()
                         .padding(horizontal = Spacing.lg)
-                        .then(floatingBehind),
+                        .then(behind),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                     content = banners,
                 )
@@ -298,7 +294,7 @@ fun <T> ListFrame(
                         enter = circlesEnter(),
                         exit = circlesExit(),
                     ) {
-                        circles(Modifier.padding(top = listTop + TITLE_BLOCK_DP.dp).edgePadding(thumbSide, ControlsEdge).then(floatingBehind))
+                        circles(Modifier.padding(top = listTop + TITLE_BLOCK_DP.dp).edgePadding(thumbSide, ControlsEdge).then(behind))
                     }
                 }
                 // The padding is inside the visibility so the slide of its full height takes the stack off screen.
@@ -309,7 +305,7 @@ fun <T> ListFrame(
                     exit = railExit(),
                 ) {
                     Column(
-                        modifier = Modifier.navigationBarsPadding().padding(vertical = Spacing.lg).then(floatingBehind),
+                        modifier = Modifier.navigationBarsPadding().padding(vertical = Spacing.lg).then(behind),
                         horizontalAlignment = if (thumbSide == ThumbSide.Start) Alignment.Start else Alignment.End,
                     ) {
                         // ABOVE_CAPSULE (ADR-231): the circles join the top of the bottom stack, 18 dp from the edge, 12 dp above the
