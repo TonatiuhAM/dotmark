@@ -432,6 +432,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     var writtenEdit: EditTarget? = null
         private set
 
+    private val _deleteConfirm = MutableStateFlow<DeleteConfirmation?>(null)
+
+    /** The delete waiting for its confirmation, over the edit panel it is about; never without that panel (ADR-241). */
+    val deleteConfirm: StateFlow<DeleteConfirmation?> = _deleteConfirm.asStateFlow()
+
     private val _composer = MutableStateFlow<ComposerState?>(null)
 
     /** The open composer (a new entry from the "+", or a child of the entry being edited), or null. */
@@ -615,6 +620,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun openEdit(list: ProjectedList, row: EntryRow) {
         dismissed = null
         writtenEdit = null
+        _deleteConfirm.value = null
         _editTarget.value = EditTarget(++sheetSequence, list.model, row, ownTagsOf(list.model, row.index))
     }
 
@@ -632,12 +638,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun openChildComposer(kind: NewEntryKind) {
         val parent = _editTarget.value ?: return
         dismissed = null
+        _deleteConfirm.value = null
         _editTarget.value = null
         _composer.value = ComposerState(++sheetSequence, ComposerMode.CHILD, parent, kind)
     }
 
-    /** Closes the composer and the edit sheet without writing. */
+    /** Closes the composer and the edit sheet, with its confirmation, without writing. */
     fun closeSheet() {
+        _deleteConfirm.value = null
         dismiss(_composer, closed = null)
         dismiss(_editTarget, closed = null)
     }
@@ -728,13 +736,24 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     private fun fixTarget(): FixChoice? =
         _fixChoice.value ?: _editTarget.value?.let { FixChoice(it.model, it.row.index) }
 
-    /** "Borrar": deletes the entry and its children at once, with no confirmation (ADR-084, ADR-088). */
+    /** "Borrar" of the edit panel: asks whether to delete its entry, and deletes nothing (ADR-241). */
     fun onDelete() {
         val target = _editTarget.value ?: return
+        if (_busy.value) return
+        dismissed = null
+        _deleteConfirm.value = DeleteConfirmation(target, target.model.descendantsOf(target.row.index).size)
+    }
+
+    /** "Borrar" of the confirmation, the only place an entry is deleted: it goes with its children (ADR-084). */
+    fun onConfirmDelete() {
+        val target = _deleteConfirm.value?.target ?: return
         sheetWrite(noteTarget = target.row.kind == RowKind.Note) {
             container.taskUseCases.delete(target.model, target.row.index)
         }
     }
+
+    /** "Dejar como está" of the confirmation: nothing is deleted and the edit panel is as it was. */
+    fun onCancelDelete() = dismiss(_deleteConfirm, closed = null)
 
     /**
      * "Corregir" of a problem of the format list: a heading shows what would change and waits for the confirmation
@@ -792,6 +811,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     private fun closeSheets(written: EditTarget? = null) {
         dismissed = null
         writtenEdit = written
+        _deleteConfirm.value = null
         _composer.value = null
         _editTarget.value = null
         _fixChoice.value = null
@@ -858,7 +878,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     /**
      * Back (UI-SPEC "Back behavior"): the filter sheet closes first, then the heading confirmation, then the "Corregir todo" confirmation, then the fix choice,
-     * then the composer or edit sheet, then the format list, then an open "Ver qué pasó" panel, then an open popover, then
+     * then the confirmation of a delete, then the composer or edit sheet, then the format list, then an open "Ver qué pasó" panel, then an open popover, then
      * any screen other than Pendientes returns to it. Returns true when the back was consumed here, false when the app
      * should leave.
      */
@@ -877,6 +897,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
         _fixChoice.value != null -> {
             closeFixChoice()
+            true
+        }
+        _deleteConfirm.value != null -> {
+            onCancelDelete()
             true
         }
         _composer.value != null || _editTarget.value != null -> {
@@ -1096,6 +1120,9 @@ internal const val COPY_KEPT_TEXT = "La copia ya se modificó, así que se dejó
  * [id] is unique per opening, so a sheet opened again starts from the entry and not from what was typed before.
  */
 data class EditTarget(val id: Long, val model: JournalModel, val row: EntryRow, val ownTags: List<String>)
+
+/** A delete waiting for its confirmation: the entry of [target] and the [children] that go with it, all of them. */
+data class DeleteConfirmation(val target: EditTarget, val children: Int)
 
 /**
  * The open composer: [parent] is the entry being edited when [mode] is child, and [kind] the kind its action chose. [path] is

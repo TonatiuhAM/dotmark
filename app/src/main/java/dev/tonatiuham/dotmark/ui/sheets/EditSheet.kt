@@ -51,6 +51,7 @@ import dev.tonatiuham.dotmark.ui.morph.MorphKind
 import dev.tonatiuham.dotmark.ui.morph.MorphSurface
 import dev.tonatiuham.dotmark.ui.morph.isTravelling
 import dev.tonatiuham.dotmark.ui.morph.morphElement
+import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.theme.GlassTokens
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
@@ -75,10 +76,10 @@ internal const val ACTION_DELETE = "Borrar"
  * card with [morphKey] becomes (spec 18 section 3.3). From top to bottom (section 3.4.1, ADR-239): the text, the tags, the
  * actions in two columns and the foot. The actions are those that apply, in this order: "Añadir subtarea" and "Añadir
  * subnota" (first-level entries only, ADR-037) and "Convertir en tarea" (notes only) or "Convertir en nota" (pending tasks
- * only, whose state is not lost, ADR-240). In the foot, "Borrar" deletes the entry with its children at once, without a
- * confirmation (ADR-084, ADR-088), and "Guardar cambios" is the single accent button; it is disabled for blank text and
- * while [busy], and so is the conversion, which saves what was typed too. Every button is disabled while [busy], so a
- * second tap cannot run a write twice.
+ * only, whose state is not lost, ADR-240). In the foot, "Borrar" ([onDelete]) asks whether to delete the entry with its
+ * children ([DeleteConfirm], which it becomes) and "Guardar cambios" is the single accent button; it is disabled for blank
+ * text and while [busy], and so is the conversion, which saves what was typed too. Every button is disabled while [busy],
+ * so a second tap cannot run a write twice.
  *
  * [initialTags] are the entry's own tags (not the ones inherited from its parent), so saving never writes an inherited
  * tag into the line. A malformed entry has no entry text core can rewrite or delete, so its sheet offers the fixes
@@ -227,7 +228,14 @@ private fun PanelFoot(canDelete: Boolean, onDelete: () -> Unit, canSave: Boolean
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ActionPill(ACTION_DELETE, onDelete, look = ActionPillLook.DELETE, icon = DrawScope::drawBinIcon, enabled = canDelete)
+        ActionPill(
+            label = ACTION_DELETE,
+            onClick = onDelete,
+            modifier = Modifier.morphSource(MorphKey.Delete),
+            look = ActionPillLook.DELETE,
+            icon = DrawScope::drawBinIcon,
+            enabled = canDelete,
+        )
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             ActionPill(
                 label = ACTION_SAVE,

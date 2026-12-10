@@ -94,6 +94,7 @@ import dev.tonatiuham.dotmark.ui.states.ReadFailedCard
 import dev.tonatiuham.dotmark.ui.states.ReadOnlyBanner
 import dev.tonatiuham.dotmark.ui.states.rememberGrantAccess
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
+import dev.tonatiuham.dotmark.ui.sheets.DeleteConfirm
 import dev.tonatiuham.dotmark.ui.sheets.EditSheet
 import dev.tonatiuham.dotmark.ui.sheets.EntryComposer
 import dev.tonatiuham.dotmark.ui.sheets.FixAllConfirm
@@ -748,7 +749,7 @@ private fun <T : Any> Held(value: T?, content: @Composable (held: T, visible: Bo
 
 /**
  * The in-window sheets of the entry screens (specs 03, 06, 07, 08, 09): the filter sheet, the format-problem list, the
- * edit sheet, the composer and the two format confirmations. Each is a sibling overlay with its own scrim, drawn in this
+ * edit sheet with the confirmation of its delete, the composer and the two format confirmations. Each is a sibling overlay with its own scrim, drawn in this
  * order, so the confirmations sit over the list and the edit sheet gives way to the child composer. The filter sheet grows
  * from the bottom corner of the [thumbSide], where the "+" is, in both layouts; its position and size do not change in
  * left-handed mode (D-11). [editTarget] is the open edit, and [editReturn] where it goes back to after a write.
@@ -759,6 +760,7 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
     val views by viewModel.views.collectAsStateWithLifecycle()
     val formatListOpen by viewModel.formatListOpen.collectAsStateWithLifecycle()
     val formatProblems by viewModel.formatProblems.collectAsStateWithLifecycle()
+    val deleteConfirm by viewModel.deleteConfirm.collectAsStateWithLifecycle()
     val composer by viewModel.composer.collectAsStateWithLifecycle()
     val fixChoice by viewModel.fixChoice.collectAsStateWithLifecycle()
     val headingPreview by viewModel.headingPreview.collectAsStateWithLifecycle()
@@ -819,6 +821,19 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
                 onReopen = { if (!viewModel.reopen()) editReturn?.reopen() },
             )
         }
+    }
+    // Over the edit panel, which stays open under it.
+    Held(deleteConfirm) { delete, visible ->
+        DeleteConfirm(
+            isNote = delete.target.row.kind == RowKind.Note,
+            children = delete.children,
+            busy = busy,
+            onConfirm = viewModel::onConfirmDelete,
+            onCancel = viewModel::onCancelDelete,
+            visible = visible,
+            // After a write there is nothing to put back.
+            onReopen = { viewModel.reopen() },
+        )
     }
     Held(composer) { state, visible ->
         // The composer of a child opens from the edit panel, not from the "+" (spec 18 section 3.4 row 15).

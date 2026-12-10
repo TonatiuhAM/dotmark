@@ -100,6 +100,9 @@ sealed interface MorphKey {
 
     /** "Añadir subtarea" or "Añadir subnota" and the composer of a child. */
     data object Child : MorphKey
+
+    /** "Borrar" of the edit panel and its confirmation. */
+    data object Delete : MorphKey
 }
 
 /**

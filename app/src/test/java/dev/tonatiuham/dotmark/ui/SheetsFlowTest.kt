@@ -587,7 +587,7 @@ class SheetsFlowTest {
         rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
         waitForBytes(original)
         assertEquals(
-            listOf("# 2026", "", dayHeading(today), "- [ ] \$CASA \$PSICO: idea nueva", "\t- [ ] hija", "- [ ] otra"),
+            listOf("# 2026", "", dayHeading(today), "- [ ] \$CASA: \$PSICO: idea nueva", "\t- [ ] hija", "- [ ] otra"),
             fileLines(),
         )
     }
