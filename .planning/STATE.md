@@ -11,7 +11,7 @@ state_head: 801cb65ae5eea045745df7665ea25adecf413841
 progress:
   total_phases: 9
   completed_phases: 5
-  total_plans: 94
+  total_plans: 99
   completed_plans: 85
   percent: 56
 ---
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 22 of 27 (order: 17 to 27, then 13, 14 and 15)
+Plan: 28, the first of the create and edit panel (32 in all; order: 28 to 32, then 22 to 27, then 13, 14 and 15)
 Status: Ready to execute
 Last activity: 2026-12-09 — 05.1-21 complete (the user reviewed the "+" and the card on the Fold; no scrim blur, ADR-238; 1503 tests)
 

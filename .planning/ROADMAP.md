@@ -275,7 +275,7 @@ Plans:
 **Goal**: Navigation follows the Liquid Glass language on both Z Fold screens: on the closed screen the sections live in one floating vertical capsule with a glass pill that slides to the active section (tap or vertical drag on the capsule), Filtros, Configuración and "+" are separate glass circles, and nothing reserves a column over the list; on the open screen the same controls become the glass sidebar (the "Pantallas" list with the same pill, filters inline in Tags, a gear in the header) and nothing floats over it.
 **Depends on:** Phase 5
 **Spec phase**: request and user decisions D1–D7 in `.planning/phases/05.1-liquid-glass-navigation/05.1-REQUEST.md`; amends `.spec/14-foldable-layout.md`, `.spec/01-design.md` and ADR-065/166/170/188/189/192/211 (new ADRs supersede them, spec first and user-approved before code).
-**Requirements**: NAV-01, NAV-02, NAV-03, NAV-04, NAV-05, NAV-06, NAV-07, NAV-08, NAV-09, NAV-10, NAV-11, NAV-12, NAV-13, NAV-14, NAV-15, NAV-16, NAV-17, NAV-18, NAV-19, NAV-20, NAV-21, NAV-22, NAV-23, NAV-24, NAV-25, NAV-26, NAV-27, NAV-28, MORPH-01, MORPH-02, MORPH-03, MORPH-04, MORPH-05, MORPH-06, MORPH-07, MORPH-08, MORPH-09, MORPH-10, MORPH-11, MORPH-12, MORPH-13, MORPH-14, MORPH-15, MORPH-16, MORPH-17, MORPH-18, MORPH-19, MORPH-20, MORPH-21, MORPH-22, MORPH-23, MORPH-24, MORPH-25, MORPH-26, MORPH-27, MORPH-28
+**Requirements**: NAV-01, NAV-02, NAV-03, NAV-04, NAV-05, NAV-06, NAV-07, NAV-08, NAV-09, NAV-10, NAV-11, NAV-12, NAV-13, NAV-14, NAV-15, NAV-16, NAV-17, NAV-18, NAV-19, NAV-20, NAV-21, NAV-22, NAV-23, NAV-24, NAV-25, NAV-26, NAV-27, NAV-28, MORPH-01, MORPH-02, MORPH-03, MORPH-04, MORPH-05, MORPH-06, MORPH-07, MORPH-08, MORPH-09, MORPH-10, MORPH-11, MORPH-12, MORPH-13, MORPH-14, MORPH-15, MORPH-16, MORPH-17, MORPH-18, MORPH-19, MORPH-20, MORPH-21, MORPH-22, MORPH-23, MORPH-24, MORPH-25, MORPH-26, MORPH-27, MORPH-28, PANEL-01, PANEL-02, PANEL-03, PANEL-04, PANEL-05, PANEL-06, PANEL-07, PANEL-08, PANEL-09, PANEL-10
 **Success Criteria** (what must be TRUE):
   1. On the closed screen the sections Pendientes, Notas and Terminadas are always visible in one vertical capsule with a "Más" button for Migradas, Canceladas and Ritual; tapping or dragging vertically on the capsule changes section, the pill slides (spring, ~400 ms, slight stretch) and follows the finger during a drag, and the list slides vertically in the same direction; the ≡ screens menu is gone; row swipes still migrate and cancel.
   2. Filtros and Configuración are separate glass circles at the top, the capsule and "+" at the bottom within thumb reach, all floating over the list (only a small edge padding), all mirrored in left-handed mode, all hiding on scroll down and returning on scroll up or stop, every target 48 dp with a label.
@@ -283,7 +283,8 @@ Plans:
   4. The active section and the pill position survive folding and unfolding; all filter, settings and entry-creation behaviour is unchanged and the file-integrity tests stay green.
   5. Any discarded fix from the "Problemas de formato" list ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior") closes the list so "Ver qué pasó" is visible (ADR-221, extended by ADR-232), with a test.
   6. Everything that opens is born from the control that opened it and shrinks back into it, as one glass surface and with one mechanism (spec 18): menus, panels and full screens, with the back gesture under the finger, reversible half way, a short fade with reduce motion; section changes keep the slide, no logic changes and nothing is written.
-**Plans:** 18/27 plans executed
+  7. The create and edit panel follows the user's mockup (spec 06 §3.4): the tags are one scrolling row of coloured pills that can be assigned, removed, searched and created, the actions are buttons in two columns, a pending task can become a note (and a note a task) with "Deshacer" and only its own line changed, and "Borrar" asks for confirmation in a panel born from the button.
+**Plans:** 18/32 plans executed
 
 Plans:
 - [x] 05.1-01-PLAN.md — Tracer: ListFrame with the vertical section slide (SectionSlots, one list slot, non-section cross-fade)
@@ -304,15 +305,20 @@ Plans:
 - [x] 05.1-19-PLAN.md — A card becomes its edit panel, with its text and tags travelling (asks only if they cannot travel) (wave 11)
 - [x] 05.1-20-PLAN.md — Scrim blur behind one token (removed in 05.1-21), and safe tap and hand modes for the frame script (wave 12)
 - [x] 05.1-21-PLAN.md — Fold review of the first two morphs: the user chose no scrim blur and a short scale of 0.92 (ADR-238) (wave 13)
-- [ ] 05.1-22-PLAN.md — "Más" and the Filtros popover, anchored; the inline Filtros unfolds (wave 14)
-- [ ] 05.1-23-PLAN.md — The format list and its confirmations, stacked (wave 15)
-- [ ] 05.1-24-PLAN.md — "Ver qué pasó", the time picker and the child composer (asks only if the last cannot be built) (wave 16)
-- [ ] 05.1-25-PLAN.md — Full screen: Configuración and, on one pane, the ritual (asks only if its row cannot be the origin) (wave 17)
-- [ ] 05.1-26-PLAN.md — Full screen: a day of "Fechas" (separable; asks only if it cannot be built) (wave 18)
-- [ ] 05.1-27-PLAN.md — Sweep: no opening keeps its old animation; accessibility, fold, integrity, reduce motion (wave 19)
-- [ ] 05.1-13-PLAN.md — Device: the user picks the glass.shadow value on the Fold, on rebuilt candidates (needs the user) (wave 20)
-- [ ] 05.1-14-PLAN.md — Device: G-05-1 5/5, device review of the navigation and the morph, frame re-measurement (needs the user) (wave 21)
-- [ ] 05.1-15-PLAN.md — Spec close-out: specs 17 and 18 Implementado, ADRs, specs 01/14/03, validation map, requirements (wave 22)
+- [ ] 05.1-28-PLAN.md — Panel: a pending task becomes a note and back, saving what was typed, with "Deshacer" (wave 14)
+- [ ] 05.1-29-PLAN.md — Panel: the tags as one row of pills; only what is committed is a tag (wave 15)
+- [ ] 05.1-30-PLAN.md — Panel: the buttons in two columns, their icons and the foot (wave 16)
+- [ ] 05.1-31-PLAN.md — Panel: "Borrar" asks for confirmation, the first stacked surface (wave 17)
+- [ ] 05.1-32-PLAN.md — Device: the user reviews the panel on the Fold against their mockup (needs the user) (wave 18)
+- [ ] 05.1-22-PLAN.md — "Más" and the Filtros popover, anchored; the inline Filtros unfolds (wave 19)
+- [ ] 05.1-23-PLAN.md — The format list and its confirmations, stacked (wave 20)
+- [ ] 05.1-24-PLAN.md — "Ver qué pasó", the time picker and the child composer (asks only if the last cannot be built) (wave 21)
+- [ ] 05.1-25-PLAN.md — Full screen: Configuración and, on one pane, the ritual (asks only if its row cannot be the origin) (wave 22)
+- [ ] 05.1-26-PLAN.md — Full screen: a day of "Fechas" (separable; asks only if it cannot be built) (wave 23)
+- [ ] 05.1-27-PLAN.md — Sweep: no opening keeps its old animation; accessibility, fold, integrity, reduce motion (wave 24)
+- [ ] 05.1-13-PLAN.md — Device: the user picks the glass.shadow value on the Fold, on rebuilt candidates (needs the user) (wave 25)
+- [ ] 05.1-14-PLAN.md — Device: G-05-1 5/5, device review of the navigation and the morph, frame re-measurement (needs the user) (wave 26)
+- [ ] 05.1-15-PLAN.md — Spec close-out: specs 17 and 18 Implementado, the panel in specs 03/06/07/08/09, ADRs, specs 01/14, validation map, requirements (wave 27)
 
 ### Phase 6: Widget
 **Goal**: The user can see and tick off their next pending tasks from the home screen and jump into quick entry without opening the app.
