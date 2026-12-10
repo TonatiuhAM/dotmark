@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-30-PLAN.md
-last_updated: "2026-12-10T04:39:10.000Z"
+stopped_at: Completed 05.1-31-PLAN.md
+last_updated: "2026-12-10T04:59:23.554Z"
 last_activity: 2026-12-09
-last_activity_desc: 05.1-30 complete (the panel has its buttons in two columns, their icons and a foot, ADR-239 and ADR-242)
-state_head: 349561c4b3bc62f1e8fa98721e7ea2f5cbf4cdcc
+last_activity_desc: 05.1-31 complete ("Borrar" of the panel asks for confirmation, the first surface over another, ADR-241)
+state_head: 23abec62a7980316674c458cdd1740e1f2140cbe
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 99
-  completed_plans: 88
+  completed_plans: 89
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 31, the fourth of the create and edit panel (32 in all; order: 28 to 32, then 22 to 27, then 13, 14 and 15)
+Plan: 32, the last of the create and edit panel: the user reviews it on the Fold (32 in all; order: 28 to 32, then 22 to 27, then 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-09 — 05.1-30 complete (the panel has its buttons in two columns, their icons and a foot; 1595 tests)
+Last activity: 2026-12-09 — 05.1-31 complete ("Borrar" of the panel asks for confirmation, the first surface over another; 1619 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -147,6 +147,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P28 | 13 min | 3 tasks | 20 files |
 | Phase 05.1 P29 | 23 min | 3 tasks | 12 files |
 | Phase 05.1 P30 | 15 min | 2 tasks | 12 files |
+| Phase 05.1 P31 | 20 min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -327,6 +328,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T04:39:10.000Z
-Stopped at: Completed 05.1-30-PLAN.md
+Last session: 2026-12-10T04:59:23.180Z
+Stopped at: Completed 05.1-31-PLAN.md
 Resume file: None
