@@ -1,8 +1,15 @@
 package dev.tonatiuham.dotmark.ui.morph
 
+import android.graphics.Bitmap
+import android.graphics.HardwareRenderer
+import android.graphics.PixelFormat
+import android.graphics.RenderNode
+import android.hardware.HardwareBuffer
+import android.media.ImageReader
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedDispatcher
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +24,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -56,6 +67,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 private const val PANEL = "Panel de prueba"
 private const val OTHER = "Otro panel"
@@ -71,7 +83,7 @@ private const val NONE = 0f
 
 /**
  * The blur of what the scrim of an open surface covers (spec 18 §4.2, MORPH-19): it comes and goes with the flight, only on
- * what is covered and only while something is open. How it looks is for the Fold (plan 05.1-21).
+ * what is covered and only while something is open. How much it should be is for the user on the Fold (plan 05.1-21).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp")
@@ -101,16 +113,26 @@ class MorphScrimTest {
     private var otherOpen by mutableStateOf(false)
     private var compositions = 0
 
+    /** A red block with something blue 12 dp to the right of it, as the shadow of a control is outside the control. */
+    private fun Modifier.redWithABlueMark() = size(120.dp, 60.dp).background(Color.Red).drawBehind {
+        drawRect(Color.Blue, topLeft = Offset(size.width, 0f), size = Size(12.dp.toPx(), size.height))
+    }
+
+    /** What has the one line. */
+    @Composable
+    private fun Covered() {
+        Box(Modifier.offset(40.dp, 30.dp).underScrim().testTag(COVERED_TAG).redWithABlueMark())
+        SideEffect { compositions++ }
+    }
+
     /** A container with the one line, another without it, and a surface over them that can have [OTHER] over it. */
     @Composable
     private fun Own() {
         MorphHost {
             host = checkNotNull(LocalMorphHost.current)
-            Box(Modifier.fillMaxSize()) {
-                Box(Modifier.offset(40.dp, 30.dp).underScrim().testTag(COVERED_TAG).size(120.dp, 60.dp)) {
-                    SideEffect { compositions++ }
-                }
-                Box(Modifier.offset(40.dp, 130.dp).testTag(FREE_TAG).size(120.dp, 60.dp))
+            Box(Modifier.fillMaxSize().background(Color.White)) {
+                Covered()
+                Box(Modifier.offset(40.dp, 130.dp).testTag(FREE_TAG).redWithABlueMark())
                 Box(Modifier.align(Alignment.BottomEnd).morphSource(MorphKey.Plus).size(56.dp))
                 MorphSurface(MorphKey.Plus, open, MorphKind.Panel, PANEL, onDismiss = { open = false }) {
                     Box(Modifier.fillMaxWidth().height(300.dp)) {
@@ -162,7 +184,10 @@ class MorphScrimTest {
 
     private fun surface(title: String) = rule.onNode(hasPaneTitle(title))
 
-    private fun frames(change: () -> Unit): List<Float> = rule.eachFrame(change = change) { blur() }
+    private fun frames(change: () -> Unit): List<Float> = rule.eachFrame(change = change) {
+        rule.waitForIdle()
+        blur()
+    }
 
     private fun assertGrows(what: String, flight: List<Float>) {
         flight.zipWithNext().forEach { (a, b) -> assertTrue("$what: $flight", b >= a - 0.1f) }
@@ -371,6 +396,53 @@ class MorphScrimTest {
         set { open = false }
         assertSharp("once it has closed", covered())
         assertEquals("what is blurred is composed once", 1, compositions)
+    }
+
+    /**
+     * What the window shows, drawn as on the phone: the software canvas of [windowPixels] leaves out every effect of a layer.
+     */
+    private fun pixelsWithEffects(): Bitmap {
+        val view = rule.activity.window.decorView
+        val usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT
+        val reader = ImageReader.newInstance(view.width, view.height, PixelFormat.RGBA_8888, 1, usage)
+        val content = RenderNode("window").apply { setPosition(0, 0, view.width, view.height) }
+        view.draw(content.beginRecording())
+        content.endRecording()
+        val renderer = HardwareRenderer().apply {
+            setContentRoot(content)
+            setSurface(reader.surface)
+            createRenderRequest().setWaitForPresent(true).syncAndDraw()
+        }
+        val plane = reader.acquireNextImage().planes[0]
+        return Bitmap.createBitmap(plane.rowStride / plane.pixelStride, view.height, Bitmap.Config.ARGB_8888).also {
+            it.copyPixelsFromBuffer(plane.buffer)
+            renderer.destroy()
+            reader.close()
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun itLooksBlurredAndKeepsWhatIsDrawnOutsideTheElement() {
+        show()
+        val block = covered().fetchSemanticsNode().boundsInRoot
+        val free = rule.onNodeWithTag(FREE_TAG).fetchSemanticsNode().boundsInRoot
+        fun Bitmap.at(x: Float, y: Float) = Color(getPixel(x.toInt(), y.toInt()))
+        /** How much of the white behind shows through the red 1 px inside its left edge. */
+        fun Bitmap.edge(of: Rect) = at(of.left + 1f, of.center.y).let { it.green / it.red }
+        /** Whether the mark outside its right edge is there. */
+        fun Bitmap.hasMark(of: Rect) = at(of.right + 6f, of.center.y).let { it.blue > 2 * it.red }
+
+        val before = pixelsWithEffects()
+        assertEquals("sharp at rest", 0f, before.edge(block), 0f)
+        assertTrue("the mark at rest", before.hasMark(block))
+
+        set { open = true }
+        val after = pixelsWithEffects()
+        assertTrue("blurred: ${after.edge(block)}", after.edge(block) > 0.2f)
+        assertTrue("the mark is still there", after.hasMark(block))
+        assertEquals("what has not the line", 0f, after.edge(free), 0f)
+        assertTrue("dimmed", after.at(free.center.x, free.center.y).red < before.at(free.center.x, free.center.y).red)
     }
 
     @Test

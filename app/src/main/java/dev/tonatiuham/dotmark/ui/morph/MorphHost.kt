@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +41,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.settings.NotificationKind
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.Springs
@@ -111,6 +111,9 @@ sealed interface MorphKey {
  */
 @Immutable
 internal data class MorphCard(val key: MorphKey.Row, val item: String, val gone: Boolean = false)
+
+/** The scrim under the surface of [key], and how [dark] it is now: from 0, not at all, to 1, as dark as it gets. */
+private class OpenScrim(val key: MorphKey, val dark: () -> Float)
 
 /** How one surface opens or closes. */
 internal enum class MorphFlight {
@@ -186,6 +189,9 @@ internal class MorphHostState(
     /** How far each surface is in its flight, for the origin that fades over it. */
     private val progresses = mutableStateMapOf<MorphKey, () -> Float>()
 
+    /** The scrims of the surfaces that are open, opening or closing, the first opened first. */
+    private val scrims = mutableStateListOf<OpenScrim>()
+
     /** What closes each open surface. */
     private val dismissals = HashMap<MorphKey, () -> Unit>()
 
@@ -250,8 +256,27 @@ internal class MorphHostState(
         if (progresses[key] === progress) progresses.remove(key)
     }
 
-    /** How blurred what the scrims of the open surfaces cover is. Not yet. */
-    fun scrimBlur(surface: MorphKey? = null): Dp = 0.dp
+    /** The surface of [key] has a scrim, open or on its way, which is as [dark] as it can get at 1 and not at all at 0. */
+    fun addScrim(key: MorphKey, dark: () -> Float) {
+        scrims.add(OpenScrim(key, dark))
+    }
+
+    fun removeScrim(key: MorphKey, dark: () -> Float) {
+        scrims.removeAll { it.key == key && it.dark === dark }
+    }
+
+    /** The scrims over what is under every surface or, with a [surface], over that one: those that opened after it. */
+    private fun scrimsOver(surface: MorphKey?): List<OpenScrim> =
+        if (surface == null) scrims else scrims.dropWhile { it.key != surface }.drop(1)
+
+    /** Whether a scrim covers what is there: see [scrimBlur]. */
+    fun isUnderScrim(surface: MorphKey? = null): Boolean = scrimsOver(surface).isNotEmpty()
+
+    /**
+     * How blurred what the scrims cover is (spec 18 section 4.2): [MorphTokens.SCRIM_BLUR] as far as the darkest is dark.
+     * That is everything under the open surfaces, or, with a [surface], that one under those that opened over it.
+     */
+    fun scrimBlur(surface: MorphKey? = null): Dp = MorphTokens.SCRIM_BLUR * (scrimsOver(surface).maxOfOrNull { it.dark() } ?: 0f)
 
     fun flightOf(key: MorphKey): MorphFlight = flights[key] ?: MorphFlight.Fade
 
