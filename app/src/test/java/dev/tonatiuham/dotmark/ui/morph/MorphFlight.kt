@@ -23,6 +23,7 @@ import dev.tonatiuham.dotmark.ui.glass.GlassBackend
 import dev.tonatiuham.dotmark.ui.glass.LocalGlassBackend
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import java.io.File
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
@@ -87,13 +88,16 @@ internal fun windowPixels(activity: Activity): Bitmap {
     return Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
 }
 
+/** The app a test opened: its state and its file. */
+internal class LaunchedApp(val viewModel: AppViewModel, val file: File)
+
 /** The real app over a file in [folder] with one day of thirty tasks, on [layout] and for the given hand. */
 internal fun ComposeContentTestRule.launchApp(
     folder: TemporaryFolder,
     layout: PaneLayout = PaneLayout.ONE,
     leftHanded: Boolean = false,
     glass: GlassBackend? = null,
-) {
+): LaunchedApp {
     val today = LocalDate.of(2026, 12, 2)
     val lines = listOf("# 2026", "", dayHeading(today)) + (1..30).map { "- [ ] tarea $it" }
     val file = folder.newFile("bujo.md").also { it.writeText(lines.joinToString("\n", postfix = "\n")) }
@@ -110,4 +114,5 @@ internal fun ComposeContentTestRule.launchApp(
         onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().size == 1 && viewModel.settings.value.leftHanded == leftHanded
     }
     waitForIdle()
+    return LaunchedApp(viewModel, file)
 }

@@ -167,6 +167,7 @@ internal fun MorphSurface(
     title: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onReopen: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val host = LocalMorphHost.current
@@ -198,6 +199,9 @@ private fun PlacedWhile(shown: () -> Boolean, modifier: Modifier, content: @Comp
         layout(placeable.width, placeable.height) { if (shown()) placeable.place(0, 0) }
     }
 }
+
+/** Marks a control of a [MorphSurface] that only closes it: a tap on it while the surface closes opens it again. */
+internal fun Modifier.morphClose(): Modifier = this
 
 /** Keeps [key] in the host's list while [open], and follows the host's one transition. */
 @OptIn(ExperimentalTransitionApi::class)
