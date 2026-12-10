@@ -2,6 +2,7 @@ package dev.tonatiuham.dotmark.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -271,7 +272,9 @@ private fun ContentHost(
     val newSource = backend.rememberSource()
     val source = remember(backend) { newSource }
     val recorded = if (host?.isFullScreenFlying == true) with(backend) { Modifier.glassSource(source) } else Modifier
-    Box(if (covered) recorded.clearAndSetSemantics { } else recorded) {
+    // The window behind everything is light in every theme, and would be seen through two screens that cross.
+    val ground = recorded.background(LocalDotmarkColors.current.background)
+    Box(if (covered) ground.clearAndSetSemantics { } else ground) {
         CompositionLocalProvider(LocalCovered provides covered) {
             AnimatedContent(
                 targetState = under.takeUnless { it == Screen.Ritual && ritualGone },

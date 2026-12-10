@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -34,6 +35,7 @@ import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.glass.GlassBackend
+import dev.tonatiuham.dotmark.ui.glass.NoBlurGlassBackend
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
@@ -47,6 +49,7 @@ import dev.tonatiuham.dotmark.ui.ritual.RITUAL_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import java.time.LocalDate
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -57,6 +60,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 private const val MARK_DONE = "Marcar como hecha"
 
@@ -393,6 +397,26 @@ class MorphDayTest {
         assertItComesOutOfItsCell(d1, opening)
         assertEquals(0, count(RITUAL_SCREEN_TAG))
         assertNothingWritten()
+    }
+
+    /** The window behind everything is light in every theme, and is never seen through two screens that cross. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theWindowIsNotSeenAsTheRitualGivesWay() {
+        launch(glass = NoBlurGlassBackend)
+        reveal(d1)
+        val corner = pane().run { Offset(right - 4f, center.y) }
+        fun color() = Color(windowPixels(rule.activity).getPixel(corner.x.toInt(), corner.y.toInt()))
+        val rest = color()
+        // Once the day gets to the corner, what is there is the day.
+        fun isDay() = view(d1)?.contains(corner) == true
+        fun assertStays(what: String, change: () -> Unit) = rule.eachFrame(frames = 30, change = change, read = { color().takeUnless { isDay() } }).forEachIndexed { i, it ->
+            assertTrue("$what, frame $i: $it, not $rest", it == null || abs(it.red - rest.red) < 0.02f && abs(it.green - rest.green) < 0.02f && abs(it.blue - rest.blue) < 0.02f)
+        }
+        assertStays("the ritual") { rule.runOnUiThread { viewModel.openRitual() } }
+        assertStays("back") { back() }
+        set { viewModel.openRitual() }
+        assertStays("a day") { tap(d1) }
     }
 
     // ---- With no cell in sight ----
