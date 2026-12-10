@@ -30,6 +30,9 @@ internal object MorphTokens {
     const val FADING_ORIGIN_Z: Float = 0.5f
     const val ELEMENT_Z: Float = 1f
 
+    /** Over those: a surface that fades over one that morphs. */
+    const val LIFTED_Z: Float = 2f
+
     /** The alpha of the content of a surface at [progress] of its expansion (0 at its origin's size, 1 at its own). */
     fun contentAlpha(progress: Float): Float = ((progress - CONTENT_FROM) / (1f - CONTENT_FROM)).coerceIn(0f, 1f)
 

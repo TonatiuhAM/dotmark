@@ -30,6 +30,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
@@ -183,8 +185,9 @@ internal fun MorphSurface(
     val seen = if (host == null) shown.currentState || shown.targetState else host.isShown(key)
     val taps = remember(host, key) { MorphTaps(origin = { host?.origin(key) }, isFlying = { host?.isFlying(key) == true }) }
     SideEffect { taps.update(open, onDismiss, onReopen) }
-    HideKeyboardOnClose(open)
-    Box(modifier.fillMaxSize()) {
+    // That of a surface over another one is the other's, which stays open, or goes with it.
+    HideKeyboardOnClose(open) { host?.isStacked(key) != true }
+    Box(modifier.fillMaxSize().then(stackingOf(host, key))) {
         if (open || seen) MorphScrim(shown, springs = host != null && !LocalReduceMotion.current, onClick = taps::turn)
         if (seen) {
             when (kind) {
@@ -222,14 +225,30 @@ private fun MorphHostState.rememberTransitionOf(key: MorphKey, open: Boolean, on
 }
 
 /**
- * The keyboard of a surface leaves when it starts to close, not when it is gone: what the surface goes back to is under it.
+ * What being under or over another surface does to that of [key] (spec 18 section 3.6). One that has another over it is
+ * hidden from accessibility services, as what is behind a sheet is. One that fades over another that morphs, as the two
+ * close at once, is drawn over it as it was.
  */
 @Composable
-private fun HideKeyboardOnClose(open: Boolean) {
+private fun stackingOf(host: MorphHostState?, key: MorphKey): Modifier {
+    if (host == null) return Modifier
+    val covered by remember(host, key) { derivedStateOf { host.isCovered(key) } }
+    val lifted by remember(host, key) { derivedStateOf { host.isLifted(key) } }
+    val hidden = if (covered) Modifier.semantics { hideFromAccessibility() } else Modifier
+    if (!lifted) return hidden
+    return with(host.sharedScope) { hidden.renderInSharedTransitionScopeOverlay(zIndexInOverlay = MorphTokens.LIFTED_Z) }
+}
+
+/**
+ * The keyboard of a surface leaves when it starts to close, not when it is gone: what the surface goes back to is under it.
+ * It does only if it is [its] own.
+ */
+@Composable
+private fun HideKeyboardOnClose(open: Boolean, its: () -> Boolean) {
     val keyboard = LocalSoftwareKeyboardController.current
     var wasOpen by remember { mutableStateOf(false) }
     LaunchedEffect(open) {
-        if (wasOpen && !open) keyboard?.hide()
+        if (wasOpen && !open && its()) keyboard?.hide()
         wasOpen = open
     }
 }

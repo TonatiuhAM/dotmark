@@ -174,6 +174,12 @@ internal class MorphHostState(
      */
     private var flying by mutableStateOf(emptySet<MorphKey>())
 
+    /**
+     * The keys that fade over one that morphs, as they close at once: what morphs is drawn over everything, so they have to
+     * be drawn over it.
+     */
+    private var lifted by mutableStateOf(emptySet<MorphKey>())
+
     /** Whether the flight under way began with everything at rest, so going back the way it came ends at rest too. */
     private var direct = true
 
@@ -189,6 +195,9 @@ internal class MorphHostState(
 
     /** What closes each open surface. */
     private val dismissals = HashMap<MorphKey, () -> Unit>()
+
+    /** The keys that opened over another one, which was open already. */
+    private val stacked = HashSet<MorphKey>()
 
     /** Whether something is open, so "Atrás" is for it. */
     val isAnyOpen: Boolean get() = asked.isNotEmpty()
@@ -212,7 +221,9 @@ internal class MorphHostState(
     /** The surface of [key] opens: it goes on top of the open ones. [onDismiss] is what "Atrás" does to it. */
     fun open(key: MorphKey, onDismiss: () -> Unit) {
         dismissals[key] = onDismiss
-        if (key !in asked) asked = asked + key
+        if (key in asked) return
+        if (asked.isEmpty()) stacked.remove(key) else stacked.add(key)
+        asked = asked + key
     }
 
     /** The surface of [key] closes, or is gone. */
@@ -220,6 +231,15 @@ internal class MorphHostState(
         dismissals.remove(key)
         asked = asked - key
     }
+
+    /** Whether another surface is open over that of [key], which then answers to nothing (spec 18 section 3.6). */
+    fun isCovered(key: MorphKey): Boolean = key in asked && asked.last() != key
+
+    /** Whether the surface of [key] opened over another one. */
+    fun isStacked(key: MorphKey): Boolean = key in stacked
+
+    /** Whether the surface of [key] is drawn over whatever flies ([lifted]), from a little before it does. */
+    fun isLifted(key: MorphKey): Boolean = key in lifted && isShown(key)
 
     /** Whether the surface of [key] is open, opening or closing: its origin is then not drawn. */
     fun isShown(key: MorphKey): Boolean =
@@ -327,6 +347,9 @@ internal class MorphHostState(
                 if (key in closing && key != closing.first()) MorphFlight.Fade else decide(key, closing = key in closing)
             }
             flights = flights + decided
+            val under = closing.firstOrNull()?.takeIf { flightOf(it) == MorphFlight.Morph }
+            val over = if (under == null) emptySet() else closing.filter { it != under && flightOf(it) == MorphFlight.Fade }.toSet()
+            lifted = if (atRest) over else lifted - opening.toSet() + over
             val arming = decided.filterValues { it == MorphFlight.Morph }.keys
             if (arming.isNotEmpty()) {
                 // The origins are laid out with their shared bounds before the keys enter or leave the list.
