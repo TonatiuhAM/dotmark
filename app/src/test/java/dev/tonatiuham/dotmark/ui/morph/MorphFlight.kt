@@ -17,9 +17,9 @@ internal const val FRAME_MS = 16
 internal fun hasPaneTitle(title: String) =
     SemanticsMatcher("has the pane title $title") { it.config.getOrNull(SemanticsProperties.PaneTitle) == title }
 
-/** The bounds of the surface titled [title], or null when it is not composed. */
+/** The bounds of the surface titled [title], or null when it is not on the screen. */
 internal fun ComposeContentTestRule.surfaceBounds(title: String): Rect? =
-    onAllNodes(hasPaneTitle(title)).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+    onAllNodes(hasPaneTitle(title)).fetchSemanticsNodes().firstOrNull { it.layoutInfo.isPlaced }?.boundsInRoot
 
 /** Runs [change] with the clock paused and [read]s every one of the next [frames] frames; the clock runs again after. */
 internal fun <T> ComposeContentTestRule.eachFrame(frames: Int = 60, change: () -> Unit, read: () -> T): List<T> {

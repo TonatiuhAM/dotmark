@@ -65,6 +65,7 @@ import dev.tonatiuham.dotmark.ui.lists.listInset
 import dev.tonatiuham.dotmark.ui.lists.listInsetFor
 import dev.tonatiuham.dotmark.ui.lists.recentDoneBlock
 import dev.tonatiuham.dotmark.ui.morph.MorphHost
+import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.motion.LocalHaptics
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.rememberSystemReduceMotion
@@ -90,6 +91,7 @@ import dev.tonatiuham.dotmark.ui.states.NotFoundCard
 import dev.tonatiuham.dotmark.ui.states.ReadFailedCard
 import dev.tonatiuham.dotmark.ui.states.ReadOnlyBanner
 import dev.tonatiuham.dotmark.ui.states.rememberGrantAccess
+import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
 import dev.tonatiuham.dotmark.ui.sheets.EditSheet
 import dev.tonatiuham.dotmark.ui.sheets.EntryComposer
 import dev.tonatiuham.dotmark.ui.sheets.FixAllConfirm
@@ -736,9 +738,9 @@ private fun <T : Any> Held(value: T?, content: @Composable (held: T, visible: Bo
 /**
  * The in-window sheets of the entry screens (specs 03, 06, 07, 08, 09): the filter sheet, the format-problem list, the
  * edit sheet, the composer and the two format confirmations. Each is a sibling overlay with its own scrim, drawn in this
- * order, so the confirmations sit over the list and the edit sheet gives way to the child composer. The composer and the
- * filter sheet grow from the bottom corner of the [thumbSide], where the "+" is, in both layouts; their position and size do
- * not change in left-handed mode (D-11).
+ * order, so the confirmations sit over the list and the edit sheet gives way to the child composer. The filter sheet grows
+ * from the bottom corner of the [thumbSide], where the "+" is, in both layouts; its position and size do not change in
+ * left-handed mode (D-11).
  */
 @Composable
 private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
@@ -812,7 +814,8 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide) {
                 onConfirm = viewModel::onCompose,
                 onDismiss = viewModel::closeSheet,
                 visible = visible,
-                origin = thumbSide.plusOrigin(),
+                // The composer of a child opens from the edit panel, not from the "+" (spec 18 section 3.4 row 15).
+                morphKey = if (state.mode == ComposerMode.CHILD) MorphKey.Child else MorphKey.Plus,
             )
         }
     }

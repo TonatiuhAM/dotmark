@@ -60,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
+import dev.tonatiuham.dotmark.ui.morph.MorphKey
+import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.ProvideRubberBandOverscroll
@@ -322,7 +324,11 @@ fun <T> ListFrame(
                             )
                             Spacer(Modifier.height(Spacing.md))
                         }
-                        AddButton(onClick = onAdd, enabled = writesEnabled, modifier = Modifier.edgePadding(thumbSide, Spacing.lg))
+                        AddButton(
+                            onClick = onAdd,
+                            enabled = writesEnabled,
+                            modifier = Modifier.edgePadding(thumbSide, Spacing.lg).morphSource(MorphKey.Plus),
+                        )
                     }
                 }
                 // The "Más" popover and its scrim: above the list, the circles, the capsule and the "+", below the sheets.

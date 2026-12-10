@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -39,6 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.remember
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.domain.entryInputProblem
+import dev.tonatiuham.dotmark.ui.morph.MorphKey
+import dev.tonatiuham.dotmark.ui.morph.MorphKind
+import dev.tonatiuham.dotmark.ui.morph.MorphSurface
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import java.util.Locale
@@ -74,8 +76,8 @@ enum class ComposerMode { NEW, CHILD }
 internal fun flattenLineBreaks(text: String): String = text.replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ')
 
 /**
- * The composer of new entries (spec 07, UI-SPEC "EditSheet and EntryComposer"): a glass sheet that opens from the "+" with
- * the focus in the text field. The Tarea/Nota switch always starts on Tarea (ADR-094) for [ComposerMode.NEW]; for
+ * The composer of new entries (spec 07, UI-SPEC "EditSheet and EntryComposer"): the glass panel the origin with [morphKey]
+ * becomes, the "+" unless it is told another (spec 18 section 3.4 row 1), with the focus in the text field. The Tarea/Nota switch always starts on Tarea (ADR-094) for [ComposerMode.NEW]; for
  * [ComposerMode.CHILD] the kind is [startKind], chosen by the edit sheet action, and the switch is hidden. The confirm
  * button follows the kind ("Agregar tarea" or "Agregar nota"), is disabled for blank text and while [busy], and a hardware
  * Enter confirms. There is no date control: the date is the day of confirming (ADR-056). A tag typed but not committed
@@ -93,7 +95,7 @@ fun EntryComposer(
     modifier: Modifier = Modifier,
     startKind: NewEntryKind = NewEntryKind.TASK,
     visible: Boolean = true,
-    origin: TransformOrigin = PlusOrigin,
+    morphKey: MorphKey = MorphKey.Plus,
 ) {
     val colors = LocalDotmarkColors.current
     var text by rememberSaveable { mutableStateOf("") }
@@ -101,7 +103,6 @@ fun EntryComposer(
     var chosen by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var pending by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
 
     val kind = if (isNote) NewEntryKind.NOTE else NewEntryKind.TASK
     val tags = withPending(chosen, pending)
@@ -112,7 +113,15 @@ fun EntryComposer(
         if (canConfirm) onConfirm(kind, text, tags)
     }
 
-    GlassSheet(title = if (isNote) CONFIRM_NOTE else CONFIRM_TASK, visible = visible, origin = origin, onDismiss = onDismiss, modifier = modifier) {
+    MorphSurface(
+        key = morphKey,
+        open = visible,
+        kind = MorphKind.Panel,
+        title = if (isNote) CONFIRM_NOTE else CONFIRM_TASK,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    ) {
+        LaunchedEffect(Unit) { focus.requestFocus() }
         if (mode == ComposerMode.NEW) {
             KindSwitch(isNote = isNote, onChange = { isNote = it })
         }

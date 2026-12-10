@@ -1,6 +1,93 @@
 package dev.tonatiuham.dotmark.ui.morph
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionScope.ResizeMode
+import androidx.compose.animation.core.ExperimentalTransitionApi
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.createChildTransition
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.isSpecified
+import kotlin.math.min
 
-/** Marks this element as the origin of what [key] opens. */
-internal fun Modifier.morphSource(key: MorphKey): Modifier = this
+/** Where an origin is and what its corners are, as [morphSource] last saw it placed. */
+@Stable
+internal class MorphOrigin(private val radius: Dp) {
+    /** The origin's place in its parent, which does not move in a flight. */
+    var coordinates: LayoutCoordinates? = null
+
+    /** Its size when it was last placed; it outlives the origin. */
+    var size: IntSize = IntSize.Zero
+
+    /** Its corner radius in pixels: the one it was given, or half its height (a circle or a pill). */
+    fun radiusPx(density: Density): Float =
+        if (radius.isSpecified) with(density) { radius.toPx() } else min(size.width, size.height) / 2f
+}
+
+/** Whether one end of a morph is seen, as the visibility a shared element needs. */
+private class MorphVisibility(override val transition: Transition<EnterExitState>) : AnimatedVisibilityScope
+
+/** Seen while the list of open keys has [key] (the surface, [seenWhenOpen]) or while it has not (the origin). */
+@OptIn(ExperimentalTransitionApi::class)
+@Composable
+internal fun MorphHostState.rememberVisibility(key: MorphKey, seenWhenOpen: Boolean): AnimatedVisibilityScope {
+    val transition = transition.createChildTransition(label = "visibility") { open ->
+        if ((key in open) == seenWhenOpen) EnterExitState.Visible else EnterExitState.PostExit
+    }
+    return remember(transition) { MorphVisibility(transition) }
+}
+
+/**
+ * The one line of an origin (spec 18 section 4.1): marks this element as the one that becomes the [MorphSurface] with the
+ * same [key] when it opens, and that it becomes again when it closes. [radius] is its corner radius; without one it is a
+ * circle or a pill.
+ *
+ * While its surface is open the element stays composed and laid out but is not drawn, so its gap keeps itself and nothing
+ * around it moves. It shares its bounds only in flight (see [MorphHostState.isAttached]). Without a [MorphHost] it does
+ * nothing. Put it after any padding that places the element and before its size.
+ */
+internal fun Modifier.morphSource(key: MorphKey, radius: Dp = Dp.Unspecified): Modifier = composed {
+    val host = LocalMorphHost.current ?: return@composed Modifier
+    val origin = remember(host, key, radius) { MorphOrigin(radius) }
+    DisposableEffect(host, key, origin) {
+        host.addOrigin(key, origin)
+        onDispose { host.removeOrigin(key, origin) }
+    }
+    val attached by remember(host, key) { derivedStateOf { host.isAttached(key) } }
+    val shared = if (attached) {
+        with(host.sharedScope) {
+            Modifier.sharedBounds(
+                sharedContentState = rememberSharedContentState(key),
+                animatedVisibilityScope = host.rememberVisibility(key, seenWhenOpen = false),
+                enter = EnterTransition.None,
+                exit = ExitTransition.None,
+                boundsTransform = remember(host, key) { host.boundsTransform(key) },
+                resizeMode = ResizeMode.RemeasureToBounds,
+            )
+        }
+    } else {
+        Modifier
+    }
+    Modifier
+        .onPlaced {
+            origin.coordinates = it
+            origin.size = it.size
+        }
+        .then(shared)
+        .graphicsLayer { alpha = if (host.isShown(key)) 0f else 1f }
+}
