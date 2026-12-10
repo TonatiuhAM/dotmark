@@ -1,12 +1,27 @@
 package dev.tonatiuham.dotmark.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -16,6 +31,8 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -26,6 +43,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.FileRepository
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
@@ -47,11 +65,23 @@ import dev.tonatiuham.dotmark.ui.filter.FILTER_INCLUDE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.INLINE_EXCLUDE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.INLINE_GROUP_TAG
 import dev.tonatiuham.dotmark.ui.filter.INLINE_INCLUDE_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.InlineFilter
 import dev.tonatiuham.dotmark.ui.filter.NAV_FILTERS_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_SECTION_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_TAG_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.morph.FRAME_MS
+import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
+import dev.tonatiuham.dotmark.ui.morph.MorphHost
+import dev.tonatiuham.dotmark.ui.morph.MorphHostState
+import dev.tonatiuham.dotmark.ui.morph.eachFrame
+import dev.tonatiuham.dotmark.ui.morph.windowPixels
+import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
+import dev.tonatiuham.dotmark.ui.motion.MotionTokens
+import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
+import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
+import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -64,6 +94,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 
@@ -379,5 +410,211 @@ class InlineFilterTest {
     @Config(qualifiers = INNER_PORTRAIT)
     fun atTheNarrowPaneTheInlineLabelsWrapAndAreNeverCutAtFontScaleOnePointThree() {
         assertLabelsWrapAndAreNeverCut(1.3f)
+    }
+
+    // ---- It unfolds and folds (spec 18 section 3.4 row 14) ---------------------------------------------------------------
+
+    private val block = Block()
+
+    private val restoration by lazy { StateRestorationTester(rule) }
+
+    private fun showBlock() {
+        restoration.setContent { InlineBlock(block, reduceMotion = false) }
+        rule.waitForIdle()
+    }
+
+    private fun frames(change: () -> Unit) = rule.blockFrames(change)
+
+    private fun tapFiltros() {
+        rule.onNodeWithTag(NAV_FILTERS_TAG).performClick()
+    }
+
+    @Test
+    fun theOptionsUnfoldAndFoldLittleByLittleAndWhatIsBelowFollows() {
+        showBlock()
+
+        val unfolding = frames(::tapFiltros)
+        val whole = rule.blockHeight()
+        val folding = frames(::tapFiltros)
+
+        assertTrue("it has a height: $whole", whole > 150f)
+        assertEquals("it starts folded", 0f, unfolding.first().height, 1f)
+        assertTrue("it grows little by little: $unfolding", unfolding.count { it.height > 1f && it.height < whole - 1f } > 5)
+        unfolding.map { it.height }.zipWithNext { a, b -> assertTrue("it only grows: $a to $b", b >= a - whole * 0.02f) }
+        assertEquals("it ends whole", whole, unfolding.last().height, 1f)
+        assertTrue("it shrinks little by little: $folding", folding.count { it.height > 1f && it.height < whole - 1f } > 5)
+        folding.map { it.height }.zipWithNext { a, b -> assertTrue("it only shrinks: $a to $b", b <= a + whole * 0.02f) }
+        assertEquals("it ends folded", 0f, rule.blockHeight(), 1f)
+        assertEquals("and with no options", 0, countTag(INLINE_GROUP_TAG))
+    }
+
+    @Test
+    fun theRowSaysWhatItIsGoingToBeAtOnce() {
+        showBlock()
+
+        assertEquals("unfolding", "Desplegado", frames(::tapFiltros)[1].state)
+        assertEquals("folding", "Plegado", frames(::tapFiltros)[1].state)
+    }
+
+    @Test
+    fun aTapInTheMiddleTurnsItRoundWithNoJump() {
+        showBlock()
+        frames(::tapFiltros)
+        val whole = rule.blockHeight()
+        frames(::tapFiltros)
+        rule.mainClock.autoAdvance = false
+        tapFiltros()
+        repeat(8) {
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeByFrame()
+        }
+        val before = rule.blockHeight()
+        assertTrue("it is on its way: $before of $whole", before > whole * 0.1f && before < whole * 0.95f)
+
+        val heights = listOf(before) + List(60) {
+            if (it == 0) tapFiltros()
+            rule.mainClock.advanceTimeByFrame()
+            rule.blockHeight()
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+
+        heights.zipWithNext { a, b -> assertTrue("from $a to $b in one frame: $heights", b - a < whole * 0.15f && a - b < whole * 0.15f) }
+        assertTrue("no further than whole: $heights", heights.all { it <= whole * 1.02f })
+        assertEquals("it ends folded", 0f, rule.blockHeight(), 1f)
+        assertEquals(0, countTag(INLINE_GROUP_TAG))
+    }
+
+    @Test
+    fun itBlocksNothingAndIsNoSurface() {
+        showBlock()
+        rule.mainClock.autoAdvance = false
+        tapFiltros()
+        repeat(5) {
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeByFrame()
+        }
+
+        assertEquals("it draws no scrim", 0, countTag(SHEET_SCRIM_TAG))
+        assertFalse("nor is it open in the morphs", checkNotNull(block.host).isAnyOpen)
+        rule.onNodeWithTag(BELOW_TAG).performClick()
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+
+        assertEquals("what is below takes taps meanwhile", 1, block.taps)
+        assertEquals("and it unfolds all the same", 1, countTag(INLINE_GROUP_TAG))
+        assertFalse(checkNotNull(block.host).isAnyOpen)
+    }
+
+    @Test
+    fun unfoldedItStaysSoAfterAFoldOfThePhoneWithNoAnimation() {
+        showBlock()
+        frames(::tapFiltros)
+        val whole = rule.blockHeight()
+        rule.mainClock.autoAdvance = false
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        repeat(10) {
+            assertEquals("it is whole in frame $it", whole, rule.blockHeight(), 1f)
+            rule.mainClock.advanceTimeByFrame()
+        }
+        rule.onNodeWithTag(NAV_FILTERS_TAG).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Desplegado"))
+    }
+}
+
+private const val BELOW_TAG = "inlineFilterBelow"
+
+/** What [InlineBlock] tells its test. */
+private class Block {
+    var host: MorphHostState? = null
+    var taps = 0
+}
+
+/** The inline filter on its own, with something below it that takes taps. */
+@Composable
+private fun InlineBlock(block: Block, reduceMotion: Boolean) {
+    CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+        DotmarkTheme {
+            MorphHost {
+                block.host = LocalMorphHost.current
+                Column(Modifier.width(300.dp)) {
+                    InlineFilter(listOf("CASA"), TagFilter(), false, false, true, { Color.Magenta }, onChange = { _, _ -> })
+                    Box(Modifier.fillMaxWidth().height(48.dp).testTag(BELOW_TAG).clickable { block.taps++ })
+                }
+            }
+        }
+    }
+}
+
+/** The inline filter in one frame: the room between its row and what is below, and what the row says it is. */
+private data class BlockFrame(val height: Float, val state: String?)
+
+private fun ComposeContentTestRule.blockHeight(): Float =
+    onNodeWithTag(BELOW_TAG).fetchSemanticsNode().boundsInRoot.top - onNodeWithTag(NAV_FILTERS_TAG).fetchSemanticsNode().boundsInRoot.bottom
+
+private fun ComposeContentTestRule.blockFrames(change: () -> Unit): List<BlockFrame> = eachFrame(change = change) {
+    BlockFrame(blockHeight(), onNodeWithTag(NAV_FILTERS_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription))
+}
+
+/** With reduce motion the system runs no animation, as a phone with "remove animations" does. */
+private object NoSystemAnimations : MotionDurationScale {
+    override val scaleFactor: Float get() = 0f
+}
+
+/** The inline filter with reduce motion: it takes its whole height at once and only fades (spec 18 section 4.3). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = INNER_SCREEN)
+class InlineFilterReduceMotionTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(effectContext = NoSystemAnimations)
+
+    /** How much is seen inside [area]: how far any of it is from its corner, as the channel that changes most. */
+    private fun seen(area: Rect): Float {
+        val picture = windowPixels(rule.activity)
+        val around = Color(picture.getPixel(area.left.toInt(), area.top.toInt()))
+        var most = 0f
+        for (x in area.left.toInt() until area.right.toInt()) {
+            for (y in area.top.toInt() until area.bottom.toInt()) {
+                val color = Color(picture.getPixel(x, y))
+                most = maxOf(most, abs(color.red - around.red), abs(color.green - around.green), abs(color.blue - around.blue))
+            }
+        }
+        return most
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun itTakesItsHeightAtOnceAndOnlyFades() {
+        rule.setContent { InlineBlock(remember { Block() }, reduceMotion = true) }
+        fun tap() {
+            rule.onNodeWithTag(NAV_FILTERS_TAG).performClick()
+        }
+        tap()
+        rule.waitForIdle()
+        val area = rule.onNodeWithText("Incluir").fetchSemanticsNode().boundsInRoot
+        val full = rule.blockHeight()
+        val whole = seen(area)
+        assertTrue("there is something to see: $whole", whole > 0.2f)
+        tap()
+        rule.waitForIdle()
+        class Frame(val height: Float, val options: Boolean, val seen: Float)
+        fun frames() = rule.eachFrame(frames = 30, change = ::tap) {
+            val options = rule.onAllNodesWithTag(INLINE_GROUP_TAG).fetchSemanticsNodes().isNotEmpty()
+            Frame(rule.blockHeight(), options, if (options) seen(area) / whole else 0f)
+        }
+
+        val unfolding = frames()
+        val folding = frames()
+
+        assertTrue("it has a height: $full", full > 150f)
+        for (frame in unfolding + folding) {
+            assertEquals("all its height or none", if (frame.options) full else 0f, frame.height, 1f)
+        }
+        val fade = MotionTokens.FADE_REDUCED_MS / FRAME_MS
+        val appearing = unfolding.count { it.options && it.seen < 0.98f }
+        assertTrue("it fades in over $appearing frames", appearing in fade - 3..fade + 3)
+        val leaving = folding.count { it.options && it.seen < 0.98f }
+        assertTrue("it fades out over $leaving frames", leaving in fade - 3..fade + 3)
+        assertFalse("and it goes", folding.last().options)
     }
 }

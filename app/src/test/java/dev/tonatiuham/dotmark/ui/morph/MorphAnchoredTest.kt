@@ -402,7 +402,10 @@ class MorphAnchoredTest {
         launch()
         rule.mainClock.autoAdvance = false
         tapMore()
-        repeat(8) { rule.mainClock.advanceTimeByFrame() }
+        repeat(8) {
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeByFrame()
+        }
         rule.onNodeWithTag(SHELL_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, dp(300f)) }
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
@@ -436,7 +439,10 @@ class MorphAnchoredTest {
         val title = tagged(SHELL_TITLE_TAG)
         rule.mainClock.autoAdvance = false
         tapMore()
-        repeat(6) { rule.mainClock.advanceTimeByFrame() }
+        repeat(6) {
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeByFrame()
+        }
         fun drag() = rule.onNodeWithTag(SHEET_SCRIM_TAG).performTouchInput {
             down(centerLeft)
             repeat(10) { moveBy(Offset(0f, -20f)) }
@@ -461,7 +467,10 @@ class MorphAnchoredTest {
         val rest = checkNotNull(rule.surfaceBounds(MENU))
         rule.mainClock.autoAdvance = false
         tapScrim()
-        repeat(6) { rule.mainClock.advanceTimeByFrame() }
+        repeat(6) {
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeByFrame()
+        }
         assertTrue("it is closing", checkNotNull(rule.surfaceBounds(MENU)).width < rest.width - 1f)
 
         tapScrim()
@@ -606,7 +615,10 @@ class MorphAnchoredTest {
         }
         rule.mainClock.autoAdvance = false
         tap()
-        repeat(6) { rule.mainClock.advanceTimeByFrame() }
+        repeat(6) {
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeByFrame()
+        }
         assertTrue("it is closing", checkNotNull(rule.surfaceBounds(FILTER)).width < rest.width - 1f)
 
         tap()
