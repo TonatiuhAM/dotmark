@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
 status: executing
-stopped_at: Completed 05.1-21-PLAN.md
-last_updated: "2026-12-10T03:24:08.655Z"
+stopped_at: Completed 05.1-28-PLAN.md
+last_updated: "2026-12-10T04:00:17.000Z"
 last_activity: 2026-12-09
-last_activity_desc: 05.1-21 complete (Fold review; no scrim blur and a short scale of 0.92, ADR-238)
-state_head: 801cb65ae5eea045745df7665ea25adecf413841
+last_activity_desc: 05.1-28 complete (a pending task becomes a note and back, in one write with Deshacer, ADR-240)
+state_head: 050c1e5535f5cee42c03c3a2e822d08d0a58383d
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 99
-  completed_plans: 85
+  completed_plans: 86
   percent: 56
 ---
 
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 28, the first of the create and edit panel (32 in all; order: 28 to 32, then 22 to 27, then 13, 14 and 15)
+Plan: 29, the second of the create and edit panel (32 in all; order: 28 to 32, then 22 to 27, then 13, 14 and 15)
 Status: Ready to execute
-Last activity: 2026-12-09 — 05.1-21 complete (the user reviewed the "+" and the card on the Fold; no scrim blur, ADR-238; 1503 tests)
+Last activity: 2026-12-09 — 05.1-28 complete (a pending task becomes a note and back, in one write with "Deshacer"; 1534 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -144,6 +144,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P18 | 18 min | 3 tasks | 12 files |
 | Phase 05.1 P19 | not measured | 4 tasks | 18 files |
 | Phase 05.1 P20 | 15 min | 2 tasks | 9 files |
+| Phase 05.1 P28 | 13 min | 3 tasks | 20 files |
 
 ## Accumulated Context
 
@@ -290,6 +291,7 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-20: the undo notice and the loading bar, which the scrim covers too, take the blur
 - [Phase 05.1]: 05.1-21: ADR-238 (user, 2026-12-09, on the Fold): the scrim only dims (black 0.32), with no blur, and the blur is out of the code; the short scale stays at 0.92
 - [Phase 05.1]: 05.1-21: measured folded only: the card's flight with no blur was no slower than before the morph (one run); the composer, and everything unfolded, are measured in plan 14, which also asks what the user left with no comment
+- [Phase 05.1]: 05.1-28: a conversion given the text and tags the entry has (as they are in the file, or by the rule of an edit) moves only the checkbox; otherwise it writes the normalized line of an edit
 
 ### Pending Todos
 
@@ -320,6 +322,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T03:24:08.297Z
-Stopped at: Completed 05.1-21-PLAN.md
+Last session: 2026-12-10T04:00:17.000Z
+Stopped at: Completed 05.1-28-PLAN.md
 Resume file: None
