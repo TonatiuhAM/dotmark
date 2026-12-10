@@ -6,10 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -17,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
@@ -42,6 +46,7 @@ import dev.tonatiuham.dotmark.ui.sheets.EditSheet
 import dev.tonatiuham.dotmark.ui.sheets.FORMAT_LIST_TAG
 import dev.tonatiuham.dotmark.ui.sheets.FormatProblemsList
 import dev.tonatiuham.dotmark.ui.sheets.HeadingFixConfirm
+import dev.tonatiuham.dotmark.ui.sheets.MalformedFixSheet
 import dev.tonatiuham.dotmark.ui.sheets.TAG_ERROR_TAG
 import dev.tonatiuham.dotmark.ui.sheets.TAG_FIELD_TAG
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
@@ -52,6 +57,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 /** ACT-04, CRE-02, NOTE-02 and the format fixes of spec 03 section 3.9 as sheets: what shows, in which order, when. */
@@ -375,6 +381,58 @@ class EditSheetTest {
         assertEquals(1, calls.childOfPrevious)
         rule.onNodeWithText("Pasar a nivel superior").performClick()
         assertEquals(1, calls.hoisted)
+    }
+
+    /** The texts of what can be tapped, from top to bottom. */
+    private fun buttons(): List<String> = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+        .sortedBy { it.positionInRoot.y }.mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") }
+
+    /** The [labels] are pills of the panel, one under another and from edge to edge of it. */
+    private fun assertPills(vararg labels: String) {
+        assertEquals(labels.toList(), buttons())
+        val places = labels.map(::place)
+        for (place in places) {
+            assertEquals("$place", 52f, place.height, 0f)
+            assertEquals("$place", 16f to rule.onRoot().fetchSemanticsNode().size.width - 16f, place.left to place.right)
+        }
+        places.zipWithNext { above, below -> assertTrue("apart: $above, $below", above.bottom + 8f <= below.top) }
+    }
+
+    @Test
+    fun aMalformedEntryHasItsLineAndItsFixesAsButtonsAndNothingElse() {
+        for (firstLevel in listOf(false, true)) {
+            shown = row(kind = RowKind.Malformed, text = "sangrada", firstLevel = firstLevel)
+            if (!firstLevel) showShown()
+            rule.waitForIdle()
+            rule.onNodeWithText("sangrada").assertExists()
+            rule.onNodeWithTag(TAG_FIELD_TAG).assertDoesNotExist()
+            assertPills("Corregir")
+            assertTrue("under its line", place("sangrada").bottom + 8f <= place("Corregir").top)
+            rule.onNodeWithText("Corregir").performClick()
+            assertPills("Corregir", "Pasar a nivel superior", "Hacer subtarea de la anterior")
+        }
+    }
+
+    @Test
+    fun theSheetOfAMalformedEntryOfTheFormatListHasTheSameButtons() {
+        rule.setContent {
+            DotmarkTheme {
+                MalformedFixSheet(canMakeChild = true, busy = false, onHoist = { calls.hoisted++ }, onChild = {}, onDismiss = {})
+            }
+        }
+        assertPills("Pasar a nivel superior", "Hacer subtarea de la anterior")
+        rule.onNodeWithText("Pasar a nivel superior").performClick()
+        assertEquals(1, calls.hoisted)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theConfirmationsOfTheFormatListKeepTheirButtons() {
+        rule.setContent {
+            DotmarkTheme { HeadingFixConfirm(HeadingFixPreview.Ready("## 1.dic.mar", "## 01.Dic.Mar"), false, {}, {}) }
+        }
+        val places = listOf("Corregir encabezado", "Dejar como está").map(::place)
+        assertEquals("$places", listOf(48f, 48f), places.map { it.height })
     }
 
     @Test

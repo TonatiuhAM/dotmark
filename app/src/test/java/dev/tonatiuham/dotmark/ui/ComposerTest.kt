@@ -9,13 +9,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -28,6 +35,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
@@ -47,6 +55,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** CRE-01 and the composer rules of spec 07: the switch, the confirm gating, line breaks, Enter and the tag field. */
 @OptIn(ExperimentalTestApi::class)
@@ -213,6 +222,57 @@ class ComposerTest {
         rule.onNodeWithText("Agregar nota").performClick()
 
         assertEquals(listOf(Confirmed(NewEntryKind.NOTE, "hija", emptyList())), confirmed)
+    }
+
+    // --- The button that confirms (spec 07 section 4, ADR-239) ---------------------------------------------------
+
+    /** The labels of everything that can be tapped but the scrim, the tags and the switch. */
+    private fun buttons(): List<String> = rule.onAllNodes(hasClickAction() and hasRole(Role.Button)).fetchSemanticsNodes()
+        .mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") } - listOf("CASA", "PSICO").toSet()
+
+    private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
+
+    /** "[label]" is the only button: a pill of the panel, under the tags and at the right edge. */
+    private fun assertConfirms(label: String) {
+        assertEquals(listOf(label), buttons())
+        val field = rule.onNodeWithTag(COMPOSER_TEXT_TAG).fetchSemanticsNode().boundsInRoot
+        val confirm = rule.onNodeWithText(label).fetchSemanticsNode()
+        assertEquals("as high as the buttons of the panel", 52, confirm.size.height)
+        assertEquals("at the right", field.right, confirm.boundsInRoot.right, 0.5f)
+        assertTrue("as wide as its label", confirm.boundsInRoot.left > field.center.x)
+        assertTrue(rule.onNodeWithTag(TAG_FIELD_TAG).fetchSemanticsNode().boundsInRoot.bottom < confirm.boundsInRoot.top)
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).assertTextEquals(label)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theComposerConfirmsWithAPillOfThePanelAndHasNoOtherButton() {
+        showComposer()
+        assertConfirms("Agregar tarea")
+        rule.onNode(isToggleable()).performClick()
+        assertConfirms("Agregar nota")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theChildComposerConfirmsWithAPillOfThePanelAndHasNeitherSwitchNorOtherButton() {
+        showComposer(mode = ComposerMode.CHILD)
+        assertConfirms("Agregar tarea")
+        rule.onNode(isToggleable()).assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun pressingTheButtonThatConfirmsShrinksIt() {
+        showComposer()
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
+        fun width(): Float = rule.onNode(hasText("Agregar tarea"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.width
+        val rest = width()
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(1_000)
+        assertEquals(rest * 0.96f, width(), 0.5f)
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performTouchInput { up() }
+        assertEquals(listOf(Confirmed(NewEntryKind.TASK, "llamar", emptyList())), confirmed)
     }
 
     // --- ADR-160, ADR-243: a tag core does not accept is not added; a text that is only a prefix blocks -----------
