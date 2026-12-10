@@ -166,8 +166,9 @@ internal class MorphHostState(
      */
     private var seeded by mutableStateOf(emptySet<MorphKey>())
 
-    /** Whether the host is still in its first composition. */
-    private var isNew = true
+    /** Whether the host is still in its first composition: what it finds open then, a fold left so. */
+    var isNew = true
+        private set
 
     /** The keys about to enter or leave, whose origins already carry the shared bounds. */
     private var armed by mutableStateOf(emptySet<MorphKey>())

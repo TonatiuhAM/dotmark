@@ -49,7 +49,7 @@ internal fun rememberMorphAnchor(key: MorphKey, open: Boolean, thumbSide: ThumbS
     // The box of the surface in the window, which a fold changes.
     var box by remember { mutableStateOf(Rect.Zero) }
     var spot by remember { mutableStateOf<MorphSpot?>(null) }
-    var isFound by remember { mutableStateOf(!open) }
+    var isFound by remember { mutableStateOf(!open || host?.isNew != true) }
     remember(open, box) {
         if (open) spot = host?.spotOf(key)
         if (spot != null) isFound = true
