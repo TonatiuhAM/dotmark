@@ -267,6 +267,13 @@ internal class MorphHostState(
     /** Whether a full screen is over the content: a change of what is under it is not seen, and does not move. */
     val isFullScreenShown: Boolean get() = isShown(MorphKey.Settings) || isShown(MorphKey.Ritual)
 
+    /**
+     * Whether the ritual comes out of its row in the menu "Más", or goes back to it, and not out of the segment: while the
+     * menu is open, and as it gives way to the ritual.
+     */
+    val isRitualOfMenu: Boolean
+        get() = MorphKey.More in asked || (MorphKey.Ritual in asked && isShown(MorphKey.More))
+
     /** Whether [key] is opening or closing now. */
     fun isFlying(key: MorphKey): Boolean = isMoving && key in flying
 

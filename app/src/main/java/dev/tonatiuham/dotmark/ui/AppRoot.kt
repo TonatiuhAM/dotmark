@@ -91,6 +91,7 @@ import dev.tonatiuham.dotmark.ui.permissions.allFilesAccessIntent
 import dev.tonatiuham.dotmark.ui.permissions.appNotificationSettingsIntent
 import dev.tonatiuham.dotmark.ui.permissions.notificationsBlocked
 import dev.tonatiuham.dotmark.ui.permissions.startSystemSettings
+import dev.tonatiuham.dotmark.ui.ritual.RitualPhase
 import dev.tonatiuham.dotmark.ui.ritual.RitualScreen
 import dev.tonatiuham.dotmark.ui.ritual.RitualViewModel
 import dev.tonatiuham.dotmark.ui.settings.SettingsCallbacks
@@ -166,7 +167,7 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         val form = if (showNav) NavForm.SIDEBAR else NavForm.ONE_PANE
         // The one pill state of the form shown, derived only from the shown screen and never written back (spec 17 section 3.5,
         // section 4.1): created on the active slot, so after a recreation the pill is already there (ADR-232).
-        val under = rememberUnder(viewModel, screen)
+        val under = rememberUnder(viewModel, screen, form)
         val indicator = rememberSectionIndicatorState(if (form == NavForm.ONE_PANE) under else screen, form)
         // There is no "Más" popover on two panes (spec 17 sections 3.3 and 6): going to two panes with it open closes it, so
         // back on one pane it starts closed, and a menu state opened while on two panes is closed at once.
@@ -199,17 +200,20 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
     }
 }
 
-/** What the content shows on its own ground while [screen] is the one shown: that one, or the one the settings were opened from. */
+/**
+ * What the content shows while [screen] is the one shown: that one or, under one that covers it (the settings and, on one
+ * pane, the ritual), the one that was opened from.
+ */
 @Composable
-private fun rememberUnder(viewModel: AppViewModel, screen: Screen): Screen {
-    val last = remember { Last<Screen>() }
-    val under = when {
-        screen != Screen.Settings -> screen
-        viewModel.previousScreen != Screen.Settings -> viewModel.previousScreen
+private fun rememberUnder(viewModel: AppViewModel, screen: Screen, form: NavForm): Screen {
+    val last = remember { Last<Screen.Listing>() }
+    if (screen is Screen.Listing) last.value = screen
+    fun isUnder(it: Screen) = it is Screen.Listing || (it == Screen.Ritual && form == NavForm.SIDEBAR)
+    return when {
+        isUnder(screen) -> screen
+        isUnder(viewModel.previousScreen) -> viewModel.previousScreen
         else -> last.value ?: Screen.Home
     }
-    last.value = under
-    return under
 }
 
 /**
@@ -219,9 +223,10 @@ private fun rememberUnder(viewModel: AppViewModel, screen: Screen): Screen {
 private val LocalCovered = compositionLocalOf { false }
 
 /**
- * What the content pane shows (everything the one-pane root showed before the two-pane layout): by state the ritual, the
- * entry list, the progress bar, a state card or the read-only shell, and over them, in every repository state, the settings
- * (spec 18 section 3.6), which leave the screen they were opened from ([under]) as it was.
+ * What the content pane shows (everything the one-pane root showed before the two-pane layout): by state the entry list,
+ * the progress bar, a state card or the read-only shell, and on two panes the ritual. Over them, the full screens (spec 18
+ * section 3.6), which leave the screen they were opened from ([under]) as it was: on one pane the ritual and, in every
+ * repository state, the settings.
  * It is composed from one single place, inside the fixed slot of [AdaptiveRoot], so its saved state survives a change
  * between one and two panes. Every sheet, notice, banner and menu it draws is anchored to the pane (D-14).
  */
@@ -254,7 +259,9 @@ private fun ContentHost(
     if (recentDone != null) heldRecentDone.value = recentDone
     if (state !is RepositoryState.Loaded || (screen is Screen.Listing && screen != Screen.Home)) heldRecentDone.value = null
     val settingsOpen = screen == Screen.Settings
-    val covered = settingsOpen
+    val ritualOpen = form == NavForm.ONE_PANE && screen == Screen.Ritual &&
+        (state is RepositoryState.Loaded || state == RepositoryState.Loading)
+    val covered = settingsOpen || ritualOpen
     // The ritual is left once the settings are over it, and starts again as they go.
     val ritualGone = rememberRitualGone(settingsOpen, host)
     Box(if (covered) Modifier.clearAndSetSemantics { } else Modifier) {
@@ -298,7 +305,27 @@ private fun ContentHost(
             }
         }
     }
+    RitualSurface(viewModel, ritualOpen, thumbSide)
     SettingsSurface(viewModel, settingsOpen)
+}
+
+/**
+ * The ritual of one pane, out of its row in the menu "Más" and back into the segment (spec 18 section 3.4 row 5). One that is
+ * still shown has only gone to the other form.
+ */
+@Composable
+private fun RitualSurface(app: AppViewModel, open: Boolean, thumbSide: ThumbSide) {
+    MorphSurface(
+        key = MorphKey.Ritual,
+        open = open,
+        kind = MorphKind.FullScreen,
+        title = null,
+        onDismiss = { app.onBack() },
+        onReopen = app::openRitual,
+        fades = { app.screen.value == Screen.Ritual },
+    ) {
+        CompositionLocalProvider(LocalCovered provides !open) { RitualHost(app, thumbSide, open) }
+    }
 }
 
 /** Whether the settings, which are [open], have come to rest over what is under them: until they close, whatever moves them. */
@@ -704,34 +731,37 @@ private fun Notices(viewModel: AppViewModel, position: Modifier, layer: NoticeLa
 private val RitualControlHeight = 48.dp
 
 /**
- * The migration ritual in place of the shell (spec 10): the ritual enters when this is composed and leaves when it is
- * not (back, "Salir" or completion), so leaving by any way writes nothing and stores no date (RIT-02). The results of
+ * The migration ritual in place of the shell (spec 10): the ritual enters when this is composed and [open] and leaves when
+ * it is not (back, "Salir" or completion), so leaving by any way writes nothing and stores no date (RIT-02). One that has
+ * closed and is still seen shows what it showed, and nothing in it decides. The results of
  * the decisions go through the same mapping as the lists' (notices, discard banner), so the undo notice follows ADR-149;
  * when the queue runs out the root returns to Pendientes and shows "Ritual completado" (the message replaces the undo
  * notice of the last decision: an open question for the user). The notice and the discard banner draw above the ritual.
  */
 @Composable
-private fun RitualHost(app: AppViewModel, thumbSide: ThumbSide) {
+private fun RitualHost(app: AppViewModel, thumbSide: ThumbSide, open: Boolean = true) {
     val ritual: RitualViewModel = viewModel(factory = app.ritualViewModelFactory())
     val phase by ritual.phase.collectAsStateWithLifecycle()
     val busy by ritual.busy.collectAsStateWithLifecycle()
     val discard by app.discard.collectAsStateWithLifecycle()
     val discardIsNote by app.discardIsNote.collectAsStateWithLifecycle()
     val tagColor = { name: String -> tagAccent(name).color() }
+    val held = remember { Last<RitualPhase>() }
+    if (open) held.value = phase
 
-    DisposableEffect(ritual) {
+    DisposableEffect(ritual, open) {
         // The app collects the ritual's results beyond this screen, so a decision still writing when the ritual is left
         // keeps its notice (review IN-01).
         app.collectRitual(ritual)
-        ritual.start()
-        onDispose { ritual.exit() }
+        val opening = if (open) ritual.start() else null
+        onDispose { if (opening != null) ritual.exit(opening) }
     }
     RitualScreen(
-        phase = phase,
+        phase = held.value ?: phase,
         dateLabel = app::dateLabel,
         tagColor = tagColor,
         busy = busy,
-        onDecide = ritual::decide,
+        onDecide = { card, decision -> if (open) ritual.decide(card, decision) },
         onExit = {
             ritual.exit()
             app.navigate(Screen.Home)

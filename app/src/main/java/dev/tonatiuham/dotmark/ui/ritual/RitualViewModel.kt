@@ -75,6 +75,10 @@ class RitualViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _entered = MutableStateFlow(false)
+
+    /** The last opening [start] began. */
+    private var opening = 0
+
     private val _ended = MutableStateFlow<RitualPhase?>(null)
     private val _busy = MutableStateFlow(false)
 
@@ -120,18 +124,25 @@ class RitualViewModel(
 
     /**
      * Enters the ritual. When the loaded file has no earlier first-level pending task the phase is [RitualPhase.Empty]
-     * and today is stored as the ritual date (spec 10 section 6). Does nothing when already entered.
+     * and today is stored as the ritual date (spec 10 section 6). When already entered the ritual goes on as it was, of the
+     * opening that begins now. Returns that opening, for [exit].
      */
-    fun start() {
-        if (_entered.value) return
+    fun start(): Int {
+        opening++
+        if (_entered.value) return opening
         _ended.value = null
         lastDecided = null
         sawCards = loadedQueue.value?.isNotEmpty() == true
         _entered.value = true
+        return opening
     }
 
-    /** "Salir" and back: leaves the ritual. It writes nothing and stores no date (spec 10 section 6, ADR-093). */
-    fun exit() {
+    /**
+     * "Salir" and back: leaves the ritual. It writes nothing and stores no date (spec 10 section 6, ADR-093). Given an
+     * [opening] it leaves only that one: whoever began it and goes late does not end the one that came after.
+     */
+    fun exit(opening: Int = this.opening) {
+        if (opening != this.opening) return
         _entered.value = false
         _ended.value = null
     }

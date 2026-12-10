@@ -51,6 +51,7 @@ import dev.tonatiuham.dotmark.ui.layout.SectionIcon
 import dev.tonatiuham.dotmark.ui.layout.drawMoreIcon
 import dev.tonatiuham.dotmark.ui.layout.navIconColors
 import dev.tonatiuham.dotmark.ui.layout.sectionIcon
+import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
@@ -136,6 +137,7 @@ fun SectionCapsule(
     val iconColors = navIconColors()
     val pill = liquidPillColors()
     val reduceMotion = LocalReduceMotion.current
+    val host = LocalMorphHost.current
     val slot = pillSlot(shown, NavForm.ONE_PANE)
     val sources = remember { List(MORE_SLOT + 1) { MutableInteractionSource() } }
     // One press feedback per segment, always the same four in the same order.
@@ -201,6 +203,8 @@ fun SectionCapsule(
                 )
             }
             val inMore = slot == MORE_SLOT
+            // The ritual goes back to the segment its row was in, and comes out of it when there is no row to come out of.
+            val ritualSource = if (host?.isRitualOfMenu == true) Modifier else Modifier.morphSource(MorphKey.Ritual)
             CapsuleSegment(
                 description = DESCRIPTION_MORE,
                 selected = inMore,
@@ -211,7 +215,7 @@ fun SectionCapsule(
                 icon = (if (inMore) sectionIcon(shown) else null) ?: DrawScope::drawMoreIcon,
                 active = lit == MORE_SLOT,
                 iconColors = iconColors,
-                modifier = Modifier.morphSource(MorphKey.More),
+                modifier = Modifier.morphSource(MorphKey.More).then(ritualSource),
             )
         }
     }

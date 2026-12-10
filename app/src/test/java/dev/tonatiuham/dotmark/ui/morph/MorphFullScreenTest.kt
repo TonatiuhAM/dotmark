@@ -475,6 +475,12 @@ class MorphFullScreenTest {
         rule.waitUntil(5_000) { app.file.readText() == decided(*tasks) }
     }
 
+    /** Until the ritual has ended: what ends it runs in the main thread, which only idles for what asks for it. */
+    private fun waitForHome() = rule.waitUntil(5_000) {
+        rule.waitForIdle()
+        viewModel.screen.value == Screen.Home
+    }
+
     private val storedDate: LocalDate? get() = viewModel.settings.value.lastRitualDate
 
     /** The ritual comes out of its row as the menu fades, and left in [way] goes back to "Más", over the screen it leads to. */
@@ -497,7 +503,7 @@ class MorphFullScreenTest {
             assertEquals("at its place", menu.center.x, it.center.x, 1.5f)
         }
         assertNull("the menu is gone", opening.last().menu)
-        assertNothingUnderIsRead()
+        for (tag in listOf(SHELL_LIST_TAG, SHELL_TITLE_TAG, SECTION_CAPSULE_TAG)) assertEquals(tag, 0, count(tag))
         waitForTheCard()
         assertNothingWritten()
 
@@ -532,7 +538,7 @@ class MorphFullScreenTest {
     fun theRitualIsItsRowGrownAndItsLastCardTakesItToMas() {
         assertTheRitualIsItsRowGrown {
             rule.onNodeWithText("Hecha").performClick()
-            rule.waitUntil(5_000) { viewModel.screen.value == Screen.Home }
+            waitForHome()
         }
         assertEquals(decided("vieja"), app.file.readText())
         assertEquals("the date of today", LocalDate.of(2026, 12, 2), storedDate)
@@ -559,15 +565,16 @@ class MorphFullScreenTest {
     }
 
     /** Left in [way] after one decision and opened again as it shrinks: a ritual like any other, and the only one. */
-    private fun assertItStartsAnewAsItShrinks(way: () -> Unit, again: () -> Unit) {
+    private fun assertItStartsAnewAsItShrinks(way: () -> Unit, again: (more: Offset) -> Unit) {
         launchRitual(old = listOf("vieja", "otra"))
+        val more = more().center
         openRitual()
         decideDone("vieja")
         waitForTheCard()
 
         midFlight(5, way)
         assertEquals("it is left", RitualPhase.Inactive, ritualPhase())
-        again()
+        again(more)
         settle()
         rule.mainClock.advanceTimeBy(2_000)
         waitForTheCard()
@@ -577,7 +584,7 @@ class MorphFullScreenTest {
         assertEquals("one screen of it", 1, count(RITUAL_SCREEN_TAG))
 
         decideDone("vieja", "otra")
-        rule.waitUntil(5_000) { viewModel.screen.value == Screen.Home }
+        waitForHome()
         rule.waitForIdle()
         assertEquals("and the date", LocalDate.of(2026, 12, 2), storedDate)
         assertEquals(0, count(RITUAL_SCREEN_TAG))
@@ -585,7 +592,7 @@ class MorphFullScreenTest {
 
     @Test
     fun leftByBackAndOpenedAgainAsItShrinksTheRitualStartsAnew() {
-        assertItStartsAnewAsItShrinks(::back) { touch(listOf(Offset(367f, 677f))) }
+        assertItStartsAnewAsItShrinks(::back) { more -> touch(listOf(more)) }
     }
 
     @Test
@@ -685,7 +692,7 @@ class MorphFullScreenTest {
         assertEquals(1, count(RITUAL_SCREEN_TAG))
         assertBounds("it fills the content", tagged(CONTENT_PANE_TAG), tagged(RITUAL_SCREEN_TAG))
         decideDone("vieja", "otra")
-        rule.waitUntil(5_000) { viewModel.screen.value == Screen.Home }
+        waitForHome()
         rule.waitForIdle()
         assertEquals(0, count(RITUAL_SCREEN_TAG))
         assertEquals(1, count(SHELL_TITLE_TAG))

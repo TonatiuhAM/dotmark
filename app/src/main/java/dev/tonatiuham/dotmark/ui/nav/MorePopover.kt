@@ -53,11 +53,13 @@ import dev.tonatiuham.dotmark.ui.layout.drawCanceladasIcon
 import dev.tonatiuham.dotmark.ui.layout.drawMigradasIcon
 import dev.tonatiuham.dotmark.ui.layout.drawRitualIcon
 import dev.tonatiuham.dotmark.ui.layout.navIconColors
+import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.morph.MorphKind
 import dev.tonatiuham.dotmark.ui.morph.MorphSurface
 import dev.tonatiuham.dotmark.ui.morph.morphClose
 import dev.tonatiuham.dotmark.ui.morph.morphOption
+import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.PressFeedback
 import dev.tonatiuham.dotmark.ui.motion.rememberPressFeedback
@@ -117,7 +119,7 @@ private fun moreIcon(list: ListScreen): SectionIcon = when (list) {
  * title is "Más". Its three rows, Migradas, Canceladas and "Ritual de migración", are buttons of at least 48 dp with their
  * icon, active for the [shown] section, and their label in `bodyLarge`, which wraps and is never cut; the ritual row ends with
  * "✓ hecho hoy" while [ritualDoneToday]. No row has a selection background or marker. Choosing a list calls [onSelect];
- * the ritual row calls [onRitual] when [ritualEnabled], else only [onDismiss] (a read-only file, ADR-177). A press scales the
+ * the ritual row, which becomes the ritual, calls [onRitual] when [ritualEnabled], else only [onDismiss] (a read-only file, ADR-177). A press scales the
  * row to `press.scale.control` and brightens the whole popover (NAV-21, ADR-168).
  */
 @Composable
@@ -136,6 +138,7 @@ fun MorePopover(
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val start = thumbSide == ThumbSide.Start
+    val host = LocalMorphHost.current
     val place = Modifier
         .fillMaxSize()
         .padding(
@@ -180,6 +183,7 @@ fun MorePopover(
             }
             // In a read-only file the ritual's row only closes the popover.
             val ritualRow = Modifier.morphOption(MoreSections.size)
+            val comesOut = if (host?.isRitualOfMenu == true) Modifier.morphSource(MorphKey.Ritual, radius = Radii.row) else Modifier
             MoreRow(
                 label = RITUAL_MENU_ENTRY,
                 icon = DrawScope::drawRitualIcon,
@@ -188,7 +192,7 @@ fun MorePopover(
                 source = sources[MoreSections.size],
                 press = presses[MoreSections.size],
                 onClick = if (ritualEnabled) onRitual else onDismiss,
-                modifier = if (ritualEnabled) ritualRow else ritualRow.morphClose(),
+                modifier = if (ritualEnabled) ritualRow.then(comesOut) else ritualRow.morphClose(),
                 trailing = if (ritualDoneToday) RITUAL_DONE_TODAY_MARK else null,
             )
         }
