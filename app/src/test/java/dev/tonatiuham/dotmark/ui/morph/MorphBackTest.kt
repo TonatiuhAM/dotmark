@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.Screen
@@ -256,7 +257,7 @@ class MorphBackTest {
 
     /** What is open in the view model: what one "Atrás" has to close a part of. */
     private fun AppViewModel.openNow(): List<Any> =
-        listOf(composer.value != null, menuOpen.value, discardOpen.value, formatListOpen.value, filterSheet.value != null, screen.value)
+        listOf(composer.value != null, editTarget.value != null, menuOpen.value, discardOpen.value, formatListOpen.value, filterSheet.value != null, screen.value)
 
     /**
      * The host takes "Atrás" before anything else, so the top of its stack has to be what [AppViewModel.onBack] closes
@@ -274,6 +275,11 @@ class MorphBackTest {
             "the composer and the menu" to {
                 openMenu()
                 openComposer()
+            },
+            "the edit panel" to { openEdit(checkNotNull(current.value), checkNotNull(current.value).rows.first()) },
+            "the composer of a child" to {
+                openEdit(checkNotNull(current.value), checkNotNull(current.value).rows.first())
+                openChildComposer(NewEntryKind.TASK)
             },
         )
         for ((name, arrange) in states) {
