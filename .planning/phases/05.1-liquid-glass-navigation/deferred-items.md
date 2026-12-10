@@ -27,3 +27,4 @@
 - Settings' time sheet may propose a time chosen in an earlier opening (found by reading the code while fixing the entry above, not reproduced): `SettingsScreen` keys the picker with `openings`, a plain `remember` that starts at 0 again after a recreation, and the state of the picker is saved
   status: open
   **What:** after a fold or the death of the process, the picker of one notification could show a time chosen for another and never saved; saving it stores that time. It does not touch the markdown file. Also, `editing` is saved, so after the process dies the sheet could open by itself when Settings is opened. To reproduce before fixing.
+  **Update 05.1-24:** the first half was real and is fixed: after a fold the picker lost the hour chosen in it. The count of openings is now saved with the rest (`MorphPanelsTest#afterAFoldThePickerOfAnotherOpeningShowsTheStoredTime`). The second half (the sheet opening by itself after the process dies) is still open.
