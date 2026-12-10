@@ -1,5 +1,6 @@
 package dev.tonatiuham.dotmark.ui.morph
 
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -36,10 +38,16 @@ import dev.tonatiuham.dotmark.domain.settings.NotificationKind
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.Springs
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -142,6 +150,12 @@ internal class MorphHostState(
 
     private val origins = HashMap<MorphKey, MorphOrigin>()
 
+    /** What closes each open surface. */
+    private val dismissals = HashMap<MorphKey, () -> Unit>()
+
+    /** Whether something is open, so "Atrás" is for it. */
+    val isAnyOpen: Boolean get() = asked.isNotEmpty()
+
     /**
      * The spring of a flight: [Springs.morphOpen] when the key enters, [Springs.morphClose] when it leaves.
      */
@@ -150,13 +164,15 @@ internal class MorphHostState(
         spring(token.dampingRatio, token.stiffness, Rect.VisibilityThreshold)
     }
 
-    /** The surface of [key] opens: it goes on top of the open ones. */
-    fun open(key: MorphKey) {
+    /** The surface of [key] opens: it goes on top of the open ones. [onDismiss] is what "Atrás" does to it. */
+    fun open(key: MorphKey, onDismiss: () -> Unit) {
+        dismissals[key] = onDismiss
         if (key !in asked) asked = asked + key
     }
 
     /** The surface of [key] closes, or is gone. */
     fun close(key: MorphKey) {
+        dismissals.remove(key)
         asked = asked - key
     }
 
@@ -227,7 +243,7 @@ internal class MorphHostState(
             flight?.cancel()
             flight = this@coroutineScope.launch {
                 when {
-                    turnsRound -> rewind(next)
+                    turnsRound -> rewind(next, keepsSpeed = true)
                     reduceMotion() -> withContext(FullSpeed) { state.animateTo(next) }
                     else -> state.animateTo(next)
                 }
@@ -238,18 +254,67 @@ internal class MorphHostState(
     }
 
     /**
-     * Takes the flight under way back to [start], where it began, by the way it came and from the speed it has. Nothing can
-     * jump on it. `animateTo(start)` would also turn it round, but Compose then adds the speed of the new flight to that of
+     * "Atrás" with its gesture (spec 18 section 3.5): the surface on top follows [progress] a part of the way to its origin,
+     * and when the gesture ends it is dismissed and goes on from there. A gesture that is taken back cancels this, and in
+     * [scope] the surface goes back to its place. With reduce motion, or if it starts in the middle of a flight, the gesture
+     * moves nothing until it ends; with no gesture (a button) [progress] is empty and only the dismissal is left.
+     */
+    suspend fun back(progress: Flow<Float>, scope: CoroutineScope) {
+        val stack = asked
+        val top = stack.lastOrNull() ?: return progress.collect()
+        val follows = !reduceMotion() && !isMoving && heading == stack && state.targetState == stack
+        if (!follows) {
+            progress.collect()
+        } else {
+            try {
+                follow(progress, stack)
+            } catch (e: CancellationException) {
+                armed = emptySet()
+                if (isMoving && asked == stack) {
+                    flight?.cancel()
+                    flight = scope.launch { rewind(stack, keepsSpeed = false) }
+                }
+                throw e
+            }
+        }
+        dismissals[top]?.invoke()
+    }
+
+    /** Seeks the close of the top of [stack] with the gesture. Nothing else moves the transition while [asked] is that stack. */
+    private suspend fun follow(progress: Flow<Float>, stack: List<MorphKey>) {
+        val top = stack.last()
+        var started = false
+        progress.conflate().collect { finger ->
+            if (!started) {
+                started = true
+                val how = decide(top, closing = true)
+                flights = flights + (top to how)
+                if (how == MorphFlight.Morph) {
+                    armed = setOf(top)
+                    withFrameNanos {}
+                    withFrameNanos {}
+                }
+                direct = true
+                flying = setOf(top)
+            }
+            if (asked == stack) state.seekTo((finger * MorphTokens.BACK_SEEK_MAX).coerceIn(0f, 1f), stack - top)
+            armed = emptySet()
+        }
+    }
+
+    /**
+     * Takes the flight under way back to [start], where it began, by the way it came and, if it [keepsSpeed], from the speed
+     * it has. Nothing can jump on it. `animateTo(start)` would also turn it round, but Compose then adds the speed of the new flight to that of
      * the old one, which goes on underneath, and the surface lurches forward before it turns.
      */
-    private suspend fun rewind(start: List<MorphKey>) {
+    private suspend fun rewind(start: List<MorphKey>, keepsSpeed: Boolean) {
         val target = state.targetState
         val lasts = transition.totalDurationNanos / 1_000_000_000f
         coroutineScope {
             val fraction = Animatable(state.fraction, visibilityThreshold = 0.001f)
             val follow = launch { snapshotFlow { fraction.value }.collect { state.seekTo(it.coerceIn(0f, 1f), target) } }
             val spring = spring<Float>(Springs.morphClose.dampingRatio, Springs.morphClose.stiffness)
-            fraction.animateTo(0f, spring, initialVelocity = if (lasts > 0f) 1f / lasts else 0f)
+            fraction.animateTo(0f, spring, initialVelocity = if (keepsSpeed && lasts > 0f) 1f / lasts else 0f)
             follow.cancel()
         }
         state.snapTo(start)
@@ -277,6 +342,8 @@ internal val LocalMorphHost = staticCompositionLocalOf<MorphHostState?> { null }
  * The one place every morph of the app happens in (spec 18 section 4.1, ADR-235): a [SharedTransitionLayout] that fills the
  * window, at the root, above both panes, so an origin in one pane and what it opens in the other are in the same scope.
  *
+ * "Atrás" is the host's while something is open, and closes what was opened last; then it is of whoever composes this one.
+ *
  * It is composed unconditionally, in both pane forms and with reduce motion on or off: a layout that came and went would
  * change the identity of everything inside it and lose its saved state on a fold (ADR-214).
  */
@@ -293,6 +360,8 @@ internal fun MorphHost(content: @Composable () -> Unit) {
             MorphHostState(this, state, transition, { window }, { reduceMotion }, { keyboard() })
         }
         CompositionLocalProvider(LocalMorphHost provides host) { content() }
+        val scope = rememberCoroutineScope()
+        PredictiveBackHandler(enabled = host.isAnyOpen) { events -> host.back(events.map { it.progress }, scope) }
         LaunchedEffect(host) { host.fly() }
     }
 }

@@ -140,7 +140,10 @@ class MorphBackTest {
         assertEquals("it is the same composer", id, app.viewModel.composer.value?.id)
         rule.onNodeWithTag(COMPOSER_TEXT_TAG).assertTextContains("llamar")
         rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
-        rule.waitUntil(5_000) { app.viewModel.composer.value == null && !app.viewModel.busy.value }
+        rule.waitUntil(5_000) {
+            rule.waitForIdle()
+            app.viewModel.composer.value == null && !app.viewModel.busy.value
+        }
         assertEquals("it takes taps", 1, app.file.readLines().count { it == "- [ ] llamar" })
     }
 

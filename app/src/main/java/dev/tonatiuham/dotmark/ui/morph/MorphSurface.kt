@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -176,7 +177,7 @@ internal fun MorphSurface(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val host = LocalMorphHost.current
-    val shown = if (host == null) rememberOwnTransition(open) else host.rememberTransitionOf(key, open)
+    val shown = if (host == null) rememberOwnTransition(open) else host.rememberTransitionOf(key, open, onDismiss)
     // Not an `AnimatedVisibility`: it keeps its content two frames after the transition ends, and with the flight over the
     // shared bounds would give it those at its full size.
     val seen = if (host == null) shown.currentState || shown.targetState else host.isShown(key)
@@ -210,9 +211,10 @@ private fun PlacedWhile(shown: () -> Boolean, modifier: Modifier, content: @Comp
 /** Keeps [key] in the host's list while [open], and follows the host's one transition. */
 @OptIn(ExperimentalTransitionApi::class)
 @Composable
-private fun MorphHostState.rememberTransitionOf(key: MorphKey, open: Boolean): Transition<Boolean> {
+private fun MorphHostState.rememberTransitionOf(key: MorphKey, open: Boolean, onDismiss: () -> Unit): Transition<Boolean> {
+    val dismiss by rememberUpdatedState(onDismiss)
     DisposableEffect(this, key, open) {
-        if (open) open(key)
+        if (open) open(key) { dismiss() }
         onDispose { if (open) close(key) }
     }
     return transition.createChildTransition(label = "surface") { key in it }

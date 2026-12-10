@@ -14,6 +14,12 @@ internal object MorphTokens {
     /** The part of the expansion a text field waits for to ask for the focus, so the keyboard does not move the flight. */
     const val FOCUS_FROM: Float = 0.6f
 
+    /**
+     * The part of a close that a whole back gesture goes through (spec 18 section 3.5). It is a part of its time, and a
+     * spring does most of its way early. To be felt on the Fold in plan 05.1-21.
+     */
+    const val BACK_SEEK_MAX: Float = 0.25f
+
     /** How far the icon of an origin turns while it fades, in degrees (spec 18 section 4.3). */
     const val ICON_TURN: Float = 45f
 
