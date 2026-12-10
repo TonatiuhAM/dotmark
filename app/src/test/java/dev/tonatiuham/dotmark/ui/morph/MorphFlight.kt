@@ -4,6 +4,9 @@ import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -88,31 +91,35 @@ internal fun windowPixels(activity: Activity): Bitmap {
     return Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
 }
 
-/** The app a test opened: its state and its file. */
-internal class LaunchedApp(val viewModel: AppViewModel, val file: File)
+/** The app a test opened: its state, its file and the panes it is shown in, which a test can change as a fold does. */
+internal class LaunchedApp(val viewModel: AppViewModel, val file: File, layout: PaneLayout) {
+    var layout by mutableStateOf(layout)
+}
 
-/** The real app over a file in [folder] with one day of thirty tasks, on [layout] and for the given hand. */
+/** The real app over a file in [folder] with one day of [tasks], thirty by default, on [layout] and for the given hand. */
 internal fun ComposeContentTestRule.launchApp(
     folder: TemporaryFolder,
     layout: PaneLayout = PaneLayout.ONE,
     leftHanded: Boolean = false,
     glass: GlassBackend? = null,
+    tasks: List<String> = (1..30).map { "tarea $it" },
 ): LaunchedApp {
     val today = LocalDate.of(2026, 12, 2)
-    val lines = listOf("# 2026", "", dayHeading(today)) + (1..30).map { "- [ ] tarea $it" }
+    val lines = listOf("# 2026", "", dayHeading(today)) + tasks.map { "- [ ] $it" }
     val file = folder.newFile("bujo.md").also { it.writeText(lines.joinToString("\n", postfix = "\n")) }
     val preferences = InMemoryPreferencesStore()
     runBlocking { preferences.setLeftHanded(leftHanded) }
     val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher())
     runBlocking { repository.setActiveFile(file.absolutePath) }
     val viewModel = AppViewModel(AppContainer(repository, preferences, PermissionChecker { true }, Clock { today }))
+    val app = LaunchedApp(viewModel, file, layout)
     setContent {
         val backend = glass ?: LocalGlassBackend.current
-        CompositionLocalProvider(LocalGlassBackend provides backend) { AppRoot(viewModel, paneLayout = layout) }
+        CompositionLocalProvider(LocalGlassBackend provides backend) { AppRoot(viewModel, paneLayout = app.layout) }
     }
     waitUntil(5_000) {
         onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().size == 1 && viewModel.settings.value.leftHanded == leftHanded
     }
     waitForIdle()
-    return LaunchedApp(viewModel, file)
+    return app
 }

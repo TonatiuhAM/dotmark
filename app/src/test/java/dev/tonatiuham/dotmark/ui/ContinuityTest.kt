@@ -270,6 +270,17 @@ class ContinuityTest {
         }
     }
 
+    /** The filter is a popover of 320 dp at most, inside the content pane (spec 18 section 3.4), in both layouts. */
+    private fun assertFilterWidth(layout: PaneLayout) {
+        rule.waitForIdle()
+        val filter = paneBounds("Aplicar filtro")
+        assertTrue("the filter is at most 320 dp wide: ${filter.width}", filter.width <= with(rule.density) { 320.dp.toPx() } + onePx())
+        assertInsideContentPane("the filter", filter)
+        if (layout == PaneLayout.TWO) {
+            assertEquals("the navigation pane stays at 1/3", windowWidth() / 3f, bounds(NAV_PANE_TAG).width, onePx())
+        }
+    }
+
     private fun pressBack() {
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
@@ -476,13 +487,13 @@ class ContinuityTest {
         flip(PaneLayout.TWO)
         assertEquals("the filter sheet is still open", 1, count(FILTER_APPLY_TAG))
         rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").assertIsOn()
-        assertSheetWidth("Aplicar filtro", PaneLayout.TWO)
+        assertFilterWidth(PaneLayout.TWO)
         assertPlusPlace(PaneLayout.TWO, leftHanded)
 
         flip(PaneLayout.ONE)
         assertEquals(1, count(FILTER_APPLY_TAG))
         rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").assertIsOn()
-        assertSheetWidth("Aplicar filtro", PaneLayout.ONE)
+        assertFilterWidth(PaneLayout.ONE)
         assertPlusPlace(PaneLayout.ONE, leftHanded)
         assertArrayEquals("a layout change writes nothing", before, file.readBytes())
     }
@@ -563,12 +574,12 @@ class ContinuityTest {
         flip(PaneLayout.TWO)
         assertEquals("the filter sheet is still open", 1, count(FILTER_APPLY_TAG))
         rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").assertIsOn()
-        assertSheetWidth("Aplicar filtro", PaneLayout.TWO)
+        assertFilterWidth(PaneLayout.TWO)
 
         flip(PaneLayout.ONE)
         assertEquals(1, count(FILTER_APPLY_TAG))
         rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").assertIsOn()
-        assertSheetWidth("Aplicar filtro", PaneLayout.ONE)
+        assertFilterWidth(PaneLayout.ONE)
         assertTrue(
             "the chosen tag is a draft until Aplicar",
             !viewModel.views.value.getValue(ViewKey.OfList(ListScreen.PENDIENTES)).filter.isActive,

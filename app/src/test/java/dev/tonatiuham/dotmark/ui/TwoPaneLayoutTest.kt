@@ -195,15 +195,14 @@ class TwoPaneLayoutTest {
     }
 
     /**
-     * Opens the filter sheet with the clock paused and returns its bounds on the first frame it is drawn (scaled down to
-     * `SHEET_SCALE` around its origin) and once it has settled.
+     * Opens the filter with the clock paused and returns its bounds on the first frame it is drawn and once it has settled.
      */
-    private fun filterSheetGrowth(viewModel: AppViewModel): Pair<Rect, Rect> {
+    private fun filterGrowth(viewModel: AppViewModel): Pair<Rect, Rect> {
         rule.mainClock.autoAdvance = false
         rule.runOnUiThread { viewModel.openFilter() }
         var frames = 0
         while (paneTitleCount(APPLY_FILTER_LABEL) == 0) {
-            check(frames++ < 30) { "the filter sheet never appeared" }
+            check(frames++ < 30) { "the filter never appeared" }
             rule.mainClock.advanceTimeByFrame()
         }
         val first = rule.onNode(hasPaneTitle(APPLY_FILTER_LABEL)).fetchSemanticsNode().boundsInRoot
@@ -213,41 +212,45 @@ class TwoPaneLayoutTest {
         return first to settled
     }
 
-    private fun assertGrowsFromTheBottomCorner(end: Boolean, growth: Pair<Rect, Rect>, layout: String) {
+    /** On two panes there is no circle to grow from: it fades in with a short scale, where it stays (spec 18 section 3.5). */
+    private fun assertFadesInItsPlace(growth: Pair<Rect, Rect>, layout: String) {
         val (first, settled) = growth
-        assertTrue("$layout: the sheet starts smaller ($first, $settled)", first.width < settled.width - 2 * onePx())
-        assertEquals("$layout: its bottom edge stays put", settled.bottom, first.bottom, onePx())
-        if (end) {
-            assertEquals("$layout: it grows from the bottom end corner, where the + is", settled.right, first.right, onePx())
-        } else {
-            assertEquals("$layout: it grows from the bottom start corner, where the + is", settled.left, first.left, onePx())
-        }
+        assertTrue("$layout: it starts a little smaller ($first, $settled)", first.width < settled.width && first.width > settled.width * 0.9f)
+        assertEquals("$layout: at its place", settled.center.x, first.center.x, 2 * onePx())
+        assertEquals("$layout: at its place", settled.center.y, first.center.y, 2 * onePx())
+    }
+
+    /** On one pane it is the circle that grows (spec 18 section 3.4). */
+    private fun assertGrowsFromTheCircle(circle: Rect, growth: Pair<Rect, Rect>, layout: String) {
+        val (first, settled) = growth
+        assertEquals("$layout: it starts on the circle", circle, first)
+        assertTrue("$layout: and grows ($settled)", settled.width > circle.width && settled.height > circle.height)
     }
 
     @Test
     @Config(qualifiers = INNER_SCREEN)
-    fun theFilterSheetGrowsFromThePlusCornerOnTwoPanes() {
+    fun theFilterFadesInOnTwoPanes() {
         val (viewModel, _) = launch(journal()) { titleShown() }
-        assertGrowsFromTheBottomCorner(end = true, filterSheetGrowth(viewModel), "two panes, right-handed")
+        assertFadesInItsPlace(filterGrowth(viewModel), "two panes, right-handed")
     }
 
     @Test
     @Config(qualifiers = INNER_SCREEN)
-    fun theFilterSheetGrowsFromThePlusCornerOnTwoPanesLeftHanded() {
+    fun theFilterFadesInOnTwoPanesLeftHanded() {
         val (viewModel, _) = launch(journal(), leftHanded = true) { titleShown() && it.settings.value.leftHanded }
-        assertGrowsFromTheBottomCorner(end = false, filterSheetGrowth(viewModel), "two panes, left-handed")
+        assertFadesInItsPlace(filterGrowth(viewModel), "two panes, left-handed")
     }
 
     @Test
-    fun theFilterSheetGrowsFromThePlusCornerOnOnePane() {
+    fun theFilterGrowsFromItsCircleOnOnePane() {
         val (viewModel, _) = launch(journal()) { titleShown() }
-        assertGrowsFromTheBottomCorner(end = true, filterSheetGrowth(viewModel), "one pane, right-handed")
+        assertGrowsFromTheCircle(descriptionBounds("Filtros"), filterGrowth(viewModel), "one pane, right-handed")
     }
 
     @Test
-    fun theFilterSheetGrowsFromThePlusCornerOnOnePaneLeftHanded() {
+    fun theFilterGrowsFromItsCircleOnOnePaneLeftHanded() {
         val (viewModel, _) = launch(journal(), leftHanded = true) { titleShown() && it.settings.value.leftHanded }
-        assertGrowsFromTheBottomCorner(end = false, filterSheetGrowth(viewModel), "one pane, left-handed")
+        assertGrowsFromTheCircle(descriptionBounds("Filtros"), filterGrowth(viewModel), "one pane, left-handed")
     }
 
     @Test

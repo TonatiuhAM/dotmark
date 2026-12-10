@@ -277,6 +277,11 @@ class MorphBackTest {
                 navigate(Screen.Entries(ListScreen.MIGRADAS))
                 openMenu()
             },
+            "the filter" to { openFilter() },
+            "the filter over a section" to {
+                navigate(Screen.Entries(ListScreen.MIGRADAS))
+                openFilter()
+            },
             "the composer and the menu" to {
                 openMenu()
                 openComposer()
