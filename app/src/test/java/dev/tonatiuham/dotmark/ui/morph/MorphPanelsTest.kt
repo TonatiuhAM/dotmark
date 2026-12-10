@@ -280,12 +280,12 @@ class MorphPanelsTest {
         for ((where, tap) in ways) {
             rule.mainClock.autoAdvance = false
             tapScrim()
-            frames(4)
+            frames(6)
             assertTrue("$where: it is closing", checkNotNull(whatHappened()).width < rest.width)
             tap()
             rule.mainClock.autoAdvance = true
             rule.waitForIdle()
-            assertBounds("a tap $where opens it again", rest, checkNotNull(whatHappened()))
+            assertBounds("a tap $where opens it again", rest, checkNotNull(whatHappened()) { "$where: it is gone" })
             assertTrue(viewModel.discardOpen.value)
         }
     }
@@ -477,7 +477,7 @@ class MorphPanelsTest {
         choose(8)
         rule.mainClock.autoAdvance = false
         tapScrim()
-        frames(4)
+        frames(6)
         assertTrue("it is closing", checkNotNull(picker()).width < rest.width)
         tapScrim()
         rule.mainClock.autoAdvance = true

@@ -8,13 +8,16 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import dev.tonatiuham.dotmark.domain.settings.NotificationKind
+import dev.tonatiuham.dotmark.ui.morph.MorphKey
+import dev.tonatiuham.dotmark.ui.morph.MorphKind
+import dev.tonatiuham.dotmark.ui.morph.MorphSurface
 import dev.tonatiuham.dotmark.ui.sheets.ConfirmButton
-import dev.tonatiuham.dotmark.ui.sheets.GlassSheet
-import dev.tonatiuham.dotmark.ui.sheets.SheetOrigin
 import dev.tonatiuham.dotmark.ui.theme.DotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
@@ -56,11 +59,12 @@ internal fun timePickerRoles(colors: DotmarkColors): TimePickerRoles = TimePicke
 )
 
 /**
- * The time picker of a notification (spec 15 section 2): the Material 3 [TimePicker] in a 24-hour dial inside an
- * in-window glass sheet, never a `TimePickerDialog`, which is a separate window and would break the native glass
- * (UI-SPEC "Component Inventory"). The dial uses neutral roles, not the accent. The time applies only on the single accent
- * button "Guardar hora" (ADR-153); closing the sheet any other way (the scrim, back) keeps the stored time. [initial] is
- * the stored time.
+ * The time picker of a notification (spec 15 section 2): the Material 3 [TimePicker] in a 24-hour dial, on the glass panel
+ * the time button of [kind] becomes (spec 18 section 3.4 row 12), never a `TimePickerDialog`, which is a separate window and
+ * would break the native glass (UI-SPEC "Component Inventory"). The dial uses neutral roles, not the accent. The time
+ * applies only on the single accent button "Guardar hora" (ADR-153); closing the sheet any other way (the scrim, back) keeps
+ * the stored time. The dial of each opening, the [id], starts from [initial], the stored time. [onReopen] is what a tap that
+ * turns its close round does ([MorphSurface]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,10 +74,21 @@ fun TimePickerSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
+    kind: NotificationKind = NotificationKind.RITUAL,
+    id: Any = Unit,
+    onReopen: () -> Unit = {},
 ) {
     val roles = timePickerRoles(LocalDotmarkColors.current)
-    val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
-    GlassSheet(title = SAVE_TIME_LABEL, visible = visible, origin = SheetOrigin, onDismiss = onDismiss, modifier = modifier.testTag(TIME_PICKER_SHEET_TAG)) {
+    val state = key(id) { rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true) }
+    MorphSurface(
+        key = MorphKey.Time(kind),
+        open = visible,
+        kind = MorphKind.Panel,
+        title = SAVE_TIME_LABEL,
+        onDismiss = onDismiss,
+        modifier = modifier.testTag(TIME_PICKER_SHEET_TAG),
+        onReopen = onReopen,
+    ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             TimePicker(
                 state = state,

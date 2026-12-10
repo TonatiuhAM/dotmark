@@ -229,8 +229,12 @@ internal class MorphHostState(
         asked = asked + key
     }
 
-    /** The surface of [key] closes, or is gone. */
-    fun close(key: MorphKey) {
+    /**
+     * The surface of [key] that opened with this [onDismiss] closes, or is gone. While one screen gives way to another both
+     * may have that of one key: the one that goes does not close the one that stays.
+     */
+    fun close(key: MorphKey, onDismiss: () -> Unit) {
+        if (dismissals[key] !== onDismiss) return
         dismissals.remove(key)
         asked = asked - key
     }

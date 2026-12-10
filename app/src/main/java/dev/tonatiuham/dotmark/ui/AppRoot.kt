@@ -443,6 +443,7 @@ internal fun EntriesScreen(
                     text = if (discardIsNote) NOTE_CHANGED_BANNER_TEXT else DISCARD_BANNER_TEXT,
                     actionLabel = ACTION_WHAT_HAPPENED,
                     onAction = viewModel::openDiscard,
+                    actionModifier = Modifier.morphSource(MorphKey.Discard),
                 )
             }
         },
@@ -516,8 +517,7 @@ internal fun EntriesScreen(
             Notices(viewModel, noticePosition, NoticeLayer.UNDO)
             Sheets(viewModel, thumbSide, editTarget, editReturn)
             Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
-            val discarded = discard
-            if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = viewModel::closeDiscard)
+            WhatHappened(viewModel)
         },
     )
 }
@@ -633,7 +633,6 @@ private fun RitualHost(app: AppViewModel, thumbSide: ThumbSide) {
     val busy by ritual.busy.collectAsStateWithLifecycle()
     val discard by app.discard.collectAsStateWithLifecycle()
     val discardIsNote by app.discardIsNote.collectAsStateWithLifecycle()
-    val discardOpen by app.discardOpen.collectAsStateWithLifecycle()
     val tagColor = { name: String -> tagAccent(name).color() }
 
     DisposableEffect(ritual) {
@@ -661,6 +660,7 @@ private fun RitualHost(app: AppViewModel, thumbSide: ThumbSide) {
                     text = if (discardIsNote) NOTE_CHANGED_BANNER_TEXT else DISCARD_BANNER_TEXT,
                     actionLabel = ACTION_WHAT_HAPPENED,
                     onAction = app::openDiscard,
+                    actionModifier = Modifier.morphSource(MorphKey.Discard),
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .statusBarsPadding()
@@ -675,8 +675,7 @@ private fun RitualHost(app: AppViewModel, thumbSide: ThumbSide) {
                     .navigationBarsPadding()
                     .padding(start = Spacing.lg, end = Spacing.lg, bottom = RitualControlHeight + Spacing.xl + Spacing.lg),
             )
-            val discarded = discard
-            if (discardOpen && discarded != null) DiscardPanel(info = discarded, onClose = app::closeDiscard)
+            WhatHappened(app)
         },
     )
 }
@@ -755,6 +754,16 @@ private fun <T : Any> Held(value: T?, content: @Composable (held: T, visible: Bo
     val last = remember { Last<T>() }
     if (value != null) last.value = value
     last.value?.let { content(it, value != null) }
+}
+
+/** The panel "Ver qué pasó", over the entry screens and the ritual. */
+@Composable
+private fun WhatHappened(app: AppViewModel) {
+    val discard by app.discard.collectAsStateWithLifecycle()
+    val open by app.discardOpen.collectAsStateWithLifecycle()
+    Held(discard.takeIf { open }) { info, visible ->
+        DiscardPanel(info = info, onClose = app::closeDiscard, visible = visible, onReopen = app::openDiscard)
+    }
 }
 
 /**

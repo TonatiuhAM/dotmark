@@ -3,7 +3,6 @@ package dev.tonatiuham.dotmark.ui.settings
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -73,6 +72,8 @@ import dev.tonatiuham.dotmark.ui.components.rememberNoticeTimeoutMillis
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
+import dev.tonatiuham.dotmark.ui.morph.MorphKey
+import dev.tonatiuham.dotmark.ui.morph.morphSource
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Radii
 import dev.tonatiuham.dotmark.ui.theme.Spacing
@@ -188,14 +189,13 @@ fun SettingsScreen(
     val requestNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         callbacks.onNotificationPermissionResult()
     }
-    // The sheet keeps its last time while it plays its exit; each opening gets a fresh picker state.
+    // The sheet keeps its last time while it plays its exit; each opening gets a fresh picker state. Their count outlives a
+    // fold, as what is chosen in a picker does, so no opening finds what was chosen in another one.
     var editing by rememberSaveable { mutableStateOf<NotificationKind?>(null) }
     var lastEditing by remember { mutableStateOf<NotificationKind?>(null) }
-    var openings by remember { mutableIntStateOf(0) }
+    var openings by rememberSaveable { mutableIntStateOf(0) }
     val kindOnSheet = editing
     if (kindOnSheet != null) lastEditing = kindOnSheet
-    // Back closes the open time sheet first, then the root leaves the settings (UI-SPEC "Back behavior").
-    BackHandler(enabled = kindOnSheet != null) { editing = null }
     val timeSheetOpen = kindOnSheet != null
     DisposableEffect(timeSheetOpen) {
         callbacks.onTimeSheetOpen(timeSheetOpen)
@@ -278,15 +278,21 @@ fun SettingsScreen(
                 }
                 overlays()
                 lastEditing?.let { kind ->
-                    key(openings) {
+                    key(kind) {
                         TimePickerSheet(
                             initial = settings.notification(kind).time,
                             onConfirm = { time ->
-                                callbacks.onNotificationTime(kind, time)
-                                editing = null
+                                // A second tap may come before the sheet knows that it closes.
+                                if (editing != null) {
+                                    callbacks.onNotificationTime(kind, time)
+                                    editing = null
+                                }
                             },
                             onDismiss = { editing = null },
                             visible = kindOnSheet != null,
+                            kind = kind,
+                            id = openings,
+                            onReopen = { editing = kind },
                         )
                     }
                 }
@@ -512,7 +518,9 @@ private fun NotificationsSection(
                     label = setting.time.format(TimeFormat),
                     onClick = { onEditTime(kind) },
                     description = "${kind.displayName()} ${setting.time.format(TimeFormat)}",
-                    modifier = Modifier.testTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + kind.name),
+                    modifier = Modifier
+                        .morphSource(MorphKey.Time(kind), radius = Radii.surface)
+                        .testTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + kind.name),
                 )
                 Box(
                     modifier = Modifier

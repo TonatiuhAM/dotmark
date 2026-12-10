@@ -103,20 +103,19 @@ internal fun Modifier.flightTaps(taps: MorphTaps, unseen: () -> Boolean): Modifi
         .onPreviewKeyEvent { taps.closing && it.key != Key.Back && it.key != Key.Escape }
         .pointerInput(taps) {
             awaitPointerEventScope {
-                // Where a tap that turns the flight round went down, for as long as it is a tap.
+                // Where a tap that turns the flight round went down, for as long as it is a tap. It is a place of the root: the
+                // surface moves under the finger.
                 var start: Offset? = null
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     val change = event.changes.first()
-                    if (change.changedToDownIgnoreConsumed()) {
-                        val at = surface.place?.takeIf { it.isAttached }?.localToRoot(change.position)
-                        start = change.position.takeIf { at != null && taps.turnsAt(at) }
-                    }
+                    val at = surface.place?.takeIf { it.isAttached }?.localToRoot(change.position)
+                    if (change.changedToDownIgnoreConsumed()) start = at?.takeIf(taps::turnsAt)
                     val from = start
                     if (from == null && !taps.closing && !isUnseen()) continue
                     event.changes.forEach { it.consume() }
                     if (from == null) continue
-                    if ((change.position - from).getDistance() > viewConfiguration.touchSlop) start = null
+                    if (at == null || (at - from).getDistance() > viewConfiguration.touchSlop) start = null
                     if (change.changedToUpIgnoreConsumed() && start != null) {
                         start = null
                         taps.turn()
