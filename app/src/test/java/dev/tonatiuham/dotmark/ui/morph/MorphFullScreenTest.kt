@@ -2,6 +2,9 @@ package dev.tonatiuham.dotmark.ui.morph
 
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import dev.tonatiuham.dotmark.ui.sheets.CONFIRM_TASK
+import androidx.compose.ui.unit.toSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -11,6 +14,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.semantics.SemanticsActions
@@ -92,6 +96,9 @@ internal class WatchedGlass : GlassBackend {
         lateinit var marks: MutableList<Mark>
         private var place: LayoutCoordinates? = null
         val bounds: Rect? get() = place?.takeIf { it.isAttached }?.boundsInRoot()
+
+        /** Where it is laid out and how big, with nothing cut off by what it is in. */
+        val placed: Rect? get() = place?.takeIf { it.isAttached }?.let { Rect(it.positionInRoot(), it.size.toSize()) }
 
         override fun onPlaced(coordinates: LayoutCoordinates) {
             place = coordinates
@@ -837,6 +844,63 @@ class MorphFullScreenTest {
         val closing = fly("closing", ::back)
         assertIsTheScreen(closing.last().source)
         assertEquals("and end as they started", radius, closing.last().corner, 2f)
+    }
+
+    // ---- What they come out of, not drawn ----
+
+    /** Where the glass circles are laid out and how big, the hidden one too: the "+", Filtros and Configuración. */
+    private fun circles(glass: WatchedGlass): List<Rect> =
+        glass.surfaces.filter { it.params?.shape == CircleShape }.mapNotNull { it.placed }.sortedWith(compareBy({ it.top }, { it.left }))
+
+    /**
+     * While what [open] opens flies there and back, the glass circle it comes out of, which is not drawn, is laid out as at
+     * rest, as the other circles are: at its own size, in its own place. Laid out at the size of the flight, its shadow
+     * would be built anew in every frame for nothing that is seen (review CR-01).
+     */
+    private fun assertTheCirclesStayAsTheyAreWhileItFlies(glass: WatchedGlass, flying: () -> Boolean, open: () -> Unit) {
+        val rest = circles(glass)
+        assertEquals("the +, Filtros and Configuración", 3, rest.size)
+        for ((way, change) in listOf("opening" to open, "closing" to ::back)) {
+            val frames = rule.eachFrame(change = change) { flying() to circles(glass) }
+            assertTrue("$way: it flies", frames.count { it.first } > 3)
+            frames.forEachIndexed { i, (_, now) ->
+                assertEquals("$way, frame $i: the circles", rest.size, now.size)
+                rest.zip(now).forEach { (was, it) -> assertBounds("$way, frame $i: a circle", was, it) }
+            }
+        }
+    }
+
+    @Test
+    fun theCircleOfTheSettingsKeepsItsOwnSizeAndPlaceWhileTheyFly() {
+        val glass = WatchedGlass()
+        launch(glass = glass)
+        val window = window()
+        assertTheCirclesStayAsTheyAreWhileItFlies(glass, { seen(SETTINGS_SCREEN_TAG)?.let { it.width < window.width - 4f } == true }, ::tapControl)
+    }
+
+    @Test
+    fun thePlusKeepsItsOwnSizeAndPlaceWhileTheComposerFlies() {
+        val glass = WatchedGlass()
+        launch(glass = glass)
+        val window = window()
+        assertTheCirclesStayAsTheyAreWhileItFlies(glass, { rule.surfaceBounds(CONFIRM_TASK)?.let { it.width < window.width - 4f } == true }) {
+            rule.onNodeWithContentDescription("Agregar").performClick()
+        }
+    }
+
+    /** The gear the settings come out of on two panes, which is not drawn, keeps its own size and place too (review CR-01). */
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun onTwoPanesTheGearKeepsItsOwnSizeAndPlaceWhileTheSettingsFly() {
+        launch(PaneLayout.TWO)
+        fun gear(): Rect = rule.onNodeWithTag(NAV_GEAR_TAG).fetchSemanticsNode().let { Rect(it.positionInRoot, it.size.toSize()) }
+        val rest = gear()
+        val pane = tagged(CONTENT_PANE_TAG)
+        for ((way, change) in listOf("opening" to ::tapControl, "closing" to ::back)) {
+            val frames = rule.eachFrame(change = change) { (seen(SETTINGS_SCREEN_TAG)?.let { it.width < pane.width - 4f } == true) to gear() }
+            assertTrue("$way: they fly", frames.count { it.first } > 3)
+            frames.forEachIndexed { i, (_, now) -> assertBounds("$way, frame $i: the gear", rest, now) }
+        }
     }
 
     @Test
