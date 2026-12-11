@@ -97,8 +97,8 @@ class FileRepository(
             activePath = prefs.activeFile()
             lastFingerprint = null
             publishRecents()
-            loadLocked(cleanOrphanTemp = true)
             if (observing) restartWatcherLocked()
+            loadLocked(cleanOrphanTemp = true)
         }
     }
 
@@ -109,12 +109,12 @@ class FileRepository(
             activePath = path
             lastFingerprint = null
             publishRecents()
-            loadLocked(cleanOrphanTemp = true)
             if (observing) restartWatcherLocked()
+            loadLocked(cleanOrphanTemp = true)
         }
     }
 
-    /** Re-reads the active file; the resume hook of spec 04 section 3.7. Publishes only when the fingerprint changed. */
+    /** Re-reads the active file. Publishes only when the fingerprint changed. */
     suspend fun refresh() {
         serialized {
             loadLocked()
@@ -123,9 +123,9 @@ class FileRepository(
     }
 
     /**
-     * Starts watching the active file and its directory for external changes (SYNC-05, spec 04 section 3.7). The app
-     * calls it when it enters the foreground (Phase 4); nothing is watched otherwise, there is no background service
-     * (ADR-062). [refresh] stays the resume hook.
+     * Starts watching the active file and its directory for external changes (SYNC-05, spec 04 section 3.7), and then
+     * re-reads it as [refresh] does: nothing tells of a change that came before the watch. The app calls it when it
+     * enters the foreground (Phase 4); nothing is watched otherwise, there is no background service (ADR-062).
      */
     suspend fun startObserving() {
         serialized {
@@ -135,6 +135,8 @@ class FileRepository(
             watchEvents = events
             consumer = scope.launch { consume(events) }
             armWatcherLocked()
+            loadLocked()
+            publishRecents()
         }
     }
 
@@ -305,7 +307,11 @@ class FileRepository(
         watcher.start(directory, name) { eventName -> events.trySend(eventName) }
     }
 
-    /** A replaced inode is no longer watched, so the watch is dropped and set again (RESEARCH Pitfall 3). */
+    /**
+     * A replaced inode is no longer watched, so the watch is dropped and set again (RESEARCH Pitfall 3). Nothing tells of a
+     * change in between, so it is always before a read of the file: that one has every change until then, and the watch
+     * tells of the later ones.
+     */
     private fun restartWatcherLocked() {
         watcher.stop()
         armWatcherLocked()
@@ -329,8 +335,8 @@ class FileRepository(
     /**
      * Names are only compared, never opened (spec 04 section 3.8): the active file (or a null name from the file
      * watch) triggers the read and a re-arm; a conflict name of the active file recomputes the conflict list through
-     * the same read; temp names and unrelated files are ignored. The read publishes only when the fingerprint
-     * changed, so an own write publishes nothing.
+     * the same read; temp names and unrelated files are ignored. The read comes after the re-arm and publishes only when
+     * the fingerprint changed, so an own write publishes nothing.
      */
     private fun refreshForEventsLocked(batch: List<String?>) {
         if (!observing) return
@@ -339,8 +345,8 @@ class FileRepository(
         val namesActiveFile = batch.any { it == null || it == name }
         val relevant = namesActiveFile || batch.any { it != null && SyncConflictMatcher.matches(name, it) }
         if (!relevant) return
-        loadLocked()
         if (namesActiveFile) restartWatcherLocked()
+        loadLocked()
     }
 
     private suspend fun publishRecents() {

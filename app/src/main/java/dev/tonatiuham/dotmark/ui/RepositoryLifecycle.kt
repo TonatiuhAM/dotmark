@@ -12,15 +12,14 @@ import kotlinx.coroutines.withContext
 
 /**
  * SC-03: the active file is observed only while [lifecycle] is STARTED. Each START re-reads the file (the resume
- * hook, spec 04 section 3.7) before observation resumes; each STOP, and a cancellation of the caller, stops the
- * watcher. [FileRepository.stopObserving] is a suspend function, so it runs under [NonCancellable] in `finally`: a
- * cancelled collector must not leave the file watcher running in the background (no service, ADR-062).
+ * hook, spec 04 section 3.7) as it watches it again; each STOP, and a cancellation of the caller, stops the watcher.
+ * [FileRepository.stopObserving] is a suspend function, so it runs under [NonCancellable] in `finally`: a cancelled
+ * collector must not leave the file watcher running in the background (no service, ADR-062).
  */
 suspend fun observeWhileStarted(lifecycle: Lifecycle, repository: FileRepository) {
     lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-        repository.refresh()
-        repository.startObserving()
         try {
+            repository.startObserving()
             awaitCancellation()
         } finally {
             withContext(NonCancellable) { repository.stopObserving() }
@@ -30,7 +29,7 @@ suspend fun observeWhileStarted(lifecycle: Lifecycle, repository: FileRepository
 
 /**
  * Starts the repository (it publishes `NoFile` when no active file is stored, so a first launch leaves `Loading`) and
- * then binds observation to the host lifecycle, in one coroutine: the first `refresh()` of the observer can never run
+ * then binds observation to the host lifecycle, in one coroutine: the first read of the observer can never run
  * before the stored active file is loaded (it would publish `NoFile` for a user who has a file). [ensureStarted] is
  * idempotent per process-scoped owner (the ViewModel), so an Activity recreation does not start the repository again.
  */
