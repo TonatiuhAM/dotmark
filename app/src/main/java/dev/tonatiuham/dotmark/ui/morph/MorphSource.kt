@@ -17,15 +17,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.approachLayout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.round
 import kotlin.math.min
 
 /**
@@ -88,7 +94,7 @@ internal fun MorphHostState.rememberVisibility(key: MorphKey, seenWhenOpen: Bool
  * circle or a pill. [face] is what of it goes into the flight (the icon that turns and fades).
  *
  * While its surface is open the element stays composed and laid out but is not drawn, so its gap keeps itself and nothing
- * around it moves. With [fades] it goes and comes little by little over the surface in the first half of the expansion,
+ * around it moves; in flight it stays laid out as at rest ([stayAtRest]). With [fades] it goes and comes little by little over the surface in the first half of the expansion,
  * instead of at once. One that [growsUp] has no room under it for what it opens beside it ([rememberMorphAnchor]). It
  * shares its bounds only in flight (see [MorphHostState.isAttached]). Without a [MorphHost] it does nothing. Put it after
  * any padding that places the element and before its size.
@@ -130,5 +136,28 @@ internal fun Modifier.morphSource(
             origin.size = it.size
         }
         .then(shared)
+        // One that fades is seen, at the size of the flight; one that is not drawn need not fly (review CR-01).
+        .then(if (attached && !fades) Modifier.stayAtRest { origin.coordinates } else Modifier)
         .graphicsLayer { alpha = if (fades) host.originAlpha(key) else if (host.isShown(key)) 0f else 1f }
+}
+
+/**
+ * Inside the shared bounds of an origin that is not drawn while its surface flies: what is in it stays laid out as at rest,
+ * at its own size and in its own place, where the shared bounds would give it the size and place of the flight. So the
+ * glass of a circle keeps the shadow it has instead of building one of each size in every frame, and a tap where the
+ * origin is still reaches it (review CR-01 and WR-02). [anchor] is where the shared bounds are laid out, which the flight
+ * does not move. Nothing of it is seen: it is not drawn.
+ */
+private fun Modifier.stayAtRest(anchor: () -> LayoutCoordinates?): Modifier = approachLayout(
+    isMeasurementApproachInProgress = { true },
+    isPlacementApproachInProgress = { true },
+) { measurable, constraints ->
+    val placeable = measurable.measure(Constraints.fixed(lookaheadSize.width, lookaheadSize.height))
+    layout(constraints.constrainWidth(placeable.width), constraints.constrainHeight(placeable.height)) {
+        val here = coordinates
+        val at = anchor()?.takeIf { it.isAttached }
+        // How far the shared bounds moved this from where they are: what is in it goes back as far.
+        val moved = if (here == null || at == null) Offset.Zero else at.localPositionOf(here, Offset.Zero)
+        placeable.place(-moved.round())
+    }
 }
