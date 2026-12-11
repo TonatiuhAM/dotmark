@@ -21,6 +21,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
 import dev.tonatiuham.dotmark.data.PermissionChecker
@@ -29,13 +32,19 @@ import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.settings.AppSettings
+import dev.tonatiuham.dotmark.domain.settings.NotificationKind
 import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_GROUP_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_TIME_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
+import dev.tonatiuham.dotmark.ui.settings.TIME_PICKER_SHEET_TAG
 import dev.tonatiuham.dotmark.ui.sheets.ACTION_ADD_SUBTASK
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -60,11 +69,17 @@ class ProcessDeathTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     @get:Rule val folder = TemporaryFolder()
 
-    /** One process: a view model of its own, over the saved state of the composition of the one before ([saved]). */
-    private class Process(val viewModel: AppViewModel, val saved: SaveableStateRegistry)
+    /** One process: view models of its own, over the saved state of the composition of the one before ([saved]). */
+    private class Process(val viewModel: AppViewModel, val saved: SaveableStateRegistry, val others: ViewModelStoreOwner = Others()) {
+        /** The view models the app makes as it needs them, which a fold keeps too. */
+        private class Others : ViewModelStoreOwner {
+            override val viewModelStore = ViewModelStore()
+        }
+    }
 
     private val day = LocalDate.of(2026, 12, 1)
     private lateinit var file: File
+    private lateinit var preferences: InMemoryPreferencesStore
     private var process by mutableStateOf<Process?>(null)
 
     private val viewModel get() = checkNotNull(process).viewModel
@@ -73,7 +88,7 @@ class ProcessDeathTest {
         file.writeText((listOf("# 2026", "", dayHeading(day)) + lines).joinToString("\n", postfix = "\n"))
 
     private fun startProcess(saved: Map<String, List<Any?>>?) {
-        val preferences = InMemoryPreferencesStore()
+        preferences = InMemoryPreferencesStore()
         val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher())
         runBlocking { repository.setActiveFile(file.absolutePath) }
         val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { day })
@@ -87,7 +102,7 @@ class ProcessDeathTest {
         write(lines.toList())
         rule.setContent {
             process?.let {
-                CompositionLocalProvider(LocalSaveableStateRegistry provides it.saved) {
+                CompositionLocalProvider(LocalSaveableStateRegistry provides it.saved, LocalViewModelStoreOwner provides it.others) {
                     AppRoot(it.viewModel, paneLayout = PaneLayout.ONE)
                 }
             }
@@ -148,6 +163,17 @@ class ProcessDeathTest {
         waitFor { count(FILTER_APPLY_TAG) == 1 }
     }
 
+    private fun openSettings() {
+        rule.runOnUiThread { viewModel.openSettings() }
+        waitFor { count(SETTINGS_SCREEN_TAG) == 1 }
+        rule.waitForIdle()
+    }
+
+    private fun openTimeSheet() {
+        rule.onNodeWithTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + NotificationKind.NIGHT.name).performScrollTo().performClick()
+        waitFor { count(TIME_PICKER_SHEET_TAG) == 1 }
+    }
+
     /** What the field tagged [tag] holds. */
     private fun typed(tag: String): String =
         rule.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
@@ -160,8 +186,9 @@ class ProcessDeathTest {
         rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("otra cosa")
 
         val kept = viewModel
+        val others = checkNotNull(process).others
         val saved = leave()
-        rule.runOnUiThread { process = Process(kept, SaveableStateRegistry(saved) { true }) }
+        rule.runOnUiThread { process = Process(kept, SaveableStateRegistry(saved) { true }, others) }
         waitFor { count(EDIT_TEXT_TAG) == 1 }
         assertEquals("otra cosa", typed(EDIT_TEXT_TAG))
     }
@@ -252,5 +279,33 @@ class ProcessDeathTest {
         rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.NOTAS)) }
         openFilter()
         rule.onNodeWithTag(FILTER_GROUP_TAG).assertIsOff()
+    }
+
+    /** The settings are not shown when the user comes back, and their saved state waits for them to open. */
+    @Test
+    fun theTimeSheetDoesNotOpenByItselfInTheSettings() {
+        launch("- [ ] uno")
+        openSettings()
+        openTimeSheet()
+
+        die()
+        assertEquals(Screen.Home, viewModel.screen.value)
+        openSettings()
+        assertEquals("the time sheet is closed", 0, count(TIME_PICKER_SHEET_TAG))
+        assertEquals("nothing is stored", AppSettings(), runBlocking { preferences.settings().first() })
+        openTimeSheet()
+    }
+
+    /** A fold does not close it. */
+    @Test
+    fun withTheSameViewModelsTheTimeSheetStaysOpen() {
+        launch("- [ ] uno")
+        openSettings()
+        openTimeSheet()
+
+        val before = checkNotNull(process)
+        val saved = leave()
+        rule.runOnUiThread { process = Process(before.viewModel, SaveableStateRegistry(saved) { true }, before.others) }
+        waitFor { count(TIME_PICKER_SHEET_TAG) == 1 }
     }
 }
