@@ -47,9 +47,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -222,10 +222,11 @@ fun NavPaneHost(viewModel: AppViewModel, indicator: SectionIndicatorState, modif
  * lists at most five of the [recents] like the settings do (the [activePath] is selected, an unavailable file is dimmed with
  * "Quitar"); it has no way to pick another file (D-16). Rows wrap their text, never cut it, so "Ritual de migración" and its
  * mark fit a 234 dp pane. With [inert] (a sheet or "Ver qué pasó" is open over the content pane) the whole panel, header
- * included, stays drawn but ignores every tap and scroll and is hidden from accessibility (Q10, ADR-204). The "Tags" section
- * opens with the inline filter ([InlineFilter], spec 17 section 3.3): it edits [inlineFilter] and [inlineGrouped], the filter
- * and group mode of the screen [shown], and reports each change at once to [onInlineFilter]; [filterActive] puts the
- * active-filter state on its row. On a screen with no filter (the settings, the ritual) the row is folded and inert (R-7).
+ * included, stays drawn but ignores every tap and scroll and has no node for accessibility services (Q10, ADR-204). The
+ * "Tags" section opens with the inline filter ([InlineFilter], spec 17 section 3.3): it edits [inlineFilter] and
+ * [inlineGrouped], the filter and group mode of the screen [shown], and reports each change at once to [onInlineFilter];
+ * [filterActive] puts the active-filter state on its row. On a screen with no filter (the settings, the ritual) the row is
+ * folded and inert (R-7).
  */
 @Composable
 fun NavPane(
@@ -260,8 +261,9 @@ fun NavPane(
         modifier = modifier
             .fillMaxSize()
             .background(colors.backgroundSecondary)
-            // Behind a sheet or the discard panel a screen reader must not focus or activate the panel (Q10).
-            .then(if (inert) Modifier.semantics { hideFromAccessibility() } else Modifier),
+            // Behind a sheet or the discard panel a screen reader must not focus or activate the panel (Q10). Nothing covers it,
+            // and a node's hideFromAccessibility does not hide what is inside it, so its nodes go (review WR-01).
+            .then(if (inert) Modifier.clearAndSetSemantics { } else Modifier),
         // Nothing scrolls behind the glass of the panel: the flat background is the glass source, as in the settings.
         list = { source -> Box(source) },
         overlays = {

@@ -425,7 +425,14 @@ class ContinuityTest {
             assertTrue("two panes: the + is at the thumb's side of the content pane", thumbSide)
             assertTrue("two panes: the + is at the bottom of the content pane", plus.top >= content.center.y)
             assertEquals("two panes: no Filtros circle", 0, rule.onAllNodesWithContentDescription("Filtros").fetchSemanticsNodes().size)
-            assertEquals("two panes: the floating sidebar is shown", 1, count(NAV_SIDEBAR_TAG))
+            if (viewModel.sheetOpen.value) {
+                // Under a sheet the sidebar is drawn and gives accessibility services nothing (ADR-204, review WR-01): its
+                // pane, which always draws it, is there.
+                assertEquals("two panes: the pane of the floating sidebar is shown", 1, count(NAV_PANE_TAG))
+                assertEquals("two panes: under a sheet the sidebar has no nodes", 0, count(NAV_SIDEBAR_TAG))
+            } else {
+                assertEquals("two panes: the floating sidebar is shown", 1, count(NAV_SIDEBAR_TAG))
+            }
         } else {
             val sameSide = if (leftHanded) plus.center.x < windowWidth() / 2f else plus.center.x > windowWidth() / 2f
             assertTrue("one pane: the + is at the thumb's side", sameSide)

@@ -634,7 +634,10 @@ class MorphMatrixTest(opening: Any, @Suppress("UNUSED_PARAMETER") where: String,
 
     private fun Color.dimmed(): Color = (1 - MorphTokens.SCRIM_ALPHA).let { Color(red * it, green * it, blue * it) }
 
-    /** A row of the sidebar that nothing here selects, or null on one pane. */
+    /**
+     * A row of the sidebar that nothing here selects, or null on one pane. Read before anything opens: under a sheet the
+     * sidebar has no nodes for accessibility services, so none to find it by (review WR-01).
+     */
     private fun sidebarRow(): Rect? = if (panes == PaneLayout.ONE) {
         null
     } else {
@@ -646,6 +649,8 @@ class MorphMatrixTest(opening: Any, @Suppress("UNUSED_PARAMETER") where: String,
     fun whatItCoversIsDimmedAndNothingElse() {
         app.launch(panes, opening.broken, glass = NoBlurGlassBackend)
         app.growTheBars(if (opening.rests == Rests.TALL) 120 else 48, 48)
+        rule.waitForIdle()
+        val sidebarRow = sidebarRow()
         opening.arrive(app)
         rule.waitForIdle()
         val before = windowPixels(rule.activity)
@@ -668,7 +673,7 @@ class MorphMatrixTest(opening: Any, @Suppress("UNUSED_PARAMETER") where: String,
         }
         val lightest = grid(place, 1f).maxOf { during.at(it).green }
         assertTrue("it is not dimmed itself: $lightest", lightest > 0.75f)
-        sidebarRow()?.let { row ->
+        sidebarRow?.let { row ->
             val changed = grid(row, 2f).maxOf { far(before.at(it), during.at(it)) }
             assertTrue("the sidebar is as it was: $changed", changed < 0.02f)
         }
