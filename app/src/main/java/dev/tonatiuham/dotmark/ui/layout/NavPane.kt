@@ -196,7 +196,9 @@ fun NavPaneHost(viewModel: AppViewModel, indicator: SectionIndicatorState, modif
         inert = sheetOpen || discardOpen || contentOverlayOpen,
         modifier = modifier,
         filterActive = filterActive,
-        onSettings = viewModel::openSettings,
+        // As the settings open or close beside it, a tap on the gear turns them round, as the day of the calendar does (spec
+        // 18 section 3.5, review WR-02); at rest it leaves them as they are.
+        onSettings = { if (screen == Screen.Settings) host?.turnBack(MorphKey.Settings) else viewModel.openSettings() },
         datesPath = dates.path,
         inlineFilter = shownView?.filter ?: TagFilter(),
         inlineGrouped = shownView?.grouped ?: false,
