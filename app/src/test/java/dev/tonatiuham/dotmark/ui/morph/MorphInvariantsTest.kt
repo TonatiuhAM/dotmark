@@ -25,6 +25,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import dev.tonatiuham.dotmark.ui.composeView
+import dev.tonatiuham.dotmark.ui.talkBackReaches
 import dev.tonatiuham.dotmark.data.ByteDiff
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
@@ -69,6 +71,7 @@ import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 private val Focused = SemanticsMatcher.expectValue(SemanticsProperties.Focused, true)
 private val Titled = SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)
@@ -79,7 +82,6 @@ private const val PLUS = 1
 private const val CHILD = 15
 private const val DAY = 13
 
-private fun isHidden(node: SemanticsNode): Boolean = anyAround(node) { SemanticsProperties.HideFromAccessibility in it.config }
 
 /**
  * What an opening does not change, whichever it is (the table of [Openings]): what TalkBack reads and reaches (spec 18 §4.4,
@@ -117,6 +119,16 @@ class MorphInvariantsTest(opening: Any, @Suppress("UNUSED_PARAMETER") where: Str
 
     private fun isOpen(): Boolean = opening.surface(app) != null
 
+    /**
+     * Whether TalkBack reaches [node], read from the nodes Compose gives it: an ancestor with `hideFromAccessibility` does not
+     * hide a node (review WR-01).
+     */
+    private fun isReached(node: SemanticsNode): Boolean = talkBackReaches(composeView(rule), node)
+
+    /** Whether TalkBack reaches anything tagged [tag] or inside it. */
+    private fun reachesAnyOf(tag: String): Boolean =
+        rule.onAllNodes(hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true).fetchSemanticsNodes().any(::isReached)
+
     private fun nodes(matcher: SemanticsMatcher): List<SemanticsNode> = rule.onAllNodes(matcher).fetchSemanticsNodes().filter { it.layoutInfo.isPlaced }
 
     private fun titles(): List<String> = nodes(Titled).map { it.config[SemanticsProperties.PaneTitle] }
@@ -143,6 +155,7 @@ class MorphInvariantsTest(opening: Any, @Suppress("UNUSED_PARAMETER") where: Str
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun talkBackReadsAndReachesWhatItDid() {
         launch()
         val before = Frame(isOpen(), titles(), announced(), focused(), 0)
@@ -164,11 +177,11 @@ class MorphInvariantsTest(opening: Any, @Suppress("UNUSED_PARAMETER") where: Str
             val scrim = rule.onAllNodesWithTag(SHEET_SCRIM_TAG).fetchSemanticsNodes().last()
             assertEquals("the scrim is a button", Role.Button, scrim.config.getOrNull(SemanticsProperties.Role))
             assertEquals("that closes", ACTION_CLOSE, scrim.config.getOrNull(SemanticsActions.OnClick)?.label)
-            assertTrue("and can be reached", !isHidden(scrim))
-            assertTrue("the list under it cannot", nodes(hasTestTag(SHELL_LIST_TAG)).all(::isHidden))
+            assertTrue("and can be reached", isReached(scrim))
+            assertFalse("the list under it cannot", reachesAnyOf(SHELL_LIST_TAG))
         }
         if (panes == PaneLayout.TWO) {
-            assertEquals("the sidebar is inert but beside a full screen", opening.hasScrim, isHidden(rule.onNodeWithTag(NAV_SIDEBAR_TAG).fetchSemanticsNode()))
+            assertEquals("the sidebar is inert but beside a full screen", !opening.hasScrim, reachesAnyOf(NAV_SIDEBAR_TAG))
         }
 
         val closed = flight { app.back() }

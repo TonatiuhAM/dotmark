@@ -53,6 +53,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 
@@ -143,11 +144,14 @@ class NavAccessibilityTest {
         listOf(ListScreen.PENDIENTES, ListScreen.TERMINADAS, ListScreen.MIGRADAS, ListScreen.CANCELADAS, ListScreen.NOTAS)
             .map { NAV_SCREEN_TAG_PREFIX + it.name } + (NAV_SCREEN_TAG_PREFIX + "RITUAL")
 
-    private val hiddenFromAccessibility =
-        hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)) or
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)
+    /**
+     * What TalkBack reaches, read from the nodes Compose gives it: an ancestor with `hideFromAccessibility` does not hide a
+     * node (review WR-01).
+     */
+    private val notHidden = rule.reachedByTalkBack()
 
-    private val notHidden = !hiddenFromAccessibility
+    /** TalkBack reaches nothing that [matcher] matches, nor anything inside it. */
+    private fun assertHidden(matcher: SemanticsMatcher) = rule.assertNotReachedByTalkBack(matcher or hasAnyAncestor(matcher))
 
     private fun hasPaneTitle(title: String) = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)
 
@@ -286,13 +290,14 @@ class NavAccessibilityTest {
     // ---- Nothing behind an overlay is reachable ----
 
     private fun assertOnePaneBackgroundHidden(what: String) {
-        rule.onNodeWithTag(SHELL_LIST_TAG).assert(hiddenFromAccessibility)
-        rule.onNodeWithTag(SECTION_CAPSULE_TAG).assert(hiddenFromAccessibility)
-        circlesAndPlus.forEach { rule.onNodeWithContentDescription(it).assert(hiddenFromAccessibility) }
+        assertHidden(hasTestTag(SHELL_LIST_TAG))
+        assertHidden(hasTestTag(SECTION_CAPSULE_TAG))
+        circlesAndPlus.forEach { assertHidden(hasContentDescription(it)) }
         assertTrue("$what: the overlay itself is reachable", rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle) and notHidden).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun onePaneNothingBehindThePopoverOrASheetIsReachable() {
         val viewModel = launch()
         rule.onNodeWithTag(SHELL_LIST_TAG).assert(notHidden)
@@ -321,16 +326,17 @@ class NavAccessibilityTest {
     }
 
     private fun assertSidebarAndContentHidden(what: String) {
-        rule.onNodeWithTag(NAV_SIDEBAR_TAG).assert(hiddenFromAccessibility)
-        rule.onNodeWithTag(NAV_GEAR_TAG).assert(hiddenFromAccessibility)
-        pantallasTags.forEach { rule.onNodeWithTag(it).assert(hiddenFromAccessibility) }
-        rule.onNodeWithTag(SHELL_LIST_TAG).assert(hiddenFromAccessibility)
-        rule.onNodeWithContentDescription("Agregar").assert(hiddenFromAccessibility)
+        assertHidden(hasTestTag(NAV_SIDEBAR_TAG))
+        assertHidden(hasTestTag(NAV_GEAR_TAG))
+        pantallasTags.forEach { assertHidden(hasTestTag(it)) }
+        assertHidden(hasTestTag(SHELL_LIST_TAG))
+        assertHidden(hasContentDescription("Agregar"))
         assertTrue("$what: the sheet itself is reachable", rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle) and notHidden).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
     @Config(qualifiers = TALL_INNER)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun twoPanesNothingBehindTheFilterSheetOrASheetIsReachableTheInlineFilterIncluded() {
         val viewModel = launch()
         rule.waitUntil(5_000) { rule.onAllNodesWithTag(NAV_FILTERS_TAG).fetchSemanticsNodes().isNotEmpty() }
@@ -341,7 +347,7 @@ class NavAccessibilityTest {
         rule.waitUntil(5_000) { rule.onAllNodes(hasPaneTitle(APPLY_FILTER_LABEL)).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         assertSidebarAndContentHidden("the filter sheet")
-        rule.onNodeWithTag(NAV_FILTERS_TAG).assert(hiddenFromAccessibility)
+        assertHidden(hasTestTag(NAV_FILTERS_TAG))
         rule.onNode(hasPaneTitle(APPLY_FILTER_LABEL)).assert(notHidden)
         rule.runOnUiThread { viewModel.closeFilter() }
         rule.waitForIdle()

@@ -35,6 +35,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
@@ -97,6 +99,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 import java.util.concurrent.CountDownLatch
@@ -217,7 +220,22 @@ class NavPaneTest {
 
     private fun loadedPath() = (repository.state.value as? RepositoryState.Loaded)?.path
 
-    private val hiddenFromAccessibility = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
+    /**
+     * What TalkBack reaches, read from the nodes Compose gives it: an ancestor with `hideFromAccessibility` does not hide a node
+     * (review WR-01).
+     */
+    private val reached = rule.reachedByTalkBack()
+
+    /** TalkBack reaches nothing tagged [tag], nor anything inside it. */
+    private fun assertHidden(tag: String) = rule.assertNotReachedByTalkBack(hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)))
+
+    /** Where the node tagged [tag] is now: what is hidden from TalkBack is no longer in the tree, so it is read before. */
+    private fun placeOf(tag: String): Offset = bounds(tag).center
+
+    /** A finger taps [place], whatever is there. */
+    private fun tapAt(place: Offset) {
+        rule.onRoot().performTouchInput { click(place) }
+    }
 
     private fun hasPaneTitle(title: String) =
         SemanticsMatcher("has the pane title $title") { it.config.getOrNull(SemanticsProperties.PaneTitle) == title }
@@ -633,14 +651,17 @@ class NavPaneTest {
 
     // ---- The panel under an overlay of the content pane (Q10, ADR-204) ----------------------------------------------
 
-    private fun assertPanelIsInert() {
-        val before = file.readBytes()
-        val terminadas = rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name)
-        terminadas.assert(hiddenFromAccessibility)
-        rule.onNodeWithTag(NAV_TAG_TAG_PREFIX + "CASA").assert(hiddenFromAccessibility)
+    /** The places of the "Terminadas" row and the CASA chip, read while the panel is in reach. */
+    private fun panelPlaces(): List<Offset> =
+        listOf(placeOf(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name), placeOf(NAV_TAG_TAG_PREFIX + "CASA"))
 
-        terminadas.performClick()
-        rule.onNodeWithTag(NAV_TAG_TAG_PREFIX + "CASA").performClick()
+    private fun assertPanelIsInert(places: List<Offset>) {
+        val before = file.readBytes()
+        assertHidden(NAV_SIDEBAR_TAG)
+        assertHidden(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name)
+        assertHidden(NAV_TAG_TAG_PREFIX + "CASA")
+
+        places.forEach(::tapAt)
         rule.waitForIdle()
 
         assertEquals("a panel tap under an overlay changes nothing", Screen.Home, viewModel.screen.value)
@@ -649,25 +670,28 @@ class NavPaneTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun anOpenSheetMakesThePanelInertAndHiddenFromAccessibilityAndClosingItBringsItBack() {
         launch()
         waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
-        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).assert(!hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).assert(reached)
+        val places = panelPlaces()
 
         rule.onNodeWithContentDescription("Agregar").performClick()
         waitFor { countTag(COMPOSER_TEXT_TAG) > 0 }
 
-        assertPanelIsInert()
+        assertPanelIsInert(places)
         assertTrue("the composer is still open", countTag(COMPOSER_TEXT_TAG) > 0)
 
         rule.runOnUiThread { viewModel.closeSheet() }
         waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
-        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).assert(!hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).assert(reached)
         rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).performClick()
         waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun theTimeSheetOfTheSettingsMakesThePanelInertAndClosingItBringsItBack() {
         launch()
         waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
@@ -676,15 +700,15 @@ class NavPaneTest {
 
         // Review WR-03: the settings draw their own time sheet over the content pane; the panel must be inert under it too
         // (ADR-204, Q10), so a panel tap neither leaves the settings with the sheet open nor sets a filter.
+        val places = panelPlaces()
         rule.onNodeWithTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + "NIGHT").performScrollTo().performClick()
         waitFor { countTag(TIME_PICKER_SHEET_TAG) > 0 }
 
         val before = file.readBytes()
-        val terminadas = rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name)
-        terminadas.assert(hiddenFromAccessibility)
-        rule.onNodeWithTag(NAV_TAG_TAG_PREFIX + "CASA").assert(hiddenFromAccessibility)
-        terminadas.performClick()
-        rule.onNodeWithTag(NAV_TAG_TAG_PREFIX + "CASA").performClick()
+        assertHidden(NAV_SIDEBAR_TAG)
+        assertHidden(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name)
+        assertHidden(NAV_TAG_TAG_PREFIX + "CASA")
+        places.forEach(::tapAt)
         rule.waitForIdle()
         assertEquals("a panel tap under the time sheet changes nothing", Screen.Settings, viewModel.screen.value)
         assertFalse("and sets no filter", pendientesView().filter.isActive)
@@ -693,12 +717,13 @@ class NavPaneTest {
 
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         waitFor { countTag(TIME_PICKER_SAVE_TAG) == 0 }
-        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).assert(!hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).assert(reached)
         rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name).performClick()
         waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun openingTheMenuStateOnTwoPanesClosesItAndThePanelStaysUsable() {
         launch()
         waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
@@ -709,12 +734,13 @@ class NavPaneTest {
         waitFor { !viewModel.menuOpen.value }
         assertEquals("no popover pane is drawn", 0, rule.onAllNodes(hasPaneTitle("Más")).fetchSemanticsNodes().size)
         val terminadas = rule.onNodeWithTag(NAV_SCREEN_TAG_PREFIX + ListScreen.TERMINADAS.name)
-        terminadas.assert(!hiddenFromAccessibility)
+        terminadas.assert(reached)
         terminadas.performClick()
         waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun theWhatHappenedPanelMakesThePanelInert() {
         launch()
         waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
@@ -727,12 +753,13 @@ class NavPaneTest {
                 ),
             ),
         )
+        val places = panelPlaces()
         rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
         waitFor { count("Ver qué pasó") > 0 }
         rule.onNodeWithText("Ver qué pasó").performClick()
         waitFor { count("Qué se intentó") > 0 }
 
-        assertPanelIsInert()
+        assertPanelIsInert(places)
         assertTrue("the panel is still open", count("Qué se intentó") > 0)
     }
 
@@ -900,34 +927,34 @@ class NavPaneTest {
     }
 
     /** The gear and the "Filtros" row are inert and hidden from accessibility: a tap opens neither the settings nor the options. */
-    private fun assertGearAndFiltrosAreInert(screenBefore: Screen) {
-        val gear = rule.onNodeWithTag(NAV_GEAR_TAG)
-        val filtros = rule.onNodeWithTag(NAV_FILTERS_TAG)
-        gear.assert(hiddenFromAccessibility)
-        filtros.assert(hiddenFromAccessibility)
-        gear.performClick()
-        filtros.performClick()
+    private fun assertGearAndFiltrosAreInert(screenBefore: Screen, places: List<Offset>) {
+        assertHidden(NAV_GEAR_TAG)
+        assertHidden(NAV_FILTERS_TAG)
+        places.forEach(::tapAt)
         rule.waitForIdle()
         assertEquals("a gear tap under an overlay opens no settings", screenBefore, viewModel.screen.value)
         assertEquals("a Filtros tap under an overlay does not expand it", 0, countTag(INLINE_GROUP_TAG))
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun theGearAndTheFiltrosRowAreInertAndHiddenUnderASheetAndUnderVerQuePaso() {
         launch()
         waitFor { countTag(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
-        rule.onNodeWithTag(NAV_GEAR_TAG).assert(!hiddenFromAccessibility)
-        rule.onNodeWithTag(NAV_FILTERS_TAG).assert(!hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_GEAR_TAG).assert(reached)
+        rule.onNodeWithTag(NAV_FILTERS_TAG).assert(reached)
+        // The places of the gear and of the "Filtros" row, read while they are in reach.
+        val places = listOf(placeOf(NAV_GEAR_TAG), placeOf(NAV_FILTERS_TAG))
 
         rule.onNodeWithContentDescription("Agregar").performClick()
         waitFor { countTag(COMPOSER_TEXT_TAG) > 0 }
-        assertGearAndFiltrosAreInert(Screen.Home)
+        assertGearAndFiltrosAreInert(Screen.Home, places)
         assertTrue("the composer is still open", countTag(COMPOSER_TEXT_TAG) > 0)
 
         rule.runOnUiThread { viewModel.closeSheet() }
         waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
-        rule.onNodeWithTag(NAV_GEAR_TAG).assert(!hiddenFromAccessibility)
-        rule.onNodeWithTag(NAV_FILTERS_TAG).assert(!hiddenFromAccessibility)
+        rule.onNodeWithTag(NAV_GEAR_TAG).assert(reached)
+        rule.onNodeWithTag(NAV_FILTERS_TAG).assert(reached)
 
         // An editor outside the app rewrites every entry, so the next action on one of them is discarded.
         file.writeBytes(
@@ -942,7 +969,7 @@ class NavPaneTest {
         waitFor { count("Ver qué pasó") > 0 }
         rule.onNodeWithText("Ver qué pasó").performClick()
         waitFor { count("Qué se intentó") > 0 }
-        assertGearAndFiltrosAreInert(Screen.Home)
+        assertGearAndFiltrosAreInert(Screen.Home, places)
         assertTrue("the panel is still open", count("Qué se intentó") > 0)
     }
 
@@ -1282,15 +1309,17 @@ class NavPaneTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun anOpenSheetMakesTheCalendarDaysInertAndTappingOneDoesNothing() {
         launch(calendarJournal)
         revealCalendar()
+        val day = placeOf(NAV_DAY_TAG_PREFIX + d1)
         rule.onNodeWithContentDescription("Agregar").performClick()
         waitFor { countTag(COMPOSER_TEXT_TAG) > 0 }
         val before = file.readBytes()
 
-        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + d1).assert(hiddenFromAccessibility)
-        rule.onNodeWithTag(NAV_DAY_TAG_PREFIX + d1).performClick()
+        assertHidden(NAV_DAY_TAG_PREFIX + d1)
+        tapAt(day)
         rule.waitForIdle()
 
         assertEquals("a calendar tap under a sheet changes nothing", Screen.Home, viewModel.screen.value)

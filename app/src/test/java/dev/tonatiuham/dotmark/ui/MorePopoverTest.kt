@@ -66,6 +66,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 
@@ -334,9 +335,14 @@ class MorePopoverTest {
 
     private fun paneCount(): Int = rule.onAllNodes(isMorePane).fetchSemanticsNodes().size
 
-    private val hiddenFromAccessibility =
-        hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)) or
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)
+    /**
+     * What TalkBack reaches, read from the nodes Compose gives it: an ancestor with `hideFromAccessibility` does not hide a node
+     * (review WR-01).
+     */
+    private val reached = rule.reachedByTalkBack()
+
+    /** TalkBack reaches nothing that [matcher] matches, nor anything inside it. */
+    private fun assertHidden(matcher: SemanticsMatcher) = rule.assertNotReachedByTalkBack(matcher or hasAnyAncestor(matcher))
 
     @Test
     fun tappingMasOpensThePopoverBesideItAndChoosingMigradasShowsItClosesItAndPutsThePillOnMas() {
@@ -400,15 +406,19 @@ class MorePopoverTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun whileThePopoverIsOpenTheListTheCapsuleTheCirclesAndThePlusAreHiddenFromAccessibility() {
         launchApp()
         rule.onNodeWithTag(SHELL_LIST_TAG).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility))
+        rule.onNodeWithTag(SHELL_LIST_TAG).assert(reached)
         openMore()
-        rule.onNodeWithTag(SHELL_LIST_TAG).assert(hiddenFromAccessibility)
-        rule.onNodeWithTag(SECTION_CAPSULE_TAG).assert(hiddenFromAccessibility)
-        listOf("Configuración", "Filtros", "Agregar").forEach { rule.onNodeWithContentDescription(it).assert(hiddenFromAccessibility) }
+        assertHidden(hasTestTag(SHELL_LIST_TAG))
+        assertHidden(hasTestTag(SECTION_CAPSULE_TAG))
+        listOf("Configuración", "Filtros", "Agregar").forEach { assertHidden(hasContentDescription(it)) }
         rule.onNode(isMorePane).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility))
+        rule.onNode(isMorePane).assert(reached)
         rows().forEach { assertEquals(null, it.config.getOrNull(SemanticsProperties.HideFromAccessibility)) }
+        rows().forEach { assertTrue("a row of the popover is reached", talkBackReaches(composeView(rule), it)) }
     }
 
     @Test

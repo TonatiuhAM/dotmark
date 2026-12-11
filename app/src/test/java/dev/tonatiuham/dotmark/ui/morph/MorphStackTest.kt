@@ -56,6 +56,8 @@ import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.ui.AppRoot
 import dev.tonatiuham.dotmark.ui.AppViewModel
+import dev.tonatiuham.dotmark.ui.assertNotReachedByTalkBack
+import dev.tonatiuham.dotmark.ui.reachedByTalkBack
 import dev.tonatiuham.dotmark.ui.components.TAG_PILL_TAG
 import dev.tonatiuham.dotmark.ui.glass.GlassBackend
 import dev.tonatiuham.dotmark.ui.glass.GlassParams
@@ -407,7 +409,14 @@ class MorphStackTest {
 
     // ---- Only the one on top answers ----
 
-    private val hidden = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
+    /**
+     * What TalkBack reaches, read from the nodes Compose gives it: an ancestor with `hideFromAccessibility` does not hide a node
+     * (review WR-01).
+     */
+    private val reached = rule.reachedByTalkBack()
+
+    /** TalkBack reaches nothing that [matcher] matches, nor anything inside it. */
+    private fun assertHidden(matcher: SemanticsMatcher) = rule.assertNotReachedByTalkBack(matcher or hasAnyAncestor(matcher))
 
     /** With the fonts of the phone: how wide the buttons are matters. */
     @Test
@@ -444,20 +453,27 @@ class MorphStackTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun onlyTheOneOnTopIsThereForTalkBack() {
         launch()
         openPanel()
         fun assertPanelIsHidden(isHidden: Boolean) {
-            for (tag in listOf(EDIT_TEXT_TAG, EDIT_SAVE_TAG)) rule.onNodeWithTag(tag).assert(if (isHidden) hidden else !hidden)
-            rule.onNode(deleteButton).assert(if (isHidden) hidden else !hidden)
-            rule.onAllNodesWithTag(SHEET_SCRIM_TAG).onFirst().assert(if (isHidden) hidden else !hidden)
+            if (isHidden) {
+                for (tag in listOf(EDIT_TEXT_TAG, EDIT_SAVE_TAG)) assertHidden(hasTestTag(tag))
+                assertHidden(deleteButton)
+                rule.onAllNodesWithTag(SHEET_SCRIM_TAG).onFirst().assert(!reached)
+            } else {
+                for (tag in listOf(EDIT_TEXT_TAG, EDIT_SAVE_TAG)) rule.onNodeWithTag(tag).assert(reached)
+                rule.onNode(deleteButton).assert(reached)
+                rule.onAllNodesWithTag(SHEET_SCRIM_TAG).onFirst().assert(reached)
+            }
         }
         assertPanelIsHidden(false)
 
         ask()
         assertPanelIsHidden(true)
-        rule.onNodeWithTag(DELETE_CONFIRM_TAG).assert(!hidden)
-        rule.onAllNodesWithTag(SHEET_SCRIM_TAG).onLast().assert(!hidden)
+        rule.onNodeWithTag(DELETE_CONFIRM_TAG).assert(reached)
+        rule.onAllNodesWithTag(SHEET_SCRIM_TAG).onLast().assert(reached)
 
         rule.onNodeWithText(LEAVE).performClick()
         rule.waitForIdle()
@@ -910,17 +926,18 @@ class MorphStackTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun onlyTheFixIsThereForTalkBack() {
         launch(*broken)
         openProblems()
         val fix = fixes().first()
-        rule.onNodeWithTag(FORMAT_LIST_TAG).assert(!hidden)
+        rule.onNodeWithTag(FORMAT_LIST_TAG).assert(reached)
         fix.open()
-        rule.onNodeWithTag(FORMAT_LIST_TAG).assert(hidden)
-        fix.confirm().assert(!hidden)
+        assertHidden(hasTestTag(FORMAT_LIST_TAG))
+        fix.confirm().assert(reached)
         back()
         rule.waitForIdle()
-        rule.onNodeWithTag(FORMAT_LIST_TAG).assert(!hidden)
+        rule.onNodeWithTag(FORMAT_LIST_TAG).assert(reached)
     }
 
     @Test

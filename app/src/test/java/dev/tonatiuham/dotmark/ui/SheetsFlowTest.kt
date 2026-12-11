@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -59,6 +60,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 
@@ -129,24 +131,34 @@ class SheetsFlowTest {
         rule.waitForIdle()
     }
 
-    private val behindASheet = hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
+    /**
+     * What TalkBack reaches, read from the nodes Compose gives it: an ancestor with `hideFromAccessibility` does not hide a node
+     * (review WR-01).
+     */
+    private val reached = rule.reachedByTalkBack()
+
+    /** TalkBack reaches nothing that [matcher] matches, nor anything inside it. */
+    private fun assertHidden(matcher: SemanticsMatcher) = rule.assertNotReachedByTalkBack(matcher or hasAnyAncestor(matcher))
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun anOpenSheetHidesTheListTheRailAndThePlusFromAccessibilityAndClosingItBringsThemBack() {
         launch("- [ ] a")
         rule.onNodeWithTag(SHELL_LIST_TAG).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility))
-        rule.onNodeWithContentDescription("Agregar").assert(!behindASheet)
+        rule.onNodeWithTag(SHELL_LIST_TAG).assert(reached)
+        rule.onNodeWithContentDescription("Agregar").assert(reached)
 
         openComposer()
 
         rule.onNodeWithTag(SHELL_LIST_TAG).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
-        rule.onNodeWithContentDescription("Agregar").assert(behindASheet)
-        rule.onNodeWithTag(COMPOSER_TEXT_TAG).assert(!behindASheet)
+        assertHidden(hasTestTag(SHELL_LIST_TAG))
+        assertHidden(hasContentDescription("Agregar"))
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).assert(reached)
 
         rule.runOnUiThread { viewModel.closeSheet() }
         waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
         rule.onNodeWithTag(SHELL_LIST_TAG).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility))
-        rule.onNodeWithContentDescription("Agregar").assert(!behindASheet)
+        rule.onNodeWithContentDescription("Agregar").assert(reached)
     }
 
     @Test
