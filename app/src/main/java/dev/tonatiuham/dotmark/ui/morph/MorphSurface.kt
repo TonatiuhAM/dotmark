@@ -83,9 +83,9 @@ import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
 import dev.tonatiuham.dotmark.ui.components.ACTION_CLOSE
 import dev.tonatiuham.dotmark.ui.glass.GlassLevel
+import dev.tonatiuham.dotmark.ui.glass.GlassSource
 import dev.tonatiuham.dotmark.ui.glass.GlassSurface
 import dev.tonatiuham.dotmark.ui.glass.LocalGlassBackend
-import dev.tonatiuham.dotmark.ui.glass.LocalGlassSource
 import dev.tonatiuham.dotmark.ui.glass.glassParamsFor
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
@@ -440,9 +440,9 @@ private fun MorphPanel(
 }
 
 /**
- * The surface of a full screen, which what it shows fills. While it [flies] it is glass over the screen below, whose source
- * is the one around ([dev.tonatiuham.dotmark.ui.glass.LocalGlassSource]); the background of what it shows comes with the
- * rest of it. Only modifiers change, so nothing in it loses its state.
+ * The surface of a full screen, which what it shows fills. While it [flies] it is glass with nothing behind it, so it has no
+ * blur: that and recording the screen below for it in every frame are what made it slow (ADR-244). The background of what it
+ * shows comes with the rest of it. Only modifiers change, so nothing in it loses its state.
  */
 @Composable
 private fun ScreenPanel(
@@ -454,11 +454,11 @@ private fun ScreenPanel(
 ) {
     val colors = LocalDotmarkColors.current
     val backend = LocalGlassBackend.current
-    val source = LocalGlassSource.current
+    val nothing = remember { GlassSource() }
     val surface = modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }
-    val drawn = if (flies && source != null) {
+    val drawn = if (flies) {
         val params = remember(shape, colors) { glassParamsFor(GlassLevel.SHEET, shape, colors, accentTint = false, brighten = 0f) }
-        with(backend) { surface.glassSurface(source, params) }
+        with(backend) { surface.glassSurface(nothing, params) }
     } else {
         surface.clip(shape).background(colors.background)
     }

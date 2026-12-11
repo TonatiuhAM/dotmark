@@ -102,7 +102,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - La petición sugiere basarlo en `SharedTransitionLayout` / `sharedBounds` de Compose «o lo equivalente del stack actual». Las superficies siguen dibujándose dentro de la ventana, sin `Dialog`, `ModalBottomSheet` ni `Popup` (UI-SPEC 05.1: una ventana aparte rompe el fondo del vidrio nativo).
 
 ### 4.2 Material y velo
-- La superficie **conserva el material Liquid Glass** (`GlassSurface`, [01](01-design.md) §3.1) durante toda la transformación. El panel de edición (filas 6 y 7) **termina en vidrio**, como la hoja de hoy; la petición permitía que terminara sólido y el usuario no lo usa (ADR-236). Los destinos a pantalla completa acaban con su aspecto de hoy.
+- La superficie **conserva el material Liquid Glass** (`GlassSurface`, [01](01-design.md) §3.1) durante toda la transformación. El panel de edición (filas 6 y 7) **termina en vidrio**, como la hoja de hoy; la petición permitía que terminara sólido y el usuario no lo usa (ADR-236). Los destinos a pantalla completa vuelan **sin desenfoque**, con el tinte y el borde del vidrio sobre un fondo opaco (ADR-244), y acaban con su aspecto de hoy.
 - Mientras algo está abierto, el fondo lleva un **velo atenuado, sin desenfoque** (ADR-238), que se va junto con el cierre (con el mismo avance, también en el atrás predictivo). La atenuación es la de hoy (negro con alfa 0,32, ADR-167, ADR-223). Su alcance (qué cubre) es el de hoy para cada superficie, y sigue siendo un botón «Cerrar» (ADR-180).
 - La expansión en línea de «Filtros» (fila 14) no lleva velo.
 
@@ -126,6 +126,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - **Antes de construir ningún morph** se mide en el Fold el costo del desplazamiento de la lista con el mecanismo puesto y sin él (ADR-236). Hecho el 2026-12-09: el mecanismo cuesta 0,1–0,2 ms de p90 y el usuario aceptó la velocidad medida (ADR-237).
 - **Regla para lo que sigue (ADR-237):** cada cambio se mide contra la **versión anterior a él, en la misma sesión**; si la media de p90 es más de 1 ms peor, **se pregunta al usuario**. Una cifra fija de otro día no es el límite.
 - Redimensionar una superficie de vidrio con blur en cada fotograma puede costar en el Z Fold. Se mide en el dispositivo con el método de 05-09 (`measure-frames.sh`). Si el resultado es peor según esa regla, **se pregunta al usuario antes** de usar tinte sin blur durante el vuelo; no se decide en silencio.
+- **Pantalla completa (ADR-244):** Configuración plegada medía 27,9 ms de p90 con el desenfoque y 16,2 ms sin él ni la captura de lo de debajo. El usuario eligió lo segundo el 2026-12-11.
 
 ## 5. Datos y dependencias
 - No lee ni escribe el archivo. Lee la preferencia de reducir animaciones del sistema, «Modo zurdo» ([15](15-settings.md)) y el tamaño de la ventana (`PaneLayout`).
@@ -173,7 +174,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - [ ] 17. «Filtros» de la barra lateral sigue desplegándose en línea, con una animación corta al desplegar y plegar, sin velo.
 - [ ] 18. Todas las transiciones usan springs, sin curvas lineales: `spring.morph.open` al abrir (unos 350–450 ms, rebote ligero) y `spring.morph.close` al cerrar (unos 250–300 ms).
 - [ ] 19. Mientras algo está abierto hay un velo atenuado, sin desenfoque (ADR-238), que se va junto con el cierre.
-- [ ] 20. La superficie conserva el vidrio durante todo el vuelo, y el panel de edición termina en vidrio (§4.2).
+- [ ] 20. La superficie conserva el vidrio durante todo el vuelo (a pantalla completa, sin desenfoque, ADR-244), y el panel de edición termina en vidrio (§4.2).
 - [ ] 21. Con el gesto atrás predictivo lo abierto se encoge hacia su origen siguiendo el dedo; al soltar se completa o se revierte; con reducir animaciones no se mueve nada hasta soltar.
 - [ ] 22. Un toque a mitad de abrir o cerrar revierte la transición desde donde va, sin saltos.
 - [ ] 23. Con reducir animaciones, toda apertura y cierre es un fundido `motion.fade.reduced` (150 ms).
@@ -195,4 +196,4 @@ Los valores que se elegían en el Fold los fijó el usuario el 2026-12-09 (ADR-2
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-09
+- **Última actualización:** 2026-12-11

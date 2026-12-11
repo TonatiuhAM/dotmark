@@ -768,46 +768,44 @@ class MorphFullScreenTest {
 
     // ---- Their glass ----
 
-    /** Of [tag]'s screen while it flies, [open]ed and left: it is glass, over the screen below, and then it is the screen. */
+    /**
+     * Of [tag]'s screen while it flies, [open]ed and left: it is glass with nothing behind it, so the screen below is never
+     * recorded nor blurred (ADR-244), and then it is the screen.
+     */
     private fun assertItFliesAsGlass(glass: WatchedGlass, tag: String, radius: Float, open: () -> Unit) {
         val before = glass.sources.map { it.source }
         val pane = tagged(CONTENT_PANE_TAG)
 
-        fun isLent(source: GlassSource) = before.none { it === source }
+        // What the screen itself has for its own controls is as big as it, and never as big as the pane while it flies.
+        fun recorded() = glass.sources.filter { mark -> before.none { it === mark.source } && mark.bounds == pane }
 
         class Frame(val screen: Rect, val corner: Float, val source: GlassSource)
         fun fly(way: String, change: () -> Unit): List<Frame> {
             val frames = rule.eachFrame(change = change) {
                 val screen = seen(tag)?.takeIf { it.width < pane.width - 4f } ?: return@eachFrame null
-                // What records the screen below is as big as its pane; what the screen itself has is as big as it.
-                val below = glass.sources.filter { isLent(it.source) && it.bounds == pane }.map { it.source }
-                assertEquals("$way: one source is lent", 1, below.size)
-                val surface = glass.surfaces.filter { it.source === below.single() }
-                assertEquals("$way: and only the screen has it", 1, surface.size)
-                assertBounds("$way: all of it", screen, checkNotNull(surface.single().bounds))
-                val outline = checkNotNull(surface.single().params).shape.createOutline(screen.size, LayoutDirection.Ltr, Density(1f))
-                Frame(screen, (outline as Outline.Rounded).roundRect.topLeftCornerRadius.x, below.single())
+                assertEquals("$way: the screen below is not recorded", 0, recorded().size)
+                // With nothing behind it, unlike the glass of what opens it, which is in its place in the first frame.
+                val surface = glass.surfaces.single { mark ->
+                    mark.bounds?.let { sameBounds(it, screen) } == true && glass.sources.none { it.source === mark.source }
+                }
+                val outline = checkNotNull(surface.params).shape.createOutline(screen.size, LayoutDirection.Ltr, Density(1f))
+                Frame(screen, (outline as Outline.Rounded).roundRect.topLeftCornerRadius.x, surface.source)
             }
             assertTrue("$way: it flies", frames.filterNotNull().size > 3)
             return frames.filterNotNull()
         }
 
-        fun lent(): List<GlassSource> = glass.sources.map { it.source }.filter(::isLent)
-        fun assertIsGivenBack(source: GlassSource) =
-            assertTrue("at rest it is as it was", (glass.sources + glass.surfaces).none { it.source === source })
+        fun assertIsTheScreen(source: GlassSource) =
+            assertTrue("at rest it is not glass", glass.surfaces.none { it.source === source })
 
         val opening = fly("opening", open)
-        assertIsGivenBack(opening.last().source)
+        assertIsTheScreen(opening.last().source)
         assertEquals("its corners start as those of what opens it", radius, opening.first().corner, 1f)
         opening.zipWithNext().forEach { (a, b) -> assertTrue("and follow its size", (b.screen.height > a.screen.height) == (b.corner < a.corner)) }
 
         val closing = fly("closing", ::back)
-        assertIsGivenBack(closing.last().source)
+        assertIsTheScreen(closing.last().source)
         assertEquals("and end as they started", radius, closing.last().corner, 2f)
-        assertEquals("and then there is none", emptyList<GlassSource>(), lent())
-        rule.onNodeWithTag(SHELL_LIST_TAG).performTouchInput { swipeUp() }
-        rule.waitForIdle()
-        assertEquals("nor as the list scrolls", emptyList<GlassSource>(), lent())
     }
 
     @Test

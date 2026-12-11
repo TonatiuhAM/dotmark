@@ -610,7 +610,7 @@ class MorphDayTest {
     // ---- Its glass ----
 
     @Test
-    fun aDayFliesAsGlassOverTheListItIsOver() {
+    fun aDayFliesAsGlassWithNothingBehind() {
         val glass = WatchedGlass()
         launch(glass = glass)
         reveal(d1)
@@ -620,10 +620,12 @@ class MorphDayTest {
         for ((way, change) in listOf("opening" to { tap(d1) }, "closing" to ::back)) {
             val flown = rule.eachFrame(change = change) {
                 val view = view(d1)?.takeIf { it.width < pane.width - 4f } ?: return@eachFrame null
-                val below = lent().single()
-                assertBounds("$way: the list is what is seen through it", pane, checkNotNull(below.bounds))
-                // It is in what the glass of the controls is over: with that one its glass would be over itself.
-                assertBounds("$way: it has that one", view, checkNotNull(glass.surfaces.single { it.source === below.source }.bounds))
+                assertEquals("$way: the list is not recorded (ADR-244)", 0, lent().count { it.bounds == pane })
+                // With nothing behind it, unlike the glass of what opens it, which is in its place in the first frame.
+                val own = glass.surfaces.count { mark ->
+                    mark.bounds?.let { sameBounds(it, view) } == true && glass.sources.none { it.source === mark.source }
+                }
+                assertEquals("$way: it is glass", 1, own)
             }
             assertTrue("$way: it flies", flown.filterNotNull().size > 3)
             assertEquals("$way: at rest there is none", 0, lent().size)

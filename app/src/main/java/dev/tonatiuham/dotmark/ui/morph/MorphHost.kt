@@ -279,9 +279,6 @@ internal class MorphHostState(
     val isRitualOfMenu: Boolean
         get() = MorphKey.More in asked || (MorphKey.Ritual in asked && isShown(MorphKey.More))
 
-    /** Whether a full screen flies out of its origin or back into it. */
-    val isFullScreenFlying: Boolean get() = isMorphing(MorphKey.Settings) || isMorphing(MorphKey.Ritual)
-
     /** Whether the surface of [key] flies out of its origin or back into it. */
     fun isMorphing(key: MorphKey): Boolean = isFlying(key) && flightOf(key) == MorphFlight.Morph
 

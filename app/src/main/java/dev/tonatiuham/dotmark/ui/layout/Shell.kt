@@ -64,8 +64,6 @@ import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.GrownDay
 import dev.tonatiuham.dotmark.ui.Screen
 import dev.tonatiuham.dotmark.ui.glass.GlassScreen
-import dev.tonatiuham.dotmark.ui.glass.LocalGlassBackend
-import dev.tonatiuham.dotmark.ui.glass.LocalGlassSource
 import dev.tonatiuham.dotmark.ui.glass.glassTintFor
 import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
 import dev.tonatiuham.dotmark.ui.morph.LocalOriginsShown
@@ -220,9 +218,6 @@ fun <T> ListFrame(
     lastListed.screen = listed
     // The glass of a day in flight is over the list under it, which is recorded for it only meanwhile. It has its own source:
     // the day is in the one of the controls, and a glass over what it is in would draw itself.
-    val backend = LocalGlassBackend.current
-    val newDaySource = backend.rememberSource()
-    val daySource = remember(backend) { newDaySource }
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // The banner stack is an overlay, so the list clears it: its top padding is the bottom edge of the banners (which
@@ -288,7 +283,6 @@ fun <T> ListFrame(
                 transition.AnimatedContent(
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(if (dayFlies) with(backend) { Modifier.glassSource(daySource) } else Modifier)
                         .underDay(grown, host),
                     transitionSpec = {
                         val (from, to) = initialState to targetState
@@ -299,9 +293,7 @@ fun <T> ListFrame(
                 ) { listScreen ->
                     if (listScreen != null) entryList(listScreen)
                 }
-                CompositionLocalProvider(LocalGlassSource provides daySource) {
-                    DaySurfaces(days) { day -> entryList(day) }
-                }
+                DaySurfaces(days) { day -> entryList(day) }
             }
         },
         overlays = {

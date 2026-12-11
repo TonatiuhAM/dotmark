@@ -52,7 +52,7 @@ Todos los specs están en **Aprobado** (2026-12-01, ADR-102).
 
 [17-navigation.md](17-navigation.md) está en **Aprobado** (2026-12-08, fase 5.1), con sus ADR-222 a ADR-229; sustituye el riel, el menú de pantallas y la parte del riel de [14-foldable-layout.md](14-foldable-layout.md) §3.3 y §3.6.
 
-[18-morph-transitions.md](18-morph-transitions.md) está en **Aprobado** (2026-12-09, fase 5.1), con sus ADR-235 a ADR-238.
+[18-morph-transitions.md](18-morph-transitions.md) está en **Aprobado** (2026-12-11, fase 5.1), con sus ADR-235 a ADR-238 y ADR-244.
 
 El **rediseño del panel de crear y editar** (2026-12-09, fase 5.1) está en [06](06-task-actions.md) §3.4 y [01](01-design.md) §7.2, con sus ADR-239 a ADR-241 y ADR-243 aprobadas y ADR-242 aprobada en parte (sus valores visuales siguen en **Propuesta** hasta la revisión en el Fold).
 
