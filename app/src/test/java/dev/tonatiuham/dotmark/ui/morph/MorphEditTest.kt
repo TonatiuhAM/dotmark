@@ -3,6 +3,19 @@ package dev.tonatiuham.dotmark.ui.morph
 import android.graphics.Bitmap
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.ExperimentalComposeRuntimeApi
+import androidx.compose.runtime.RecomposeScope
+import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.snapshots.SnapshotMutableState
+import androidx.compose.runtime.tooling.CompositionObserver
+import androidx.compose.runtime.tooling.CompositionObserverHandle
+import androidx.compose.runtime.tooling.CompositionRegistrationObserver
+import androidx.compose.runtime.tooling.ObservableComposition
+import androidx.compose.runtime.tooling.observe
+import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.platform.findViewTreeCompositionContext
+import dev.tonatiuham.dotmark.ui.composeView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -314,6 +327,57 @@ class MorphEditTest {
         "- [x] otra hecha",
         " - [ ] mal",
     )
+
+    /**
+     * The scopes of the composition that read, as it is, which card is open, from a tap on the card [text] until the panel
+     * is open: a scope that reads it is composed again whenever it changes.
+     */
+    @OptIn(ExperimentalComposeRuntimeApi::class)
+    private fun readersOfTheCardOnATapOn(text: String): Set<RecomposeScope> {
+        val readers = mutableSetOf<RecomposeScope>()
+        val observer = object : CompositionObserver {
+            override fun onReadInScope(scope: RecomposeScope, value: Any) {
+                // The state itself, not one derived from it, and only once it holds the card.
+                val card = Snapshot.withoutReadObservation { (value as? SnapshotMutableState<*>)?.value }
+                if (card is MorphCard) readers += scope
+            }
+
+            override fun onBeginComposition(composition: ObservableComposition) = Unit
+            override fun onScopeEnter(scope: RecomposeScope) = Unit
+            override fun onScopeExit(scope: RecomposeScope) = Unit
+            override fun onEndComposition(composition: ObservableComposition) = Unit
+            override fun onScopeInvalidated(scope: RecomposeScope, value: Any?) = Unit
+            override fun onScopeDisposed(scope: RecomposeScope) = Unit
+        }
+        val handles = mutableListOf<CompositionObserverHandle>()
+        // The test rule gives the view its own recomposer, as its parent context.
+        val view = composeView(rule).parent as AbstractComposeView
+        val parent = AbstractComposeView::class.java.getDeclaredField("parentContext").apply { isAccessible = true }.get(view)
+        val recomposer = checkNotNull((parent ?: view.findViewTreeCompositionContext()) as? Recomposer) { "no recomposer" }
+        val registration = recomposer.observe(object : CompositionRegistrationObserver {
+            override fun onCompositionRegistered(composition: ObservableComposition) {
+                handles += composition.setObserver(observer)
+            }
+
+            override fun onCompositionUnregistered(composition: ObservableComposition) = Unit
+        })
+        tapCard(text)
+        rule.waitForIdle()
+        registration.dispose()
+        handles.forEach { it.dispose() }
+        assertNotNull("the panel is open", viewModel.editTarget.value)
+        return readers
+    }
+
+    /** A tap on a card composes again its own row and not every row of the list on the screen (review IN-02). */
+    @Test
+    fun aTapOnACardDoesNotComposeTheOtherRowsAgain() {
+        launch(*(1..12).map { "- [ ] tarea $it" }.toTypedArray())
+        val rows = rule.onAllNodes(isARow).fetchSemanticsNodes().size
+        assertTrue("many rows are on the screen: $rows", rows >= 8)
+        val readers = readersOfTheCardOnATapOn("tarea 3")
+        assertTrue("${readers.size} scopes read the card as it is, of $rows rows", readers.size <= 2)
+    }
 
     @Test
     fun theCardOfATaskBecomesThePanelAndComesBack() {
