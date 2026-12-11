@@ -49,6 +49,7 @@ import dev.tonatiuham.dotmark.data.NioFileOps
 import dev.tonatiuham.dotmark.data.PermissionChecker
 import dev.tonatiuham.dotmark.data.RecentFile
 import dev.tonatiuham.dotmark.data.RepositoryState
+import dev.tonatiuham.dotmark.data.hasStarted
 import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
@@ -157,7 +158,8 @@ class NavPaneTest {
         file.writeBytes(bytes)
         second = File(secondDirectory, secondName)
         val preferences = InMemoryPreferencesStore()
-        repository = testRepository(ops = ops, prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
+        val watcher = FakeFileWatcher()
+        repository = testRepository(ops = ops, prefs = preferences, watcher = watcher, debounceMillis = 50)
         runBlocking {
             if (withSecondFile) {
                 second.writeBytes(bytesOf(listOf("# 2026", "", dayHeading(d1), "- [ ] del otro archivo")))
@@ -169,7 +171,7 @@ class NavPaneTest {
         val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
         rule.setContent { AppRoot(viewModel) }
-        waitFor { countTag(SHELL_TITLE_TAG) > 0 && countTag(NAV_SECTION_TAG_PREFIX + if (waitForCalendar) "Fechas" else "Pantallas") > 0 }
+        waitFor { countTag(SHELL_TITLE_TAG) > 0 && countTag(NAV_SECTION_TAG_PREFIX + if (waitForCalendar) "Fechas" else "Pantallas") > 0 && repository.hasStarted(watcher) }
     }
 
     private fun count(text: String): Int = rule.onAllNodesWithText(text).fetchSemanticsNodes().size

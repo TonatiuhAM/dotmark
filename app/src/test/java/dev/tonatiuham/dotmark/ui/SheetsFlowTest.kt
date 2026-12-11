@@ -31,6 +31,7 @@ import dev.tonatiuham.dotmark.data.FileOps
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
 import dev.tonatiuham.dotmark.data.NioFileOps
 import dev.tonatiuham.dotmark.data.PermissionChecker
+import dev.tonatiuham.dotmark.data.hasStarted
 import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
@@ -86,12 +87,13 @@ class SheetsFlowTest {
         file = folder.newFile("bujo.md")
         file.writeBytes(bytesOf(content))
         val preferences = InMemoryPreferencesStore()
-        val repository = testRepository(ops = ops, prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
+        val watcher = FakeFileWatcher()
+        val repository = testRepository(ops = ops, prefs = preferences, watcher = watcher, debounceMillis = 50)
         runBlocking { repository.setActiveFile(file.absolutePath) }
         container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
         rule.setContent { DotmarkTheme { AppRoot(viewModel) } }
-        waitFor { rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().isNotEmpty() }
+        waitFor { rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().isNotEmpty() && repository.hasStarted(watcher) }
     }
 
     private fun count(text: String): Int = rule.onAllNodesWithText(text).fetchSemanticsNodes().size

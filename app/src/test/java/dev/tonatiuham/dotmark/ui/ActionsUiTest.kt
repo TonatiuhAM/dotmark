@@ -26,6 +26,7 @@ import dev.tonatiuham.dotmark.data.FileOps
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
 import dev.tonatiuham.dotmark.data.NioFileOps
 import dev.tonatiuham.dotmark.data.PermissionChecker
+import dev.tonatiuham.dotmark.data.hasStarted
 import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
@@ -73,7 +74,8 @@ class ActionsUiTest {
         file = folder.newFile("bujo.md")
         file.writeBytes(bytesOf(content))
         val preferences = InMemoryPreferencesStore()
-        val repository = testRepository(ops = ops, prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
+        val watcher = FakeFileWatcher()
+        val repository = testRepository(ops = ops, prefs = preferences, watcher = watcher, debounceMillis = 50)
         runBlocking { repository.setActiveFile(file.absolutePath) }
         container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
@@ -84,7 +86,7 @@ class ActionsUiTest {
             val config = remember(base, width) { Configuration(base).apply { if (width > 0) screenWidthDp = width } }
             CompositionLocalProvider(LocalConfiguration provides config) { AppRoot(viewModel) }
         }
-        waitFor { count(SHELL_TITLE_TAG, byTag = true) > 0 }
+        waitFor { count(SHELL_TITLE_TAG, byTag = true) > 0 && repository.hasStarted(watcher) }
     }
 
     private fun count(text: String, byTag: Boolean = false): Int =

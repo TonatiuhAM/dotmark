@@ -30,6 +30,7 @@ import dev.tonatiuham.dotmark.data.ByteDiff
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
 import dev.tonatiuham.dotmark.data.PermissionChecker
+import dev.tonatiuham.dotmark.data.hasStarted
 import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
@@ -95,13 +96,14 @@ class FormatFixAllTest {
         file = folder.newFile("bujo.md")
         file.writeBytes(bytesOf(lines))
         val preferences = InMemoryPreferencesStore()
-        val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
+        val watcher = FakeFileWatcher()
+        val repository = testRepository(prefs = preferences, watcher = watcher, debounceMillis = 50)
         runBlocking { repository.setActiveFile(file.absolutePath) }
         val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
         restoration = StateRestorationTester(rule)
         restoration.setContent { AppRoot(viewModel, paneLayout = layout) }
-        waitFor { count(SHELL_TITLE_TAG) > 0 }
+        waitFor { count(SHELL_TITLE_TAG) > 0 && repository.hasStarted(watcher) }
     }
 
     private fun count(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().size

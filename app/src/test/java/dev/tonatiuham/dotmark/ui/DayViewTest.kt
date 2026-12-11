@@ -32,6 +32,7 @@ import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
 import dev.tonatiuham.dotmark.data.PermissionChecker
 import dev.tonatiuham.dotmark.data.RepositoryState
+import dev.tonatiuham.dotmark.data.hasStarted
 import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
@@ -113,6 +114,7 @@ class DayViewTest {
         val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
         rule.setContent { AppRoot(viewModel) }
+        waitFor { repository.hasStarted(watcher) }
         if (onePane) {
             waitFor { countTag(SHELL_TITLE_TAG) > 0 }
             return

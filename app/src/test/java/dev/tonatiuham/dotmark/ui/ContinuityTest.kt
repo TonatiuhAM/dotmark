@@ -53,6 +53,7 @@ import dev.tonatiuham.dotmark.data.GatedReadFileOps
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
 import dev.tonatiuham.dotmark.data.NioFileOps
 import dev.tonatiuham.dotmark.data.PermissionChecker
+import dev.tonatiuham.dotmark.data.hasStarted
 import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
@@ -187,7 +188,8 @@ class ContinuityTest {
         file.writeBytes(lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8))
         val preferences = InMemoryPreferencesStore()
         runBlocking { preferences.setLeftHanded(leftHanded) }
-        val repository = testRepository(ops = ops, prefs = preferences, watcher = FakeFileWatcher())
+        val watcher = FakeFileWatcher()
+        val repository = testRepository(ops = ops, prefs = preferences, watcher = watcher)
         runBlocking { repository.setActiveFile(file.absolutePath) }
         container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
         viewModel = AppViewModel(container)
@@ -198,7 +200,7 @@ class ContinuityTest {
             CompositionLocalProvider(LocalConfiguration provides config) { AppRoot(viewModel, paneLayout = layout) }
         }
         rule.waitUntil(5_000) { rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().isNotEmpty() }
-        waitFor { viewModel.settings.value.leftHanded == leftHanded }
+        waitFor { viewModel.settings.value.leftHanded == leftHanded && repository.hasStarted(watcher) }
     }
 
     /** After the Activity recreation of a fold or an unfold, the navigation pane follows the layout that was set. */
