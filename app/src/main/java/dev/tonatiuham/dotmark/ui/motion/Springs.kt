@@ -15,7 +15,7 @@ object Springs {
     /** No moment is mapped to it yet in spec 01 section 8. */
     val snappy = SpringToken(dampingRatio = 0.85f, stiffness = 157.9f)
 
-    /** Rail, "+", sheets, menus and row repositioning. */
+    /** The floating controls hiding and returning, and row repositioning. */
     val bouncy = SpringToken(dampingRatio = 0.70f, stiffness = 157.9f)
 
     /** Response to a press. */

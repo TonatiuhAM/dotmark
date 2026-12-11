@@ -209,7 +209,7 @@ fun NavPaneHost(viewModel: AppViewModel, indicator: SectionIndicatorState, modif
  * The floating sidebar of the two-pane layout (spec 17 section 3.3, UI-SPEC "Two panes: the floating sidebar"): over the
  * `backgroundSecondary` fill that is the glass source, one `GlassSurface(SHEET)` panel with `radius.sheet` corners and
  * `glass.shadow`, [SidebarMargin] inside the pane beyond the system-bar insets (P-4, P-5). Nothing is drawn over it: no
- * rail, no "+", no menu (G-05-1). In it a fixed 48 dp header row holds the "Pantallas" title and the gear "Configuración"
+ * capsule, no "+", no menu (G-05-1). In it a fixed 48 dp header row holds the "Pantallas" title and the gear "Configuración"
  * ([onSettings], ADR-193), and below it one scrolling column with rubber-band overscroll, clipped at the header's bottom
  * edge, so nothing scrolls under the header (ADR-230 R-3). The sidebar never hides on scroll (R-1).
  *

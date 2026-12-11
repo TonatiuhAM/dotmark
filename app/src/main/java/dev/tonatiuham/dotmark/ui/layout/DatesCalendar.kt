@@ -191,7 +191,7 @@ private fun HighlightedDay(day: LocalDate, selected: Boolean, label: String, onC
 }
 
 /**
- * One arrow of the header: a 48 dp target with a chevron drawn like the rail icons. Without a month on its side
+ * One arrow of the header: a 48 dp target with a chevron drawn like the navigation icons. Without a month on its side
  * ([enabled] false) it is drawn in `textDim`, has no click and is exposed as disabled.
  */
 @Composable

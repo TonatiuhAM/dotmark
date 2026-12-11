@@ -71,7 +71,7 @@ internal const val RITUAL_ACTION_DONE = "Hecha"
 private val ControlHeight = 48.dp
 
 /**
- * The full-screen migration ritual (spec 10 section 4, UI-SPEC "MigrationCard / Ritual"): no rail and no "+", one
+ * The full-screen migration ritual (spec 10 section 4, UI-SPEC "MigrationCard / Ritual"): no capsule and no "+", one
  * [MigrationCard] centered, "Salir" at the top and, at the bottom end where the thumb rests, Migrar and Cancelar with
  * Hecha beside them. With [thumbSide] [ThumbSide.Start] ("Modo zurdo", D-10) the buttons sit at the bottom start in the
  * reversed order (Migrar, Cancelar, Hecha) and "Salir" at the top end; the card, the empty state and every decision are

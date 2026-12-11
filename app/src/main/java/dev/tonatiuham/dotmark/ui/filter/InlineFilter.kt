@@ -122,7 +122,7 @@ internal fun InlineFilter(
                     drawFilterListIcon(if (enabled) colors.textSecondary else colors.textDim, IconStroke.toPx())
                 }
                 if (filterActive) {
-                    // The accent dot of an active filter, as on the rail's button (UI-SPEC accent list, item 5).
+                    // The accent dot of an active filter, as on the Filtros circle (UI-SPEC accent list, item 5).
                     Canvas(
                         Modifier
                             .align(Alignment.TopEnd)

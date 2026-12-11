@@ -85,7 +85,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * SET-01 and SET-02 end to end over real temp files: the rail opens the settings, the eight sections come in the order
+ * SET-01 and SET-02 end to end over real temp files: the Configuración circle opens the settings, the eight sections come in the order
  * of spec 15 section 2, theme and accent re-theme the app live, the list options apply to the lists, the recents are
  * switched or removed, the system picker result is gated, back returns to where the settings were opened, the time
  * applies only with "Guardar hora" and the two permissions send the user to the system screens. Synthetic text only.

@@ -65,7 +65,7 @@ class StateAction(val label: String, val onClick: () -> Unit, val enabled: Boole
 
 /**
  * A state screen (spec 01 section 9, UI-SPEC "First-use and state screens"): one glass card (`glass.blur.sheet`,
- * `radius.sheet`) centered on the background, with no rail and no "+". The [heading] (`type.screenTitle`) is optional, the
+ * `radius.sheet`) centered on the background, with no capsule and no "+". The [heading] (`type.screenTitle`) is optional, the
  * [body] is `type.entry`, [extra] sits between the body and the buttons, and the [primary] button comes above the optional
  * [secondary] one, both 48 dp. [overlays] draw over the card (the notices of the root).
  */

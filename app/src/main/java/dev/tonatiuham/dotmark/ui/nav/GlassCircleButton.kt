@@ -76,7 +76,7 @@ internal fun GlassCircleButton(
     ) {
         Canvas(Modifier.size(IconSize).align(Alignment.Center)) { icon(colors.textPrimary, IconStroke.toPx()) }
         if (dot) {
-            // The accent dot of an active filter, drawn as the rail's was (UI-SPEC accent list, item 5).
+            // The accent dot of an active filter (UI-SPEC accent list, item 5).
             Canvas(
                 Modifier
                     .align(Alignment.TopEnd)

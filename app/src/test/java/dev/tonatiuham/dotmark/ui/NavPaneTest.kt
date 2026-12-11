@@ -1087,7 +1087,7 @@ class NavPaneTest {
     /** Scrolls the panel to the calendar, whose header carries the month tag. */
     private fun revealCalendar(year: Int = 2026, month: Int = 12) {
         reveal(month(year, month))
-        // The rail covers the bottom corner of the panel: bring the calendar up to the middle of the list, clear of it.
+        // Brings the calendar up to the middle of the list.
         navList().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.3f) }
         rule.waitForIdle()
     }

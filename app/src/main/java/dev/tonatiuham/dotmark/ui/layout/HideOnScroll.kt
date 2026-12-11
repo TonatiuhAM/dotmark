@@ -15,11 +15,11 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlin.math.sign
 
-/** Accumulated scroll in one direction that flips the rail and "+" (LAY-03, UI-SPEC "Hide on scroll"). */
+/** Accumulated scroll in one direction that flips the floating controls (LAY-03, UI-SPEC "Hide on scroll"). */
 internal val HideScrollThreshold: Dp = 8.dp
 
 /**
- * Visibility rule of the rail and "+" (LAY-03, ADR-065, ADR-091). Scrolling down by [thresholdPx] hides them,
+ * Visibility rule of the circles, the capsule and "+" (LAY-03, ADR-065, ADR-091). Scrolling down by [thresholdPx] hides them,
  * scrolling up by [thresholdPx] shows them, the end of a fling (the scroll stopping) shows them, and a list that
  * cannot scroll keeps them visible. The accumulator restarts on every change of direction, so only an unbroken run
  * of [thresholdPx] counts.
@@ -36,7 +36,7 @@ class HideOnScrollState(
 
     /**
      * What to draw: [visible], or always true when the list cannot scroll. The second term matters when the list
-     * shrinks while the rail is hidden, because no scroll event arrives to show it again.
+     * shrinks while the controls are hidden, because no scroll event arrives to show them again.
      */
     val shown: Boolean
         get() = visible || !canScroll()

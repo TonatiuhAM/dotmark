@@ -24,7 +24,7 @@ import androidx.compose.ui.layout.positionInRoot
  * and, outermost, the rim.
  *
  * Caveats: the surface position is read in the draw phase through a state, so a MOVING surface invalidates its draw
- * every frame (fine for the static rail, "+" and sheets; revisit for animated ones). API 31 and 32 do not invalidate
+ * every frame (fine for the static capsule, "+" and sheets; revisit for animated ones). API 31 and 32 do not invalidate
  * the recorded layer reliably, which is why [glassBackendFor] maps this backend to [NoBlurGlassBackend] below
  * API 33. `Modifier.blur` is not used: it blurs the surface's own content, not the backdrop.
  */

@@ -52,7 +52,7 @@ private val PanelMaxWidth = 560.dp
 
 /**
  * The words that name [kind] in the "Qué se intentó" section. They reuse the copy the UI-SPEC already fixes for the
- * same actions (rail, sheets, ritual card, TalkBack actions); kinds that cover two actions name both.
+ * same actions (lists, sheets, ritual card, TalkBack actions); kinds that cover two actions name both.
  */
 internal fun ActionKind.attemptedLabel(): String = when (this) {
     ActionKind.CREATE_ENTRY -> "Agregar tarea o nota"

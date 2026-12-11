@@ -93,7 +93,7 @@ internal const val SHELL_TITLE_TAG = "screenTitle"
 /**
  * Bottom content padding of the list: the "+" (`AddButtonSize`), its `space.lg` margin, a `space.lg` gap above it and the
  * navigation-bar inset, so the "+" never covers the last row (spec 14 section 4). It clears only the "+": the capsule
- * floats over the rows' end side like the circles, and there is no stacked rail any more (spec 17 §3.6, ADR-225, which
+ * floats over the rows' end side like the circles (spec 17 §3.6, ADR-225, which
  * modifies ADR-170). It is the same on one and two panes.
  */
 internal fun listBottomPadding(navigationBarBottom: Dp): Dp = AddButtonSize + Spacing.lg + Spacing.lg + navigationBarBottom

@@ -29,10 +29,10 @@ sealed interface Screen {
         override val viewKey: ViewKey get() = ViewKey.OfDay
     }
 
-    /** The full-screen migration ritual (spec 10): no rail, no "+". Opened from the "Más" popover (spec 17 §3.2). */
+    /** The full-screen migration ritual (spec 10): no capsule, no "+". Opened from the "Más" popover (spec 17 §3.2). */
     data object Ritual : Screen
 
-    /** The full-screen settings (spec 15): opened from the rail's Configuración button; back returns to where it was opened. */
+    /** The full-screen settings (spec 15): opened from the Configuración circle or the sidebar's gear; back returns to where it was opened. */
     data object Settings : Screen
 
     companion object {

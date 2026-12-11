@@ -20,7 +20,7 @@ import dev.tonatiuham.dotmark.ui.theme.GlassTokens
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Radii
 
-/** Blur level of a surface: `glass.blur.rail` for the rail, "+" and notices, `glass.blur.sheet` for sheets and menus. */
+/** Blur level of a surface: `glass.blur.rail` for the capsule, the circles, "+" and notices, `glass.blur.sheet` for sheets and menus. */
 enum class GlassLevel(val blur: Dp) {
     RAIL(GlassTokens.blurRail),
     SHEET(GlassTokens.blurSheet),
@@ -44,7 +44,7 @@ fun Modifier.glassListSource(): Modifier {
 }
 
 /**
- * Shell of a screen with glass: the list is the glass source and the overlays (rail, "+", notices, scrim, menus and
+ * Shell of a screen with glass: the list is the glass source and the overlays (capsule, circles, "+", notices, scrim, menus and
  * sheets) are drawn after it as siblings in one Box. Overlays never live inside the list or its overscroll node, so
  * the list can deform without moving them (spec 01 section 3.1, UI-SPEC "Shell").
  */
