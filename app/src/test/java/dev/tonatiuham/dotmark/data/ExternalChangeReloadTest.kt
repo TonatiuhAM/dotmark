@@ -207,6 +207,72 @@ class ExternalChangeReloadTest {
         f.close()
     }
 
+    /** Nothing tells of a change that comes while the watch is dropped and set again, so what is read then must have it. */
+    @Test
+    fun aChangeWhileTheWatchIsSetAgainIsNotLost() = runTest {
+        val f = fixture()
+        val second = "$replaced- [ ] otra\n"
+        f.fake.whileBeingSet = {
+            replaceLikeSyncthing(f, second)
+            f.fake.emit("bujo.md")
+        }
+
+        replaceLikeSyncthing(f, replaced)
+        f.fake.emit("bujo.md")
+        settle(1_000)
+
+        assertEquals(Fingerprint.of(utf8(second)), f.loaded().fingerprint)
+        f.close()
+    }
+
+    @Test
+    fun aFileDeletedWhileTheWatchIsSetAgainIsNotFound() = runTest {
+        val f = fixture()
+        f.fake.whileBeingSet = {
+            Files.delete(f.file)
+            f.fake.emit("bujo.md")
+        }
+
+        replaceLikeSyncthing(f, replaced)
+        f.fake.emit("bujo.md")
+        settle(1_000)
+
+        assertEquals(RepositoryState.NotFound(f.file.toString()), f.repo.state.value)
+        f.close()
+    }
+
+    @Test
+    fun aChangeWhileAStartSetsTheWatchAgainIsNotLost() = runTest {
+        val f = fixture()
+        f.fake.whileBeingSet = {
+            replaceLikeSyncthing(f, replaced)
+            f.fake.emit("bujo.md")
+        }
+
+        f.repo.start()
+        settle(1_000)
+
+        assertEquals(Fingerprint.of(utf8(replaced)), f.loaded().fingerprint)
+        f.close()
+    }
+
+    @Test
+    fun aChangeOfTheNewActiveFileWhileItsWatchIsSetIsNotLost() = runTest {
+        val f = fixture()
+        val other = f.dir.resolve("otro.md")
+        Files.write(other, utf8(original))
+        f.fake.whileBeingSet = {
+            Files.write(other, utf8(replaced))
+            f.fake.emit("otro.md")
+        }
+
+        f.repo.setActiveFile(other.toString())
+        settle(1_000)
+
+        assertEquals(Fingerprint.of(utf8(replaced)), f.loaded().fingerprint)
+        f.close()
+    }
+
     @Test
     fun conflictAppearsOnDirectoryEvent() = runTest {
         val f = fixture()

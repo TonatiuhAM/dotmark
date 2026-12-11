@@ -120,6 +120,23 @@ class LifecycleObserveTest {
         f.close()
     }
 
+    /** Nothing tells of a change that comes before the file is watched, so what START reads must have it. */
+    @Test
+    fun aChangeWhileTheObservationStartsIsNotLost() = runTest {
+        val f = fixture()
+        f.fake.whileBeingSet = {
+            Files.write(f.file, utf8(replaced))
+            f.fake.emit(null)
+        }
+
+        moveTo(f, Lifecycle.State.STARTED)
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        assertEquals(Fingerprint.of(utf8(replaced)), f.loaded().fingerprint)
+        f.close()
+    }
+
     @Test
     fun externalChangeWhileStartedReloadsAfterDebounce() = runTest {
         val f = fixture()

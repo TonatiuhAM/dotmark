@@ -18,8 +18,17 @@ class FakeFileWatcher : FileWatcher {
 
     val isStarted: Boolean get() = callback != null
 
+    /** Runs once, the next time a watch is being set: the one there was is gone and the new one does not see anything yet. */
+    @Volatile
+    var whileBeingSet: (() -> Unit)? = null
+
     override fun start(directory: Path, fileName: String, onEvent: (name: String?) -> Unit) {
+        callback = null
         starts += Start(directory, fileName)
+        whileBeingSet?.let {
+            whileBeingSet = null
+            it()
+        }
         callback = onEvent
     }
 
