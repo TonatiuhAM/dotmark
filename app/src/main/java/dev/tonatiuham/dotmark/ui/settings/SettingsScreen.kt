@@ -39,11 +39,13 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -170,7 +172,8 @@ class SettingsCallbacks(
  * nothing is applied by a confirm button except the time of a notification (ADR-153). The path of the active file is
  * ellipsized in the middle on one line, the recents are at most five, and each control is at least 48 dp. [message] is
  * the short message of a refused pick, shown as a notice that clears itself. System back is handled by the root, so
- * there is no control for it here. [overlays] draws over everything (the notices of the root).
+ * there is no control for it here. [overlays] draws over everything (the notices of the root). The time sheet that is
+ * open stays open over a fold, which keeps the [session]; one that was open in another is closed.
  */
 @Composable
 fun SettingsScreen(
@@ -182,6 +185,7 @@ fun SettingsScreen(
     notificationsBlocked: Boolean,
     callbacks: SettingsCallbacks,
     modifier: Modifier = Modifier,
+    session: Long = 0,
     overlays: @Composable BoxScope.() -> Unit = {},
 ) {
     val colors = LocalDotmarkColors.current
@@ -191,7 +195,7 @@ fun SettingsScreen(
     }
     // The sheet keeps its last time while it plays its exit; each opening gets a fresh picker state. Their count outlives a
     // fold, as what is chosen in a picker does, so no opening finds what was chosen in another one.
-    var editing by rememberSaveable { mutableStateOf<NotificationKind?>(null) }
+    var editing by rememberSaveable(saver = editingSaver(session)) { mutableStateOf<NotificationKind?>(null) }
     var lastEditing by remember { mutableStateOf<NotificationKind?>(null) }
     var openings by rememberSaveable { mutableIntStateOf(0) }
     val kindOnSheet = editing
@@ -300,6 +304,12 @@ fun SettingsScreen(
         },
     )
 }
+
+/** Saves the time sheet that is open for the [session] it is open in: in another one none is. */
+private fun editingSaver(session: Long) = listSaver<MutableState<NotificationKind?>, Any?>(
+    save = { listOf(session, it.value) },
+    restore = { (savedIn, kind) -> if (savedIn == session) mutableStateOf(kind as NotificationKind?) else null },
+)
 
 @Composable
 private fun SectionDivider() {

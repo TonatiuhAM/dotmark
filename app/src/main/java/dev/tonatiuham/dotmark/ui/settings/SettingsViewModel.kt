@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalTime
+import java.util.UUID
 
 /** The picked file is not a `.md` (D-14, UI-SPEC "Copywriting Contract"). */
 internal const val PICK_NOT_MARKDOWN_MESSAGE = "Elige un archivo .md."
@@ -85,6 +86,12 @@ class SettingsViewModel(
     private val entryUseCases: EntryUseCases,
     private val permissionChecker: PermissionChecker,
 ) : ViewModel() {
+    /**
+     * What tells this view model from that of another process, whose saved state may still be there: a panel that was open
+     * in that one is not in this. From [UUID], whose randomness is fresh in every process.
+     */
+    val session: Long = UUID.randomUUID().mostSignificantBits
+
     /** The stored options (spec 15 section 2); [AppSettings] defaults until the first read of the store. */
     val settings: StateFlow<AppSettings> = preferences.settings()
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())

@@ -869,6 +869,7 @@ private fun SettingsHost(app: AppViewModel) {
         storageGranted = storageGranted,
         notificationsBlocked = blocked,
         callbacks = callbacks,
+        session = model.session,
         overlays = {
             Notices(
                 app,
