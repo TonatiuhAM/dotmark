@@ -64,6 +64,7 @@ class SettingsViewModelTest {
 
     @After
     fun tearDown() {
+        if (::viewModel.isInitialized) viewModel.endAndWait()
         Dispatchers.resetMain()
     }
 

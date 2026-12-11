@@ -67,6 +67,7 @@ class RitualViewModelTest {
     @After
     fun tearDown() {
         collectors.cancel()
+        if (::viewModel.isInitialized) viewModel.endAndWait()
         Dispatchers.resetMain()
     }
 

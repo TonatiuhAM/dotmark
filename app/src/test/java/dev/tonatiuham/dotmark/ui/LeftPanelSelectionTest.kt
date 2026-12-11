@@ -71,6 +71,9 @@ class LeftPanelSelectionTest {
     /** Holds the ViewModel so the test can clear it: its scope must not outlive the Main dispatcher set for the test. */
     private val store = ViewModelStore()
 
+    /** The one of the settings a test made, if any. */
+    private var settingsModel: SettingsViewModel? = null
+
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -79,6 +82,7 @@ class LeftPanelSelectionTest {
     @After
     fun tearDown() {
         if (::ops.isInitialized) ops.release()
+        settingsModel?.endAndWait()
         val scope = if (::viewModel.isInitialized) viewModel.viewModelScope.coroutineContext.job else null
         store.clear()
         // Its producers on Dispatchers.Default end after the cancel and resume on Main: wait for them while Main is set,
@@ -529,7 +533,7 @@ class LeftPanelSelectionTest {
     }
 
     private fun settingsViewModel() =
-        SettingsViewModel(container.preferences, container.repository, container.entryUseCases, container.permission)
+        SettingsViewModel(container.preferences, container.repository, container.entryUseCases, container.permission).also { settingsModel = it }
 
     @Test
     fun activePathOfIsThePathOfEveryStateThatHasOneAndNullForTheOthers() {
