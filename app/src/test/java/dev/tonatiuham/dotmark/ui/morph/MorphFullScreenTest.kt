@@ -366,6 +366,37 @@ class MorphFullScreenTest {
         assertBounds("at their place", window(), tagged(SETTINGS_SCREEN_TAG))
     }
 
+    /**
+     * On two panes the settings open beside the gear, not over it: a tap where the gear is, as they open or close, turns them
+     * round there too (spec 18 §3.5, criterion 22; review WR-02).
+     */
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun onTwoPanesATapOnTheGearTurnsTheSettingsRound() {
+        launch(PaneLayout.TWO)
+        val gear = control().center
+        midFlight(10, ::tapControl)
+        assertTrue("they are flying", count(SETTINGS_SCREEN_TAG) == 1 && tagged(SETTINGS_SCREEN_TAG).width < tagged(CONTENT_PANE_TAG).width - 4f)
+        touch(listOf(gear))
+        settle()
+        assertEquals("as they open: they close", Screen.Home, viewModel.screen.value)
+        assertEquals(0, count(SETTINGS_SCREEN_TAG))
+
+        openSettings()
+        midFlight(5, ::back)
+        touch(listOf(gear))
+        settle()
+        assertEquals("as they close: they open again", Screen.Settings, viewModel.screen.value)
+        assertBounds("at their place", tagged(CONTENT_PANE_TAG), tagged(SETTINGS_SCREEN_TAG))
+
+        // At rest a tap on the gear leaves them as they are.
+        touch(listOf(gear))
+        rule.waitForIdle()
+        assertEquals(Screen.Settings, viewModel.screen.value)
+        assertBounds("still at their place", tagged(CONTENT_PANE_TAG), tagged(SETTINGS_SCREEN_TAG))
+        assertNothingWritten()
+    }
+
     @Test
     fun overAFileThatIsMissingTheSettingsOpenAndBackReturnsToItsCard() {
         launch()
