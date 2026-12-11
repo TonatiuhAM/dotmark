@@ -8,6 +8,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.hasAnyAncestor
@@ -42,7 +43,9 @@ import dev.tonatiuham.dotmark.ui.lists.FILTER_EMPTY_CLEAR_TAG
 import dev.tonatiuham.dotmark.ui.lists.FILTER_EMPTY_TEXT
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
 import dev.tonatiuham.dotmark.ui.states.STATE_CARD_TAG
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -61,11 +64,16 @@ private const val INNER_SCREEN = "w933dp-h704dp"
  * section does not slide; a change of rows inside a section starts no transition; the "+" is back after every section change; and
  * the E12 backstops of the UI-SPEC (empty, one-row, filtered-to-zero and reloading lists). The main clock is paused to read
  * the frames in the middle of a change.
+ *
+ * The rows of a section are projected on another thread, and by default the rule runs whatever collects them, and the
+ * recomposer with it, on the thread they come from: one that is not there yet when the paused clock advances misses all
+ * its frames. A standard dispatcher runs everything on the thread of the test.
  */
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ListSlideTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(effectContext = StandardTestDispatcher())
     @get:Rule val folder = TemporaryFolder()
 
     private val today = LocalDate.of(2026, 12, 2)
