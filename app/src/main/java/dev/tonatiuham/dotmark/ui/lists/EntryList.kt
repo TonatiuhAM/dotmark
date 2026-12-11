@@ -4,6 +4,8 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntOffset
@@ -161,8 +163,10 @@ private fun LazyItemScope.EntryItem(
     val modifier = Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy))
     val label = dateLabel(row.date)
     val host = LocalMorphHost.current
-    // Only the card that was tapped shares anything with its panel: every other row has nothing more to lay out or draw.
-    val card = host?.card?.takeIf { opens && it.item == row.key }
+    // Only the card that was tapped shares anything with its panel: every other row has nothing more to lay out or draw, and
+    // is not composed again when the card changes (review IN-02).
+    val tapped = remember(host, row.key, opens) { derivedStateOf { host?.card?.takeIf { opens && it.item == row.key } } }
+    val card = tapped.value
     val source = if (card != null) Modifier.morphSource(card.key, radius = Radii.row, fades = true) else Modifier
     val morph = card?.let { MorphEnd(it.key, inSurface = false) }
     val open = {
