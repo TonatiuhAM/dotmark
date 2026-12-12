@@ -75,6 +75,7 @@ import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.ProvideRubberBandOverscroll
 import dev.tonatiuham.dotmark.ui.motion.Springs
 import dev.tonatiuham.dotmark.ui.motion.motionSpring
+import dev.tonatiuham.dotmark.ui.nav.CapsuleWidth
 import dev.tonatiuham.dotmark.ui.nav.ControlsPlacement
 import dev.tonatiuham.dotmark.ui.nav.GlassCircleButton
 import dev.tonatiuham.dotmark.ui.nav.NavForm
@@ -103,6 +104,12 @@ internal fun listBottomPadding(navigationBarBottom: Dp): Dp = AddButtonSize + Sp
  * the edge, is that of the 56 dp "+" on its `space.lg` margin (16 + 56 / 2).
  */
 internal val ControlsEdge = 18.dp
+
+/**
+ * Trial "controls column" (ADR-249, A prueba; not in the specs until the user picks it): on one pane the list ends before
+ * the controls' own column, their 52 dp width, their 18 dp edge distance and a 12 dp gap, so nothing passes under them.
+ */
+internal val ControlsColumn: Dp = ControlsEdge + CapsuleWidth + Spacing.md
 
 /** Test tag of the scrolling list. */
 internal const val SHELL_LIST_TAG = "entryList"
@@ -246,9 +253,10 @@ fun <T> ListFrame(
                     .nestedScroll(hide.nestedScrollConnection)
                     .testTag(SHELL_LIST_TAG)
                     .then(behind),
+                // Trial: on one pane the thumb side leaves the controls' column empty (ControlsColumn).
                 contentPadding = PaddingValues(
-                    start = Spacing.lg,
-                    end = Spacing.lg,
+                    start = if (showRail && thumbSide == ThumbSide.Start) ControlsColumn else Spacing.lg,
+                    end = if (showRail && thumbSide == ThumbSide.End) ControlsColumn else Spacing.lg,
                     top = listTop,
                     bottom = listBottomPadding(navigationBarBottom),
                 ),

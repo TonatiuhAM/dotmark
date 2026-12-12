@@ -34,11 +34,8 @@ internal val ControlsTextInset = 76.dp
  * floats over the content list, so no inset (UI-SPEC "Content pane list"). It never depends on a row's position or on
  * scrolling, so the text re-wraps only when the form or the handedness changes (ADR-230 R-5).
  */
+@Suppress("UNUSED_PARAMETER")
 fun listInsetFor(form: NavForm, thumbSide: ThumbSide): ListInset =
-    when (form) {
-        NavForm.SIDEBAR -> ListInset.None
-        NavForm.ONE_PANE -> when (thumbSide) {
-            ThumbSide.End -> ListInset(start = 0.dp, end = ControlsTextInset)
-            ThumbSide.Start -> ListInset(start = ControlsTextInset, end = 0.dp)
-        }
-    }
+    // Trial "controls column" (ADR-249, A prueba): on one pane the list already ends before the controls' column (Shell's
+    // ControlsColumn), so nothing passes under them and the rows' text takes the card's full width.
+    ListInset.None

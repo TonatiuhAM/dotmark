@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
@@ -178,9 +179,11 @@ class ControlsClearanceTest {
     private fun title(): Rect = rule.onNodeWithTag(SHELL_TITLE_TAG).fetchSemanticsNode().boundsInRoot
 
     @Test
-    fun rightHandedTheTappableBodyOfARowStops76dpBeforeItsEnd() {
+    fun rightHandedTheTappableBodyOfARowReachesItsCardEndBeforeTheControlsColumn() {
+        // Trial "controls column" (ADR-249, A prueba): no 76 dp band; the card itself ends 82 dp from the edge.
         launch(leftHanded = false)
-        assertEquals("the body ends 76 dp before the row end (the title's right)", title().right - dp(76), body("tarea 0 ").right, 1f)
+        assertEquals("the body reaches the row end (the title's right)", title().right, body("tarea 0 ").right, 1f)
+        assertEquals("the row ends 82 dp from the window's edge", rule.onRoot().fetchSemanticsNode().boundsInRoot.right - dp(82), title().right, 1f)
         // Where the text ends is unchanged: ListMarginTest (12 dp more, 104 dp from the window's edge).
     }
 

@@ -197,21 +197,23 @@ class ListMarginTest {
     // ---- One pane ----
 
     @Test
-    fun rightHandedEveryItemButTheTitleKeeps76dpClearOnTheEnd() {
+    fun rightHandedTheWholeListEndsBeforeTheControlsColumnAndNothingInItIsInset() {
+        // Trial "controls column" (ADR-249, A prueba): 52 + 18 + 12 dp on the thumb side, no 76 dp inset inside.
         launch(mixed, leftHanded = false)
         val title = title()
-        assertPx("the title is not inset on the left", window().left + dp(16), title.left)
-        assertPx("the title is not inset on the right", window().right - dp(16), title.right)
-        assertEveryItem(start = 0, end = 76)
+        assertPx("the list starts 16 dp from the left", window().left + dp(16), title.left)
+        assertPx("the list ends before the controls' column", window().right - dp(82), title.right)
+        assertEveryItem(start = 0, end = 0)
     }
 
     @Test
-    fun leftHandedEveryItemButTheTitleKeeps76dpClearOnTheStartWithTheWholeRowContent() {
+    fun leftHandedTheWholeListStartsAfterTheControlsColumnAndNothingInItIsInset() {
+        // Trial "controls column" (ADR-249, A prueba): the mirror of the right hand.
         launch(mixed, leftHanded = true)
         val title = title()
-        assertPx("the title is not inset on the left", window().left + dp(16), title.left)
-        assertPx("the title is not inset on the right", window().right - dp(16), title.right)
-        assertEveryItem(start = 76, end = 0)
+        assertPx("the list starts after the controls' column", window().left + dp(82), title.left)
+        assertPx("the list ends 16 dp from the right", window().right - dp(16), title.right)
+        assertEveryItem(start = 0, end = 0)
     }
 
     @Test

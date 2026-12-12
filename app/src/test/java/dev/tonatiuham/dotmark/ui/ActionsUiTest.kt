@@ -127,8 +127,8 @@ class ActionsUiTest {
         val list = rule.onNodeWithTag(SHELL_LIST_TAG)
         val width = list.fetchSemanticsNode().size.width.toFloat()
         list.performTouchInput {
-            // A left swipe starts clear of the capsule and the circles on the right (spec 17 §3.6, ADR-247).
-            val startX = if (fraction > 0f) width * 0.2f else width * 0.75f
+            // A left swipe starts on the card, which ends before the controls' column (trial, ADR-249).
+            val startX = if (fraction > 0f) width * 0.2f else width * 0.7f
             swipe(start = Offset(startX, y), end = Offset(startX + width * fraction, y), durationMillis = 300)
         }
         rule.waitForIdle()

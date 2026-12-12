@@ -394,8 +394,9 @@ class RowsTest {
 
     @Test
     fun theInsetIsOnTheThumbSideOnOnePaneAndAbsentOnTwoPanes() {
-        assertEquals(ListInset(0.dp, 76.dp), listInsetFor(NavForm.ONE_PANE, ThumbSide.End))
-        assertEquals(ListInset(76.dp, 0.dp), listInsetFor(NavForm.ONE_PANE, ThumbSide.Start))
+        // Trial "controls column" (ADR-249, A prueba): the list ends before the controls, so no inset on one pane either.
+        assertEquals(ListInset.None, listInsetFor(NavForm.ONE_PANE, ThumbSide.End))
+        assertEquals(ListInset.None, listInsetFor(NavForm.ONE_PANE, ThumbSide.Start))
         assertEquals(ListInset.None, listInsetFor(NavForm.SIDEBAR, ThumbSide.End))
         assertEquals(ListInset.None, listInsetFor(NavForm.SIDEBAR, ThumbSide.Start))
         assertEquals(ListInset(0.dp, 0.dp), ListInset.None)
