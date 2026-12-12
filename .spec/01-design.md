@@ -27,7 +27,7 @@ Define el lenguaje visual y de interacción de dotmark: frosted glass inspirado 
 
 **Tokens de vidrio**
 
-- **Estado del grupo:** Aprobado (ADR-103, 2026-12-02; `glass.shadow` en ADR-229, 2026-12-08)
+- **Estado del grupo:** Aprobado (ADR-103, 2026-12-02; `glass.shadow` en ADR-229, 2026-12-08, y su valor en ADR-253, 2026-12-10)
 
 | Token | Valor | Se aplica a | Motivo y fuente |
 |---|---|---|---|
@@ -42,7 +42,7 @@ Define el lenguaje visual y de interacción de dotmark: frosted glass inspirado 
 | `glass.rim.side` | Alfa 0,10 | Todas las superficies de vidrio | Elegido por el usuario; los laterales se desvanecen. [research](research/glass-motion.md) §7 |
 | `glass.rim.width` | 1 dp | Todas las superficies de vidrio | Elegido por el usuario; trazo fino. [research](research/glass-motion.md) §7 |
 | `glass.backend.default` | nativo (`RenderEffect`) | Todas las superficies de vidrio (`GlassBackend`, ADR-076) | Menor p90 medible en las dos pantallas; la paridad visual con Haze la confirmó el usuario. [research](research/glass-motion.md) §6.5, §7 |
-| `glass.shadow` | Por medir: se elige en el dispositivo durante la fase 5.1 | Sombra suave y difusa de la cápsula, los círculos, el «+», el menú «Más» y la barra lateral ([17](17-navigation.md) §4.2), y de los botones del panel de crear y editar (§7.2, ADR-242 (d)) | Elegido por el usuario el 2026-12-08 (ADR-229); el valor se fija en el Z Fold y se anota aquí y en ADR-229. |
+| `glass.shadow` | Sombra negra y difusa de 12 dp de radio, con alfa 0,25 en el tema oscuro y 0,12 en el claro | Sombra suave y difusa de la cápsula, los círculos, el «+», el menú «Más» y la barra lateral ([17](17-navigation.md) §4.2), y de los botones del panel de crear y editar (§7.2, ADR-242 (d)) | Elegido por el usuario el 2026-12-08 (ADR-229); el radio, 12 dp, lo eligió en el Z Fold el 2026-12-10 entre 4 y 12 dp (antes, 8 dp) (ADR-253). |
 
 ## 4. Color (ADR-066, ADR-067)
 Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de estilo oficial de Catppuccin** (ver [references.md](references.md)).
@@ -112,7 +112,7 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 
 ## 6. Espaciado y forma
 - Esquinas redondeadas en superficies, chips, filas, botones y hojas.
-- Objetivos táctiles de al menos 48dp. Excepción: las celdas del calendario de «Fechas», cuadradas y tan anchas como permite el panel de navegación (unos 31 dp en vertical y unos 41 dp en horizontal); la celda entera de un día resaltado es su área táctil (ADR-208).
+- Objetivos táctiles de al menos 48dp. Excepción: las celdas del calendario de «Fechas», cuadradas y tan anchas como permite el panel de navegación (unos 29 dp en vertical y unos 39 dp en horizontal, con el margen de 8 dp de la barra lateral flotante); la celda entera de un día resaltado es su área táctil (ADR-208).
 - Escala de espaciado y radios: tabla «Tokens de espaciado y radios» de abajo, salida de la investigación de §8.1. Es la misma escala en las dos pantallas; la interior gana espacio con los dos paneles.
 
 **Tokens de espaciado y radios**
@@ -129,9 +129,9 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `space.xxl` | 32 dp | Separación entre bloques grandes | Propuesta del agente; cuadrícula de 4 dp. [research](research/glass-motion.md) §8.2 |
 | `radius.chip` | 8 dp | `TagChip` (las píldoras del panel de crear y editar usan `radius.pill`, ADR-239) | Elegido por el usuario frente a la píldora. [research](research/glass-motion.md) §7, §8.2 |
 | `radius.row` | 12 dp | Filas (`TaskRow`, `NoteRow`) | Elegido por el usuario frente a 16 dp. [research](research/glass-motion.md) §7, §8.2 |
-| `radius.surface` | 16 dp | Riel, menús, avisos | Elegido por el usuario frente a 20 dp. [research](research/glass-motion.md) §7, §8.2 |
+| `radius.surface` | 16 dp | Menú «Más» y demás menús, avisos | Elegido por el usuario frente a 20 dp. [research](research/glass-motion.md) §7, §8.2 |
 | `radius.sheet` | 28 dp | Hojas | Elegido por el usuario frente a 24 dp. [research](research/glass-motion.md) §7, §8.2 |
-| `radius.pill` | La mitad de la altura del control | Botones del riel y "+"; píldoras de tag, botones de acción y pie del panel de crear y editar (ADR-239) | Propuesta del agente; forma de píldora. [research](research/glass-motion.md) §8.2 |
+| `radius.pill` | La mitad de la altura (o del ancho) del control | Cápsula de secciones, círculos de Filtros y Configuración y "+"; píldoras de tag, botones de acción y pie del panel de crear y editar (ADR-239) | Propuesta del agente; forma de píldora. [research](research/glass-motion.md) §8.2 |
 
 ## 7. Componentes
 | Componente | Descripción | Usado en |
@@ -144,20 +144,24 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `MalformedBadge` | Aviso "formato incorrecto" en `warning`, con acción **Corregir**. | [03](03-markdown-format.md), [05](05-views.md) |
 | `NoteRow` | Texto de nota, sin círculo, con tags e hijas. | [05](05-views.md), [08](08-notes.md) |
 | `TagChip` | Tag en MAYÚSCULAS con su color de `tagColors`. | [09](09-tags.md) |
-| `TagFilterSheet` | Hoja para construir el filtro booleano de tags. | [09](09-tags.md) |
+| `TagFilterSheet` | Contenido del filtro booleano de tags: en un panel, un popover anclado que crece desde el círculo de Filtros ([18](18-morph-transitions.md) §3.4, fila 2); con dos paneles, sus opciones se despliegan en línea (`InlineFilter`). | [09](09-tags.md), [17](17-navigation.md) |
 | `SectionHeader` | Encabezado de grupo en el modo agrupar por tag. | [09](09-tags.md) |
 | `AddButton` | Botón "+" de vidrio con acento, **separado** del riel. | [07](07-create-entries.md), [14](14-foldable-layout.md) |
-| `ActionRail` | Riel vertical de vidrio: pantallas, filtrar y configuración. Se oculta al hacer scroll. En la pantalla interior va en el panel de navegación (ADR-211). | [14](14-foldable-layout.md) |
-| `ScreensMenu` | Panel lateral de vidrio con las pantallas y el ritual. | [14](14-foldable-layout.md) |
-| `NavPane` | Panel izquierdo de la pantalla interior: pantallas, tags, fechas (un calendario de mes, ADR-208) y archivos recientes (por nombre, ADR-209) sobre vidrio `glass.blur.sheet`, y el riel (ADR-211); la fila seleccionada lleva el marcador de acento (ADR-203). | [14](14-foldable-layout.md) |
+| `SectionCapsule` | Cápsula de secciones de vidrio de la pantalla exterior, con Pendientes, Notas, Terminadas y «Más»; sustituye a `ActionRail`. | [17](17-navigation.md) |
+| `LiquidPill` | Píldora de vidrio neutro que se desliza hasta la sección activa, compartida por la cápsula y la fila activa de «Pantallas» (y por el selector del tema, [15](15-settings.md) §4.1). | [17](17-navigation.md) |
+| `GlassCircleButton` | Círculo de vidrio de Filtros y Configuración; el «+» usa la misma familia visual. | [17](17-navigation.md) |
+| `MorePopover` | Menú emergente de «Más»: Migradas, Canceladas y el ritual; sustituye a `ScreensMenu`. | [17](17-navigation.md) |
+| `InlineFilter` | «Filtros» en línea en el bloque de Tags de la barra lateral: despliega ahí mismo las opciones del filtro. | [17](17-navigation.md) |
+| `NavPane` | Barra lateral de la pantalla interior: pantallas, tags, fechas (un calendario de mes, ADR-208) y archivos recientes (por nombre, ADR-209) sobre vidrio `glass.blur.sheet`, flotante, con el engrane en su encabezado y Filtros en línea ([17](17-navigation.md) §3.3); la fila seleccionada lleva el marcador de acento (ADR-203). | [14](14-foldable-layout.md), [17](17-navigation.md) |
 | `DatesCalendar` (nombre propuesto) | Calendario de mes de «Fechas»: días atenuados, brillo de acento alrededor del número de los días con entradas, fondo `selection` en el día mostrado y flechas solo entre meses con entradas (ADR-208). | [14](14-foldable-layout.md), este spec |
 | `FixAllConfirm` (nombre propuesto) | Confirmación de «Corregir todo»: la lista de cambios, «Corregir todo» y «Dejar como está» (ADR-210). | [03](03-markdown-format.md), [04](04-file-sync.md) |
 | `SwipeBackground` | Fondo que se revela al deslizar: derecha = migrar (`stateMigrated`), izquierda = cancelar (`stateCancelled`). | [06](06-task-actions.md) |
-| `EditSheet` | Hoja de edición: texto, tags en una fila de píldoras, acciones en dos columnas (añadir hija, convertir), corregir y pie con **Borrar** y «Guardar cambios» (ADR-239, §7.2). | [06](06-task-actions.md), [08](08-notes.md) |
-| `EntryComposer` | Hoja de creación: **interruptor tarea/nota**, texto y `TagField` debajo (escritura libre y fila de píldoras, ADR-239). | [07](07-create-entries.md), [11](11-quick-entry.md) |
-| `TagPill` (nombre propuesto) | Píldora de tag del panel de crear y editar: asignada, disponible o «+ Crear» (§7.2). | [06](06-task-actions.md), [07](07-create-entries.md) |
-| `ActionPill` (nombre propuesto) | Botón de acción tonal, con icono a la izquierda; con variante de borrado y de acento para el pie (§7.2). | [06](06-task-actions.md), [07](07-create-entries.md) |
-| `DeleteConfirm` (nombre propuesto) | Confirmación de borrado, que nace de «Borrar» (ADR-241). | [06](06-task-actions.md), [08](08-notes.md) |
+| `EditSheet` | Panel de edición, que nace de la tarjeta con el morph ([18](18-morph-transitions.md) §3.3): texto, tags en una fila de píldoras, acciones en dos columnas (añadir hija, convertir), corregir y pie con **Borrar** y «Guardar cambios» (ADR-239, §7.2). | [06](06-task-actions.md), [08](08-notes.md) |
+| `EntryComposer` | Panel «Crear», que nace del «+» con el morph: texto, `TagField` (escritura libre y fila de píldoras, ADR-239), selector segmentado Tarea / Nota y botón principal ([07](07-create-entries.md) §4.1, ADR-252). | [07](07-create-entries.md), [11](11-quick-entry.md) |
+| `TagPill` | Píldora de tag del panel de crear y editar: asignada, disponible o «+ Crear» (§7.2). | [06](06-task-actions.md), [07](07-create-entries.md) |
+| `ActionPill` | Botón de acción tonal, con icono a la izquierda; con variante de borrado y de acento para el pie (§7.2). | [06](06-task-actions.md), [07](07-create-entries.md) |
+| `DeleteConfirm` | Confirmación de borrado, que nace de «Borrar» (ADR-241). | [06](06-task-actions.md), [08](08-notes.md) |
+| `MorphHost` | El único mecanismo del morph: el origen se conecta con `Modifier.morphSource` y el destino es una `MorphSurface` (ADR-255). | [18](18-morph-transitions.md) §4.1 |
 | `UndoSnackbar` | Aviso de vidrio con "Deshacer". | [06](06-task-actions.md) |
 | `ContextMenu` | Menú de clic derecho (DeX). | [16](16-dex-keyboard.md) |
 | `MigrationCard` | Tarjeta del ritual con migrar y cancelar. | [10](10-migration-ritual.md) |
@@ -176,6 +180,7 @@ Una fila con la fecha o el texto vacíos no dibuja esa línea ni pone texto de r
 - **Píldora de tag:** rellena con el color del tag, `radius.pill`, una línea. El texto, la «×» y el «+» van en oscuro o claro, lo que más contraste con el relleno que se ve. La disponible, algo más atenuada que la asignada.
 - **Botón de acción:** píldora de unos **52 dp** de alto, totalmente redondeada, con relleno **tonal algo más claro que el panel** y el borde fino de vidrio (`glass.rim.*`, más intenso arriba). Icono a la izquierda y texto al lado. No lleva desenfoque propio: el panel ya es de vidrio. Como en la imagen de referencia, lleva además una **luz suave por dentro**, pegada al borde en la esquina de arriba a la izquierda y en la de abajo a la derecha, que se apaga hacia el centro, y la **sombra suave** `glass.shadow` por fuera, que no oscurece el relleno.
 - **Pie:** «Borrar», píldora con fondo rojo o rosa tenue y translúcido a partir del rol `error`, icono de papelera y texto en rosa o rojo; «Guardar cambios», rellena de `accent` con `onAccent`, como hoy. «Borrar» lleva la luz (de su color) y la sombra del botón de acción donde es de vidrio, y solo la sombra donde su fondo es sólido; «Guardar cambios», solo la sombra. Un botón desactivado no lleva ninguna de las dos. Más espacio por encima que entre los demás grupos.
+- **Valores** (ADR-242 (d), vistos por el usuario en el Fold el 2026-12-09): relleno del botón de acción, Surface1 con alfa 0,60 en el tema oscuro y blanco con alfa 0,60 en el claro; «Borrar», `error` con alfa 0,15 y borde `error` con alfa 0,35 en el oscuro, y `error` sólido con texto oscuro en el claro (§4.3); luz interior del color del borde, con 0,6 veces el alfa de arriba de ese borde (0,21) en lo más claro, en las dos esquinas opuestas y sin desenfoque (un degradado); píldora disponible, su color con alfa 0,70 sobre el panel; píldoras de 32 dp de alto visible; entre píldoras y entre filas de botones `space.sm` y `space.lg`; encima del pie, `space.xxl`.
 - **Al pulsar** un botón de acción o del pie: `press.scale` (0,96) con `spring.press`. La petición decía «~0,95»: se reutiliza el token existente.
 - **Reordenar la fila de tags:** con spring; con reducir movimiento, sin desplazamiento y con `motion.fade.reduced`.
 - **Iconos** (lista, nota, flechas de intercambio y papelera): dibujados en el proyecto, sin dependencias nuevas.
@@ -225,6 +230,8 @@ Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
 | `press.scale` | 0,96 | Botones de vidrio | Elegido por el usuario entre 0,94, 0,96 y 0,97. [research](research/glass-motion.md) §4.8, §7 |
 | `press.scale.control` | 0,92 | Solo los controles de navegación de [17](17-navigation.md): segmentos de la cápsula, círculos de Filtros y Configuración, «+», opciones de «Más» y, si llevan pulsación, las filas de la barra lateral | Elegido por el usuario el 2026-12-08 (ADR-229); el resto de la app sigue con `press.scale`. |
 | `press.brighten` | +0,10 de alfa | Borde y tinte de los botones de vidrio | Elegido por el usuario frente a +0,06. [research](research/glass-motion.md) §4.8, §7 |
+
+Valores propios del morph ([18](18-morph-transitions.md)): la **escala corta** del «fundido y escala corta» es **0,92**, y el velo detrás de lo que se abre es negro con alfa 0,32, **sin desenfoque**. Elegidos por el usuario en el Z Fold el 2026-12-09 (ADR-238).
 
 Springs por momento:
 
@@ -282,9 +289,9 @@ Springs por momento:
 - **Tarjetas de estado:** los botones de cada tarjeta, el aviso de una selección rechazada y el tamaño de la tarjeta están en ADR-177; el detalle de primer uso y de los estados de acceso, en [04](04-file-sync.md) §3.1.
 
 ## 10. Comportamiento en el plegable (resumen visual)
-Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la define [17-navigation.md](17-navigation.md) (fase 5.1, **Aprobado** el 2026-12-08, ADR-222 a ADR-229), que sustituye lo que abajo se dice del riel y del menú de pantallas; el resto rige.
-- **Exterior:** lista a pantalla completa, sin barra inferior; "+" separado y riel (pantallas, filtrar, configuración) abajo a la derecha, que se ocultan al hacer scroll. Modo zurdo a la izquierda.
-- **Interior:** dos paneles (navegación a la izquierda y contenido a la derecha); el riel va en el panel de navegación y el «+» en el de contenido (ADR-211).
+Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la define [17-navigation.md](17-navigation.md) (fase 5.1, **Implementado** el 2026-12-12, ADR-222 a ADR-229 y ADR-250).
+- **Exterior:** lista a pantalla completa, sin barra inferior; arriba, en el lado de la mano, los círculos de Configuración y Filtros, a la altura del título; abajo, la cápsula de secciones y, debajo, el «+». Se ocultan al hacer scroll. Modo zurdo a la izquierda ([17](17-navigation.md) §3.2, ADR-250).
+- **Interior:** dos paneles; a la izquierda, la barra lateral de vidrio flotante, con el engrane, «Pantallas» con la píldora y Filtros en línea; el «+» en el de contenido ([17](17-navigation.md) §3.3).
 - **Transición** sin saltos entre ambas.
 - **DeX:** hover, foco en `focus` (Lavender) y menú contextual ([16](16-dex-keyboard.md)).
 
@@ -298,14 +305,17 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - [x] Sin barra inferior; "+" y riel flotantes en la zona del pulgar, que se ocultan al hacer scroll con spring bouncy.
 - [ ] Objetivos táctiles de al menos 48dp, salvo las celdas del calendario de «Fechas» (ADR-208).
 - [ ] Animaciones y hápticos de la tabla de §8; se respeta la preferencia de reducir movimiento.
-- [ ] El panel de crear y editar sigue §7.2 en los dos temas: píldoras legibles, botones de acción tonales y pie con «Borrar» y «Guardar cambios» (ADR-239).
+- [x] El panel de crear y editar sigue §7.2 en los dos temas: píldoras legibles, botones de acción tonales y pie con «Borrar» y «Guardar cambios» (ADR-239). (`ActionPillTest` y `TagRowTest`, `theValuesTheUserChoseOnTheFold`; visto en el Fold en la revisión del plan 05.1-32, 2026-12-09.)
 - [x] Existe `.spec/research/glass-motion.md` y sus tokens están aprobados.
 - [ ] Existen todos los estados de §9.
 
 ## 12. Preguntas abiertas
-- **Valores del panel de crear y editar (§7.2):** ningún token actual da el relleno de los botones, el de «Borrar» ni la atenuación de la píldora disponible. Valores propuestos en ADR-242 (d), a confirmar en el Fold.
-- **«Borrar» en el tema claro:** §4.3 prohíbe los acentos de Mocha como texto fino sobre fondo claro, y la petición quiere texto e icono en rosa o rojo. Recomendación (ADR-242 (d)): en el tema claro, fondo `error` sólido con texto e icono oscuros; en el oscuro, como la petición.
+- Ninguna por ahora.
+
+### Resueltas
+- **Valores del panel de crear y editar (§7.2)** (ADR-242, 2026-12-09): el usuario vio en el Fold los valores de ADR-242 (d) y respondió «esta bien y continua»; quedan como se propusieron.
+- **«Borrar» en el tema claro** (ADR-242, 2026-12-09): fondo `error` sólido con texto e icono oscuros; en el oscuro, como la petición. Aprobado en la misma revisión.
 
 ## 13. Estado
-- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229)
+- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229; el valor de `glass.shadow` en ADR-253)
 - **Última actualización:** 2026-12-12

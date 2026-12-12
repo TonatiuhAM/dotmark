@@ -31,11 +31,11 @@ Fuente de verdad del proyecto desde 2026-12-01. El documento original (`../dotma
 | [11-quick-entry.md](11-quick-entry.md) | Tile de Quick Settings y destino de "Compartir". |
 | [12-widget.md](12-widget.md) | Widget de pantalla de inicio (Glance), redimensionable desde 2x2. |
 | [13-notifications.md](13-notifications.md) | Recordatorios de mañana, tarde y noche. |
-| [14-foldable-layout.md](14-foldable-layout.md) | Layout exterior/interior, riel, menú de pantallas (navegación), continuidad y modo zurdo. |
+| [14-foldable-layout.md](14-foldable-layout.md) | Layout exterior/interior, continuidad y modo zurdo; la navegación es ahora [17](17-navigation.md). |
 | [15-settings.md](15-settings.md) | Pantalla de configuración. |
 | [16-dex-keyboard.md](16-dex-keyboard.md) | Samsung DeX: varias ventanas, ratón, menú contextual y atajos vim/convencionales. |
-| [17-navigation.md](17-navigation.md) | Navegación Liquid Glass (fase 5.1, **Aprobado**; sustituye la parte del riel y del menú de pantallas de 14): cápsula de secciones con píldora, «Más», círculos de Filtros y Configuración, y la barra lateral como su forma ancha. |
-| [18-morph-transitions.md](18-morph-transitions.md) | Transiciones morph (fase 5.1, **Aprobado**): todo lo que se abre nace del elemento que lo abrió y vuelve a él al cerrar. |
+| [17-navigation.md](17-navigation.md) | Navegación Liquid Glass (fase 5.1, **Implementado**; sustituye la parte del riel y del menú de pantallas de 14): cápsula de secciones con píldora, «Más», círculos de Filtros y Configuración, y la barra lateral como su forma ancha. |
+| [18-morph-transitions.md](18-morph-transitions.md) | Transiciones morph (fase 5.1, **Implementado**): todo lo que se abre nace del elemento que lo abrió y vuelve a él al cerrar. |
 | [testing.md](testing.md) | Estrategia de pruebas y casos críticos (parser, writer, inserción, sync). |
 | [decisions.md](decisions.md) | Registro de decisiones (ADR cortos). |
 | [glossary.md](glossary.md) | Términos del dominio y su nombre en el código. |
@@ -50,13 +50,13 @@ Fuente de verdad del proyecto desde 2026-12-01. El documento original (`../dotma
 
 Todos los specs están en **Aprobado** (2026-12-01, ADR-102).
 
-[17-navigation.md](17-navigation.md) está en **Aprobado** (2026-12-08, fase 5.1), con sus ADR-222 a ADR-229; sustituye el riel, el menú de pantallas y la parte del riel de [14-foldable-layout.md](14-foldable-layout.md) §3.3 y §3.6.
+[17-navigation.md](17-navigation.md) está en **Implementado** (2026-12-12, fase 5.1; aprobado el 2026-12-08), con sus ADR-222 a ADR-229, ADR-247, ADR-249 y ADR-250; sustituye el riel, el menú de pantallas y la parte del riel de [14-foldable-layout.md](14-foldable-layout.md) §3.3 y §3.6.
 
-[18-morph-transitions.md](18-morph-transitions.md) está en **Aprobado** (2026-12-11, fase 5.1), con sus ADR-235 a ADR-238 y ADR-244.
+[18-morph-transitions.md](18-morph-transitions.md) está en **Implementado** (2026-12-12, fase 5.1), con sus ADR-235 a ADR-238, ADR-244 y ADR-256.
 
 El **rediseño de la configuración en tarjetas de vidrio** (2026-12-11, fase 5.1) está implementado según [15](15-settings.md) §4.1, con ADR-245; falta verlo en el Fold.
 
-El **rediseño del panel de crear y editar** (2026-12-09, fase 5.1) está en [06](06-task-actions.md) §3.4 y [01](01-design.md) §7.2, con sus ADR-239 a ADR-241 y ADR-243 aprobadas y ADR-242 aprobada en parte (sus valores visuales siguen en **Propuesta** hasta la revisión en el Fold).
+El **rediseño del panel de crear y editar** (2026-12-09, fase 5.1) está construido según [06](06-task-actions.md) §3.4 y [01](01-design.md) §7.2, con sus ADR-239 a ADR-243 aprobadas (los valores visuales de ADR-242, en la revisión del Fold del 2026-12-09).
 
 ## Preguntas al usuario
 - [`../PREGUNTAS.md`](../PREGUNTAS.md): primera ronda, **respondida e integrada** en los specs (decisiones ADR-029 a ADR-080).

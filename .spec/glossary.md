@@ -2,7 +2,7 @@
 
 Términos del dominio y su nombre en el código. Los nombres de código son **propuestas** de convención (inglés, Kotlin) y se pueden cambiar al implementar, registrándolo en [decisions.md](decisions.md).
 
-Los nombres de la fase 4 que difieren de las propuestas están en la columna «Nombre en código» y se registran en [ADR-179](decisions.md#adr-179--nombres-de-código-de-la-fase-4) («Nombres de código de la fase 4»).
+Los nombres de la fase 4 que difieren de las propuestas están en la columna «Nombre en código» y se registran en [ADR-179](decisions.md#adr-179--nombres-de-código-de-la-fase-4) («Nombres de código de la fase 4»). Los de la fase 5.1 se registran en ADR-255 («Nombres de código de la fase 5.1»).
 
 | Término (dominio) | Definición | Nombre en código |
 |---|---|---|
@@ -38,13 +38,15 @@ Los nombres de la fase 4 que difieren de las propuestas están en la columna «N
 | **Escritura atómica** | Escribir en un archivo temporal y renombrarlo sobre el original. | `AtomicWriter` |
 | **Cambio externo** | Modificación del archivo hecha fuera de la app (nvim vía Syncthing). | `ExternalChange`, `FileWatcher` |
 | **Pendientes (home)** | Pantalla principal con las tareas no terminadas. | `Screen.Home` (`Screen.Entries(ListScreen.PENDIENTES)`, dibujada por `EntriesScreen`) |
-| **Riel de acciones** | Columna flotante (pantallas, filtrar, configuración) abajo a la derecha, o a la izquierda en modo zurdo, en la pantalla exterior; en la interior va en el panel de navegación (ADR-211); se oculta al hacer scroll. | `ActionRail` (en la pantalla interior lo dibuja `NavPane`, ADR-213) |
-| **Menú de pantallas** | Panel lateral de vidrio para navegar entre pantallas y el ritual. | `ScreensMenu` |
+| **Cápsula de secciones** | Cápsula vertical de vidrio de la pantalla exterior, abajo en el lado de la mano, con Pendientes, Notas, Terminadas y «Más»; se oculta al hacer scroll. Sustituye al riel de acciones ([17](17-navigation.md), ADR-255). | `SectionCapsule` |
+| **Píldora** | Píldora de vidrio neutro que se desliza hasta la sección activa, en la cápsula y en la fila activa de «Pantallas» de la barra lateral. | `LiquidPill` (posición: `SectionIndicatorState`) |
+| **Menú «Más»** | Menú emergente que nace del segmento «Más» de la cápsula, con Migradas, Canceladas y el ritual. Sustituye al menú de pantallas. | `MorePopover` |
+| **Círculos de vidrio** | Botones redondos de Filtros y Configuración, arriba en el lado de la mano y a la altura del título; el «+» es de la misma familia. | `GlassCircleButton` |
 | **Deshacer** | Revertir la última acción con el aviso "Deshacer". | `undo()`, `UndoSnackbar` |
 | **Archivos recientes** | Lista de archivos usados para alternar rápido; cada uno se muestra por su nombre de archivo, con su carpeta si otro reciente se llama igual (ADR-209). | `recentFiles`; la etiqueta mostrada sale de `recentLabels` (ADR-213) |
 | **Archivo temporal** | `.<nombre>.dotmark-tmp`, usado para la escritura atómica. | `AtomicWriter` |
 | **GlassBackend** | Abstracción del blur (Haze o nativo). | `GlassBackend` |
-| **Botón agregar** | Botón "+" separado del riel. | `AddButton` |
+| **Botón agregar** | Botón "+" separado de la cápsula de secciones. | `AddButton` |
 | **Pantalla exterior** | Pantalla de cubierta del Z Fold, con el teléfono cerrado ("modo pasaporte"). | `Shell` |
 | **Pantalla interior** | Pantalla grande con el teléfono abierto: dos paneles. | `AdaptiveRoot` con `PaneLayout.TWO` (ADR-213, «Nombres de código de la fase 5») |
 | **Modo zurdo** | Opción que pone el riel y el "+" del lado izquierdo. | `leftHanded`; el lado del pulgar derivado es `ThumbSide` (ADR-213) |
