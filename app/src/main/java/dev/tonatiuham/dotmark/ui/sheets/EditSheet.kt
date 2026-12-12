@@ -111,7 +111,13 @@ fun EditSheet(
 ) {
     val colors = LocalDotmarkColors.current
     val malformed = row.kind == RowKind.Malformed
-    val draft = key(id) { rememberEditDraft(row.text, initialTags, fixExpanded) }
+    val drafts = LocalSheetDrafts.current
+    // Above the screens, so the text outlives a file that cannot be read for a moment (ADR-251 (b)).
+    val draft = if (drafts != null) {
+        remember(drafts, id) { drafts.of(id) { EditDraft(row.text, initialTags, fixExpanded) } }
+    } else {
+        key(id) { rememberEditDraft(row.text, initialTags, fixExpanded) }
+    }
     var text by draft.text
     var chosen by draft.chosen
     var pending by draft.pending
@@ -291,7 +297,10 @@ private class EditDraft(
     val chosen: MutableState<List<String>>,
     val pending: MutableState<String>,
     val showFix: MutableState<Boolean>,
-)
+) {
+    constructor(text: String, tags: List<String>, fixExpanded: Boolean) :
+        this(mutableStateOf(text), mutableStateOf(tags), mutableStateOf(""), mutableStateOf(fixExpanded))
+}
 
 @Composable
 private fun rememberEditDraft(text: String, tags: List<String>, fixExpanded: Boolean): EditDraft {

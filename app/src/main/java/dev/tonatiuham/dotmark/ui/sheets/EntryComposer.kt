@@ -103,7 +103,14 @@ fun EntryComposer(
     id: Any = Unit,
     onReopen: () -> Unit = {},
 ) {
-    val draft = key(id) { rememberComposerDraft(isNote = mode == ComposerMode.CHILD && startKind == NewEntryKind.NOTE) }
+    val startsAsNote = mode == ComposerMode.CHILD && startKind == NewEntryKind.NOTE
+    val drafts = LocalSheetDrafts.current
+    // Above the screens, so the text outlives a file that cannot be read for a moment (ADR-251 (b)).
+    val draft = if (drafts != null) {
+        remember(drafts, id) { drafts.of(id) { ComposerDraft(startsAsNote) } }
+    } else {
+        key(id) { rememberComposerDraft(isNote = startsAsNote) }
+    }
     var text by draft.text
     var isNote by draft.isNote
     var chosen by draft.chosen
@@ -192,7 +199,9 @@ private class ComposerDraft(
     val isNote: MutableState<Boolean>,
     val chosen: MutableState<List<String>>,
     val pending: MutableState<String>,
-)
+) {
+    constructor(isNote: Boolean) : this(mutableStateOf(""), mutableStateOf(isNote), mutableStateOf(emptyList()), mutableStateOf(""))
+}
 
 @Composable
 private fun rememberComposerDraft(isNote: Boolean): ComposerDraft {

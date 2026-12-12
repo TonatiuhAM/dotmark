@@ -103,6 +103,7 @@ import dev.tonatiuham.dotmark.ui.settings.SettingsCallbacks
 import dev.tonatiuham.dotmark.ui.settings.SettingsScreen
 import dev.tonatiuham.dotmark.ui.settings.SettingsViewModel
 import dev.tonatiuham.dotmark.ui.settings.rememberMarkdownPicker
+import dev.tonatiuham.dotmark.ui.sheets.LocalSheetDrafts
 import dev.tonatiuham.dotmark.ui.states.FirstUseScreen
 import dev.tonatiuham.dotmark.ui.states.NoPermissionCard
 import dev.tonatiuham.dotmark.ui.states.NotFoundCard
@@ -145,6 +146,7 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
     CompositionLocalProvider(
         LocalHaptics provides rememberViewHaptics(),
         LocalReduceMotion provides rememberSystemReduceMotion(),
+        LocalSheetDrafts provides viewModel.sheetDrafts,
     ) {
         val state by viewModel.repositoryState.collectAsStateWithLifecycle()
         val screen by viewModel.screen.collectAsStateWithLifecycle()

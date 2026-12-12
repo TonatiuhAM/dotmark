@@ -125,7 +125,7 @@ Si el archivo cambió desde la última lectura:
 - [x] Se avisa si existen `.sync-conflict` del archivo activo.
 - [x] Un fallo de escritura nunca deja el original truncado o modificado.
 - [x] El parseo no bloquea la UI.
-- [ ] Lo escrito en un panel se conserva si el archivo deja de poder leerse un momento y vuelve; el archivo no se toca sin guardar (ADR-251 (b)).
+- [x] Lo escrito en un panel se conserva si el archivo deja de poder leerse un momento y vuelve; el archivo no se toca sin guardar (ADR-251 (b)).
 
 ## 8. Preguntas abiertas
 - **Huella justo antes del rename:** la huella se comprueba al releer (§3.4 paso 2) pero no se vuelve a comprobar justo antes del rename (OQ9). ¿Hace falta?

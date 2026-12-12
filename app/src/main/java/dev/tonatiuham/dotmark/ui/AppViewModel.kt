@@ -47,6 +47,7 @@ import dev.tonatiuham.dotmark.ui.settings.SettingsViewModel
 import dev.tonatiuham.dotmark.ui.settings.activePathOf
 import dev.tonatiuham.dotmark.ui.settings.applyPickedFile
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
+import dev.tonatiuham.dotmark.ui.sheets.SheetDrafts
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -656,6 +657,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun openEdit(list: ProjectedList, row: EntryRow) {
         dismissed = null
+        forgetClosedDrafts()
         writtenEdit = null
         _deleteConfirm.value = null
         _editTarget.value = EditTarget(++sheetSequence, list.model, row, ownTagsOf(list.model, row.index))
@@ -692,13 +694,26 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun openComposer() {
         val path = (container.repository.state.value as? RepositoryState.Loaded)?.path
         dismissed = null
+        forgetClosedDrafts()
         _composer.value = ComposerState(++sheetSequence, ComposerMode.NEW, path = path)
+    }
+
+    /**
+     * What is typed in the panels, kept by opening above the screens, so it outlives a file that cannot be read for a moment
+     * (ADR-251 (b)). Nothing in it is written: only the panel's own buttons write.
+     */
+    val sheetDrafts = SheetDrafts()
+
+    /** A panel is opening: the drafts of the panels that are closed go. */
+    private fun forgetClosedDrafts() {
+        sheetDrafts.keepOnly(setOfNotNull(_editTarget.value?.id, _composer.value?.id))
     }
 
     /** "Añadir subtarea" or "Añadir subnota" of the open edit sheet: the sheet gives way to the child composer. */
     fun openChildComposer(kind: NewEntryKind) {
         val parent = _editTarget.value ?: return
         dismissed = null
+        forgetClosedDrafts()
         _deleteConfirm.value = null
         _editTarget.value = null
         _composer.value = ComposerState(++sheetSequence, ComposerMode.CHILD, parent, kind)
