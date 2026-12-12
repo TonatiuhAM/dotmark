@@ -147,7 +147,7 @@ class HomeBlocksUiTest {
         val done = header(HOME_DONE_HEADER_TAG)
         assertEquals("Pendientes · 3", textOf(pending))
         assertEquals("Notas · 1", textOf(notes))
-        assertEquals("Terminadas recientes (últimas 5) · 2", textOf(done))
+        assertEquals("Terminadas recientes · 2", textOf(done))
         assertTrue("block headers are headings for TalkBack", isHeading(pending) && isHeading(notes) && isHeading(done))
 
         // Pendientes, then Notas, then Terminadas recientes, each over its own rows.
@@ -201,7 +201,7 @@ class HomeBlocksUiTest {
         rule.onNodeWithText("No tienes tareas pendientes").assertExists()
         assertTrue(headers(HOME_PENDING_HEADER_TAG).isEmpty())
         assertTrue(headers(HOME_NOTES_HEADER_TAG).isEmpty())
-        assertEquals("Terminadas recientes (últimas 5) · 2", textOf(header(HOME_DONE_HEADER_TAG)))
+        assertEquals("Terminadas recientes · 2", textOf(header(HOME_DONE_HEADER_TAG)))
         assertEquals(1, count(hasText("Ver todas")))
     }
 
@@ -212,7 +212,7 @@ class HomeBlocksUiTest {
         rule.runOnUiThread { viewModel.applyView(TagFilter(included = setOf("CASA")), grouped = false) }
 
         waitForHeader(HOME_PENDING_HEADER_TAG, "Pendientes · 1")
-        waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes (últimas 5) · 1")
+        waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes · 1")
         assertTrue("no note meets the filter, so no Notas block", headers(HOME_NOTES_HEADER_TAG).isEmpty())
     }
 
@@ -235,7 +235,7 @@ class HomeBlocksUiTest {
 
         assertEquals("Pendientes · 3", textOf(header(HOME_PENDING_HEADER_TAG)))
         assertEquals("Notas · 1", textOf(header(HOME_NOTES_HEADER_TAG)))
-        assertEquals("Terminadas recientes (últimas 5) · 2", textOf(header(HOME_DONE_HEADER_TAG)))
+        assertEquals("Terminadas recientes · 2", textOf(header(HOME_DONE_HEADER_TAG)))
     }
 
     private fun checkHeaderInset(leftHanded: Boolean) {
@@ -269,7 +269,7 @@ class HomeBlocksUiTest {
         ).performClick()
 
         waitForHeader(HOME_PENDING_HEADER_TAG, "Pendientes · 2")
-        waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes (últimas 5) · 3")
+        waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes · 3")
         rule.waitUntil(5_000) { card("uno").top > header(HOME_DONE_HEADER_TAG).boundsInRoot.top }
     }
 

@@ -84,6 +84,32 @@ class HomeBlocksTest {
     }
 
     @Test
+    fun aFirstLevelNoteWithAPendingTaskUnderItStaysInPendientesWithAllItHasUnderIt() {
+        val model = journal(
+            d(2), "- [ ] a", "- nota con tarea", "\t- subnota", "\t- [ ] tarea de la nota", "- nota con nieta",
+            "\t- subnota con tarea", "\t\t- [ ] nieta", "- nota con hecha", "\t- [x] hecha bajo nota", "- nota sola",
+        )
+
+        val blocks = homeBlocks(pend(model))
+
+        assertEquals(
+            listOf("a", "nota con tarea", "subnota", "tarea de la nota", "nota con nieta", "subnota con tarea", "nieta"),
+            texts(blocks.pending.rows),
+        )
+        assertEquals(listOf("nota con hecha", "nota sola"), texts(blocks.notes.rows))
+        assertEquals(3, blocks.pendingCount)
+        assertEquals(2, blocks.notesCount)
+    }
+
+    @Test
+    fun withTheDayNotesOffANoteOverAPendingTaskStaysInPendientes() {
+        val blocks = homeBlocks(pend(journal(d(2), "- nota", "\t- [ ] tarea de la nota"), showNotes = false))
+
+        assertEquals(listOf("nota", "tarea de la nota"), texts(blocks.pending.rows))
+        assertTrue(blocks.notes.rows.isEmpty())
+    }
+
+    @Test
     fun theRecentDoneCountIsItsFirstLevelTasks() {
         val model = journal(d(2), "- [x] h1", "\t- [x] h1a", "- [x] h2", "- [ ] p")
 

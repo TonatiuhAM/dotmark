@@ -42,9 +42,9 @@ import java.time.LocalDate
  * The floating controls cover no content (spec 17 §3.6, §3.7; ADR-247), on the closed Fold's screen: on one pane no text,
  * tag, date or tappable part of a row sits under the Configuración or Filtros circle, the capsule or the "+", on either
  * hand, on Pendientes and on Terminadas, at the top, in the middle and at the bottom of the list; right-handed the row's
- * tappable body stops 76 dp before its end. With the circles at the top, the list leaves their room under the title, so at
- * rest the first item starts 12 dp under Filtros; with the circles over the capsule (a short window) or on two panes it
- * does not. At the bottom the last item ends above the "+".
+ * tappable body stops 76 dp before its end. The list leaves no room for the circles under the title: wherever they are, the
+ * first item follows the title, even if the circles are over the first card (ADR-249 (a)). At the bottom the last item
+ * ends above the "+".
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp")
@@ -191,15 +191,17 @@ class ControlsClearanceTest {
     private val blockHeader = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and !hasTestTag(SHELL_TITLE_TAG)
 
     @Test
-    fun rightHandedAtRestTheFirstItemStarts12dpUnderFiltros() {
+    fun rightHandedAtRestTheFirstItemFollowsTheTitleUnderTheCircles() {
         launch(leftHanded = false)
-        assertEquals("the first row starts 12 dp under Filtros", bounds("Filtros").bottom + dp(12), firstBodyTop(), 1f)
+        assertTrue("the circles are at the top", bounds("Filtros").bottom > firstBodyTop())
+        assertEquals("no room is left for the circles under the title", title().bottom + dp(12), firstBodyTop(), 1f)
     }
 
     @Test
-    fun leftHandedAtRestTheFirstItemStarts12dpUnderFiltros() {
+    fun leftHandedAtRestTheFirstItemFollowsTheTitleUnderTheCircles() {
         launch(leftHanded = true)
-        assertEquals("the first row starts 12 dp under Filtros", bounds("Filtros").bottom + dp(12), firstBodyTop(), 1f)
+        assertTrue("the circles are at the top", bounds("Filtros").bottom > firstBodyTop())
+        assertEquals("no room is left for the circles under the title", title().bottom + dp(12), firstBodyTop(), 1f)
     }
 
     @Test
