@@ -709,14 +709,45 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         sheetDrafts.keepOnly(setOfNotNull(_editTarget.value?.id, _composer.value?.id))
     }
 
-    /** "Añadir subtarea" or "Añadir subnota" of the open edit sheet: the sheet gives way to the child composer. */
+    /** "Añadir subtarea" or "Añadir subnota" of the open edit sheet with nothing changed: it gives way to the child composer. */
     fun openChildComposer(kind: NewEntryKind) {
-        val parent = _editTarget.value ?: return
+        openChildComposer(kind, _editTarget.value ?: return)
+    }
+
+    private fun openChildComposer(kind: NewEntryKind, parent: EditTarget) {
         dismissed = null
         forgetClosedDrafts()
         _deleteConfirm.value = null
         _editTarget.value = null
         _composer.value = ComposerState(++sheetSequence, ComposerMode.CHILD, parent, kind)
+    }
+
+    /**
+     * "Añadir subtarea" or "Añadir subnota" of the open edit panel, with its [text] and [tags] (ADR-251 (c)). With nothing
+     * changed the panel gives way to the child composer at once and nothing is written. Otherwise the changes are saved
+     * first, as "Convertir" saves them: one write of the entry's own line through [sheetWrite]; once it landed the child
+     * composer opens, planned on the model written. A save that fails keeps the panel open with what was typed, and one that
+     * is discarded closes it with "Ver qué pasó", as for "Convertir".
+     */
+    fun onAddChild(kind: NewEntryKind, text: String, tags: List<String>) {
+        val parent = _editTarget.value ?: return
+        if (text == parent.row.text && tags == parent.ownTags) return openChildComposer(kind, parent)
+        if (entryInputProblem(text, tags) != null) return
+        var saved: JournalModel? = null
+        val afterSave = {
+            val model = saved
+            val stillOpen = model != null && _editTarget.value === parent
+            if (stillOpen) {
+                val row = parent.row.copy(text = text, tags = tags)
+                openChildComposer(kind, parent.copy(model = checkNotNull(model), row = row, ownTags = tags))
+            }
+            stillOpen
+        }
+        sheetWrite(noteTarget = parent.row.kind == RowKind.Note, onDone = afterSave) {
+            val (result, model) = entryUseCases.editEntryKeepingModel(parent.model, parent.row.index, text, tags)
+            saved = model
+            result
+        }
     }
 
     /** Closes the composer and the edit sheet, with its confirmation, without writing. */
@@ -864,16 +895,23 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * write that landed (Done) or was discarded (Warn) closes the sheets, and anything else (a rollback, nothing to
      * do) leaves them open with what the user typed. [noteTarget] marks a discard of a note, which has its own copy.
      * [closeFormatListOnWarn] marks a fix started from the format-problem list: when it is discarded the list closes
-     * too, so the notice with "Ver qué pasó" is visible (ADR-221, ADR-232); a fix that lands keeps the list open.
+     * too, so the notice with "Ver qué pasó" is visible (ADR-221, ADR-232); a fix that lands keeps the list open. [onDone],
+     * when it returns true after a write that landed, has opened what follows instead of closing the sheets (ADR-251 (c)).
      */
-    private fun sheetWrite(noteTarget: Boolean, closeFormatListOnWarn: Boolean = false, call: suspend () -> UseCaseResult) {
+    private fun sheetWrite(
+        noteTarget: Boolean,
+        closeFormatListOnWarn: Boolean = false,
+        onDone: (() -> Boolean)? = null,
+        call: suspend () -> UseCaseResult,
+    ) {
         if (!_busy.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch {
             try {
                 val result = call()
                 handle(result, noteTarget)
                 if (closeFormatListOnWarn && result is UseCaseResult.Warn) _formatListOpen.value = false
-                if (result is UseCaseResult.Done || result is UseCaseResult.Warn) closeSheets(written = _editTarget.value)
+                val followed = result is UseCaseResult.Done && onDone?.invoke() == true
+                if (!followed && (result is UseCaseResult.Done || result is UseCaseResult.Warn)) closeSheets(written = _editTarget.value)
             } finally {
                 _busy.value = false
             }

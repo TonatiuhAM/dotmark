@@ -1035,7 +1035,7 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
                 busy = busy,
                 canMakeChild = malformed && remember(target) { viewModel.canMakeChild(target) },
                 onSave = viewModel::onSaveEdit,
-                onAddChild = viewModel::openChildComposer,
+                onAddChild = viewModel::onAddChild,
                 onConvert = viewModel::onConvert,
                 onFixHoist = viewModel::onFixHoist,
                 onFixChild = viewModel::onFixChild,

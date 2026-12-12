@@ -172,9 +172,10 @@ Panel de edición (ADR-239 a ADR-243, fase 5.1):
 
 Respuestas a la revisión (ADR-251):
 - [x] Un toque en «Deshacer» deshace una sola acción; un segundo toque rápido no deshace la siguiente, y el «Deshacer» del aviso siguiente funciona una vez que ese aviso aparece (§3.5).
-- [ ] «Añadir subtarea» o «Añadir subnota» con cambios en el panel los escribe en la línea de la entrada, sin tocar ninguna otra, y abre el panel del hijo; sin cambios no escribe nada (§3.4.1).
+- [x] «Añadir subtarea» o «Añadir subnota» con cambios en el panel los escribe en la línea de la entrada, sin tocar ninguna otra, y abre el panel del hijo; sin cambios no escribe nada (§3.4.1).
 
 ## 8. Preguntas abiertas
+- **Guardado de «Añadir subtarea» o «Añadir subnota» (ADR-251 (c)):** ¿ofrece «Deshacer»? Hoy no: es un guardado, y §3.5 no ofrece «Deshacer» tras editar. Y con un texto que no se puede guardar (vacío o solo un prefijo de tag) el botón sigue activo y su toque no escribe ni abre nada: ¿se desactiva, como «Convertir»?
 - El texto «Convertida en tarea», la regla de coincidencia y los valores visuales de ADR-242 (b) a (d) (Propuesta); los valores se confirman en la revisión del Fold.
 
 ## 9. Estado

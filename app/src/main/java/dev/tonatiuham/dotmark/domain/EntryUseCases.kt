@@ -76,6 +76,27 @@ class EntryUseCases(
     }
 
     /**
+     * [editEntry], with the model the entry is in afterwards: the one written, [model] itself when nothing changed, or null
+     * when nothing was written. The entry keeps its [index] there: only its own line is rewritten. For a child added from
+     * the edit panel, planned on the parent as it was saved (ADR-251 (c)).
+     */
+    suspend fun editEntryKeepingModel(
+        model: JournalModel,
+        index: Int,
+        newText: String,
+        tags: List<String>,
+    ): Pair<UseCaseResult, JournalModel?> {
+        if (newText.isBlank()) return UseCaseResult.RolledBack(EMPTY_TEXT) to null
+        val outcome = repository.write(Actions.editEntry(model, index, newText, tags), model)
+        val after = when (outcome) {
+            is WriteOutcome.Written -> outcome.model
+            WriteOutcome.NoChange -> model
+            else -> null
+        }
+        return map(outcome) to after
+    }
+
+    /**
      * The heading as it is now and the exact line the fix would write, so the user confirms before anything is
      * written (spec 03 section 3.9). Pure: nothing is written and nothing is pushed.
      */

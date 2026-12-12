@@ -75,7 +75,8 @@ internal const val ACTION_DELETE = "Borrar"
  * card with [morphKey] becomes (spec 18 section 3.3). From top to bottom (section 3.4.1, ADR-239): the text, the tags, the
  * actions in two columns and the foot. The actions are those that apply, in this order: "Añadir subtarea" and "Añadir
  * subnota" (first-level entries only, ADR-037) and "Convertir en tarea" (notes only) or "Convertir en nota" (pending tasks
- * only, whose state is not lost, ADR-240). In the foot, "Borrar" ([onDelete]) asks whether to delete the entry with its
+ * only, whose state is not lost, ADR-240). Adding a child hands over what was typed, which is saved first when it changed
+ * (ADR-251 (c)). In the foot, "Borrar" ([onDelete]) asks whether to delete the entry with its
  * children ([DeleteConfirm], which it becomes) and "Guardar cambios" is the single accent button; it is disabled for blank
  * text and while [busy], and so is the conversion, which saves what was typed too. Every button is disabled while [busy],
  * so a second tap cannot run a write twice.
@@ -95,7 +96,7 @@ fun EditSheet(
     busy: Boolean,
     canMakeChild: Boolean,
     onSave: (String, List<String>) -> Unit,
-    onAddChild: (NewEntryKind) -> Unit,
+    onAddChild: (NewEntryKind, String, List<String>) -> Unit,
     onConvert: (String, List<String>) -> Unit,
     onFixHoist: () -> Unit,
     onFixChild: () -> Unit,
@@ -180,8 +181,8 @@ fun EditSheet(
         } else {
             val actions = buildList {
                 if (row.firstLevel) {
-                    add(PanelAction(ACTION_ADD_SUBTASK, DrawScope::drawChecklistIcon, !busy, NewEntryKind.TASK) { onAddChild(NewEntryKind.TASK) })
-                    add(PanelAction(ACTION_ADD_SUBNOTE, DrawScope::drawNoteIcon, !busy, NewEntryKind.NOTE) { onAddChild(NewEntryKind.NOTE) })
+                    add(PanelAction(ACTION_ADD_SUBTASK, DrawScope::drawChecklistIcon, !busy, NewEntryKind.TASK) { onAddChild(NewEntryKind.TASK, text, chosen) })
+                    add(PanelAction(ACTION_ADD_SUBNOTE, DrawScope::drawNoteIcon, !busy, NewEntryKind.NOTE) { onAddChild(NewEntryKind.NOTE, text, chosen) })
                 }
                 conversionOf(row.kind)?.let { label ->
                     add(PanelAction(label, DrawScope::drawSwapIcon, canSave) { if (canSave) onConvert(text, chosen) })

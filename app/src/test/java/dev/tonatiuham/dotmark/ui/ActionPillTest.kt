@@ -181,7 +181,7 @@ class ActionPillTest {
                     busy = false,
                     canMakeChild = true,
                     onSave = { _, _ -> },
-                    onAddChild = {},
+                    onAddChild = { _, _, _ -> },
                     onConvert = { _, _ -> },
                     onFixHoist = {},
                     onFixChild = {},
