@@ -42,9 +42,35 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 - `AddButton`, `EntryComposer` (con interruptor y `TagField` con su fila de tags) ([01-design.md](01-design.md) §7). Animación de apertura desde el "+" (§8).
 - Con teclado físico, Enter confirma ([16](16-dex-keyboard.md)).
 - **Campo de tags y teclado (ADR-173):** un Enter de teclado físico confirma en el campo de texto y, en el campo de tags, confirma el tag escrito. El «Listo» del teclado en pantalla oculta el teclado y, en el campo de tags, confirma además el tag escrito, como Enter; si no es válido, muestra el error y lo deja escrito (ADR-243). Con el campo de tags vacío, la fila muestra los elegidos y después todos los demás (ADR-239). **Lo que siga escrito en el campo de tags sin confirmar no es un tag** (ADR-243): un tag solo se añade tocando una píldora («+ Crear» incluida) o con espacio, Enter o «Listo»; al confirmar, lo demás se descarta sin aviso, en el compositor y en el de hijas.
-- **Tags y botones del panel nuevo (ADR-239):** el compositor, también el de hijas, usa la misma fila de tags que la edición ([06](06-task-actions.md) §3.4.1, puntos 2 y 3): sustituye al desplegable y a los chips. El botón de confirmar conserva su texto y su acción, con el relleno de acento. No hay «Borrar» ni acciones; el interruptor tarea/nota es el de hoy y hace de «Crear como nota».
-- **Compositor de hijas (ADR-173):** reutiliza «Agregar tarea» o «Agregar nota» según el tipo elegido y no lleva título.
+- **Tags y botones del panel nuevo (ADR-239):** el compositor, también el de hijas, usa la misma fila de tags que la edición ([06](06-task-actions.md) §3.4.1, puntos 2 y 3): sustituye al desplegable y a los chips. El botón de confirmar conserva su texto y su acción, con el relleno de acento. No hay «Borrar» ni acciones; el interruptor tarea/nota es el de hoy y hace de «Crear como nota» (desde ADR-252, el selector segmentado de §4.1).
+- **Compositor de hijas (ADR-173):** reutiliza «Agregar tarea» o «Agregar nota» según el tipo elegido; desde ADR-252 lleva el diseño de §4.1 con el título «Crear» (propuesta).
 - **Cerrar una hoja (ADR-173):** tocar el velo o atrás cierra la hoja y descarta lo escrito, sin pedir confirmación.
+
+### 4.1 Rediseño del panel «Crear» (Aprobado, 2026-12-12, fase 5.1, ADR-252)
+Pedido por el usuario el 2026-12-12 con una imagen de cómo se ve hoy y un mockup, que se respeta lo más fielmente posible en layout, jerarquía y estilo (no se guarda en el repositorio). **Solo presentación:** no cambia cómo se crean tareas, notas ni tags. Sustituye aquí lo que ADR-239 decía del interruptor tarea/nota.
+De arriba abajo:
+1. **Barrita de arrastre** centrada arriba. Arrastrarla hacia abajo cierra el panel.
+2. **Título «Crear»,** grande y alineado al inicio.
+3. **Campo de texto** con icono a la izquierda:
+   - En modo tarea, una lista con marcas y el texto de ayuda «Escribe una tarea».
+   - En modo nota, el icono de nota y «Escribe una nota».
+   - El icono y el texto de ayuda cambian con un fundido corto.
+   - Al abrirse recibe el foco y abre el teclado, como hoy.
+4. **Campo «Tags»** con un icono de etiqueta a la izquierda.
+5. **La fila de tags** de hoy (ADR-239), igual que en editar.
+6. **Selector Tarea / Nota,** alineado al final, justo encima del botón principal. Es un selector segmentado de vidrio con dos opciones, cada una con icono y texto, y la píldora deslizante del selector del tema y de las secciones. Sustituye al interruptor.
+7. **Fila de abajo:**
+   - **A la izquierda,** un botón de cerrar «×», de vidrio discreto, que se lee «Cerrar».
+   - **A la derecha,** el **botón principal**: relleno del color de acento con brillo de vidrio, borde con brillo y sombra suave, icono «+» y «Agregar tarea» o «Agregar nota». El texto cambia con una transición suave. Es lo más destacado del panel.
+- **Botón principal desactivado:** con el campo vacío se ve desactivado, pero conserva su forma y su acento (opacidad de alrededor del 40 %). Al escribir el primer carácter se activa con una transición suave.
+- **Estilo:**
+  - El panel es de vidrio, con esquinas superiores de unos 32 dp.
+  - Los campos son de vidrio, un nivel más claro que el panel, con borde fino; el campo con el foco lleva el borde de acento.
+  - El espaciado entre bloques es generoso, como en el mockup.
+- **Cerrar:** la «×», atrás, tocar el velo o arrastrar la barrita cierran con el morph de vuelta al «+» y descartan lo escrito sin preguntar, como hoy (ADR-173).
+- **Propuestas, por confirmar en el Fold:**
+  - El velo sigue sin desenfoque (ADR-238), como se ve en el mockup.
+  - El compositor de hijas («Añadir subtarea» o «Añadir subnota» desde editar) usa el mismo diseño y el mismo título «Crear».
 
 ## 5. Datos y dependencias
 - Inserción: [03](03-markdown-format.md) §3.8. Escritura: [04](04-file-sync.md).
@@ -78,6 +104,11 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 - [x] No cambia ninguna otra línea del archivo.
 - [ ] El compositor y el de hijas usan la fila de tags nueva, conservan el interruptor (solo el primero) y no muestran «Borrar» ni acciones (ADR-239, fase 5.1).
 - [ ] Lo que queda escrito en el campo de tags sin confirmar no se añade como tag ni impide confirmar (ADR-243, fase 5.1).
+- [ ] Panel «Crear» (§4.1): barrita, título, campos con icono, fila de tags, selector Tarea / Nota con la píldora deslizante, «×» y botón principal, en el orden del mockup.
+- [ ] El icono y el texto de ayuda del campo, y el texto del botón, cambian con el tipo con una transición corta.
+- [ ] Con el campo vacío, el botón principal conserva forma y acento al 40 % y no se puede pulsar; se activa al escribir.
+- [ ] La «×», atrás, el velo y arrastrar la barrita cierran con el morph hacia el «+» sin escribir nada.
+- [ ] Lo que se escribe y se crea es exactamente lo de antes.
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.

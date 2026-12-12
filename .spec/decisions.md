@@ -1256,3 +1256,11 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
   - (f) **Las tarjetas de las filas se quedan como están,** con el color sólido de las filas y sin vidrio. Elección: «Como están».
 - **Descartadas:** cada toque deshace una acción; perder lo escrito; preguntar antes de añadir el hijo; descartar los cambios; contador gris en claro; tarjetas de vidrio.
 - **Motivo:** los hallazgos WR-01, WR-02 e IN-01 de la revisión de datos y CR-01 de la de UI (05.1-REVIEW-*.md) y las preguntas abiertas de ADR-248.
+
+### ADR-252 — Rediseño del panel «Crear» (modifica ADR-239 (d) y ADR-173)
+- **Estado:** Aprobada por el usuario el 2026-12-12, con su pedido detallado, una imagen de hoy y un mockup (no guardados en el repositorio).
+- **Decisión:** el panel de crear tiene barrita de arrastre, título «Crear», campos con icono, la fila de tags de hoy, un selector segmentado Tarea / Nota con la píldora deslizante (en lugar del interruptor), un botón «×» y el botón principal de acento, que desactivado conserva forma y acento al 40 % ([07](07-create-entries.md) §4.1). La lógica de crear no cambia.
+- **Propuestas del orquestador, por confirmar en el Fold:** el velo sigue sin desenfoque (ADR-238), como se ve en el mockup, aunque el pedido decía «se desenfoca un poco»; el compositor de hijas usa el mismo diseño y el título «Crear».
+- **Descartadas:** el interruptor tarea/nota (ADR-239 (d)); el panel sin título; ningún botón visible para cerrar.
+- **Motivo:** el interruptor parecía una opción de configuración, el botón principal parecía desactivado y no se veía cómo cerrar.
+
