@@ -211,7 +211,9 @@ class ActionsUiTest {
         assertTrue("b is pending again", "- [ ] b" in fileLines())
         assertTrue("a is still done", "- [x] a" in fileLines())
 
-        // The second one restores the original bytes and no notice follows.
+        // The second one restores the original bytes and no notice follows. The offer that follows an undo takes a tap once
+        // it has been shown for the double-tap time (ADR-251 (a)).
+        rule.mainClock.advanceTimeBy(android.view.ViewConfiguration.getDoubleTapTimeout().toLong())
         rule.onNodeWithText("Deshacer").performClick()
         waitFor { file.readBytes().contentEquals(original) }
         waitForNoText("Deshacer")

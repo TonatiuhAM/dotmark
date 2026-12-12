@@ -929,6 +929,8 @@ class ContinuityTest {
 
         rule.onNodeWithText("Deshacer").performClick()
         waitFor { container.undoStack.size == 1 && countText("Deshacer") > 0 }
+        // The offer that follows an undo takes a tap once it has been shown for the double-tap time (ADR-251 (a)).
+        rule.mainClock.advanceTimeBy(android.view.ViewConfiguration.getDoubleTapTimeout().toLong())
         rule.onNodeWithText("Deshacer").performClick()
         waitFor { container.undoStack.size == 0 && file.readBytes().contentEquals(original) }
     }
