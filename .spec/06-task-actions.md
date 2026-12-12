@@ -172,5 +172,5 @@ Panel de edición (ADR-239 a ADR-243, fase 5.1):
 - El texto «Convertida en tarea», la regla de coincidencia y los valores visuales de ADR-242 (b) a (d) (Propuesta); los valores se confirman en la revisión del Fold.
 
 ## 9. Estado
-- **Estado:** Implementado, salvo el panel de edición de la fase 5.1 (§3.4.1 a §3.4.3, **Aprobado** con las preguntas de §8). El menú de pulsación larga (§3.4.4, ADR-250 (c)) está implementado el 2026-12-12, con pruebas, y queda por ver en el Fold.
+- **Estado:** Implementado, salvo el panel de edición de la fase 5.1 (§3.4.1 a §3.4.3, **Aprobado** con las preguntas de §8). El menú de pulsación larga (§3.4.4, ADR-250 (c)) está implementado el 2026-12-12 y el usuario lo aprobó en el Fold ese día.
 - **Última actualización:** 2026-12-12
