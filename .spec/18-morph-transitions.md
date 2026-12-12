@@ -99,6 +99,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - Hay **un solo componente o mecanismo** para esta transición, usado en todos los puntos de §3.4: recibe el elemento de origen y el contenido de destino, con el tipo de destino (anclado, panel o pantalla completa) y los elementos compartidos cuando los hay.
 - **Nada de animaciones hechas a mano por pantalla:** todas las aperturas se sienten iguales. El menú «Más», el panel «Ver qué pasó» y la configuración pierden su animación propia, y las hojas de hoy pasan a ser destinos tipo panel de este sistema.
 - Un botón o diálogo nuevo en el futuro debe poder usarlo **con una línea** en el origen y su destino.
+- **Nombres (ADR-255):** el mecanismo es `MorphHost`; el origen se conecta con `Modifier.morphSource` y el destino es una `MorphSurface`; sus valores propios están en `MorphTokens`.
 - La petición sugiere basarlo en `SharedTransitionLayout` / `sharedBounds` de Compose «o lo equivalente del stack actual». Las superficies siguen dibujándose dentro de la ventana, sin `Dialog`, `ModalBottomSheet` ni `Popup` (UI-SPEC 05.1: una ventana aparte rompe el fondo del vidrio nativo).
 
 ### 4.2 Material y velo
@@ -108,7 +109,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 
 ### 4.3 Movimiento
 - **Spring en todo**, sin curvas lineales.
-- **Abrir:** unos 350–450 ms con un **rebote ligero**. **Cerrar:** algo más rápido, unos 250–300 ms. Tokens `spring.morph.open` y `spring.morph.close` de [01](01-design.md) §8 (ADR-236).
+- **Abrir:** unos 350–450 ms con un **rebote ligero**. **Cerrar:** algo más rápido, unos 250–300 ms. Tokens `spring.morph.open` y `spring.morph.close` de [01](01-design.md) §8 (ADR-236). Un vuelo se da por asentado cuando todos los fotogramas siguientes quedan a menos del 1 % del recorrido (ADR-256 (a)).
 - **Anclado:** opciones escalonadas 25 ms; pivote en el centro del origen.
 - **Panel:** el contenido empieza a aparecer, con un fundido, al 50 % de la expansión.
 - **Pantalla completa:** las esquinas pasan de las del origen a las de la pantalla (o del panel de contenido en dos paneles).
@@ -127,12 +128,13 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - **Regla para lo que sigue (ADR-237):** cada cambio se mide contra la **versión anterior a él, en la misma sesión**; si la media de p90 es más de 1 ms peor, **se pregunta al usuario**. Una cifra fija de otro día no es el límite.
 - Redimensionar una superficie de vidrio con blur en cada fotograma puede costar en el Z Fold. Se mide en el dispositivo con el método de 05-09 (`measure-frames.sh`). Si el resultado es peor según esa regla, **se pregunta al usuario antes** de usar tinte sin blur durante el vuelo; no se decide en silencio.
 - **Pantalla completa (ADR-244):** Configuración plegada medía 27,9 ms de p90 con el desenfoque y 16,2 ms sin él ni la captura de lo de debajo. El usuario eligió lo segundo el 2026-12-11.
+- **Medición final (plan 05.1-14, ADR-254):** plegados, los vuelos del «+», de «Más» y de Configuración quedan de 1 a 4 ms peores que en la app sin morph, y desplegada Configuración 1,5 ms peor; el usuario lo aceptó el 2026-12-11 y el 2026-12-12. La sombra de «Más» y Filtros se queda en vuelo (ADR-251 (d)).
 
 ## 5. Datos y dependencias
 - No lee ni escribe el archivo. Lee la preferencia de reducir animaciones del sistema, «Modo zurdo» ([15](15-settings.md)) y el tamaño de la ventana (`PaneLayout`).
 - Depende de: [01-design.md](01-design.md) (vidrio §3.1, movimiento §8, títulos hablados §7.1), [17-navigation.md](17-navigation.md) (controles de origen, velo de «Más», deslizamiento de secciones), [14-foldable-layout.md](14-foldable-layout.md) (paneles, hojas sobre el panel derecho, continuidad), [06](06-task-actions.md), [07](07-create-entries.md), [09](09-tags.md), [03](03-markdown-format.md) §3.9, [04](04-file-sync.md) §3.5, [15](15-settings.md), [10](10-migration-ritual.md).
 - La usan: todos los puntos de apertura de §3.4.
-- Decisiones: ADR-235 y ADR-236 (y ADR-234 para la alineación del mismo pedido).
+- Decisiones: ADR-235 y ADR-236 (y ADR-234 para la alineación del mismo pedido); ADR-237 y ADR-238 (medición y valores elegidos en el Fold); ADR-244 (pantalla completa sin desenfoque en vuelo); ADR-251 (d) (la sombra en vuelo); ADR-254 (costo de los vuelos aceptado); ADR-255 (nombres) y ADR-256 (decisiones de implementación).
 
 ## 6. Casos límite y manejo de errores
 | Caso | Comportamiento esperado |
@@ -155,36 +157,36 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 | Atajo de teclado o DeX que abre algo ([16](16-dex-keyboard.md)) | Fuera de este spec: lo fija 16, aún sin implementar. |
 
 ## 7. Criterios de aceptación
-- [ ] 1. Cada uno de los puntos 1 a 13 de §3.4 abre su destino con el morph de su tipo (el 14, en línea: criterio 17); ninguno conserva el deslizamiento desde abajo ni la aparición sin animación de hoy.
-- [ ] 2. Al abrir, el origen y el destino son una sola superficie: no se ve el origen en su sitio mientras el destino está abierto, y nada a su alrededor se mueve.
-- [ ] 3. Al cerrar, el destino se encoge hasta el origen en su posición actual.
-- [ ] 4. Anclado: el menú «Más» y el popover de Filtros crecen desde su origen, con el pivote en el centro del origen, hacia donde hay espacio; sus opciones aparecen escalonadas 25 ms.
-- [ ] 5. Filtros en un panel es un popover anclado al círculo que crece hacia abajo y hacia el lado del contenido, en espejo en modo zurdo, de 320 dp de ancho como máximo y desplazable por dentro; el filtro resultante es el mismo que daba la hoja.
-- [ ] 6. Panel: el contenido del panel aparece con un fundido que empieza al 50 % de la expansión, no al inicio.
-- [ ] 7. «+»: el botón se expande hasta el compositor y su icono rota unos 45° y se desvanece; al cerrar vuelve a ser el «+».
-- [ ] 8. Pantalla completa: la configuración, la vista de un día y, en un panel, el ritual se expanden desde su origen hasta ocupar la pantalla (o el panel de contenido en dos paneles, con la barra lateral a la vista) y sus esquinas pasan a las de la pantalla; al volver se encogen hasta el origen (el ritual, hasta el segmento «Más»). En dos paneles el ritual conserva el deslizamiento.
-- [ ] 9. Un día del calendario de «Fechas» abre la vista de ese día con el morph de pantalla completa desde ese día.
-- [ ] 10. Tocar el texto de una tarjeta la convierte en el panel de edición; el título y los chips de tag viajan a su lugar en el panel, y el círculo y la fecha se funden; el contenido del panel es el de hoy.
-- [ ] 11. Con el panel de edición abierto el hueco de la tarjeta se conserva y la lista no se reacomoda.
-- [ ] 12. El panel de edición queda acoplado abajo con el teclado debajo (en dos paneles, sobre el panel derecho y a su ancho).
-- [ ] 13. Al cerrar la edición con la tarjeta visible, el panel se encoge hasta la tarjeta; si ya no está visible o salió de la sección, cierra con fundido y escala corta y después la fila sale de la lista.
-- [ ] 14. Tocar el círculo de una tarjeta marca o desmarca y no abre el panel.
-- [ ] 15. Las correcciones y la confirmación de «Corregir todo» nacen del botón que las abre dentro de la lista de formato; «atrás» cierra primero la de arriba.
-- [ ] 16. Las secciones (cápsula, «Pantallas», Migradas y Canceladas desde «Más», «Ver todas») siguen cambiando con el deslizamiento vertical de [17](17-navigation.md) §4.3.
-- [ ] 17. «Filtros» de la barra lateral sigue desplegándose en línea, con una animación corta al desplegar y plegar, sin velo.
-- [ ] 18. Todas las transiciones usan springs, sin curvas lineales: `spring.morph.open` al abrir (unos 350–450 ms, rebote ligero) y `spring.morph.close` al cerrar (unos 250–300 ms).
-- [ ] 19. Mientras algo está abierto hay un velo atenuado, sin desenfoque (ADR-238), que se va junto con el cierre.
-- [ ] 20. La superficie conserva el vidrio durante todo el vuelo (a pantalla completa, sin desenfoque, ADR-244), y el panel de edición termina en vidrio (§4.2).
-- [ ] 21. Con el gesto atrás predictivo lo abierto se encoge hacia su origen siguiendo el dedo; al soltar se completa o se revierte; con reducir animaciones no se mueve nada hasta soltar.
-- [ ] 22. Un toque a mitad de abrir o cerrar revierte la transición desde donde va, sin saltos.
-- [ ] 23. Con reducir animaciones, toda apertura y cierre es un fundido `motion.fade.reduced` (150 ms).
-- [ ] 24. Los títulos hablados, el foco y la lectura de TalkBack son los de hoy; la barra lateral sigue inerte bajo una hoja o «Ver qué pasó» (ADR-204).
-- [ ] 25. Hay un solo componente o mecanismo para todas las transiciones; ninguna pantalla tiene su propia animación de apertura, y un origen nuevo se conecta con una línea.
-- [ ] 26. Al plegar o desplegar a mitad de una transición, la superficie queda en su estado final y se conserva su contenido (las pruebas de continuidad siguen en verde).
-- [ ] 27. Ninguna transición cambia la lógica ni escribe en el archivo (las pruebas de integridad siguen en verde).
-- [ ] 28. Antes de construir ningún morph se mide en el Fold el costo del desplazamiento de la lista, y después los fotogramas del vuelo, con `measure-frames.sh`; un resultado más de 1 ms peor (media de p90) que la versión anterior al cambio, medida en la misma sesión (ADR-237), se informa al usuario antes de cambiar el material del vuelo.
-- [ ] 29. «Borrar» abre su confirmación con el morph desde el botón, encima del panel de edición; «atrás» la cierra primero; confirmar cierra las dos.
-- [ ] 30. Los chips de la tarjeta viajan a las píldoras asignadas del panel; los que quedan fuera de la parte visible de la fila se funden.
+- [x] 1. Cada uno de los puntos 1 a 13 de §3.4 abre su destino con el morph de su tipo (el 14, en línea: criterio 17); ninguno conserva el deslizamiento desde abajo ni la aparición sin animación de hoy. (MorphMatrixTest.itComesOutOfItsOriginAndGoesBackToIt, una fila por cada punto de §3.4; ArchitectureGuardTest.openingsOnlyThroughMorph)
+- [x] 2. Al abrir, el origen y el destino son una sola superficie: no se ve el origen en su sitio mientras el destino está abierto, y nada a su alrededor se mueve. (MorphHostTest.theSourceIsNotDrawnWhileItsSurfaceIsOpen y theSlotOfTheSourceKeepsItsBoundsInEveryFrame; MorphMatrixTest.itsOriginIsNotDrawnWhileItIsOpen)
+- [x] 3. Al cerrar, el destino se encoge hasta el origen en su posición actual. (MorphHostTest.theSurfaceOpensFromItsSourceAndClosesOnIt; MorphComposerTest.thePlusBecomesTheComposerAndComesBackOnOnePane; MorphEditTest.theCardOfATaskBecomesThePanelAndComesBack; MorphInterruptTest.aSurfaceThatGrewClosesFromItsCurrentBounds)
+- [x] 4. Anclado: el menú «Más» y el popover de Filtros crecen desde su origen, con el pivote en el centro del origen, hacia donde hay espacio; sus opciones aparecen escalonadas 25 ms. (MorphAnchoredTest.masIsItsSegmentGrown, theFilterIsItsCircleGrown, theRowsAppearOneAfterAnother25MillisecondsApart y theBlocksOfTheFilterAppearOneAfterAnother25MillisecondsApart)
+- [x] 5. Filtros en un panel es un popover anclado al círculo que crece hacia abajo y hacia el lado del contenido, en espejo en modo zurdo, de 320 dp de ancho como máximo y desplazable por dentro; el filtro resultante es el mismo que daba la hoja. (MorphAnchoredTest.theFilterIsItsCircleGrown, theFilterIsItsCircleGrownLeftHanded, overTheCapsuleTheFilterGrowsUp y aFilterThatDoesNotFitScrollsInside; FilterUiTest)
+- [x] 6. Panel: el contenido del panel aparece con un fundido que empieza al 50 % de la expansión, no al inicio. (MorphComposerTest.theContentAppearsFromHalfTheExpansion y theComposersContentIsNotDrawnUnderHalfWay)
+- [x] 7. «+»: el botón se expande hasta el compositor y su icono rota unos 45° y se desvanece; al cerrar vuelve a ser el «+». (MorphComposerTest.thePlusBecomesTheComposerAndComesBackOnOnePane y theIconTurnsAndFadesInsideTheSurfaceAndTheButtonIsBackAfter)
+- [x] 8. Pantalla completa: la configuración, la vista de un día y, en un panel, el ritual se expanden desde su origen hasta ocupar la pantalla (o el panel de contenido en dos paneles, con la barra lateral a la vista) y sus esquinas pasan a las de la pantalla; al volver se encogen hasta el origen (el ritual, hasta el segmento «Más»). En dos paneles el ritual conserva el deslizamiento. (MorphFullScreenTest.theSettingsAreTheirCircleGrownToTheWholeWindow, onTwoPanesTheSettingsAreTheGearGrownToTheContentPane y theRitualIsItsRowGrownAndBackTakesItToMas; MorphDayTest.aDayIsItsCellGrownToTheContentPane; MorphInvariantsTest.theSectionsOfTheSidebarSlide)
+- [x] 9. Un día del calendario de «Fechas» abre la vista de ese día con el morph de pantalla completa desde ese día. (MorphDayTest.aDayIsItsCellGrownToTheContentPane y aDayIsItsCellGrownToTheContentPaneLeftHanded)
+- [x] 10. Tocar el texto de una tarjeta la convierte en el panel de edición; el título y los chips de tag viajan a su lugar en el panel, y el círculo y la fecha se funden; el contenido del panel es el de hoy. (MorphEditTest.theCardOfATaskBecomesThePanelAndComesBack, theTextTravelsToThePanelAndBack, theTagsOfTheEntryTravelToThePanelAndBack y theCircleAndTheDateFadeInTheFlight; EditSheetTest)
+- [x] 11. Con el panel de edición abierto el hueco de la tarjeta se conserva y la lista no se reacomoda. (MorphEditTest.theCardIsNotDrawnWhileItsPanelIsOpen y aTapOnACardDoesNotComposeTheOtherRowsAgain; MorphHostTest.theSlotOfTheSourceKeepsItsBoundsInEveryFrame)
+- [x] 12. El panel de edición queda acoplado abajo con el teclado debajo (en dos paneles, sobre el panel derecho y a su ancho). (MorphEditTest.thePanelSitsOnTheKeyboardInItsPane; MorphEditTest.theCardOfATaskBecomesThePanelAndComesBackOnTwoPanes)
+- [x] 13. Al cerrar la edición con la tarjeta visible, el panel se encoge hasta la tarjeta; si ya no está visible o salió de la sección, cierra con fundido y escala corta y después la fila sale de la lista. (MorphEditTest.savingANewTextGoesBackToTheSameCard, aCardThatWasScrolledAwayFades, aTaskTurnedIntoANoteFadesAndThenLeavesWhereNotesAreNotShown y aDeletedEntryFadesAndThenLeaves)
+- [x] 14. Tocar el círculo de una tarjeta marca o desmarca y no abre el panel. (MorphEditTest.theCircleAndTheSwipeOpenNothing)
+- [x] 15. Las correcciones y la confirmación de «Corregir todo» nacen del botón que las abre dentro de la lista de formato; «atrás» cierra primero la de arriba. (MorphStackTest.aFixIsBornFromItsButtonOverTheList, theBackGestureMovesOnlyTheFixAndClosesItBeforeTheList y theListOfProblemsIsBornFromRevisar; FormatFixAllTest)
+- [x] 16. Las secciones (cápsula, «Pantallas», Migradas y Canceladas desde «Más», «Ver todas») siguen cambiando con el deslizamiento vertical de [17](17-navigation.md) §4.3. (ListSlideTest; MorphInvariantsTest.theSectionsOfOnePaneSlide y theSectionsOfTheSidebarSlide; MorphAnchoredTest.choosingMigradasShrinksTheMenuWhileTheListSlides)
+- [x] 17. «Filtros» de la barra lateral sigue desplegándose en línea, con una animación corta al desplegar y plegar, sin velo. (InlineFilterTest.theOptionsUnfoldAndFoldLittleByLittleAndWhatIsBelowFollows)
+- [x] 18. Todas las transiciones usan springs, sin curvas lineales: `spring.morph.open` al abrir (unos 350–450 ms, rebote ligero) y `spring.morph.close` al cerrar (unos 250–300 ms). (MorphHostTest.theOpeningSettlesInItsRange y theClosingSettlesInItsRange (asentado, ADR-256 (a)); MotionTokensTest.theMorphSpringsEqualSpecSection8AndGiveWayToReduceMotion)
+- [x] 19. Mientras algo está abierto hay un velo atenuado, sin desenfoque (ADR-238), que se va junto con el cierre. (MorphScrimTest.theScrimDimsTheAppAndBlursNothing y theValuesTheUserChoseOnTheFold; MorphComposerTest.theScrimDarkensWithTheOpeningAndClearsWithTheClose; MorphMatrixTest.whatItCoversIsDimmedAndNothingElse; visto en el Fold en el plan 05.1-21 (ADR-238))
+- [x] 20. La superficie conserva el vidrio durante todo el vuelo (a pantalla completa, sin desenfoque, ADR-244), y el panel de edición termina en vidrio (§4.2). (MorphComposerTest.theSurfaceIsSheetGlassInEveryFrame; MorphFullScreenTest.theSettingsFlyAsGlass; MorphDayTest.aDayFliesAsGlassWithNothingBehind; visto en el Fold en el plan 05.1-14 (ADR-244))
+- [x] 21. Con el gesto atrás predictivo lo abierto se encoge hacia su origen siguiendo el dedo; al soltar se completa o se revierte; con reducir animaciones no se mueve nada hasta soltar. (MorphBackTest.theComposerFollowsTheFinger, aCancelledGestureLeavesTheComposerAsItWas, aCompletedGestureClosesItFromWhereItWas y withReduceMotionTheGestureMovesNothingUntilItIsCompleted; dispositivo: revisión del plan 05.1-14)
+- [x] 22. Un toque a mitad de abrir o cerrar revierte la transición desde donde va, sin saltos. (MorphInterruptTest.aFlightTurnedRoundHalfWayHasNoJump, aTapOnTheScrimReopensASurfaceThatCloses y aTapOnTheOriginWhileItsSurfaceOpensClosesIt)
+- [x] 23. Con reducir animaciones, toda apertura y cierre es un fundido `motion.fade.reduced` (150 ms). (MorphReduceMotionTest.aSurfaceOnlyFadesAndNothingMoves y theComposerOnlyFadesInTheApp; MorphMatrixTest.withReduceMotionNothingMoves)
+- [x] 24. Los títulos hablados, el foco y la lectura de TalkBack son los de hoy; la barra lateral sigue inerte bajo una hoja o «Ver qué pasó» (ADR-204). (MorphInvariantsTest.talkBackReadsAndReachesWhatItDid; NavAccessibilityTest; PaneTitlesTest)
+- [x] 25. Hay un solo componente o mecanismo para todas las transiciones; ninguna pantalla tiene su propia animación de apertura, y un origen nuevo se conecta con una línea. (ArchitectureGuardTest.openingsOnlyThroughMorph y theOnlyScrimIsTheOneOfTheMorph; MorphPanelsTest.noSheetIsLeftOutsideTheMechanism)
+- [x] 26. Al plegar o desplegar a mitad de una transición, la superficie queda en su estado final y se conserva su contenido (las pruebas de continuidad siguen en verde). (MorphMatrixTest.foldedAsItOpensItIsOpen, foldedAsItClosesItIsClosed, recreatedAsItOpensItIsOpen y recreatedAsItClosesItIsClosed; ContinuityTest.aFoldMidOpeningLeavesTheComposerOpenAndSettled; dispositivo: revisión del plan 05.1-14)
+- [x] 27. Ninguna transición cambia la lógica ni escribe en el archivo (las pruebas de integridad siguen en verde). (MorphInvariantsTest.openedAndClosedInAnyWayItWritesNothing; NavIntegrityTest)
+- [x] 28. Antes de construir ningún morph se mide en el Fold el costo del desplazamiento de la lista, y después los fotogramas del vuelo, con `measure-frames.sh`; un resultado más de 1 ms peor (media de p90) que la versión anterior al cambio, medida en la misma sesión (ADR-237), se informa al usuario antes de cambiar el material del vuelo. (dispositivo: plan 05.1-16 (antes del morph, ADR-237), plan 05.1-21 (ADR-238) y plan 05.1-14 (ADR-244 y ADR-254))
+- [x] 29. «Borrar» abre su confirmación con el morph desde el botón, encima del panel de edición; «atrás» la cierra primero; confirmar cierra las dos. (MorphStackTest.theConfirmationIsTheButtonGrownAndGoesBackToIt, theBackGestureMovesOnlyTheOneOnTopAndClosesItFirst y confirmedBothFadeAndThenTheRowLeaves; SheetsFlowTest.borrarRemovesTheEntryAndItsChildrenAndDeshacerRestoresTheBytes)
+- [x] 30. Los chips de la tarjeta viajan a las píldoras asignadas del panel; los que quedan fuera de la parte visible de la fila se funden. (MorphEditTest.theTagsOfTheEntryTravelToThePanelAndBack y onlyTheTagsWhosePillsCanBeSeenTravelToThePanelAndBack)
 
 ## 8. Preguntas abiertas
 Ninguna.
@@ -195,5 +197,5 @@ Respondidas por el usuario el 2026-12-09 (ADR-236), ya integradas arriba: elemen
 Los valores que se elegían en el Fold los fijó el usuario el 2026-12-09 (ADR-238): el velo no lleva desenfoque (§4.2) y la escala corta es 0,92 (§3.5).
 
 ## 9. Estado
-- **Estado:** Aprobado
-- **Última actualización:** 2026-12-11
+- **Estado:** Implementado (fase 5.1, 2026-12-12)
+- **Última actualización:** 2026-12-12
