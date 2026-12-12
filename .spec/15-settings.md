@@ -37,12 +37,12 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 ## 4. UI e interacción
 - Pantalla de vidrio con los componentes de [01-design.md](01-design.md).
 - En la pantalla interior se abre en el panel derecho ([14](14-foldable-layout.md)).
-- Se vuelve con el atrás del sistema: no hay botón de volver ni texto «Cerrar» (ADR-176).
+- Se vuelve con el atrás del sistema, o con la flecha atrás de la barra superior, que hace lo mismo (§4.1, ADR-245, que sustituye esa parte de ADR-176); no hay texto «Cerrar».
 - «Modo zurdo» y «Mostrar notas en las listas» son una fila con interruptor cuya etiqueta es el nombre de la sección; las secciones con varios controles llevan un subtítulo.
 - Nombres hablados (ADR-180, que sustituye aquí a ADR-176): los botones del selector de terminadas recientes se leen «Reducir terminadas recientes» y «Aumentar terminadas recientes»; los muestrarios del acento se leen con su nombre de Catppuccin en inglés (01 §4.1); el botón de hora de cada notificación se lee «{rótulo del tipo} {hora}», por ejemplo «Revisión de la noche 19:00».
 - La configuración se muestra en cualquier estado del repositorio, también con el archivo ausente o sin permiso, para poder reemplazarlo desde ella (ADR-176).
 
-### 4.1 Rediseño en tarjetas de vidrio (Aprobado, 2026-12-11, fase 5.1, ADR-245)
+### 4.1 Rediseño en tarjetas de vidrio (Implementado, 2026-12-11, fase 5.1, ADR-245)
 Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se ve hoy y un mockup de referencia, que se respeta lo más fielmente posible en layout, agrupación, jerarquía y estilo (el mockup no se guarda en el repositorio: muestra rutas del usuario). **Es solo presentación:** no cambia cómo se guarda ninguna opción, ni los permisos, ni cómo se programan las notificaciones, salvo lo que se dice aquí: la lista de archivos tocable, los estados del permiso de almacenamiento y los límites del selector de terminadas.
 
 - **Principio:** la configuración se organiza en tarjetas de vidrio que agrupan opciones relacionadas, con un encabezado de icono y título donde el mockup lo tiene (Archivo activo, Color de acento, Notificaciones y Permiso de almacenamiento); en las de Preferencias de uso y Listas cada fila lleva su icono y la tarjeta no tiene encabezado, como en el mockup. Todos los controles (interruptores, selector segmentado, selector numérico, botones) son del mismo vidrio que el resto de la app: nada de texto plano que parezca tocable, ni controles con el estilo Material por defecto.
@@ -91,7 +91,7 @@ Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se v
 | Se cancela el selector | Se mantiene el archivo actual. |
 | Número de terminadas = 0 | No se muestra el bloque de terminadas ni el botón "ver todas" en el home. |
 | Permiso de notificaciones denegado | Se indica y se ofrece concederlo. El interruptor se queda activado en lo guardado. En Android 13 y posteriores la línea de bloqueo también aparece antes de la primera petición, porque sigue a `areNotificationsEnabled()` (ADR-176). |
-| Permiso de almacenamiento | «Conceder acceso» se muestra siempre, también con el estado «Concedido» (ADR-176). |
+| Permiso de almacenamiento | «Conceder acceso» sin el permiso y «Administrar» con él; los dos abren la misma pantalla del sistema (§4.1, ADR-245, que sustituye esa parte de ADR-176). |
 | El teléfono no tiene la pantalla de «todos los archivos» por aplicación | No se abre nada y no hay alternativa (ADR-176). |
 
 ## 7. Criterios de aceptación
@@ -100,17 +100,17 @@ Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se v
 - [x] Los cambios se aplican al momento y persisten entre sesiones.
 - [ ] Los cambios de notificaciones las reprograman.
 - [x] Los recientes muestran el nombre del archivo y, si dos se llaman igual, también su carpeta (ADR-209).
-- [ ] Rediseño (§4.1): las seis tarjetas de vidrio en el orden del mockup, con sus controles de vidrio, sin controles Material por defecto.
-- [ ] La flecha atrás cierra con el mismo morph hacia el engrane que el atrás del sistema.
-- [ ] Al elegir otro reciente, el resaltado se desliza con spring y la ruta completa cambia.
-- [ ] El tema usa la píldora deslizante de las secciones.
-- [ ] El acento elegido tiene anillo y brillo, y el cambio se ve en vivo con transición suave.
-- [ ] La hora con el interruptor apagado se ve atenuada; el selector de hora nace de su píldora.
-- [ ] El aviso ámbar aparece solo con las notificaciones desactivadas en el sistema.
-- [ ] En el selector numérico, el botón del límite (0 o 20) se ve desactivado y el número cambia con una animación corta.
-- [ ] El permiso de almacenamiento muestra su chip y «Conceder acceso» o «Administrar» según el estado.
-- [ ] Con dos paneles, una sola columna de 600 dp como máximo, centrada.
-- [ ] Ninguna opción cambia cómo se guarda, ni los permisos, ni la programación de notificaciones.
+- [x] Rediseño (§4.1): las seis tarjetas de vidrio en el orden del mockup, con sus controles de vidrio, sin controles Material por defecto (SettingsRedesignTest.theSixCardsComeInTheOrderOfTheMockupAndEachHoldsItsOptions; la pantalla ya no usa `Switch` ni `SegmentedButton` de Material).
+- [x] La flecha atrás cierra con el mismo morph hacia el engrane que el atrás del sistema (MorphFullScreenTest.theBackArrowTakesTheSettingsBackIntoTheirCircleAsBackDoes y onTwoPanesTheBackArrowTakesTheSettingsBackIntoTheGearAsBackDoes; SettingsRedesignTest.theBackArrowIsReadAtrasAndDoesWhatTheBackOfTheSystemDoes).
+- [ ] Al elegir otro reciente, el resaltado se desliza con spring y la ruta completa cambia. (Probado que el resaltado y la ruta siguen al archivo activo: SettingsRedesignTest.theActiveRecentIsTheSelectedOneAndTheHighlightFollowsTheActiveFile. Que se deslice con spring está en el código, pero ningún test lo mide; falta verlo en el Fold.)
+- [x] El tema usa la píldora deslizante de las secciones (SettingsRedesignTest.theThemePillGoesToTheChosenThemeAndFollowsItsChange).
+- [x] El acento elegido tiene anillo y brillo, y el cambio se ve en vivo con transición suave (SettingsRedesignTest.aNewAccentIsSeenWithASoftChangeOfColour; el anillo y el brillo, en capturas de Robolectric con gráficos nativos).
+- [x] La hora con el interruptor apagado se ve atenuada; el selector de hora nace de su píldora (SettingsRedesignTest.theTimeOfANotificationThatIsOffLooksDimmed; MorphMatrixTest.itComesOutOfItsOriginAndGoesBackToIt, fila 12).
+- [x] El aviso ámbar aparece solo con las notificaciones desactivadas en el sistema (SettingsRedesignTest.theAmberNoticeIsInTheNotificationsCardOnlyWhileTheyAreOffInTheSystem).
+- [x] En el selector numérico, el botón del límite (0 o 20) se ve desactivado y el número cambia con una animación corta (SettingsRedesignTest.eachEndDisablesItsButtonAndTheNumberChangesWithAShortAnimation).
+- [x] El permiso de almacenamiento muestra su chip y «Conceder acceso» o «Administrar» según el estado (SettingsRedesignTest.theStorageCardShowsItsChipAndConcederAccesoOrAdministrarByTheState; SettingsScreenTest.theStoragePermissionIsReadAgainOnResumeAndConcederAccesoOrAdministrarOpensTheAllFilesScreen).
+- [x] Con dos paneles, una sola columna de 600 dp como máximo, centrada (SettingsRedesignTest.onAWideWindowTheCardsAreOneColumnOfAtMost600DpInTheMiddle).
+- [x] Ninguna opción cambia cómo se guarda, ni los permisos, ni la programación de notificaciones (SettingsScreenTest y SettingsViewModelTest, sin tocar sus aserciones de guardado, permisos y programación).
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.
@@ -119,5 +119,5 @@ Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se v
 - Rediseño de §4.1 (2026-12-11, ADR-245): el usuario mandó el mockup y respondió «2.Si pongas , 3.Me gusta tu propuesta , 4.Tu propuesta esta bien , 5.Tu propuesta , 6.Me parece bien»: flecha atrás; recientes no disponibles atenuados con botón de quitar; degradado claro de Latte; «Administrar» con el permiso concedido; una columna de 600 dp como máximo.
 
 ## 9. Estado
-- **Estado:** Aprobado (el rediseño de §4.1, aprobado el 2026-12-11, aún sin implementar)
+- **Estado:** Implementado (el rediseño de §4.1, aprobado e implementado el 2026-12-11; falta verlo en el Fold)
 - **Última actualización:** 2026-12-11

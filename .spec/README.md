@@ -54,7 +54,7 @@ Todos los specs están en **Aprobado** (2026-12-01, ADR-102).
 
 [18-morph-transitions.md](18-morph-transitions.md) está en **Aprobado** (2026-12-11, fase 5.1), con sus ADR-235 a ADR-238 y ADR-244.
 
-El **rediseño de la configuración en tarjetas de vidrio** (2026-12-11, fase 5.1) está aprobado en [15](15-settings.md) §4.1, con ADR-245, y aún sin implementar.
+El **rediseño de la configuración en tarjetas de vidrio** (2026-12-11, fase 5.1) está implementado según [15](15-settings.md) §4.1, con ADR-245; falta verlo en el Fold.
 
 El **rediseño del panel de crear y editar** (2026-12-09, fase 5.1) está en [06](06-task-actions.md) §3.4 y [01](01-design.md) §7.2, con sus ADR-239 a ADR-241 y ADR-243 aprobadas y ADR-242 aprobada en parte (sus valores visuales siguen en **Propuesta** hasta la revisión en el Fold).
 

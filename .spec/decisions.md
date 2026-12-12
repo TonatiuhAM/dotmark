@@ -1187,3 +1187,9 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Modifica ADR-176:** ya no es cierto que no haya botón de volver, ni que «Conceder acceso» se muestre siempre.
 - **Descartadas:** dos columnas en la pantalla interior (el panel es demasiado estrecho); ocultar el botón con el permiso concedido.
 - **Motivo:** el usuario quiere la configuración en el mismo lenguaje Liquid Glass que la navegación.
+
+### ADR-246 — Detalles de la configuración en tarjetas de vidrio que el usuario no ha fijado
+- **Estado:** Propuesta del agente al implementar ADR-245 (2026-12-11); pendiente de que el usuario la vea en el Fold.
+- **Decisión:** los valores visuales de [15](15-settings.md) §4.1 que el mockup no fija: todo lo tocable mide 48 dp aunque se dibuje más pequeño (píldoras de 40 dp), así que en la pantalla exterior caben 7 acentos por fila, no 8; la píldora del tema es la neutra de las secciones (`LiquidPill`), no azul como en el mockup; la transición suave del acento se ve dentro de la configuración, y el resto de la app cambia al soltarla; las tarjetas pierden el desenfoque mientras la configuración vuela (como ADR-244); el texto sigue la escala tipográfica de 01, más grande que la del mockup, por lo que algunos rótulos ocupan dos líneas; las tarjetas quedan a 8 dp de los bordes, como en el mockup.
+- **No hecho:** que los controles flotantes «pasen de lado con animación» al cambiar «Modo zurdo» (§4.1, tarjeta 2) no tiene criterio en §7 y cambia la navegación, no la configuración; queda como pregunta.
+- **Motivo:** el mockup no da medidas, y 01 §6 pide 48 dp para lo tocable.
