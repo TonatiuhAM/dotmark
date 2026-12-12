@@ -153,14 +153,6 @@ class ShellLayoutTest {
     /** Every floating control of the one-pane frame. */
     private val controls = circles + bottomStack
 
-    /**
-     * The bottom of the screen title's text. The title node's bounds are those of the text, inside the `space.md` padding of
-     * the title block; the circles start at `listTop + 52 dp`, the block's height at font scale 1.0 on the device (UI-SPEC
-     * P-3). Robolectric's font metrics make the text taller than the 28 sp line, so the tests check that the circles start
-     * at that fixed value and never cover the title text, not that they touch it.
-     */
-    private fun titleBottom(): Float = title().fetchSemanticsNode().boundsInRoot.bottom
-
     /** Finger down on the list, then [steps] drags of [dy] px each; the finger stays down. */
     private fun dragHeld(dy: Float, steps: Int = 10) {
         rule.onNodeWithTag(SHELL_LIST_TAG).performTouchInput {
@@ -236,9 +228,9 @@ class ShellLayoutTest {
     }
 
     @Test
-    fun theCirclesAre52dpTwelveDpApartEighteenDpFromTheEndEdgeAndStartAtTheTitlesBottom() {
-        // Spec 17 §3.2, D12, UI-SPEC P-3: Configuración above Filtros, 52 x 52 dp each, 12 dp between them, 18 dp from the
-        // thumb-side edge, the top circle's top edge at the bottom of the title block (listTop + 52 dp).
+    fun theCirclesAre52dpTwelveDpApartEighteenDpFromTheEndEdgeAndStartLevelWithTheTitle() {
+        // Spec 17 §3.2, D12, ADR-250 (b): Configuración above Filtros, 52 x 52 dp each, 12 dp between them, 18 dp from the
+        // thumb-side edge, at the very top of their column: the top circle's top edge at listTop, level with the title block.
         launch()
         val window = window()
         val settings = bounds("Configuración")
@@ -249,8 +241,10 @@ class ShellLayoutTest {
             assertEquals("a circle is 18 dp from the end edge", window.right - dp(18f), it.right, 0.5f)
         }
         assertEquals("12 dp between Configuración and Filtros", dp(12f), filter.top - settings.bottom, 0.5f)
-        assertEquals("Configuración starts at the title block's bottom, listTop + 52 dp (no insets here)", dp(52f), settings.top, 0.5f)
-        assertTrue("Configuración does not cover the title", settings.top >= titleBottom())
+        assertEquals("Configuración starts at listTop, the top of the title block (no insets here)", 0f, settings.top, 0.5f)
+        val title = title().fetchSemanticsNode().boundsInRoot
+        assertTrue("Configuración is level with the title", settings.top <= title.top && settings.bottom >= title.top)
+        assertTrue("Configuración does not cover the title, which ends before the controls' column", title.right <= settings.left)
     }
 
     @Test

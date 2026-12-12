@@ -201,6 +201,17 @@ class LeftHandedTest {
     }
 
     @Test
+    fun leftHandedTheCirclesAreAtTheVeryTopLevelWithTheTitleWhichEndsBeforeThem() {
+        // ADR-250 (b), spec 17 §3.2 and §3.7: mirrored, the circles still start at listTop (0 here), level with the title.
+        launch(leftHanded = true)
+        val settings = described("Configuración")
+        val title = tagged(SHELL_TITLE_TAG)
+        assertEquals("Configuración starts at listTop", 0f, settings.top, 1f)
+        assertTrue("Configuración is level with the title", settings.top <= title.top && settings.bottom >= title.top)
+        assertTrue("the title starts after the controls' column", title.left >= settings.right)
+    }
+
+    @Test
     fun leftHandedKeepsTheSameOrderAndGapAsRightHanded() {
         launch(leftHanded = true)
         val tops = controls.map { described(it).top }
