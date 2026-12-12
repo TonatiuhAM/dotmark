@@ -5,7 +5,7 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 
 ## 2. Alcance
 ### Incluye
-- **Compositor** con **interruptor tarea / nota**, campo de texto y **campo de tags** (fila con los tags existentes y escritura libre) (ADR-054, ADR-239).
+- **Compositor** (el panel «Crear», §4.1) con **selector Tarea / Nota**, campo de texto y **campo de tags** (fila con los tags existentes y escritura libre) (ADR-054, ADR-239, ADR-252).
 - Siempre con fecha de **hoy, en el momento de confirmar** (ADR-017, ADR-056).
 - Crear **hijos** (subtarea o subnota) de una entrada de primer nivel, **un nivel máximo** (ADR-037), desde la edición de la entrada ([06](06-task-actions.md) §3.4, [08](08-notes.md)).
 - Punto de entrada principal: botón **"+"** ([14](14-foldable-layout.md)). También lo reutilizan el tile y "Compartir" ([11](11-quick-entry.md)) y el widget ([12](12-widget.md)).
@@ -18,7 +18,7 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 ### Flujo: crear tarea o nota
 1. El usuario pulsa "+".
 2. Se abre el `EntryComposer`, con el foco en el texto.
-3. Con el **interruptor** elige **tarea** (el compositor **siempre empieza en tarea**, ADR-094) o **nota**.
+3. Con el **selector Tarea / Nota** (§4.1, ADR-252) elige **tarea** (el compositor **siempre empieza en tarea**, ADR-094) o **nota**.
 4. Escribe el texto.
 5. **Justo debajo**, el campo de tags: puede elegir uno o varios de la **fila de tags** (los existentes en el archivo; ADR-239, antes un desplegable) o **escribir** uno nuevo. Se convierten a **MAYÚSCULAS**.
 6. Confirma. Se inserta bajo el heading de hoy ([03](03-markdown-format.md) §3.8):
@@ -95,15 +95,15 @@ De arriba abajo:
 
 ## 7. Criterios de aceptación
 - [x] "+" abre el compositor con el foco en el texto.
-- [x] Un interruptor elige entre tarea y nota.
-- [x] El campo de tags debajo del texto ofrece un desplegable y escritura libre; los tags se guardan en mayúsculas.
+- [x] Un selector elige entre tarea y nota (antes un interruptor; ADR-252).
+- [x] El campo de tags debajo del texto ofrece la fila de tags (antes un desplegable, ADR-239) y escritura libre; los tags se guardan en mayúsculas.
 - [x] La línea insertada sigue el formato exacto, bajo el heading de hoy (creado si falta).
 - [x] No hay selector de fecha; se usa la fecha al confirmar.
 - [x] Se pueden crear hijos de un solo nivel desde la edición de una entrada de primer nivel.
 - [x] Los saltos de línea se reemplazan por espacios.
 - [x] No cambia ninguna otra línea del archivo.
-- [ ] El compositor y el de hijas usan la fila de tags nueva, conservan el interruptor (solo el primero) y no muestran «Borrar» ni acciones (ADR-239, fase 5.1).
-- [ ] Lo que queda escrito en el campo de tags sin confirmar no se añade como tag ni impide confirmar (ADR-243, fase 5.1).
+- [x] El compositor y el de hijas usan la fila de tags nueva; el primero tiene el selector Tarea / Nota (antes el interruptor, ADR-252) y el de hijas no; ninguno muestra «Borrar» ni acciones (ADR-239, fase 5.1). (`ComposerTest.theComposerConfirmsWithAPillOfThePanelAndHasNoOtherButton` y `theChildComposerConfirmsWithAPillOfThePanelAndHasNeitherSwitchNorOtherButton`; `CreatePanelTest.theSelectorIsAPairOfOptionsThatSwitchesTheKindAndTheLabels` y `theChildComposerHasTheSameDesignWithTheTitleCrearAndNoSelector`)
+- [x] Lo que queda escrito en el campo de tags sin confirmar no se añade como tag ni impide confirmar (ADR-243, fase 5.1). (`ComposerTest.whatIsLeftTypedInTheTagFieldIsNotATagAndBlocksNothing` y `whatIsLeftTypedInTheTagFieldOfTheChildComposerIsNotATagEither`; `SheetsFlowTest.aSearchLeftInTheTagFieldIsWrittenNowhere`)
 - [x] Panel «Crear» (§4.1): barrita, título, campos con icono, fila de tags, selector Tarea / Nota con la píldora deslizante, «×» y botón principal, en el orden del mockup.
 - [x] El icono y el texto de ayuda del campo, y el texto del botón, cambian con el tipo con una transición corta.
 - [x] Con el campo vacío, el botón principal conserva forma y acento al 40 % y no se puede pulsar; se activa al escribir.
@@ -114,5 +114,5 @@ De arriba abajo:
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Implementado, salvo la fila de tags de ADR-239 y la regla de ADR-243 (fase 5.1, Aprobado). El panel «Crear» de §4.1 está implementado y probado en Robolectric; falta confirmarlo en el Fold, con las propuestas de ADR-252.
+- **Estado:** Implementado. La fila de tags de ADR-239 y la regla de ADR-243, en la fase 5.1; el panel «Crear» de §4.1, el 2026-12-12, visto y aprobado por el usuario en el Fold ese día (ADR-252: «Me gusta y se siente excelente»).
 - **Última actualización:** 2026-12-12

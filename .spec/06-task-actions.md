@@ -49,7 +49,7 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 - **TalkBack:** las filas pendientes y `UNKNOWN` ofrecen la acción «Cancelar» y las `[-]` y `[/]`, «Descancelar» (ADR-162).
 
 ### 3.4 Edición (tap en la tarea o su texto)
-1. Se abre la hoja de edición de vidrio con el texto y los tags.
+1. Se abre el panel de edición de vidrio, que nace de la tarjeta ([18](18-morph-transitions.md) §3.3), con el texto y los tags.
 2. El usuario puede:
    - Cambiar el texto (no puede quedar vacío) y los tags (en mayúsculas).
    - **Añadir subtarea o subnota** (solo si la tarea es de primer nivel: un nivel máximo, ADR-037).
@@ -107,7 +107,7 @@ Pedido por el usuario el 2026-12-12: con la mano derecha el círculo de marcar q
 - **Pila de varios niveles:** cada acción deshacible apunta su inverso; deshacer aplica la entrada más nueva por el pipeline verificado y, si sus líneas cambiaron por fuera, la descarta con un aviso y la saca de la pila (ADR-139).
 - **Aviso:** dura unos 5 s (más si accesibilidad lo pide). Al tocar "Deshacer", si quedan entradas, un aviso nuevo ofrece la siguiente. Un aviso que vence no quita su entrada de la pila (ADR-140).
 - **Un toque, una acción (ADR-251 (a)):** un toque en «Deshacer» deshace una sola acción; un segundo toque rápido no deshace la siguiente. Para deshacer otra hay que esperar a que aparezca su aviso y tocarlo.
-- **Un aviso a la vez (ADR-172):** hay un solo aviso y gana el más nuevo. Un fallo o un «copia conservada» reemplaza un aviso de deshacer (su entrada sigue en la pila, solo desaparece el ofrecimiento) y un ofrecimiento nuevo reemplaza un mensaje; los mensajes duran lo mismo que el de deshacer. Un deshacer descartado muestra solo «No se pudo deshacer: esas líneas cambiaron por fuera.», sin banner ni «Ver qué pasó», y después, en otro aviso, el siguiente ofrecimiento. El aviso va abajo al inicio, alineado con la pila del «+» y el riel, junto a ella y no encima.
+- **Un aviso a la vez (ADR-172):** hay un solo aviso y gana el más nuevo. Un fallo o un «copia conservada» reemplaza un aviso de deshacer (su entrada sigue en la pila, solo desaparece el ofrecimiento) y un ofrecimiento nuevo reemplaza un mensaje; los mensajes duran lo mismo que el de deshacer. Un deshacer descartado muestra solo «No se pudo deshacer: esas líneas cambiaron por fuera.», sin banner ni «Ver qué pasó», y después, en otro aviso, el siguiente ofrecimiento. El aviso va abajo al inicio, alineado con la pila del «+», junto a ella y no encima.
 - **Vida de la pila:** vive en la capa de ViewModels y sobrevive a plegar y desplegar, a cambiar de pantalla y a los cambios de configuración. Se vacía al cambiar de archivo activo o al morir el proceso; guarda unas 20 entradas como máximo (se descarta la más antigua); un cambio externo no la vacía (ADR-141).
 
 ### 3.6 Dónde aplican
@@ -155,18 +155,18 @@ Pedido por el usuario el 2026-12-12: con la mano derecha el círculo de marcar q
 - [x] Soltar antes del umbral no escribe nada.
 
 Panel de edición (ADR-239 a ADR-243, fase 5.1):
-- [ ] El panel muestra, en este orden, título, campo «Tags», fila de tags, acciones en dos columnas y pie con «Borrar» y «Guardar cambios»; no hay chips encima del campo ni lista vertical de sugerencias.
-- [ ] La fila de tags es una sola línea con desplazamiento horizontal: asignados primero (sólidos, con «×»), después disponibles (atenuados, con «+»), cada uno con su color y texto legible.
-- [ ] Tocar una «×» quita el tag y tocar un «+» lo asigna; la fila se reordena con animación.
-- [ ] Escribir filtra la fila; si nada coincide y el nombre es válido aparece «+ Crear «texto»»; espacio, Enter y «Listo» también lo crean; un nombre no válido no ofrece «+ Crear» y muestra el error de ADR-160 al intentar crearlo.
-- [ ] Un texto que queda escrito en el campo «Tags» sin confirmar, válido o no, no se guarda como tag ni impide guardar o convertir (ADR-243).
-- [ ] Una tarea pendiente ofrece «Convertir en nota» y una nota «Convertir en tarea»; una hecha, migrada, cancelada, `UNKNOWN` o mal formada no ofrece ninguna.
-- [ ] Convertir una tarea en nota sin otros cambios solo quita el checkbox de su línea; hijas, tags, fecha y todas las demás líneas quedan byte a byte iguales.
-- [ ] Convertir con texto o tags sin guardar los escribe en la misma escritura; con texto vacío el botón está desactivado.
-- [ ] Tras convertir, en los dos sentidos, aparece «Deshacer», y un solo toque restaura la línea exacta de antes.
-- [ ] Una conversión cuya línea se leería de otra manera no escribe nada y el panel sigue abierto.
-- [ ] «Borrar» pide confirmación en un panel que nace del botón y dice cuántas hijas se borran; cancelar vuelve a la edición sin perder nada; confirmar borra y ofrece «Deshacer».
-- [ ] La entrada mal formada sigue ofreciendo solo sus correcciones, con los botones nuevos.
+- [x] El panel muestra, en este orden, título, campo «Tags», fila de tags, acciones en dos columnas y pie con «Borrar» y «Guardar cambios»; no hay chips encima del campo ni lista vertical de sugerencias. (`EditSheetTest.aFirstLevelPendingTaskShowsTextTagsChildActionsAndBorrarInThatOrder` y `thereIsMoreSpaceOverTheFootThanBetweenAnyTwoOtherGroups`; `TagRowTest.theOldListAndTheChipsOverTheFieldAreGone`; revisión del Fold del plan 05.1-32, «esta bien y continua»)
+- [x] La fila de tags es una sola línea con desplazamiento horizontal: asignados primero (sólidos, con «×»), después disponibles (atenuados, con «+»), cada uno con su color y texto legible. (`TagRowTest.theRowIsOneLineThatScrollsSidewaysAndIsNeverTaller`, `theAssignedTagsComeFirstAsTheyWereAssignedAndThenTheOthersOfTheFileEachOnce` y `theValuesTheUserChoseOnTheFold`; `ThemeTokensTest.whatIsWrittenOnAPillIsTheMoreReadableOfTheDarkAndTheLight`)
+- [x] Tocar una «×» quita el tag y tocar un «+» lo asigna; la fila se reordena con animación. (`TagRowTest.tappingAnAssignedPillRemovesItAndItGoesToTheAvailableOnesIfTheFileHasIt`, `tappingAnAvailablePillAssignsItAndEmptiesTheField` y `aPillThatChangesSideMovesThere`)
+- [x] Escribir filtra la fila; si nada coincide y el nombre es válido aparece «+ Crear «texto»»; espacio, Enter y «Listo» también lo crean; un nombre no válido no ofrece «+ Crear» y muestra el error de ADR-160 al intentar crearlo. (`TagRowTest.typingKeepsTheTagsThatStartWithItAssignedOrNotWhateverTheCapitals`, `whenNoTagStartsWithItAPillCreatesItAndAssignsItInCapitals`, `aSpaceStillCreatesATagWhenOthersMatch` y `aNameThatIsNotValidHasNoPillAtAll`; `ComposerTest.listoInTheTagFieldAddsWhatIsTypedAndHidesTheKeyboard`, `aHardwareEnterInTheTagFieldAddsWhatIsTypedOnceAndLeavesTheKeyboard` y `aTagWithAnAccentShowsTheInlineErrorNamingTheAllowedCharactersWhenItIsTriedAndBlocksNothing`)
+- [x] Un texto que queda escrito en el campo «Tags» sin confirmar, válido o no, no se guarda como tag ni impide guardar o convertir (ADR-243). (`EditSheetTest.whatIsLeftTypedInTheTagFieldIsNotSavedNorConverted`; `ComposerTest.whatIsLeftTypedInTheTagFieldIsNotATagAndBlocksNothing`; `SheetsFlowTest.aSearchLeftInTheTagFieldIsWrittenNowhere`)
+- [x] Una tarea pendiente ofrece «Convertir en nota» y una nota «Convertir en tarea»; una hecha, migrada, cancelada, `UNKNOWN` o mal formada no ofrece ninguna. (`EditSheetTest.onlyAPendingTaskOffersConvertirEnNota` y `aFirstLevelNoteAlsoOffersConvertirEnTareaBetweenTheChildActionsAndBorrar`; `EntryEditTest.onlyAPendingTaskConvertsToANote`)
+- [x] Convertir una tarea en nota sin otros cambios solo quita el checkbox de su línea; hijas, tags, fecha y todas las demás líneas quedan byte a byte iguales. (`EntryEditTest.aPendingTaskBecomesANoteAndOnlyItsCheckboxGoes` y `convertTaskLeavesItsChildrenAndTheLinesAmongThem`; `RepositoryDiffTest.convertTaskToNoteChangesOnlyThatLine`; `TaskUseCasesTest.convertToNoteKeepsTheTasksDayAndItsExactTextBytes`)
+- [x] Convertir con texto o tags sin guardar los escribe en la misma escritura; con texto vacío el botón está desactivado. (`SheetsFlowTest.anEditedTaskIsConvertedWithItsNewTextAndTagInOneWriteAndOneDeshacer` y `anEditedNoteIsConvertedWithItsNewTextAndTagInOneWriteAndOneDeshacer`; `EditSheetTest.convertirPassesTheTextAndTheTagsOfThePanel` y `convertirIsDisabledExactlyWhenGuardarCambiosIs`)
+- [x] Tras convertir, en los dos sentidos, aparece «Deshacer», y un solo toque restaura la línea exacta de antes. (`SheetsFlowTest.convertirEnNotaTurnsThePendingTaskIntoANoteAndDeshacerRestoresTheBytes`; `TaskUseCasesTest.undoingAConversionThatAlsoChangedTheTextAndTheTagsRestoresTheLineInOneStep`; en el Fold, dos hashes iguales de la copia del diario tras convertir y deshacer (plan 05.1-14))
+- [x] Una conversión cuya línea se leería de otra manera no escribe nada y el panel sigue abierto. (`EntryEditTest.aTaskThatWouldReadAsAnotherTaskIsNotConverted`; `SheetsFlowTest.aConversionThatWouldReadAsATaskWritesNothingAndKeepsTheSheetOpen`)
+- [x] «Borrar» pide confirmación en un panel que nace del botón y dice cuántas hijas se borran; cancelar vuelve a la edición sin perder nada; confirmar borra y ofrece «Deshacer». (`SheetsFlowTest.borrarAsksAndSaysHowManyGoWithATaskAndTheyAreTheOnesThatGo`, `notDeletingWritesNothingAndLeavesThePanelAsItWasTyped` y `borrarRemovesTheEntryAndItsChildrenAndDeshacerRestoresTheBytes`; `MorphStackTest.theConfirmationIsTheButtonGrownAndGoesBackToIt`; revisión del Fold del plan 05.1-32)
+- [x] La entrada mal formada sigue ofreciendo solo sus correcciones, con los botones nuevos. (`EditSheetTest.aMalformedEntryHasItsLineAndItsFixesAsButtonsAndNothingElse` y `theSheetOfAMalformedEntryOfTheFormatListHasTheSameButtons`)
 - [x] Mantener pulsada una tarea pendiente abre un mini menú que nace de su tarjeta, con «Marcar como terminada», que hace lo mismo que el círculo, con su «Deshacer» (§3.4.4).
 - [x] Las notas y las tareas en otro estado no abren menú; un swipe o un desplazamiento no lo abren.
 
@@ -176,8 +176,10 @@ Respuestas a la revisión (ADR-251):
 
 ## 8. Preguntas abiertas
 - **Guardado de «Añadir subtarea» o «Añadir subnota» (ADR-251 (c)):** ¿ofrece «Deshacer»? Hoy no: es un guardado, y §3.5 no ofrece «Deshacer» tras editar. Y con un texto que no se puede guardar (vacío o solo un prefijo de tag) el botón sigue activo y su toque no escribe ni abre nada: ¿se desactiva, como «Convertir»?
-- El texto «Convertida en tarea», la regla de coincidencia y los valores visuales de ADR-242 (b) a (d) (Propuesta); los valores se confirman en la revisión del Fold.
+
+### Resueltas
+- **El texto «Convertida en tarea», la regla de coincidencia y los valores visuales de ADR-242 (b) a (d)** (2026-12-09, revisión del Fold del plan 05.1-32): el usuario vio el panel tal como estaba construido y respondió «esta bien y continua»; quedan como se propusieron (ADR-242, Aprobada; [01](01-design.md) §7.2).
 
 ## 9. Estado
-- **Estado:** Implementado, salvo el panel de edición de la fase 5.1 (§3.4.1 a §3.4.3, **Aprobado** con las preguntas de §8). El menú de pulsación larga (§3.4.4, ADR-250 (c)) está implementado el 2026-12-12 y el usuario lo aprobó en el Fold ese día.
+- **Estado:** Implementado. El panel de edición de la fase 5.1 (§3.4.1 a §3.4.3) lo revisó el usuario en el Fold el 2026-12-09 (plan 05.1-32); el menú de pulsación larga (§3.4.4, ADR-250 (c)) se implementó el 2026-12-12 y el usuario lo aprobó en el Fold ese día; las respuestas de ADR-251 (§3.4, §3.4.1 y §3.5), el 2026-12-12. Quedan abiertas las dos preguntas de §8 sobre «Añadir subtarea».
 - **Última actualización:** 2026-12-12

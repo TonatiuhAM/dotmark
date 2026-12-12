@@ -313,7 +313,7 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 - [x] Año nuevo justo antes del primer `# AAAA` existente, sin mover el contenido sin fecha.
 - [x] Migrar marca `[>]` en la original y en sus subtareas pendientes, y las copia (con sus notas hijas) bajo **mañana**.
 - [x] Borrar elimina la entrada y todos sus hijos.
-- [ ] Convertir una tarea pendiente en nota solo quita su checkbox; una conversión que se leería de otra manera se rechaza sin escribir (ADR-240, fase 5.1).
+- [x] Convertir una tarea pendiente en nota solo quita su checkbox; una conversión que se leería de otra manera se rechaza sin escribir (ADR-240, fase 5.1). (`EntryEditTest.aPendingTaskBecomesANoteAndOnlyItsCheckboxGoes`, `convertTaskLeavesItsChildrenAndTheLinesAmongThem` y `aTaskThatWouldReadAsAnotherTaskIsNotConverted`; `RepositoryDiffTest.convertTaskToNoteChangesOnlyThatLine`; `RealFixtureSweepTest`)
 - [x] La relación original–copia se deduce según §3.9.1.
 - [x] Las líneas nuevas usan el separador dominante; un archivo no UTF-8 queda en solo lectura.
 - [x] «Corregir todo» corrige de una vez todos los problemas que tienen corrección, tras una sola confirmación, y solo cambian esas líneas (ADR-210).
@@ -325,5 +325,5 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 - **Migrar con el día destino ya con una línea idéntica:** migrar inserta una copia más (no fusiona) y §3.9.1 toma como copia la más temprana, que puede ser la línea que ya existía; al des-migrar se borra esa. ¿Debe fusionarse o contarse como copia la recién insertada?
 
 ## 9. Estado
-- **Estado:** Implementado, salvo la conversión de ADR-240 (fase 5.1, Aprobado)
+- **Estado:** Implementado (la conversión de ADR-240, en la fase 5.1)
 - **Última actualización:** 2026-12-12

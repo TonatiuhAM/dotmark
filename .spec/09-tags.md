@@ -86,4 +86,4 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 
 ## 9. Estado
 - **Estado:** Implementado
-- **Última actualización:** 2026-12-09
+- **Última actualización:** 2026-12-12

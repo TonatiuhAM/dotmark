@@ -24,7 +24,7 @@ Fuente de verdad del proyecto desde 2026-12-01. El documento original (`../dotma
 | [04-file-sync.md](04-file-sync.md) | Permisos, selección de archivo, lectura, escritura atómica, detección de cambios externos y conflictos. |
 | [05-views.md](05-views.md) | Pantallas Pendientes (home), Terminadas, Migradas y Canceladas. |
 | [06-task-actions.md](06-task-actions.md) | Acciones: círculo = hecha, texto = editar, swipes migrar/cancelar (toggle), borrar y deshacer. |
-| [07-create-entries.md](07-create-entries.md) | Compositor (interruptor tarea/nota, tags) e hijos de un nivel; siempre con fecha de hoy. |
+| [07-create-entries.md](07-create-entries.md) | Compositor (selector Tarea / Nota, tags) e hijos de un nivel; siempre con fecha de hoy. |
 | [08-notes.md](08-notes.md) | Pantalla de notas: ver, editar y convertir en tarea. |
 | [09-tags.md](09-tags.md) | Etiquetas `$TAG:`: parseo, agrupación y filtrado. |
 | [10-migration-ritual.md](10-migration-ritual.md) | Ritual de migración BuJo: todas las pendientes anteriores, una a una, sin saltar. |
@@ -54,7 +54,7 @@ Todos los specs están en **Aprobado** (2026-12-01, ADR-102).
 
 [18-morph-transitions.md](18-morph-transitions.md) está en **Implementado** (2026-12-12, fase 5.1), con sus ADR-235 a ADR-238, ADR-244 y ADR-256.
 
-El **rediseño de la configuración en tarjetas de vidrio** (2026-12-11, fase 5.1) está implementado según [15](15-settings.md) §4.1, con ADR-245; falta verlo en el Fold.
+El **rediseño de la configuración en tarjetas de vidrio** (2026-12-11, fase 5.1) está implementado según [15](15-settings.md) §4.1, con ADR-245 y ADR-246, y el usuario lo vio en el Fold ese día (ADR-249).
 
 El **rediseño del panel de crear y editar** (2026-12-09, fase 5.1) está construido según [06](06-task-actions.md) §3.4 y [01](01-design.md) §7.2, con sus ADR-239 a ADR-243 aprobadas (los valores visuales de ADR-242, en la revisión del Fold del 2026-12-09).
 

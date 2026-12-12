@@ -1,7 +1,7 @@
 # 15 — Configuración
 
 ## 1. Propósito
-Reunir las opciones de la app, accesibles desde el botón de configuración del riel.
+Reunir las opciones de la app, accesibles desde el círculo de Configuración o, con dos paneles, desde el engrane de la barra lateral ([17](17-navigation.md)).
 
 ## 2. Alcance
 ### Incluye (ADR-074)
@@ -42,7 +42,7 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 - Nombres hablados (ADR-180, que sustituye aquí a ADR-176): los botones del selector de terminadas recientes se leen «Reducir terminadas recientes» y «Aumentar terminadas recientes»; los muestrarios del acento se leen con su nombre de Catppuccin en inglés (01 §4.1); el botón de hora de cada notificación se lee «{rótulo del tipo} {hora}», por ejemplo «Revisión de la noche 19:00».
 - La configuración se muestra en cualquier estado del repositorio, también con el archivo ausente o sin permiso, para poder reemplazarlo desde ella (ADR-176).
 
-### 4.1 Rediseño en tarjetas de vidrio (Implementado, 2026-12-11, fase 5.1, ADR-245)
+### 4.1 Rediseño en tarjetas de vidrio (Implementado, 2026-12-11, fase 5.1, ADR-245; visto por el usuario en el Fold el 2026-12-11, ADR-249)
 Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se ve hoy y un mockup de referencia, que se respeta lo más fielmente posible en layout, agrupación, jerarquía y estilo (el mockup no se guarda en el repositorio: muestra rutas del usuario). **Es solo presentación:** no cambia cómo se guarda ninguna opción, ni los permisos, ni cómo se programan las notificaciones, salvo lo que se dice aquí: la lista de archivos tocable, los estados del permiso de almacenamiento y los límites del selector de terminadas.
 
 - **Principio:** la configuración se organiza en tarjetas de vidrio que agrupan opciones relacionadas, con un encabezado de icono y título donde el mockup lo tiene (Archivo activo, Color de acento, Notificaciones y Permiso de almacenamiento); en las de Preferencias de uso y Listas cada fila lleva su icono y la tarjeta no tiene encabezado, como en el mockup. Todos los controles (interruptores, selector segmentado, selector numérico, botones) son del mismo vidrio que el resto de la app: nada de texto plano que parezca tocable, ni controles con el estilo Material por defecto.
@@ -95,7 +95,7 @@ Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se v
 | El teléfono no tiene la pantalla de «todos los archivos» por aplicación | No se abre nada y no hay alternativa (ADR-176). |
 
 ## 7. Criterios de aceptación
-- [x] Se accede desde el riel.
+- [x] Se accede desde el círculo de Configuración o el engrane ([17](17-navigation.md); antes, el riel).
 - [x] Están todas las opciones de la tabla, con sus valores por defecto.
 - [x] Los cambios se aplican al momento y persisten entre sesiones.
 - [ ] Los cambios de notificaciones las reprograman.
@@ -119,5 +119,5 @@ Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se v
 - Rediseño de §4.1 (2026-12-11, ADR-245): el usuario mandó el mockup y respondió «2.Si pongas , 3.Me gusta tu propuesta , 4.Tu propuesta esta bien , 5.Tu propuesta , 6.Me parece bien»: flecha atrás; recientes no disponibles atenuados con botón de quitar; degradado claro de Latte; «Administrar» con el permiso concedido; una columna de 600 dp como máximo.
 
 ## 9. Estado
-- **Estado:** Implementado (el rediseño de §4.1, aprobado e implementado el 2026-12-11; falta verlo en el Fold)
-- **Última actualización:** 2026-12-11
+- **Estado:** Implementado (el rediseño de §4.1, aprobado e implementado el 2026-12-11 y visto en el Fold ese día, ADR-249; de §7 quedan sin marcar la reprogramación de notificaciones y el deslizamiento del resaltado de los recientes)
+- **Última actualización:** 2026-12-12

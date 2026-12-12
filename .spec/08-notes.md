@@ -60,8 +60,8 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 - [x] Existe una pantalla con todas las notas, su fecha y sus hijas.
 - [x] Se pueden editar el texto y los tags; no se puede guardar vacía.
 - [x] Convertir en tarea sin otros cambios solo inserta `[ ] ` y conserva la fecha.
-- [ ] Convertir en tarea guarda también lo no guardado y ofrece "Deshacer" (ADR-240, fase 5.1).
-- [ ] Borrar una nota pide confirmación y mantiene "Deshacer" (ADR-241, fase 5.1).
+- [x] Convertir en tarea guarda también lo no guardado y ofrece "Deshacer" (ADR-240, fase 5.1). (`SheetsFlowTest.anEditedNoteIsConvertedWithItsNewTextAndTagInOneWriteAndOneDeshacer` y `convertirEnTareaTurnsTheNoteIntoATaskAndItLeavesNotas`)
+- [x] Borrar una nota pide confirmación y mantiene "Deshacer" (ADR-241, fase 5.1). (`SheetsFlowTest.borrarAsksAboutANoteByItsName` y `borrarOnANoteRemovesItAndItsChildNotesAndDeshacerRestoresTheBytes`)
 - [x] Se puede borrar una nota (con sus hijas), con "Deshacer". (La confirmación, arriba.)
 - [x] Las notas no tienen gestos de swipe; todo se hace desde la edición.
 - [x] Filtrado y agrupación por tag.
@@ -71,5 +71,5 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Implementado, salvo ADR-240 y ADR-241 (fase 5.1, Aprobado)
-- **Última actualización:** 2026-12-09
+- **Estado:** Implementado (ADR-240 y ADR-241, en la fase 5.1)
+- **Última actualización:** 2026-12-12

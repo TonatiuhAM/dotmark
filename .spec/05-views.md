@@ -37,7 +37,7 @@ Mostrar las tareas del archivo como una lista bonita al estilo Reminders o Todoi
 - **Al final:** las **terminadas más recientes**, por fecha de heading (las de días más nuevos), atenuadas y **tachadas**. El bloque cuenta solo las tareas `[x]` de **primer nivel**, cada una con sus hijas hechas debajo (ADR-145). Por defecto son **5**, configurable de 0 a 20 en [15](15-settings.md); con 0 no se muestra el bloque (ADR-048, ADR-097). Debajo, un **botón "ver todas"** que abre Terminadas; **se oculta si no hay terminadas**.
 - Al marcar una tarea como hecha, sale de la lista y, si corresponde, entra al bloque de terminadas recientes con animación.
 
-#### 3.1.1 Bloques del inicio (Implementado, 2026-12-11, fase 5.1, ADR-248, pendiente de verlo en el Fold; sustituye aquí la lista plana de ADR-051)
+#### 3.1.1 Bloques del inicio (Implementado, 2026-12-11, fase 5.1, ADR-248; visto por el usuario en el Fold el 2026-12-11, ADR-249, y sus detalles respondidos el 2026-12-12, ADR-251; sustituye aquí la lista plana de ADR-051)
 Pedido por el usuario el 2026-12-11 con un mockup y respondido con sus cuatro elecciones. Cambia la presentación del inicio, no qué tareas o notas se ven ni el orden dentro de cada bloque.
 - El inicio se divide en hasta tres **bloques**, de arriba abajo. Cada uno tiene un **encabezado** con icono, título y contador (`· N`):
   1. **Pendientes** (icono de calendario con marca): todo lo que hoy muestra el inicio, menos las notas que pasan al bloque de notas, en el orden de §3.1. El contador cuenta las tareas de primer nivel.
@@ -74,7 +74,7 @@ Pedido por el usuario el 2026-12-11 con un mockup y respondido con sus cuatro el
 ## 4. UI e interacción
 - `TaskRow`, `DoneTaskRow`, `MigratedIndicator`, `UnknownStateIcon`, `MalformedBadge`, `NoteRow`, `ShowAllButton` y `TagChip` ([01-design.md](01-design.md) §7).
 - Estados vacío, carga y error: [01-design.md](01-design.md) §9.
-- Navegación entre pantallas: botón de menú de pantallas del riel ([14](14-foldable-layout.md)).
+- Navegación entre pantallas: la cápsula de secciones y la barra lateral ([17](17-navigation.md)).
 - Cada entrada de primer nivel con sus hijos es una tarjeta, separada de la siguiente por un hueco pequeño (§3.1.1, ADR-248; sustituye en esto a ADR-171 y ADR-178).
 - Los `Banner` empujan la lista hacia abajo en lugar de tapar su primera fila: el margen superior de la lista sigue a la pila de avisos, así que el título baja mientras hay un aviso y vuelve al quitarse (ADR-171).
 - Con la lista de problemas de formato abierta, tras la última corrección la lista queda abierta y vacía (el banner desaparece) y no se cierra sola (ADR-173).
@@ -124,5 +124,5 @@ Esta tabla es la lista completa de casos límite de las pantallas de tareas; no 
 - **Título de las terminadas recientes** (ADR-249, 2026-12-11): «Quita lo de (ultimas N)»; el encabezado es «Terminadas recientes · N».
 
 ## 9. Estado
-- **Estado:** Implementado (los bloques de §3.1.1 y las filas en tarjetas, el 2026-12-11; pendiente de verlo en el Fold y de las preguntas de §8)
+- **Estado:** Implementado (los bloques de §3.1.1 y las filas en tarjetas, el 2026-12-11; vistos en el Fold, ADR-249, y las preguntas de §8 respondidas, ADR-249 y ADR-251)
 - **Última actualización:** 2026-12-12
