@@ -11,7 +11,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -261,7 +261,7 @@ class SheetsFlowTest {
         val original = file.readBytes()
 
         openComposer()
-        rule.onNode(isToggleable()).performClick()
+        rule.onNode(hasText("Nota") and isSelectable()).performClick()
         rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("idea")
         rule.onNodeWithText("Agregar nota").performClick()
         waitForBytes(original)
@@ -270,6 +270,58 @@ class SheetsFlowTest {
         waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
         showScreen(ListScreen.NOTAS)
         waitForText("idea")
+    }
+
+    /** Adds one entry with [create] and checks that the file gained exactly [line], and lost nothing. Returns the new lines. */
+    private fun assertAddsExactly(line: String, create: () -> Unit): List<String> {
+        val before = file.readBytes()
+        create()
+        waitForBytes(before)
+        val diff = ByteDiff.diff(before, file.readBytes())
+        assertEquals("$line: nothing is removed", emptyList<Int>(), diff.removed)
+        assertEquals("$line: one line is added", 1, diff.added.size)
+        assertEquals(line, ByteDiff.lines(file.readBytes())[diff.added.single()].trimEnd('\n'))
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+        return fileLines()
+    }
+
+    /** ADR-252: the panel "Crear" is only presentation; what it writes is the line of before, for every kind. */
+    @Test
+    fun thePanelCrearWritesExactlyTheLinesOfBeforeForATaskANoteTagsAndAChild() {
+        launch("- [ ] p")
+
+        assertAddsExactly("- [ ] llamar") {
+            openComposer()
+            rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("llamar")
+            rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        }
+        assertAddsExactly("- [ ] \$PSICO: \$CASA: pagar") {
+            openComposer()
+            rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("pagar")
+            rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("psico casa ")
+            rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        }
+        assertAddsExactly("- \$IDEAS: idea") {
+            openComposer()
+            rule.onNode(hasText("Nota") and isSelectable()).performClick()
+            rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("idea")
+            rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("ideas ")
+            rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        }
+        val lines = assertAddsExactly("\t- [ ] \$CASA: hija") {
+            rule.onNodeWithText("p").performClick()
+            waitFor { count("Añadir subtarea") > 0 }
+            rule.onNodeWithText("Añadir subtarea").performClick()
+            waitFor { countTag(COMPOSER_TEXT_TAG) > 0 }
+            rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("hija")
+            rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("casa ")
+            rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        }
+        assertEquals("the child is right after its parent", "\t- [ ] \$CASA: hija", lines[lines.indexOf("- [ ] p") + 1])
+        assertEquals(
+            listOf("# 2026", "", dayHeading(today), "- [ ] p"),
+            lines.take(4),
+        )
     }
 
     @Test

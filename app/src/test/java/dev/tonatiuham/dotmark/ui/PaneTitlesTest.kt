@@ -8,7 +8,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
 import dev.tonatiuham.dotmark.core.action.ActionKind
@@ -98,7 +99,7 @@ class PaneTitlesTest {
         }
         assertOnePane("Agregar tarea")
 
-        rule.onNode(isToggleable()).performClick()
+        rule.onNode(hasText("Nota") and isSelectable()).performClick()
 
         assertOnePane("Agregar nota")
         rule.onAllNodes(hasPaneTitle("Agregar tarea")).assertCountEquals(0)

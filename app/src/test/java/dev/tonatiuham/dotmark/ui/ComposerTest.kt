@@ -17,13 +17,14 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -104,14 +105,15 @@ class ComposerTest {
         rule.onNodeWithText("Agregar tarea").assertExists()
         rule.onNodeWithText("Escribe una tarea").assertExists()
         rule.onAllNodesWithText("Agregar nota").assertCountEquals(0)
-        rule.onNode(isToggleable()).assertIsOff()
+        rule.onNode(hasText("Tarea") and isSelectable()).assertIsSelected()
+        rule.onNode(hasText("Nota") and isSelectable()).assertIsNotSelected()
     }
 
     @Test
     fun switchingToNotaRelabelsTheConfirmButtonAndThePlaceholder() {
         showComposer()
 
-        rule.onNode(isToggleable()).performClick()
+        rule.onNode(hasText("Nota") and isSelectable()).performClick()
 
         rule.onNodeWithText("Agregar nota").assertExists()
         rule.onNodeWithText("Escribe una nota").assertExists()
@@ -249,7 +251,7 @@ class ComposerTest {
     fun theComposerConfirmsWithAPillOfThePanelAndHasNoOtherButton() {
         showComposer()
         assertConfirms("Agregar tarea")
-        rule.onNode(isToggleable()).performClick()
+        rule.onNode(hasText("Nota") and isSelectable()).performClick()
         assertConfirms("Agregar nota")
     }
 
@@ -258,7 +260,7 @@ class ComposerTest {
     fun theChildComposerConfirmsWithAPillOfThePanelAndHasNeitherSwitchNorOtherButton() {
         showComposer(mode = ComposerMode.CHILD)
         assertConfirms("Agregar tarea")
-        rule.onNode(isToggleable()).assertDoesNotExist()
+        rule.onAllNodes(isSelectable()).assertCountEquals(0)
     }
 
     @Test
