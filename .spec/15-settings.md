@@ -57,7 +57,7 @@ Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se v
   - «Elegir otro» es un botón píldora con icono de carpeta que abre el selector del sistema; el elegido se añade a la lista y queda activo (§3, como hoy).
   - Un reciente no disponible es una píldora atenuada, sin botón de opción y sin poder elegirse, con un botón pequeño de quitar a la derecha que hace lo que hoy «Quitar» y se lee «Quitar {ruta}» (ADR-209).
 - **Tarjeta 2 · Preferencias de uso:**
-  - «Modo zurdo» (icono de mano) con interruptor; al cambiarlo, los controles flotantes pasan de lado con animación.
+  - «Modo zurdo» (icono de mano) con interruptor; al cambiarlo, los controles flotantes pasan de lado sin animación, como hoy: desde la configuración no se ven (ADR-249).
   - Divisor fino.
   - «Tema» (rótulo sin icono, como en el mockup): selector segmentado de vidrio Claro / Oscuro / Automático, con la misma píldora deslizante de las secciones (`LiquidPill`, [17](17-navigation.md)), con spring.
 - **Tarjeta 3 · Color de acento** (icono de paleta): los 14 círculos de los acentos (01 §4.1), en filas de hasta 8 que se ajustan al ancho. El elegido lleva un anillo exterior con un brillo de su color y un pequeño reflejo de cristal. El cambio se aplica en vivo en toda la app, como hoy, con una transición de color suave.

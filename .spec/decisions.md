@@ -1219,3 +1219,13 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Descartadas:** un bloque solo con las tareas de hoy; dos bloques, hoy y anteriores; todas las notas del archivo o solo las de hoy en el bloque; encabezados en las demás listas.
 - **Motivo:** el usuario quiere el inicio ordenado por tipo y con el lenguaje de vidrio del resto.
 
+### ADR-249 — Respuestas del usuario en el Fold a ADR-245, ADR-247 y ADR-248 (modifica ADR-247 y ADR-248)
+- **Estado:** Aprobada por el usuario el 2026-12-11, en el Fold.
+- **Decisión:**
+  - (a) La lista ya no reserva arriba el espacio de los círculos: empieza justo bajo el título, aunque los círculos queden sobre la primera tarjeta ([17](17-navigation.md) §3.6). Sus palabras: «Sobre A4. Justo te iba a decir que hay como un gap entre la primera nota y el titulo de la seccion […] eso hay que cambiarlo, no importa si lo tapan debe de mostrarse sin ese espacio en blanco gigantesco».
+  - (b) Una nota de primer nivel con alguna tarea pendiente debajo se queda en el bloque de pendientes ([05](05-views.md) §3.1.1): «Las notas de las pendientes se muestran siempre en la tarea mientras esta pendiente».
+  - (c) El encabezado de las terminadas recientes es «Terminadas recientes · N», sin «(últimas N)»: «Quita lo de (ultimas N)».
+  - (d) La píldora del tema se queda neutra: «LA pildora de tema me gusta neutal».
+  - (e) El modo zurdo cambia de lado sin animación: «no hace falta el cambio con animacion ya que no se notara porque estas en config».
+- **A prueba:** una versión aparte en la que las tarjetas terminan antes de la columna de los controles y estos quedan en su propio espacio, como en una imagen de referencia del usuario: «Crees que puedas crear una version que los botones sean como con las apps en el iPhone […] SObre todo para ver si me gusta». No entra en los specs hasta que el usuario la elija.
+

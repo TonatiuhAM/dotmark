@@ -41,8 +41,8 @@ Mostrar las tareas del archivo como una lista bonita al estilo Reminders o Todoi
 Pedido por el usuario el 2026-12-11 con un mockup y respondido con sus cuatro elecciones. Cambia la presentación del inicio, no qué tareas o notas se ven ni el orden dentro de cada bloque.
 - El inicio se divide en hasta tres **bloques**, de arriba abajo. Cada uno tiene un **encabezado** con icono, título y contador (`· N`):
   1. **Pendientes** (icono de calendario con marca): todo lo que hoy muestra el inicio, menos las notas que pasan al bloque de notas, en el orden de §3.1. El contador cuenta las tareas de primer nivel.
-  2. **Notas** (icono de nota): las **mismas notas** que hoy se ven en el inicio, con la misma regla: con «Mostrar notas en las listas» activo, solo las de días con al menos una tarea visible (ADR-053, ADR-155). Van juntas, por fecha descendente y, dentro del día, en el orden del archivo. El contador cuenta las notas de primer nivel. Sin ninguna nota, el bloque no aparece.
-  3. **Terminadas recientes (últimas N)** (círculo con marca): el bloque de terminadas de hoy, con su «ver todas»; con 0 no aparece (§3.1).
+  2. **Notas** (icono de nota): las **mismas notas** que hoy se ven en el inicio, con la misma regla: con «Mostrar notas en las listas» activo, solo las de días con al menos una tarea visible (ADR-053, ADR-155). Una nota de primer nivel que tiene alguna tarea pendiente debajo se queda en el bloque de pendientes, con todo lo que tiene debajo, porque lo pendiente se ve siempre en Pendientes (ADR-249). Van juntas, por fecha descendente y, dentro del día, en el orden del archivo. El contador cuenta las notas de primer nivel. Sin ninguna nota, el bloque no aparece.
+  3. **Terminadas recientes** (círculo con marca): el bloque de terminadas de hoy, con su «ver todas»; con 0 no aparece (§3.1).
 - **Bloque de notas:** es una tarjeta del mismo vidrio que las demás, con un **tinte ámbar sutil** (entre el 10 y el 15 %); el icono y el contador van en ámbar. No lleva el chip «Nota»: el título ya dice «Notas». Cada nota se abre y se edita como hoy.
 - Una nota hija de una tarea pendiente sigue bajo su tarea, en el bloque de pendientes; solo las notas de primer nivel del día pasan al bloque de notas, con sus hijos debajo.
 - **Tarjetas de las filas (todas las listas):** cada entrada de primer nivel, con sus hijos, es una tarjeta de vidrio con esquinas redondeadas, separada de la siguiente por un hueco pequeño. Sustituye a ADR-171 y ADR-178 en lo de las filas sin hueco. Los encabezados de bloque son solo del inicio; las demás listas no los llevan.
@@ -118,8 +118,10 @@ Esta tabla es la lista completa de casos límite de las pantallas de tareas; no 
 
 ## 8. Preguntas abiertas
 - **Contador de «Notas» en el tema claro (ADR-248, 2026-12-11).** §3.1.1 pide el contador en ámbar, y [01](01-design.md) §4.3 prohíbe texto fino de acento sobre fondo claro. En claro el icono va relleno de ámbar (Yellow de Latte) y el contador en `textSecondary`. ¿Se queda así o va en ámbar?
-- **Notas de primer nivel con tareas hijas pendientes (ADR-248, 2026-12-11).** Una nota de primer nivel se lleva al bloque de notas todo lo que tiene debajo, también sus tareas hijas pendientes, que entonces no cuentan en «Pendientes · N». ¿Es así, o esas tareas se quedan en Pendientes?
-- **Título y contador de las terminadas recientes (ADR-248, 2026-12-11).** El encabezado dice «Terminadas recientes (últimas 5) · 4»: el límite del ajuste y las que hay. ¿Se quedan los dos números?
+
+### Resueltas
+- **Notas de primer nivel con tareas hijas pendientes** (ADR-249, 2026-12-11): el usuario respondió «Las notas de las pendientes se muestran siempre en la tarea mientras esta pendiente»; una nota con algo pendiente debajo se queda en Pendientes.
+- **Título de las terminadas recientes** (ADR-249, 2026-12-11): «Quita lo de (ultimas N)»; el encabezado es «Terminadas recientes · N».
 
 ## 9. Estado
 - **Estado:** Implementado (los bloques de §3.1.1 y las filas en tarjetas, el 2026-12-11; pendiente de verlo en el Fold y de las preguntas de §8)
