@@ -754,6 +754,7 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Descartadas:** un botón o texto de volver; nombres hablados inventados para muestrarios y botones; un texto «No disponible»; ocultar «Conceder acceso» cuando está concedido; apagar el interruptor tras una negativa; un fallback cuando falta la pantalla por aplicación.
 - **Motivo:** respuesta del usuario del 2026-12-05 («ok para mantener 27-92») a las preguntas abiertas 1 a 9 y 11 a 16 del SUMMARY del plan 04-17; confirma lo implementado.
 - **Modificada por ADR-209** (punto 74: los recientes muestran el nombre del archivo y no la ruta completa).
+- **Modificada por ADR-245** (2026-12-11: flecha atrás en la configuración; «Administrar» con el permiso de almacenamiento concedido).
 - **Resuelto (punto 78):** decisión del usuario del 2026-12-05, tomada al cerrar el plan 04-21: el dial del selector de hora no usa el acento (la lista de usos del acento de la UI-SPEC es cerrada) y usa roles neutros. Implementado en el commit `a992a78`: el dial y la fila de hora y minuto usan `surface` y `textPrimary`, y la hora o el minuto elegidos y la aguja usan `selection`, el rol de los demás estados elegidos neutros (ADR-174 punto 55); el botón «Guardar hora» no cambia (ADR-153). Prueba: `TimePickerRolesTest`. Su aspecto es provisional hasta la fase de pulido visual (ADR-178).
 
 ### ADR-177 — Pantallas de estado y primer uso (plan 04-18, puntos 85 a 96)
@@ -1179,3 +1180,10 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Alcance:** la propuesta nombraba Configuración y «Más»; el ritual y el día comparten el mecanismo con Configuración y van con ella. El usuario supo lo del ritual antes de probarlo; lo del día se le comunicó después.
 - **Descartadas:** dejarlo como estaba; quitarlo también en «Más».
 - **Motivo:** el usuario notó tirones al abrir Configuración.
+
+### ADR-245 — Configuración en tarjetas de vidrio (modifica ADR-176)
+- **Estado:** Aprobada por el usuario el 2026-12-11, con un mockup de referencia (no guardado en el repositorio) y sus respuestas a las seis preguntas.
+- **Decisión:** la configuración se rediseña en seis tarjetas de vidrio, sobre un fondo degradado, con controles de vidrio propios, en esta fase ([15](15-settings.md) §4.1). Lleva flecha atrás, que hace lo mismo que el atrás del sistema; con el permiso de almacenamiento concedido, el botón es «Administrar» en lugar de «Conceder acceso»; un reciente no disponible se queda atenuado con un botón pequeño de quitar; en tema claro el degradado es de Latte; con dos paneles, una columna de 600 dp como máximo. La lógica de cada opción no cambia.
+- **Modifica ADR-176:** ya no es cierto que no haya botón de volver, ni que «Conceder acceso» se muestre siempre.
+- **Descartadas:** dos columnas en la pantalla interior (el panel es demasiado estrecho); ocultar el botón con el permiso concedido.
+- **Motivo:** el usuario quiere la configuración en el mismo lenguaje Liquid Glass que la navegación.
