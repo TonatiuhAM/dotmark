@@ -103,9 +103,10 @@ internal fun EntryRowContainer(
 
 /**
  * The body of an entry row: text, then tag chips, then the date label. [leadingInset] is the start padding, used by
- * rows without an indicator (the indicator's own 12 dp inset gives the same edge distance). [endInset] is added to the
- * body's own 12 dp end padding: the controls inset of the one-pane list on the text only, never on the row background or
- * its swipe (spec 17 §3.6, D14, ADR-230 R-5).
+ * rows without an indicator (the indicator's own 12 dp inset gives the same edge distance). [endInset] is the controls
+ * inset of the one-pane list, outside the body's tappable area and before its own 12 dp end padding: the text wraps before
+ * it and a tap on it opens nothing, so no text, tag or tappable part of the row is under a floating control; the row
+ * background and its swipe still reach the edge (spec 17 §3.6, D14, ADR-230 R-5, ADR-247).
  */
 @Composable
 internal fun EntryBody(
@@ -124,12 +125,13 @@ internal fun EntryBody(
     val struck = taskState == TaskState.DONE || taskState == TaskState.CANCELLED
     Column(
         modifier = modifier
+            .padding(end = endInset)
             .heightIn(min = MinRowHeight)
             .clickable(onClick = onClick)
             .swipeCustomActions()
             // The state is read with the text ("Comprar leche, Migrada"): the glyph is only drawn (review WR-10).
             .then(if (taskState != null) Modifier.semantics { stateDescription = taskState.stateName() } else Modifier)
-            .padding(start = leadingInset, end = Spacing.md + endInset, top = Spacing.md, bottom = Spacing.md),
+            .padding(start = leadingInset, end = Spacing.md, top = Spacing.md, bottom = Spacing.md),
     ) {
         if (row.kind == RowKind.Malformed) {
             MalformedBadge(onFix = onFix)

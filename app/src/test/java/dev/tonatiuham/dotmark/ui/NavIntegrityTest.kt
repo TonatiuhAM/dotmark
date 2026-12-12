@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -402,6 +403,9 @@ class NavIntegrityTest {
         launchOnePane()
         tapSegment("Notas")
         tapSegment("Pendientes")
+        // The first rows start under the circles' room (ADR-247): the row is brought into view first.
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToNode(hasText("tarea 1"))
+        rule.waitForIdle()
         val y = rule.onNodeWithText("tarea 1").fetchSemanticsNode().boundsInRoot.center.y
         val list = rule.onNodeWithTag(SHELL_LIST_TAG)
         val width = list.fetchSemanticsNode().size.width.toFloat()

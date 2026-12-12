@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.ui.Screen
+import dev.tonatiuham.dotmark.ui.components.drawNoteIcon
+import dev.tonatiuham.dotmark.ui.components.drawNoteIconFilled
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import kotlin.math.cos
 import kotlin.math.sin
@@ -29,7 +31,7 @@ internal val RailButtonSize = 48.dp
 internal val IconSize = 24.dp
 internal val IconStroke = 2.dp
 
-/** The stroke of an active line icon (Notas, Migradas, Ritual): 3 dp in accent (UI-SPEC "Icons", P-11). */
+/** The stroke of an active line icon (Pendientes, Migradas, Ritual): 3 dp in accent (UI-SPEC "Icons", P-11; ADR-247). */
 internal val ActiveIconStroke = 3.dp
 
 /** The ritual's row in the "Más" popover and in the sidebar's "Pantallas" (spec 17 §3.2, §3.3). */
@@ -125,19 +127,21 @@ private fun DrawScope.lineStyle(colors: NavIconColors, active: Boolean): Pair<Co
 /** A point of the canvas given as fractions of it. */
 private fun DrawScope.at(x: Float, y: Float): Offset = Offset(size.width * x, size.height * y)
 
-/** Pendientes (`radio_button`): a ring of radius 0.375; active, the ring and a solid inner dot of radius 0.19, all accent. */
+/**
+ * Pendientes: an empty ring of radius 0.375, as the circle of a pending task; active, the same ring at 3 dp in accent, still
+ * empty, as the user asked (spec 17 §4.4, ADR-247).
+ */
 internal fun DrawScope.drawPendientesIcon(colors: NavIconColors, active: Boolean) {
-    val color = if (active) colors.active else colors.inactive
-    drawCircle(color, radius = size.width * 0.375f, center = center, style = Stroke(IconStroke.toPx()))
-    if (active) drawCircle(color, radius = size.width * 0.19f, center = center)
+    val (color, stroke) = lineStyle(colors, active)
+    drawCircle(color, radius = size.width * 0.375f, center = center, style = Stroke(stroke))
 }
 
-/** Notas (`notes`): three lines at y 0.28, 0.50 and 0.72, the third shorter; active, the same at 3 dp in accent. */
+/**
+ * Notas: the note sheet with its corner folded that the edit panel draws for "Añadir subnota" (`sticky_note_2`), never three
+ * lines alone, which read as a menu; active, the sheet filled in accent with its lines in onAccent (spec 17 §4.4, ADR-247).
+ */
 internal fun DrawScope.drawNotasIcon(colors: NavIconColors, active: Boolean) {
-    val (color, stroke) = lineStyle(colors, active)
-    line(color, stroke, 0.17f, 0.28f, 0.83f, 0.28f)
-    line(color, stroke, 0.17f, 0.50f, 0.83f, 0.50f)
-    line(color, stroke, 0.17f, 0.72f, 0.58f, 0.72f)
+    if (active) drawNoteIconFilled(colors.active, colors.onActive, IconStroke.toPx()) else drawNoteIcon(colors.inactive, IconStroke.toPx())
 }
 
 /** The check of Terminadas, from (0.33, 0.52) through (0.45, 0.64) to (0.68, 0.38). */

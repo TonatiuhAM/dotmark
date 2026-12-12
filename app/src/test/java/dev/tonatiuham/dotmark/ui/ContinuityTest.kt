@@ -46,6 +46,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.FileOps
@@ -675,7 +676,12 @@ class ContinuityTest {
         assertEquals(Screen.Day(day1), viewModel.screen.value)
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals(label)
         rule.onNodeWithText("limpiar").assertIsDisplayed()
+        // On one pane the rows start under the circles' room (ADR-247), so the last one is scrolled to.
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToNode(hasText("suelta"))
         rule.onNodeWithText("suelta").assertIsDisplayed()
+        // A swipe back to the top brings back the controls the scroll hid.
+        rule.onNodeWithTag(SHELL_LIST_TAG).performTouchInput { swipeDown() }
+        rule.waitForIdle()
         // A fold on the day view shows no pill in the capsule either (spec 17 §3.5).
         assertEquals("no pill in the capsule on a day", false, pillVisible(SECTION_CAPSULE_TAG))
 

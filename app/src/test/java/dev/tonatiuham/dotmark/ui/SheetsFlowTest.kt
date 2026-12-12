@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -520,6 +521,9 @@ class SheetsFlowTest {
 
     /** The edit panel of the row that says [text]. */
     private fun openEntry(text: String) {
+        // The first rows start under the circles' room (ADR-247): the row is brought into view first.
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToNode(hasText(text))
+        rule.waitForIdle()
         rule.onNode(hasText(text) and hasClickAction() and hasAnyAncestor(hasTestTag(SHELL_LIST_TAG))).performClick()
         waitFor { countTag(EDIT_TEXT_TAG) == 1 }
     }

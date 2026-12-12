@@ -2,12 +2,14 @@ package dev.tonatiuham.dotmark.ui.nav
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
@@ -15,6 +17,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -76,8 +80,10 @@ internal const val SECTION_NAME_TAG = "sectionName"
 /** Test tag of the thin divider between Terminadas and "Más" (ADR-247). */
 internal const val MORE_DIVIDER_TAG = "moreDivider"
 
-/** How far, in dp, the name label starts from its place toward the capsule as it appears (ADR-247). */
-internal fun nameLabelStartShiftDp(@Suppress("UNUSED_PARAMETER") reduceMotion: Boolean): Float = 0f
+/** The divider between Terminadas and "Más" is a 1 dp line 28 dp long, 12 dp clear of each side (ADR-247). */
+private val MoreDividerThickness = 1.dp
+private val MoreDividerLength = 28.dp
+private const val MORE_DIVIDER_ALPHA = 0.35f
 
 /** A segment of the capsule is 52 x 52 dp, its own touch target (spec 17 §3.2, §4.5; D14). */
 internal val CapsuleSegmentSize = CIRCLE_SIZE_DP.dp
@@ -135,6 +141,12 @@ private fun nameInMore(screen: Screen): String? = when (screen) {
  * [onSection]. The drag adds no semantics, so every segment stays a tappable tab for TalkBack and the drag is never the only
  * way (spec 17 §4.5). If the capsule leaves the composition mid-drag (a fold or unfold), the drag is cancelled and nothing
  * is called (spec 17 §6).
+ *
+ * "Más" is set apart by a thin line between Terminadas and it, drawn on the boundary of the segments so that nothing of the
+ * capsule's size or of the drag moves (spec 17 §3.2, ADR-247). After any change of [shown] but the first, the name of the
+ * section shows for an instant beside the pill, on the content side of [thumbSide] ([SectionNameLabel]); a long press on a
+ * segment shows its name while it is held, and the tap it would have been changes nothing, while a drag afterwards takes
+ * over as any drag and hides it. The name is visual only: TalkBack already says it from the segment (spec 17 §4.5).
  */
 @Composable
 fun SectionCapsule(
@@ -143,7 +155,7 @@ fun SectionCapsule(
     onSection: (ListScreen) -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
-    @Suppress("UNUSED_PARAMETER") thumbSide: ThumbSide = ThumbSide.End,
+    thumbSide: ThumbSide = ThumbSide.End,
 ) {
     val iconColors = navIconColors()
     val pill = liquidPillColors()
@@ -166,71 +178,140 @@ fun SectionCapsule(
     }
     val lit = nearest ?: slot
     val drag = rememberCapsuleDrag(indicator, slot, onSection, onMore)
-    GlassSurface(
-        level = GlassLevel.RAIL,
-        shape = RoundedCornerShape(CapsuleWidth / 2),
-        brighten = maxOf(presses.maxOf { it.brighten }, dragBrighten),
-        shadow = true,
-        modifier = modifier
-            .width(CapsuleWidth)
-            .testTag(SECTION_CAPSULE_TAG)
-            .semantics {
-                pillSlot = indicator.targetSlot
-                pillVisible = indicator.targetSlot != null
-            },
-    ) {
-        Column(
-            Modifier
-                .selectableGroup()
-                .then(drag)
-                .drawBehind {
-                    val segment = CapsuleSegmentSize.toPx()
-                    val inset = CapsulePillInset.toPx()
-                    val diameter = segment - 2 * inset
-                    val height = diameter * indicator.stretch(CapsuleSegmentSize.value, reduceMotion)
-                    val centerY = (indicator.position.value + 0.5f) * segment
-                    drawLiquidPill(
-                        topLeft = Offset(inset, centerY - height / 2f),
-                        size = Size(diameter, height),
-                        cornerRadius = diameter / 2f,
-                        fill = pill.fill,
-                        rimTop = pill.rimTop,
-                        rimSide = pill.rimSide,
-                        alpha = indicator.alpha.value,
-                    )
+    val names = rememberSectionNames(shown, slot, indicator)
+    val currentShown by rememberUpdatedState(shown)
+    val currentSlot by rememberUpdatedState(slot)
+    val density = LocalDensity.current
+    val segmentPx = with(density) { CapsuleSegmentSize.toPx() }
+    // A tap that ends a long press is not a tap: the long press only shows the name (spec 17 §3.2, ADR-247).
+    val tap = { action: () -> Unit -> { if (!names.longPressed) action() } }
+    Box(modifier) {
+        GlassSurface(
+            level = GlassLevel.RAIL,
+            shape = RoundedCornerShape(CapsuleWidth / 2),
+            brighten = maxOf(presses.maxOf { it.brighten }, dragBrighten),
+            shadow = true,
+            modifier = Modifier
+                .width(CapsuleWidth)
+                .testTag(SECTION_CAPSULE_TAG)
+                .semantics {
+                    pillSlot = indicator.targetSlot
+                    pillVisible = indicator.targetSlot != null
                 },
         ) {
-            CapsuleSections.forEachIndexed { index, list ->
+            // "Más" apart: a thin line on the edge between Terminadas and "Más", behind the pill (ADR-247).
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = CapsuleSegmentSize * MORE_SLOT - MoreDividerThickness / 2)
+                    .size(MoreDividerLength, MoreDividerThickness)
+                    .background(iconColors.inactive.copy(alpha = MORE_DIVIDER_ALPHA))
+                    .testTag(MORE_DIVIDER_TAG)
+                    .semantics { hideFromAccessibility() },
+            )
+            Column(
+                Modifier
+                    .selectableGroup()
+                    .capsuleLongPress(
+                        segmentPx = segmentPx,
+                        lastSlot = MORE_SLOT,
+                        onDown = { names.longPressed = false },
+                        onLongPress = { at ->
+                            names.longPressed = true
+                            names.hold(at, sectionName(at, currentShown, currentSlot))
+                        },
+                        onRelease = names::release,
+                    )
+                    .then(drag)
+                    .drawBehind {
+                        val segment = CapsuleSegmentSize.toPx()
+                        val inset = CapsulePillInset.toPx()
+                        val diameter = segment - 2 * inset
+                        val height = diameter * indicator.stretch(CapsuleSegmentSize.value, reduceMotion)
+                        val centerY = (indicator.position.value + 0.5f) * segment
+                        drawLiquidPill(
+                            topLeft = Offset(inset, centerY - height / 2f),
+                            size = Size(diameter, height),
+                            cornerRadius = diameter / 2f,
+                            fill = pill.fill,
+                            rimTop = pill.rimTop,
+                            rimSide = pill.rimSide,
+                            alpha = indicator.alpha.value,
+                        )
+                    },
+            ) {
+                CapsuleSections.forEachIndexed { index, list ->
+                    CapsuleSegment(
+                        description = list.displayName(),
+                        selected = slot == index,
+                        stateDescription = null,
+                        source = sources[index],
+                        press = presses[index],
+                        onClick = tap { onSection(list) },
+                        icon = sectionIcon(Screen.Entries(list)) ?: DrawScope::drawMoreIcon,
+                        active = lit == index,
+                        iconColors = iconColors,
+                    )
+                }
+                val inMore = slot == MORE_SLOT
+                // The ritual goes back to the segment its row was in, and comes out of it when there is no row to come out of.
+                val ritualSource = if (host?.isRitualOfMenu == true) Modifier else Modifier.morphSource(MorphKey.Ritual)
                 CapsuleSegment(
-                    description = list.displayName(),
-                    selected = slot == index,
-                    stateDescription = null,
-                    source = sources[index],
-                    press = presses[index],
-                    onClick = { onSection(list) },
-                    icon = sectionIcon(Screen.Entries(list)) ?: DrawScope::drawMoreIcon,
-                    active = lit == index,
+                    description = DESCRIPTION_MORE,
+                    selected = inMore,
+                    stateDescription = if (inMore) nameInMore(shown) else null,
+                    source = sources[MORE_SLOT],
+                    press = presses[MORE_SLOT],
+                    onClick = tap(onMore),
+                    icon = (if (inMore) sectionIcon(shown) else null) ?: DrawScope::drawMoreIcon,
+                    active = lit == MORE_SLOT,
                     iconColors = iconColors,
+                    modifier = Modifier.morphSource(MorphKey.More).then(ritualSource),
                 )
             }
-            val inMore = slot == MORE_SLOT
-            // The ritual goes back to the segment its row was in, and comes out of it when there is no row to come out of.
-            val ritualSource = if (host?.isRitualOfMenu == true) Modifier else Modifier.morphSource(MorphKey.Ritual)
-            CapsuleSegment(
-                description = DESCRIPTION_MORE,
-                selected = inMore,
-                stateDescription = if (inMore) nameInMore(shown) else null,
-                source = sources[MORE_SLOT],
-                press = presses[MORE_SLOT],
-                onClick = onMore,
-                icon = (if (inMore) sectionIcon(shown) else null) ?: DrawScope::drawMoreIcon,
-                active = lit == MORE_SLOT,
-                iconColors = iconColors,
-                modifier = Modifier.morphSource(MorphKey.More).then(ritualSource),
-            )
         }
+        SectionNameLabel(
+            state = names,
+            thumbSide = thumbSide,
+            capsuleWidthPx = with(density) { CapsuleWidth.roundToPx() },
+            segmentPx = with(density) { CapsuleSegmentSize.roundToPx() },
+        )
     }
 }
+
+/**
+ * The name a segment's label says (spec 17 §3.2, ADR-247): the section of [at]'s segment or, for "Más", "Más" unless the
+ * shown section ([shownSlot] is "Más") is in it, whose name it says then.
+ */
+private fun sectionName(at: Int, shown: Screen, shownSlot: Int?): String = when {
+    at < MORE_SLOT -> CapsuleSections[at].displayName()
+    shownSlot == MORE_SLOT -> nameInMore(shown) ?: DESCRIPTION_MORE
+    else -> DESCRIPTION_MORE
+}
+
+/**
+ * The capsule's [SectionNameState]: after each change of [shown] that keeps a pill ([slot] not null) the name of the new
+ * section flashes beside it, never for the first section shown (the app opening, or the capsule coming back after a fold);
+ * a drag hides it at once (spec 17 §3.2, ADR-247).
+ */
+@Composable
+private fun rememberSectionNames(shown: Screen, slot: Int?, indicator: SectionIndicatorState): SectionNameState {
+    val scope = rememberCoroutineScope()
+    val names = remember(scope) { SectionNameState(scope) }
+    val first = remember { FirstShown(shown) }
+    LaunchedEffect(shown) {
+        if (shown == first.screen) return@LaunchedEffect
+        first.screen = null
+        if (slot != null) names.flash(slot, sectionName(slot, shown, slot))
+    }
+    LaunchedEffect(indicator) {
+        snapshotFlow { indicator.dragging }.collect { dragging -> if (dragging) names.hide() }
+    }
+    return names
+}
+
+/** The section the capsule first showed, until another is shown. */
+private class FirstShown(var screen: Screen?)
 
 /**
  * The capsule's vertical drag (D1; RESEARCH Pattern 2) as a modifier for the segments' Column. At its start the indicator is

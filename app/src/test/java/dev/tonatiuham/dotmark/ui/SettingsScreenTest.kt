@@ -44,6 +44,10 @@ import dev.tonatiuham.dotmark.domain.settings.AppSettings
 import dev.tonatiuham.dotmark.domain.settings.NotificationKind
 import dev.tonatiuham.dotmark.domain.settings.ThemeMode
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_ACCENT_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_LEFT_HANDED_TAG
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_SWITCH_TAG_PREFIX
@@ -211,8 +215,14 @@ class SettingsScreenTest {
     @Test
     fun showNotesOffHidesTheNotesAndTheStepperAtZeroHidesVerTodas() {
         launch("- [ ] tarea del día", "- nota del día", "- [x] hecha")
-        rule.onNodeWithText("nota del día").assertIsDisplayed()
+        // The rows start under the circles' room (ADR-247): the last items are scrolled to.
+        rule.onNodeWithText("nota del día").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToNode(hasText("Ver todas"))
         rule.onNodeWithText("Ver todas").assertIsDisplayed()
+        // Back at the top, the controls the scroll hid are there again.
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToNode(hasTestTag(SHELL_TITLE_TAG))
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.waitForIdle()
         openSettings()
 
         click(SETTINGS_SHOW_NOTES_TAG)

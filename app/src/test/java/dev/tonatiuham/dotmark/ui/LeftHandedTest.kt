@@ -508,7 +508,8 @@ class LeftHandedTest {
         val list = rule.onNodeWithTag(SHELL_LIST_TAG)
         val width = list.fetchSemanticsNode().size.width.toFloat()
         list.performTouchInput {
-            val startX = if (fraction > 0f) width * 0.2f else width * 0.9f
+            // Left-handed, a right swipe starts clear of the capsule and the circles on the left (spec 17 §3.6, ADR-247).
+            val startX = if (fraction > 0f) width * 0.3f else width * 0.9f
             swipe(start = Offset(startX, y), end = Offset(startX + width * fraction, y), durationMillis = 300)
         }
         rule.waitForIdle()

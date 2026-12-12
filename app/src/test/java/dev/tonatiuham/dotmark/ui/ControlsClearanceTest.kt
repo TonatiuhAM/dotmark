@@ -181,8 +181,7 @@ class ControlsClearanceTest {
     fun rightHandedTheTappableBodyOfARowStops76dpBeforeItsEnd() {
         launch(leftHanded = false)
         assertEquals("the body ends 76 dp before the row end (the title's right)", title().right - dp(76), body("tarea 0 ").right, 1f)
-        assertEquals("its text ends 12 dp further in", title().right - dp(76 + 12),
-            rule.onNode(hasText("tarea 0 ", substring = true), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.right, 1f)
+        // Where the text ends is unchanged: ListMarginTest (12 dp more, 104 dp from the window's edge).
     }
 
     private fun firstBodyTop(): Float =

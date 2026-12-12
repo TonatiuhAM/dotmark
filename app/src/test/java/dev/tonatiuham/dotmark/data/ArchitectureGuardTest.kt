@@ -150,6 +150,10 @@ class ArchitectureGuardTest {
         "lists/EntryList.kt" to Motion("the rows as they change place", "animateItem" to 2),
         "nav/SectionCapsule.kt" to Motion("a drag on the capsule", "animateFloatAsState" to 1),
         "nav/SectionIndicatorState.kt" to Motion("the pill of the section", "Animatable" to 2),
+        "nav/SectionName.kt" to Motion(
+            "the name of the section beside the capsule, which fades and shifts out of it (spec 17 section 4.3, ADR-247)",
+            "Animatable" to 2,
+        ),
         "components/GlassControls.kt" to Motion(
             "the controls of glass of the settings (spec 15 section 4.1): the sphere of a switch and the pill of the theme " +
                 "that slide, the number of the stepper that changes, and a time or an end of the stepper that dims",

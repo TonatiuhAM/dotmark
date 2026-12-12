@@ -27,6 +27,9 @@ import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.projection.originalDateLabel
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -108,6 +111,8 @@ class ListScreensTest {
         rule.onNodeWithText("No tienes tareas pendientes").assertIsDisplayed()
         rule.onNodeWithText("Toca + para agregar una.").assertIsDisplayed()
         rule.onNodeWithContentDescription("Agregar").assertIsDisplayed()
+        // The rows start under the circles' room (ADR-247): the recent block is scrolled to.
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToNode(hasText("Ver todas"))
         rule.onNodeWithText("hecha uno").assertIsDisplayed()
         rule.onNodeWithText("hecha dos").assertIsDisplayed()
         assertTrue("the recent done rows are dimmed and struck through", hasLineThrough("hecha uno"))
@@ -141,6 +146,7 @@ class ListScreensTest {
         // Same day, file order: the first two done tasks remain.
         assertEquals(1, count("hecha uno"))
         assertEquals(1, count("hecha dos"))
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToNode(hasText("Ver todas"))
         rule.onNodeWithText("Ver todas").assertIsDisplayed()
     }
 

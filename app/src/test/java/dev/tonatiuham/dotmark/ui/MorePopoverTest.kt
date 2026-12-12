@@ -368,6 +368,8 @@ class MorePopoverTest {
     }
 
     @Test
+    // The Fold's outer screen: the first row, under the circles' room (ADR-247), is clear of the popover by "Más".
+    @Config(qualifiers = "w411dp-h891dp")
     fun aTapOnTheScrimOverARowOnlyClosesThePopover() {
         val viewModel = launchApp()
         val before = file.readBytes()

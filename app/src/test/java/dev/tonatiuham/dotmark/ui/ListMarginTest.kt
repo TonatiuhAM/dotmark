@@ -219,6 +219,10 @@ class ListMarginTest {
         val lines = tasks(12)
         launch(lines, leftHanded = true)
         val original = file.readBytes()
+        // At rest the title keeps the circles' room (ADR-247): scrolled, rows pass under the circles too.
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToIndex(2)
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.waitForIdle()
         val controls = listOf("Configuración", "Filtros", "Agregar").map {
             rule.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInRoot
         } + rule.onNodeWithTag(SECTION_CAPSULE_TAG).fetchSemanticsNode().boundsInRoot
@@ -231,8 +235,13 @@ class ListMarginTest {
         val capsule = rule.onNodeWithTag(SECTION_CAPSULE_TAG).fetchSemanticsNode().boundsInRoot
         val target = circles.indexOfFirst { it.center.y > capsule.top && it.center.y < capsule.bottom }
         assertTrue("a row is level with the capsule", target >= 0)
+        // The list is scrolled, so the task is read off the row's own text, level with its circle.
+        val level = circles[target].center.y
+        val task = rule.onAllNodes(hasText("tarea ", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+            .single { it.boundsInRoot.top <= level && it.boundsInRoot.bottom >= level }
+            .config[SemanticsProperties.Text].joinToString("") { it.text }
         rule.onAllNodesWithContentDescription("Marcar como hecha")[target].performClick()
-        val expected = lines.map { if (it == "- [ ] tarea ${target + 1}") "- [x] tarea ${target + 1}" else it }
+        val expected = lines.map { if (it == "- [ ] $task") "- [x] $task" else it }
             .joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
         waitFor { !file.readBytes().contentEquals(original) }
         assertArrayEquals("only the line of the touched circle changed", expected, file.readBytes())

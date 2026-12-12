@@ -84,12 +84,13 @@ class CapsuleNameTest {
         rule.waitForIdle()
     }
 
+    /** Shows [to] and runs one frame: waiting for idle would also run out the instant the name shows for. */
     private fun show(to: Screen) {
         rule.runOnUiThread {
             screen = to
             Snapshot.sendApplyNotifications()
         }
-        rule.waitForIdle()
+        rule.mainClock.advanceTimeByFrame()
     }
 
     private fun dp(value: Float): Float = with(rule.density) { value.dp.toPx() }

@@ -42,10 +42,34 @@ internal fun DrawScope.drawChecklistIcon(color: Color, strokeWidth: Float) {
 
 /** "Añadir subnota" (`sticky_note_2`): a sheet with three lines and its corner folded. */
 internal fun DrawScope.drawNoteIcon(color: Color, strokeWidth: Float) {
+    outline(color, strokeWidth, noteSheet())
+    noteLines(color, strokeWidth)
+}
+
+/**
+ * The same note sheet filled with [fill], its lines and its fold drawn in [ink] on it: the active Notas section icon (spec 17
+ * §4.4, ADR-247), as the other active section icons are filled in accent.
+ */
+internal fun DrawScope.drawNoteIconFilled(fill: Color, ink: Color, strokeWidth: Float) {
+    val sheet = noteSheet()
+    drawPath(sheet, fill)
+    outline(fill, strokeWidth, sheet)
+    lines(ink, strokeWidth, NOTE_FAR to NOTE_FOLD, NOTE_FOLD to NOTE_FOLD, NOTE_FOLD to NOTE_FAR)
+    noteLines(ink, strokeWidth)
+}
+
+/** Where the note sheet starts and ends, where its corner folds and the radius of its other corners, on the 24 grid. */
+private const val NOTE_NEAR = 3.5f
+private const val NOTE_FAR = 20.5f
+private const val NOTE_FOLD = 14.5f
+private const val NOTE_ROUND = 4f
+
+/** The outline of the note sheet, its folded corner included. */
+private fun DrawScope.noteSheet(): Path {
     val unit = size.width / GRID
-    val (near, far) = 3.5f * unit to 20.5f * unit
-    val (fold, round) = 14.5f * unit to 4f * unit
-    val sheet = Path().apply {
+    val (near, far) = NOTE_NEAR * unit to NOTE_FAR * unit
+    val (fold, round) = NOTE_FOLD * unit to NOTE_ROUND * unit
+    return Path().apply {
         moveTo(far, fold)
         arcTo(Rect(Offset(far - round, near), Size(round, round)), 0f, -90f, forceMoveTo = false)
         arcTo(Rect(Offset(near, near), Size(round, round)), 270f, -90f, forceMoveTo = false)
@@ -55,7 +79,10 @@ internal fun DrawScope.drawNoteIcon(color: Color, strokeWidth: Float) {
         lineTo(fold, fold)
         lineTo(fold, far)
     }
-    outline(color, strokeWidth, sheet)
+}
+
+/** The three lines written on the note sheet, the last one short. */
+private fun DrawScope.noteLines(color: Color, strokeWidth: Float) {
     lines(color, strokeWidth, 7.5f to 8f, 16.5f to 8f)
     lines(color, strokeWidth, 7.5f to 11.5f, 16.5f to 11.5f)
     lines(color, strokeWidth, 7.5f to 15f, 10.5f to 15f)

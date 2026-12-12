@@ -97,16 +97,22 @@ internal class MorphApp(val rule: AndroidComposeTestRule<*, ComponentActivity>, 
     private var composed by mutableStateOf(true)
     private var saved by mutableStateOf(SaveableStateRegistry(null) { true })
 
-    /** A card that nothing is over, not the circles, and its panel when it opens neither. */
-    val plainCard: String get() = if (panes == PaneLayout.ONE) "tarea 1" else "dos"
+    /**
+     * A card that nothing is over, not the circles, and its panel when it opens neither. With the rows under the circles'
+     * room (ADR-247) that is "dos" in both forms: "tarea 1" is now where the panel docks on the outer screen.
+     */
+    val plainCard: String get() = "dos"
 
     /** The tags of a card that has more than its panel shows. */
     val manyTags: List<String> = List(8) { "ET" + ('A' + it) }
 
     /** The [broken] one has a task with a badge, and an entry and a heading with problems. */
     private fun journal(broken: Boolean): List<String> =
-        listOf("# 2026", "", dayHeading(today), "- [ ] uno", "- [ ] dos", "- [ ] " + manyTags.joinToString("") { "\$$it: " } + "muchas") +
+        // The malformed rows come before "muchas", so that under the circles' room (ADR-247) the first of them is still clear
+        // of the capsule and of the panel it opens.
+        listOf("# 2026", "", dayHeading(today), "- [ ] uno", "- [ ] dos") +
             (if (broken) listOf(" - [ ] mal", "- [ ] buena", "  - [ ] torcida") else emptyList()) +
+            listOf("- [ ] " + manyTags.joinToString("") { "\$$it: " } + "muchas") +
             (1..30).map { "- [ ] tarea $it" } +
             (if (broken) listOf("", "## 1.dic.mar", "- [ ] rota") else emptyList()) +
             listOf("", dayHeading(yesterday), "- [ ] vieja", "- [x] hecha", "", dayHeading(LocalDate.of(2026, 11, 28)), "- [ ] de noviembre")

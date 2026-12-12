@@ -51,6 +51,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -400,6 +401,8 @@ class MorphEditTest {
     }
 
     @Test
+    // Tall enough for the recent block to be in sight under the circles' room (ADR-247) without a scroll.
+    @Config(qualifiers = "w411dp-h1100dp")
     fun theCardOfADoneTaskInTheRecentBlockBecomesThePanel() {
         launch(*journal)
         assertTheCardBecomesThePanel("hecha", close = ::back)
