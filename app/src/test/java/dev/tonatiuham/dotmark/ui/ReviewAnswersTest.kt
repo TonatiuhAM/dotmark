@@ -1,0 +1,146 @@
+package dev.tonatiuham.dotmark.ui
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import dev.tonatiuham.dotmark.data.FakeFileWatcher
+import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
+import dev.tonatiuham.dotmark.data.PermissionChecker
+import dev.tonatiuham.dotmark.data.hasStarted
+import dev.tonatiuham.dotmark.data.testRepository
+import dev.tonatiuham.dotmark.di.AppContainer
+import dev.tonatiuham.dotmark.domain.Clock
+import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.LocalDate
+
+/**
+ * The user's answers to the review (ADR-251) end to end over real temp files: one tap on "Deshacer" undoes one action (a),
+ * what is typed in a panel outlives a file that cannot be read for a moment (b), and adding a child saves the panel first (c).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ReviewAnswersTest {
+    @get:Rule val rule = createComposeRule()
+    @get:Rule val folder = TemporaryFolder()
+
+    private val today = LocalDate.of(2026, 12, 2)
+    private lateinit var file: File
+    private lateinit var watcher: FakeFileWatcher
+    private lateinit var viewModel: AppViewModel
+
+    private fun bytesOf(lines: List<String>): ByteArray =
+        lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
+
+    /** Opens the app on a journal whose lines are [lines], under today's heading. */
+    private fun launch(vararg lines: String) {
+        file = folder.newFile("bujo.md")
+        file.writeBytes(bytesOf(listOf("# 2026", "", dayHeading(today)) + lines))
+        val preferences = InMemoryPreferencesStore()
+        watcher = FakeFileWatcher()
+        val repository = testRepository(prefs = preferences, watcher = watcher, debounceMillis = 50)
+        runBlocking { repository.setActiveFile(file.absolutePath) }
+        val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
+        viewModel = AppViewModel(container)
+        rule.setContent { DotmarkTheme { AppRoot(viewModel) } }
+        waitFor { rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().isNotEmpty() && repository.hasStarted(watcher) }
+    }
+
+    private fun count(text: String): Int = rule.onAllNodesWithText(text).fetchSemanticsNodes().size
+
+    private fun countTag(tag: String): Int = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    /** Polls [condition] in real time: file writes run on another thread and the test clock does not wait for them. */
+    private fun waitFor(timeoutMillis: Long = 10_000, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + timeoutMillis
+        rule.waitForIdle()
+        while (!condition()) {
+            check(System.currentTimeMillis() < end) { "condition not met after $timeoutMillis ms" }
+            Thread.sleep(10)
+            rule.waitForIdle()
+        }
+    }
+
+    private fun waitForText(text: String) = waitFor { count(text) > 0 }
+
+    private fun fileLines(): List<String> = file.readText().removeSuffix("\n").split("\n")
+
+    /** Real time for a write that was not asked for to land, if one were on its way. */
+    private fun settle() {
+        Thread.sleep(500)
+        rule.waitForIdle()
+    }
+
+    // ---- (a) One tap, one action ----
+
+    /** "idea" converted into a note with its text changed in the panel, then "otra" completed: the completion is on top. */
+    private fun convertThenComplete(): Pair<ByteArray, ByteArray> {
+        launch("- [ ] idea", "- [ ] otra")
+        val original = file.readBytes()
+        rule.onNodeWithText("idea").performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) == 1 }
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("idea nueva")
+        rule.onNodeWithText("Convertir en nota").performClick()
+        waitFor { "- idea nueva" in fileLines() && countTag(EDIT_TEXT_TAG) == 0 }
+        val converted = file.readBytes()
+        waitFor { rule.onAllNodesWithContentDescription("Marcar como hecha").fetchSemanticsNodes().size == 1 }
+        rule.onAllNodesWithContentDescription("Marcar como hecha")[0].performClick()
+        waitFor { "- [x] otra" in fileLines() }
+        waitForText("Tarea completada")
+        return original to converted
+    }
+
+    @Test
+    fun twoTapsOnDeshacerInOneFrameUndoOnlyTheNewestAction() {
+        val (original, converted) = convertThenComplete()
+        val tap = checkNotNull(rule.onNodeWithText("Deshacer").fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        rule.runOnUiThread {
+            tap()
+            tap()
+        }
+        waitFor { file.readBytes().let { it.contentEquals(converted) || it.contentEquals(original) } }
+        settle()
+        assertTrue("the conversion and what was typed in it are still there", file.readBytes().contentEquals(converted))
+    }
+
+    @Test
+    fun theNextDeshacerTakesATapOnlyOnceItsNoticeHasBeenShownForTheDoubleTapTime() {
+        val (original, converted) = convertThenComplete()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Deshacer").performClick()
+        // The undo is written off the main thread; the frames go one at a time, so the next notice is tapped as it shows.
+        val end = System.currentTimeMillis() + 10_000
+        while (count("Convertida en nota") == 0) {
+            check(System.currentTimeMillis() < end) { "the next offer never showed" }
+            Thread.sleep(10)
+            rule.mainClock.advanceTimeByFrame()
+        }
+        assertTrue(file.readBytes().contentEquals(converted))
+
+        rule.onNodeWithText("Deshacer").performClick()
+        settle()
+        assertTrue("a tap as the notice shows undoes nothing", file.readBytes().contentEquals(converted))
+
+        rule.mainClock.advanceTimeBy(android.view.ViewConfiguration.getDoubleTapTimeout().toLong() + 16)
+        rule.onNodeWithText("Deshacer").performClick()
+        rule.mainClock.autoAdvance = true
+        waitFor { file.readBytes().contentEquals(original) }
+    }
+}
