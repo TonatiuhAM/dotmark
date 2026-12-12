@@ -275,15 +275,14 @@ class SettingsRedesignTest {
         var opened = 0
         storageGranted = false
         show(SettingsCallbacks(onGrantStorage = { opened++ }))
-        val storage = card(SettingsCard.STORAGE).placed()
 
-        assertTrue(storage.contains(text("No concedido").placed().center))
+        assertTrue(card(SettingsCard.STORAGE).placed().contains(text("No concedido").placed().center))
         assertEquals(0, count("Administrar"))
         rule.onNodeWithText("Conceder acceso").performScrollTo().performClick()
         assertEquals(1, opened)
 
         set { storageGranted = true }
-        assertTrue(storage.contains(text("Concedido").placed().center))
+        assertTrue(card(SettingsCard.STORAGE).placed().contains(text("Concedido").placed().center))
         assertEquals("granted, it is no longer offered", 0, count("Conceder acceso"))
         rule.onNodeWithText("Administrar").performScrollTo().performClick()
         assertEquals("the same screen of the system", 2, opened)

@@ -34,7 +34,8 @@ internal const val MAX_LISTED_RECENTS = 5
 private val Target = 48.dp
 
 /**
- * One recent file as the settings and the left panel draw it (ADR-176 point 74, ADR-196, amended by ADR-209): a 48 dp row with
+ * One recent file as the left panel draws it (ADR-176 point 74, ADR-196, amended by ADR-209; the settings draw theirs as pills
+ * of glass since spec 15 section 4.1, ADR-245): a 48 dp row with
  * its [label] on one line (a middle ellipsis when it does not fit) that opens it. The label is the file name, with its parent
  * folder when two listed recents share a name (`recentLabels`, C-02); the stored path stays the identity of the row: TalkBack
  * reads the full path (`recent.path` as the content description of the label), "Quitar" is described with it, and the tap opens it.
@@ -43,8 +44,7 @@ private val Target = 48.dp
  *
  * With [selected] (the active file in the panel) the row has the `selection` background and the shared [SelectionMarker]
  * (UI-SPEC accent list, item 2, Q9), is exposed as selected and a tap does nothing (ADR-176 point 74). [reserveMarker] keeps
- * the marker's space on the rows that are not selected, so the labels of the panel line up; the settings leave it off, so
- * their look does not change.
+ * the marker's space on the rows that are not selected, so the labels of the panel line up.
  */
 @Composable
 internal fun RecentFileRow(
@@ -72,7 +72,7 @@ internal fun RecentFileRow(
                     Modifier
                 },
             )
-            // In the panel every row says whether it is the selected one; the settings list carries no selection state. The row
+            // In the panel every row says whether it is the selected one. The row
             // merges its label, so a screen reader stops on one node that reads the path and the state together, also on the
             // active and the unavailable rows, which have no click of their own (review WR-02). "Quitar" stays its own button.
             .then(if (withMarker) Modifier.semantics(mergeDescendants = true) { this.selected = selected } else Modifier)

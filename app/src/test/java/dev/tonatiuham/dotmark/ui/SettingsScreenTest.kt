@@ -460,8 +460,8 @@ class SettingsScreenTest {
 
         assertEquals("Reducir terminadas recientes", config(SETTINGS_STEP_DOWN_TAG)[SemanticsProperties.ContentDescription].single())
         assertEquals("Aumentar terminadas recientes", config(SETTINGS_STEP_UP_TAG)[SemanticsProperties.ContentDescription].single())
-        // Sighted users still see the glyphs, and both stay clickable buttons.
-        rule.onNodeWithTag(SETTINGS_STEP_DOWN_TAG).assertTextContains("-")
+        // Sighted users still see the glyphs (the minus sign of the mockup, spec 15 section 4.1), and both stay clickable buttons.
+        rule.onNodeWithTag(SETTINGS_STEP_DOWN_TAG).assertTextContains("−")
         rule.onNodeWithTag(SETTINGS_STEP_UP_TAG).assertTextContains("+")
         assertEquals(Role.Button, config(SETTINGS_STEP_UP_TAG)[SemanticsProperties.Role])
     }

@@ -58,7 +58,6 @@ import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_CARD_TAG
-import dev.tonatiuham.dotmark.ui.settings.SETTINGS_ACCENT_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_NOTIFICATION_TIME_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SCREEN_TAG
 import java.time.LocalDate
@@ -213,20 +212,21 @@ class MorphScrimTest {
         val button = rule.onNodeWithTag(SETTINGS_NOTIFICATION_TIME_TAG_PREFIX + "NIGHT")
         button.performScrollTo()
         rule.waitForIdle()
-        val accent = bounds(rule.onNodeWithTag(SETTINGS_ACCENT_TAG_PREFIX + "MAUVE"))
+        // The title of the settings stays above the docked picker; the cards of glass (spec 15 section 4.1) put the accents under it.
+        val title = bounds(rule.onNodeWithText("Configuración"))
         val sidebar = sidebar()
         val before = pixels()
 
         button.performClick()
         rule.waitForIdle()
         val open = pixels()
-        assertOnlyDimmed("an accent", accent, before, open, LIGHT)
+        assertOnlyDimmed("the title of the settings", title, before, open, LIGHT)
         assertOnlyDimmed("the sidebar", sidebar, before, open, 1f)
         assertNotDimmed("the picker", checkNotNull(rule.surfaceBounds("Guardar hora")), open)
 
         close()
         val closed = pixels()
-        assertOnlyDimmed("an accent, closed,", accent, before, closed, 1f)
+        assertOnlyDimmed("the title, closed,", title, before, closed, 1f)
     }
 
     @Test

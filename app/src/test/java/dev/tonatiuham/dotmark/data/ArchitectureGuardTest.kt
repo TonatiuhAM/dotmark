@@ -150,6 +150,17 @@ class ArchitectureGuardTest {
         "lists/EntryList.kt" to Motion("the rows as they change place", "animateItem" to 2),
         "nav/SectionCapsule.kt" to Motion("a drag on the capsule", "animateFloatAsState" to 1),
         "nav/SectionIndicatorState.kt" to Motion("the pill of the section", "Animatable" to 2),
+        "components/GlassControls.kt" to Motion(
+            "the controls of glass of the settings (spec 15 section 4.1): the sphere of a switch and the pill of the theme " +
+                "that slide, the number of the stepper that changes, and a time or an end of the stepper that dims",
+            "Animatable" to 4, "AnimatedContent" to 1, "animateFloatAsState" to 3,
+            "fadeIn" to 2, "fadeOut" to 2, "slideInVertically" to 1, "slideOutVertically" to 1,
+        ),
+        "settings/SettingsScreen.kt" to Motion(
+            "the highlight of the active recent that slides, the radio of a recent, the ring of the accent and the soft " +
+                "change of the accent (spec 15 section 4.1)",
+            "Animatable" to 2, "animateColorAsState" to 1, "animateFloatAsState" to 2,
+        ),
     )
 
     /** A call that animates; `animateTo` is of a state that is made by one of the others. */
