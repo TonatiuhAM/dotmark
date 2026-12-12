@@ -37,6 +37,7 @@ Todo flota **encima** de la lista; la lista no reserva una columna vacía (§3.6
   - **Ventana demasiado baja incluso para la columna apilada** (por debajo de unos 470 dp de alto, por ejemplo la mitad de la pantalla exterior en pantalla dividida): los círculos de Configuración y Filtros se ocultan y solo se muestran la cápsula y el «+»; vuelven a aparecer cuando la ventana crece (ADR-232, que modifica ADR-231 (a)).
 - **En la mitad inferior**, al alcance del pulgar:
   - La **cápsula de secciones**: una sola cápsula vertical de vidrio, de 52 dp de ancho, con cuatro segmentos de 52 x 52 dp, en este orden de arriba abajo: **Pendientes**, **Notas**, **Terminadas** y **Más**; a **18 dp** del borde de la pantalla (antes 8 dp, ADR-234), centrada en vertical en la mitad inferior y encima del «+» con un hueco de 12 dp (D14).
+  - **«Más» aparte:** entre Terminadas y «Más» hay un **divisor fino**, para que «Más» («···») no parezca una cuarta sección. Los segmentos conservan sus 52 x 52 dp: el divisor va en el borde entre los dos, sin cambiar la altura de la cápsula (ADR-247).
   - El **«+»** debajo, en su propio círculo, como hoy ([07](07-create-entries.md)): sigue a 16 dp del borde; con la cápsula y los círculos a 18 dp, **todos comparten el mismo eje**, a 44 dp del borde (ADR-234, que sustituye ADR-230 R-6).
 - La cápsula, los círculos y el «+» se muestran sobre las pantallas de lista (las cinco listas y la vista de un día), donde hoy va el riel. La configuración y el ritual no los muestran, como hoy.
 
@@ -45,6 +46,13 @@ Todo flota **encima** de la lista; la lista no reserva una columna vacía (§3.6
 2. La sección activa cambia a la del segmento.
 3. La píldora se **desliza** desde el segmento anterior hasta el tocado con `spring.snappy`, sin desaparecer ni reaparecer (§4.3).
 4. La lista sale y entra con un deslizamiento vertical con el mismo spring: al ir a una sección más abajo en la forma mostrada, la lista nueva entra desde abajo; al ir a una más arriba, entra desde arriba (D5, §4.3, ADR-230).
+5. Junto a la píldora, del lado del contenido, se ve **un instante el nombre de la sección** nueva y luego se va (ADR-247, §4.3). Pasa con cualquier cambio de sección en un panel (toque, arrastre, una opción de «Más» o cualquier otra vía de §3.5), no al abrir la app ni al plegar o desplegar, y no con la vista de un día (no hay píldora).
+
+#### Flujo: pulsación larga en un segmento (ADR-247)
+1. El usuario mantiene el dedo quieto sobre un segmento.
+2. Pasado el tiempo de pulsación larga del sistema, aparece junto al segmento, del lado del contenido, un **tooltip** con el nombre de la sección («Pendientes», «Notas», «Terminadas»; en «Más», «Más» o, si la sección activa está en «Más», su nombre).
+3. La pulsación larga **no cambia la sección** ni abre el menú «Más»: al soltar, el tooltip se va al cabo de un instante.
+4. Si, con el tooltip a la vista, el dedo se arrastra arriba o abajo, el tooltip se va y sigue el flujo de arrastre de abajo, igual que si el arrastre hubiera empezado sin esperar.
 
 #### Flujo: cambiar de sección arrastrando sobre la cápsula (D1)
 1. El usuario apoya el dedo en la cápsula y lo arrastra hacia arriba o hacia abajo.
@@ -56,7 +64,7 @@ Todo flota **encima** de la lista; la lista no reserva una columna vacía (§3.6
 1. El usuario toca «Más», el último segmento.
 2. Se abre a su lado, hacia el lado del contenido, un **menú emergente** pequeño de vidrio con **Migradas**, **Canceladas** y **Ritual de migración**, cada uno con icono y rótulo. El ritual muestra «✓ hecho hoy» cuando corresponde ([10](10-migration-ritual.md)), como hoy en el menú de pantallas.
 3. Elegir una opción la abre y cierra el menú; «atrás» lo cierra primero. Con el menú abierto hay un velo (negro con alfa 0,32, como ADR-167) que cubre toda la ventana, también la cápsula, los círculos y el «+»: un toque fuera del menú solo lo cierra, sin cambiar nada y sin llegar a la lista ni a esos controles; los arrastres sobre el velo se consumen sin hacer nada (ADR-230).
-4. Mientras la sección activa es Migradas, Canceladas o el ritual, la píldora está sobre «Más» y ese segmento muestra el icono de la sección activa (D9). En un panel esto se ve con Migradas y Canceladas: el ritual ocupa toda la pantalla sin controles flotantes (arriba), así que su caso se comprueba con una prueba unitaria del mapeo de la sección a su segmento; en dos paneles la fila del ritual de «Pantallas» lleva la píldora (ADR-232).
+4. Mientras la sección activa es Migradas, Canceladas o el ritual, la píldora está sobre «Más» y ese segmento muestra el icono de la sección activa (D9). Fuera de ese caso la píldora **nunca se posa** sobre «Más»: tocarlo, o soltar un arrastre sobre él, abre el menú y la píldora vuelve a la sección activa (ADR-247). En un panel esto se ve con Migradas y Canceladas: el ritual ocupa toda la pantalla sin controles flotantes (arriba), así que su caso se comprueba con una prueba unitaria del mapeo de la sección a su segmento; en dos paneles la fila del ritual de «Pantallas» lleva la píldora (ADR-232).
 5. El menú se oculta con la cápsula al desplazar la lista (D8).
 
 ### 3.3 Pantalla interior (dos paneles)
@@ -83,10 +91,12 @@ La barra lateral es la forma ancha de los controles de §3.2: con dos paneles **
 ### 3.6 Margen de la lista
 - La lista ocupa todo el ancho y no reserva una columna para los controles. Lleva un margen final de 76 dp (antes unos 64 dp, ADR-234) en el texto de **todas** las filas de las listas de un panel, por igual, para que la cápsula y los círculos no tapen el texto (D14); no depende de si la fila queda detrás de un control, porque un margen que cambiara con la posición haría que el texto se reacomodara al desplazar la lista (ADR-230, que modifica la frase «solo donde el texto importante quedaría tapado»). Ese margen se aplica al texto de las filas, no a su fondo ni a su swipe. Se aplica también a todos los demás elementos de la lista de un panel salvo el título de la pantalla: la fila de chips del filtro activo con «Quitar filtro», los encabezados de grupo, «Ver todas» y los estados vacíos; los fondos y los swipes siguen llegando al borde (ADR-232, que modifica ADR-230 R-5).
 - **Modo zurdo:** el margen, también de 76 dp (ADR-234), va en el lado del inicio (la izquierda) y en las filas abarca **todo su contenido**, no solo el texto: el círculo «Marcar como hecha» y el texto se desplazan juntos, así que nada que se pueda tocar de la fila queda bajo los controles que flotan a la izquierda (§3.7); los demás elementos de la lista salvo el título llevan el mismo margen en el inicio. Los fondos y los swipes siguen llegando al borde. En modo diestro el margen sigue en el final, en el texto de las filas y en los demás elementos; con dos paneles no hay margen (ADR-233, que modifica ADR-230 R-5 y ADR-232 (b)).
-- El margen inferior deja libre el «+» (y no el riel apilado, que ya no existe): modifica ADR-170 (ADR-225).
+- **Nada de una fila queda bajo un control flotante (ADR-247):** en un panel, ningún texto, tag, fecha ni parte que se pueda tocar de una fila queda bajo los círculos, la cápsula o el «+», en ninguno de los dos lados. En modo diestro el margen final de 76 dp queda también **fuera de la zona que se toca** de la fila: tocar esa franja no abre la edición (antes la zona del texto llegaba hasta el borde de la fila, bajo los controles). Los fondos de las tarjetas y el swipe siguen llegando al borde: al desplazar, las tarjetas pasan bajo el vidrio, pero su texto se envuelve antes. Los 76 dp se conservan: ya cubren lo pedido (unos 72 dp; el texto termina a 104 dp del borde y los controles llegan a 72 dp).
+- **Margen superior (ADR-247):** con los círculos de Configuración y Filtros arriba (§3.2), la lista deja bajo el título el espacio de los dos círculos, de modo que, con la lista arriba del todo, el primer elemento después del título empieza **12 dp por debajo del círculo Filtros**; al desplazar, las tarjetas pasan bajo los círculos. Con los círculos junto a la cápsula u ocultos (ventana baja, ADR-231, ADR-232) y con dos paneles no hace falta y no se añade. Es igual en modo zurdo.
+- El margen inferior deja libre el «+» (y no el riel apilado, que ya no existe): modifica ADR-170 (ADR-225). Con la lista abajo del todo, el último elemento termina 16 dp por encima del «+» y se lee completo; la petición del 2026-12-11 ya se cumplía y este margen no cambia (ADR-247).
 
 ### 3.7 Modo zurdo (D3)
-- **Pantalla exterior:** la cápsula, los dos círculos y el «+» pasan en espejo al lado izquierdo (como ADR-189), con las mismas distancias al borde (18 dp la cápsula y los círculos, 16 dp el «+»); el menú «Más» se abre hacia el lado del contenido, a la derecha. El margen de la lista (76 dp) pasa al inicio y desplaza todo el contenido de las filas (§3.6, ADR-233).
+- **Pantalla exterior:** la cápsula, los dos círculos y el «+» pasan en espejo al lado izquierdo (como ADR-189), con las mismas distancias al borde (18 dp la cápsula y los círculos, 16 dp el «+»); el menú «Más» se abre hacia el lado del contenido, a la derecha. El margen de la lista (76 dp) pasa al inicio y desplaza todo el contenido de las filas (§3.6, ADR-233). El margen superior es el mismo que en modo diestro, y el nombre de la sección y el tooltip de la pulsación larga salen a la derecha de la cápsula, del lado del contenido (ADR-247).
 - **Pantalla interior:** la barra lateral va a la derecha como hoy (ADR-188) y el «+» abajo a la izquierda del panel de contenido (ADR-211 Q2).
 - Nada más cambia de lado (ADR-191). El lado se pasa como parámetro, nunca por `CompositionLocal` ni por dirección de layout.
 
@@ -124,26 +134,28 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - **Cambio a una pantalla que no es sección o desde ella** (la vista de un día, la configuración o cualquier otra pantalla que no sea sección): no hay deslizamiento; el contenido se funde con `motion.fade` (180 ms). Solo el cambio entre secciones se desliza (ADR-231). Abrir la configuración o un día desde su control o, en un panel, el ritual desde «Más», y volver, pasa a ser un morph en lugar de este fundido ([18](18-morph-transitions.md), ADR-235).
 - **Lo que se abre** desde estos controles («Más», Filtros, Configuración, «+») nace de su control y vuelve a él: [18](18-morph-transitions.md) (ADR-235).
 - **Pulsación** de los segmentos de la cápsula, los círculos, el «+», las opciones de «Más» y, si llevan pulsación, las filas de la barra lateral: escala `press.scale.control` (0,92, ADR-229) con `spring.press` y un brillo sutil (`press.brighten`). El resto de la app sigue con `press.scale` (0,96, ADR-106).
+- **Nombre de la sección y tooltip (ADR-247):** son la misma etiqueta pequeña de vidrio junto a la cápsula, del lado del contenido, centrada en la altura del segmento. Tras un cambio de sección se ve un instante y se va; con la pulsación larga se ve mientras el dedo sigue apoyado y un instante después de soltar. Aparece y se va con un fundido `motion.fade` y un desplazamiento corto desde la cápsula con `spring.snappy`; con reducir movimiento, **solo se funde** (`motion.fade.reduced`), sin desplazamiento. Se oculta con la cápsula al desplazar la lista. Su aspecto, cuánto dura el instante y la distancia del desplazamiento son propuesta del agente (ADR-247).
 - **Ocultar al desplazar:** la animación del riel de hoy (`spring.bouncy`).
 - **Plegar o desplegar:** fundido cruzado `motion.fade` (180 ms) entre la forma vieja y la nueva (D11); si la recreación de la actividad lo impide, sin animación (ADR-206). Hoy la actividad se recrea al cambiar de tamaño, así que el cambio es instantáneo (ADR-232).
 - Con reducir movimiento: los springs pasan a `spring.reduced`, el estiramiento «gota» no se hace y el deslizamiento de la lista se cambia por `motion.fade.reduced` ([01](01-design.md) §8).
 
 ### 4.4 Iconos y estados (D13)
-- Pendientes: círculo tipo botón de radio; Notas: texto corto o notas; Terminadas: círculo con marca; Más: `more_horiz`. En el menú «Más»: Migradas, una flecha; Canceladas, tachado o cancelar; Ritual, su propio icono.
-- El icono activo va relleno en el color de acento; los inactivos, con contorno y atenuados.
+- Pendientes: un **círculo vacío**, como el círculo de una tarea; Notas: un icono de **nota o documento** (una hoja con la esquina doblada y renglones, el mismo dibujo que usa el panel de edición para «Añadir subnota»), **no** el de tres líneas, que se confunde con un menú; Terminadas: un **círculo con una marca** (check); Más: `more_horiz` («···»). En el menú «Más»: Migradas, una flecha; Canceladas, tachado o cancelar; Ritual, su propio icono (ADR-247, que modifica la lista de iconos de ADR-222 (e)).
+- El icono activo va relleno en el color de acento; los inactivos, con contorno y atenuados. Excepción: Pendientes activo sigue **vacío**, como pidió el usuario: un anillo en acento, más grueso que el inactivo (ADR-247).
 
 ### 4.5 Accesibilidad
 - Cada segmento, círculo y opción de «Más» tiene su etiqueta hablada: «Pendientes», «Notas», «Terminadas», «Más», «Configuración», «Filtros», «Agregar» y los nombres de las opciones.
 - Área táctil de al menos 48 dp en todos ellos (los segmentos miden 52 x 52 dp).
 - TalkBack lee el segmento o la fila de «Pantallas» activos como seleccionados; cuando la sección activa está en «Más», el segmento «Más» se lee seleccionado junto con el nombre de la sección.
 - El menú «Más» tiene un título hablado («Más», el nombre de su botón) y se cierra con «atrás»; el engrane se lee «Configuración» y el icono de Filtros en línea dice si está desplegado o plegado.
+- El nombre de la sección que se ve un instante y el tooltip de la pulsación larga (ADR-247) son solo visuales: el segmento ya dice su nombre y TalkBack ya lee el cambio de selección, así que no añaden anuncios ni acciones. La pulsación larga no es la única vía de nada.
 
 ## 5. Datos y dependencias
 - Lee: la pantalla mostrada (`AppViewModel.screen`), el filtro y el modo agrupar de la pantalla ([09](09-tags.md)), «Modo zurdo» ([15](15-settings.md)), el estado del archivo ([04](04-file-sync.md)) y el tamaño de la ventana (`PaneLayout`).
 - No escribe en el archivo.
 - Depende de: [01-design.md](01-design.md) (vidrio, springs, pulsación), [14-foldable-layout.md](14-foldable-layout.md) (paneles, continuidad, modo zurdo), [09-tags.md](09-tags.md) (filtro), [15-settings.md](15-settings.md), [10-migration-ritual.md](10-migration-ritual.md) y [05-views.md](05-views.md) (las pantallas).
 - La usan: todas las pantallas de lista en las dos disposiciones.
-- Decisiones: ADR-222 a ADR-236 (ADR-234, alineación con el «+»; ADR-235 y ADR-236, morph de lo que se abre: [18](18-morph-transitions.md)).
+- Decisiones: ADR-222 a ADR-236 (ADR-234, alineación con el «+»; ADR-235 y ADR-236, morph de lo que se abre: [18](18-morph-transitions.md)) y ADR-247 (controles que no tapan contenido, iconos, nombre de la sección y «Más» aparte).
 
 ## 6. Casos límite y manejo de errores
 | Caso | Comportamiento esperado |
@@ -159,6 +171,10 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 | Ritual activo en un panel | Ocupa toda la pantalla sin controles flotantes; la píldora sobre «Más» no se ve y su caso se prueba con el mapeo de la sección a su segmento; en dos paneles la lleva la fila del ritual (§3.2, ADR-232). |
 | Modo zurdo en un panel, con una fila que pasa bajo los círculos o la cápsula | El margen de 76 dp (ADR-234) va en el inicio y desplaza el círculo «Marcar como hecha» y el texto: ningún control flotante tapa el círculo, y tocarlo marca solo esa línea (§3.6, ADR-233). |
 | Plegar o desplegar (la actividad se recrea) | El cambio de forma es instantáneo, sin fundido (§3.5, ADR-206, ADR-232). |
+| Pulsación larga en un segmento y después arrastre | El tooltip se va y el arrastre mueve la píldora como siempre; al soltar, la sección es la del segmento más cercano (§3.2, ADR-247). |
+| Pulsación larga y soltar sin moverse | Solo el tooltip: la sección no cambia y «Más» no abre su menú (§3.2, ADR-247). |
+| La lista se desplaza mientras se ve el nombre de la sección | El nombre se oculta con la cápsula (§3.4, ADR-247). |
+| Toque en la franja de 76 dp del final de una fila (modo diestro) | No abre la edición; el swipe de la fila sigue empezando en cualquier punto de su fondo (§3.6, ADR-247). |
 | Se descarta cualquier corrección de la lista «Problemas de formato» | La lista se cierra y el aviso con «Ver qué pasó» se ve y se puede tocar (§3.9, ADR-221, ADR-232). |
 | Ir a una pantalla que no es sección o volver de ella (vista de un día, configuración) | Sin deslizamiento: abrir la configuración, un día o, en un panel, el ritual, morph desde su control ([18](18-morph-transitions.md)); el resto, fundido `motion.fade` (§4.3, ADR-231). |
 | Configuración abierta en la pantalla interior | Sin píldora en «Pantallas» (§3.5). |
@@ -166,7 +182,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 | Primer uso, sin permiso, archivo no encontrado o error de lectura | Como hoy: la tarjeta de estado ocupa la pantalla (ADR-177, ADR-201). |
 
 ## 7. Criterios de aceptación
-- [ ] Pantalla exterior: una cápsula vertical con Pendientes, Notas, Terminadas y Más, sin el botón ≡; Filtros y Configuración en círculos separados de 52 dp arriba a la derecha, debajo del título, con un hueco visible; el «+» separado debajo de la cápsula; la cápsula y los círculos a 18 dp del borde, con su eje alineado con el del «+» (ADR-234).
+- [ ] Pantalla exterior: una cápsula vertical con Pendientes, Notas, Terminadas y Más, con un divisor fino entre Terminadas y Más (ADR-247), sin el botón ≡; Filtros y Configuración en círculos separados de 52 dp arriba a la derecha, debajo del título, con un hueco visible; el «+» separado debajo de la cápsula; la cápsula y los círculos a 18 dp del borde, con su eje alineado con el del «+» (ADR-234).
 - [ ] En una ventana de un panel demasiado baja para que quepan sin solaparse, los círculos de Configuración y Filtros van justo encima de la cápsula, en la misma columna y con los mismos huecos; con una altura normal siguen arriba; si ni la columna apilada cabe sin solaparse (por debajo de unos 470 dp), los círculos se ocultan, solo quedan la cápsula y el «+», y vuelven al crecer la ventana (ADR-232).
 - [ ] El botón del filtro se llama «Filtros» y el indicador de filtro activo está en el círculo Filtros (y, en la barra lateral, en el encabezado «Filtros»).
 - [ ] Un toque en un segmento cambia la sección y la píldora se desliza hasta él con `spring.snappy`, sin desaparecer ni reaparecer.
@@ -185,10 +201,14 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - [ ] Modo zurdo: en la pantalla exterior la cápsula, los círculos y el «+» van a la izquierda y «Más» se abre hacia la derecha; en la interior la barra lateral va a la derecha y el «+» abajo a la izquierda del contenido.
 - [ ] Al plegar o desplegar se conserva la sección activa, la píldora ya está sobre ella y la forma vieja se funde en la nueva con `motion.fade` (o sin animación si la recreación de la actividad lo impide, ADR-206; hoy el cambio es instantáneo, ADR-232); al pasar a un panel el menú «Más» está cerrado; se conservan scroll, selección, filtro y hojas abiertas (las pruebas de continuidad siguen en verde).
 - [ ] Cada segmento, círculo y opción tiene etiqueta hablada y área táctil de al menos 48 dp; TalkBack lee como seleccionado el segmento o la fila activos.
+- [ ] Iconos de la cápsula (ADR-247): Pendientes, un círculo vacío (también activo, un anillo en acento); Notas, una hoja de nota con la esquina doblada, no tres líneas; Terminadas, un círculo con check; «Más», «···».
+- [ ] Una pulsación larga en un segmento muestra su nombre en un tooltip junto a la cápsula, del lado del contenido, sin cambiar la sección ni abrir el menú; un arrastre después de la pulsación larga sigue cambiando de sección (ADR-247).
+- [ ] Tras un cambio de sección en un panel, el nombre de la sección se ve un instante junto a la píldora, del lado del contenido, y se va; no al abrir la app ni sin píldora; con reducir movimiento solo se funde (ADR-247).
+- [ ] La píldora nunca se posa sobre «Más» salvo con Migradas, Canceladas o el ritual activos (ADR-247).
 - [ ] Todas las burbujas, el menú «Más» y la barra lateral usan el vidrio de `GlassBackend` con su respaldo sin blur, el borde con brillo arriba y la sombra `glass.shadow`; `glass.blur.rail` en las burbujas y el menú «Más» y `glass.blur.sheet` en la barra lateral; tarjetas y calendario no llevan vidrio.
 - [ ] Pulsar un segmento, un círculo, el «+» o una opción de «Más» escala a `press.scale.control` (0,92) con `spring.press` y da un brillo sutil; el resto de la app sigue en `press.scale` (0,96).
 - [ ] No se añade ninguna dependencia nueva (los iconos son vectores del proyecto).
-- [ ] La lista no reserva una columna vacía: solo un margen final de 76 dp (ADR-234) por igual en el texto de todas las filas de un panel y en los demás elementos de la lista salvo el título (fila de chips con «Quitar filtro», encabezados de grupo, «Ver todas», estados vacíos), no en su fondo ni en su swipe (ADR-230, ADR-232), y un margen inferior que deja libre el «+»; en modo zurdo ese margen va en el inicio y desplaza todo el contenido de las filas, el círculo «Marcar como hecha» incluido, de modo que ningún control flotante lo tapa (ADR-233).
+- [ ] La lista no reserva una columna vacía: solo un margen final de 76 dp (ADR-234) por igual en el texto de todas las filas de un panel y en los demás elementos de la lista salvo el título (fila de chips con «Quitar filtro», encabezados de grupo, «Ver todas», estados vacíos), no en su fondo ni en su swipe (ADR-230, ADR-232), y un margen inferior que deja libre el «+»; en modo zurdo ese margen va en el inicio y desplaza todo el contenido de las filas, el círculo «Marcar como hecha» incluido, de modo que ningún control flotante lo tapa (ADR-233); en modo diestro, la franja de 76 dp tampoco es parte de la zona que se toca de la fila, así que ningún texto, tag ni parte tocable de una fila queda bajo un control flotante en ningún lado; con los círculos arriba, el primer elemento tras el título empieza, con la lista arriba del todo, 12 dp por debajo del círculo Filtros (ADR-247).
 - [ ] Filtros, configuración, creación y swipes funcionan como antes; ninguna acción de navegación escribe en el archivo (las pruebas de integridad siguen en verde).
 - [ ] G-05-1: `InnerScreenInstrumentedTest` pasa 5 de 5 en el Fold, incluida `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine`.
 - [ ] ADR-221: tras descartarse cualquier corrección de la lista («Corregir todo», la de un encabezado, «Pasar a nivel superior» o «Hacer subtarea de la anterior»; ADR-232), la lista «Problemas de formato» está cerrada y el aviso con «Ver qué pasó» se puede tocar (con una prueba).
@@ -196,6 +216,10 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 
 ## 8. Preguntas abiertas
 - [ ] **Imágenes de referencia (nota, no bloquea este spec):** las tres imágenes que mencionó el usuario no llegaron; siguen pendientes del usuario y hacen falta antes de escribir la UI-SPEC de la fase 5.1.
+- [ ] **Valores de ADR-247 (nota, no bloquea):** el aspecto del tooltip y del nombre de la sección, cuánto dura el instante, el divisor de «Más», el icono de Notas activo y el anillo de Pendientes activo son propuesta del agente, pendientes de verse en el Fold.
+- [ ] **Cuánto margen superior (no bloquea):** se leyó «padding superior» junto con «hoy el engrane y el filtro tapan la primera tarjeta» y «las tarjetas pueden seguir pasando por debajo del cristal al hacer scroll»: con la lista arriba del todo, el primer elemento empieza bajo el círculo Filtros, lo que deja un hueco de unos 130 dp entre el título y la primera tarjeta en la pantalla exterior. Si el usuario quería solo un poco de aire arriba, con la primera tarjeta aún bajo los círculos en reposo, hay que decirlo (§3.6).
+- [ ] **Lo que tapaba la cápsula en Terminadas (no bloquea):** en la app que dibuja este código no se vio ningún texto, tag ni fecha bajo la cápsula ni bajo los círculos, ni en Terminadas ni en Pendientes, en los dos lados (render del 2026-12-11, pantalla exterior); solo los fondos de las tarjetas y, en modo diestro, la zona que se toca de las filas pasaban por debajo. La captura que mandó el usuario muestra elementos que no existen en la app (un encabezado «Tareas de hoy • 2», una tarjeta de notas ámbar y «Terminadas recientes (últimas 5)»), así que se tomó como maqueta. Si en el Fold sigue viendo texto cortado, hace falta una captura de la app real.
+- [ ] **Tocar la franja final de una fila (no bloquea):** en modo diestro, tocar los 76 dp del final de una fila ya no abre la edición (§3.6); el swipe sigue igual. Pendiente de que el usuario lo confirme en el Fold.
 
 ### Resueltas
 Respondidas por el usuario el 2026-12-08 con «Approve with all recommendations»: se aceptan todas las recomendaciones del agente (ADR-222 a ADR-229).
@@ -240,6 +264,11 @@ Petición del usuario del 2026-12-09 (`05.1-REQUEST-MORPH.md`):
 - **Alineación con el «+»:** respuesta «1.A»: la cápsula y los círculos a 18 dp del borde y el margen de la lista a 76 dp, donde arriba se lee 64 dp (§3.2, §3.6, ADR-234).
 - **Lo que se abre nace de su origen:** [18](18-morph-transitions.md) (Aprobado), ADR-235 y ADR-236.
 
+Petición del usuario del 2026-12-11 («Ajustes a la vista principal», puntos 1 a 3; el 4, la tarjeta de notas, queda en espera porque esa tarjeta no existe en dotmark) (ADR-247):
+- **Los controles flotantes no deben tapar contenido:** ningún texto, tag ni parte tocable de una fila bajo un control, en los dos lados; se conservan los 76 dp; margen superior bajo los círculos; el margen inferior sobre el «+» ya se cumplía (§3.6, §3.7).
+- **Iconos más claros:** círculo vacío, nota y círculo con check, sin el de tres líneas; tooltip con pulsación larga y el nombre un instante junto a la píldora al cambiar de sección (§3.2, §4.3, §4.4, §4.5).
+- **«Más» separado:** divisor fino antes de «···»; la píldora nunca se posa sobre él salvo con Migradas, Canceladas o el ritual (§3.2). El menú que nace del botón ya existía ([18](18-morph-transitions.md)).
+
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-09
+- **Última actualización:** 2026-12-11
