@@ -32,10 +32,21 @@ Mostrar las tareas del archivo como una lista bonita al estilo Reminders o Todoi
   - Entradas con **formato incorrecto** (`MalformedEntry`) con aviso y acción corregir ([03](03-markdown-format.md) §3.9).
 - **Orden:** por fecha original descendente (las más nuevas arriba); dentro del mismo día, en el orden del archivo.
 - Cada tarea muestra **debajo, en más pequeño y con un color menos vivo**, su **fecha original**: el texto del heading sin `## ` (p. ej. `01.Dic.Mar`), seguido de ` · 2025` solo cuando el año no es el actual (ADR-147). Las tareas viejas **no se arrastran a hoy**.
-- **Lista plana**, sin encabezados por día (ADR-051).
+- **Sin encabezados por día** (ADR-051); desde ADR-248, dividida en los bloques de §3.1.1.
 - **Jerarquía:** los hijos (subtareas y subnotas) aparecen **siempre bajo su padre**, indentados. Si un hijo está pendiente y el padre no (p. ej. está hecho), el padre se muestra igualmente en Pendientes, con su estilo de estado, para dar contexto al hijo (ADR-052). Esto se generaliza a todas las listas (ADR-144): cada lista muestra las entradas que le corresponden por su estado; un hijo que cumple la lista va precedido por sus ancestros como filas de contexto, cada una con el estilo de su propio estado; bajo una entrada mostrada solo se muestran los hijos tarea que cumplen la lista y las notas hijas se muestran siempre, también bajo una fila de contexto (ADR-155).
 - **Al final:** las **terminadas más recientes**, por fecha de heading (las de días más nuevos), atenuadas y **tachadas**. El bloque cuenta solo las tareas `[x]` de **primer nivel**, cada una con sus hijas hechas debajo (ADR-145). Por defecto son **5**, configurable de 0 a 20 en [15](15-settings.md); con 0 no se muestra el bloque (ADR-048, ADR-097). Debajo, un **botón "ver todas"** que abre Terminadas; **se oculta si no hay terminadas**.
 - Al marcar una tarea como hecha, sale de la lista y, si corresponde, entra al bloque de terminadas recientes con animación.
+
+#### 3.1.1 Bloques del inicio (Aprobado, 2026-12-11, fase 5.1, ADR-248; sustituye aquí la lista plana de ADR-051)
+Pedido por el usuario el 2026-12-11 con un mockup y respondido con sus cuatro elecciones. Cambia la presentación del inicio, no qué tareas o notas se ven ni el orden dentro de cada bloque.
+- El inicio se divide en hasta tres **bloques**, de arriba abajo. Cada uno tiene un **encabezado** con icono, título y contador (`· N`):
+  1. **Pendientes** (icono de calendario con marca): todo lo que hoy muestra el inicio, menos las notas que pasan al bloque de notas, en el orden de §3.1. El contador cuenta las tareas de primer nivel.
+  2. **Notas** (icono de nota): las **mismas notas** que hoy se ven en el inicio, con la misma regla: con «Mostrar notas en las listas» activo, solo las de días con al menos una tarea visible (ADR-053, ADR-155). Van juntas, por fecha descendente y, dentro del día, en el orden del archivo. El contador cuenta las notas de primer nivel. Sin ninguna nota, el bloque no aparece.
+  3. **Terminadas recientes (últimas N)** (círculo con marca): el bloque de terminadas de hoy, con su «ver todas»; con 0 no aparece (§3.1).
+- **Bloque de notas:** es una tarjeta del mismo vidrio que las demás, con un **tinte ámbar sutil** (entre el 10 y el 15 %); el icono y el contador van en ámbar. No lleva el chip «Nota»: el título ya dice «Notas». Cada nota se abre y se edita como hoy.
+- Una nota hija de una tarea pendiente sigue bajo su tarea, en el bloque de pendientes; solo las notas de primer nivel del día pasan al bloque de notas, con sus hijos debajo.
+- **Tarjetas de las filas (todas las listas):** cada entrada de primer nivel, con sus hijos, es una tarjeta de vidrio con esquinas redondeadas, separada de la siguiente por un hueco pequeño. Sustituye a ADR-171 y ADR-178 en lo de las filas sin hueco. Los encabezados de bloque son solo del inicio; las demás listas no los llevan.
+- Los gestos, el swipe, el toque en el círculo, la edición con morph, el filtro por tags, «agrupar por tag» y las animaciones de entrada y salida siguen como hoy. Con un filtro activo, los contadores cuentan lo que se ve. En el modo «agrupar por tag» el inicio se agrupa como hoy, sin los bloques (propuesta del agente, ADR-248, por confirmar en el Fold).
 
 ### 3.2 Terminadas
 - Todas las tareas `[x]`, más recientes arriba (por fecha de heading), con su fecha.
@@ -99,10 +110,15 @@ Esta tabla es la lista completa de casos límite de las pantallas de tareas; no 
 - [x] Las entradas mal formadas se muestran con aviso y corregir; las de estado desconocido, con icono genérico.
 - [x] Se muestra el `Banner` de problemas de formato cuando los hay ([03](03-markdown-format.md) §3.9).
 - [ ] Al abrir desde el widget, la tarea indicada se resalta.
+- [ ] Bloques del inicio (§3.1.1): Pendientes, Notas y Terminadas recientes, cada uno con icono, título y contador, y sin bloque cuando no tiene nada.
+- [ ] La tarjeta de notas es de vidrio con tinte ámbar sutil, con el icono y el contador en ámbar y sin chip «Nota».
+- [ ] El bloque de notas tiene las mismas notas que antes, y una nota hija de una tarea sigue bajo ella.
+- [ ] En todas las listas, cada entrada de primer nivel con sus hijos es una tarjeta separada por un hueco pequeño.
+- [ ] Los gestos, la edición, el filtro y las animaciones siguen como antes.
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Aprobado
-- **Última actualización:** 2026-12-05
+- **Estado:** Aprobado (los bloques de §3.1.1, aprobados el 2026-12-11, aún sin implementar)
+- **Última actualización:** 2026-12-11
