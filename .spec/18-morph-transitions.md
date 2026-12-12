@@ -15,7 +15,7 @@ Hoy los menús, hojas, paneles y pantallas aparecen deslizándose desde abajo o 
 - **Un solo sistema reutilizable** para todas estas transiciones (§4.1).
 
 ### No incluye
-- **Menú contextual de pulsación larga:** no existe en la app y no se agrega (no inventar requisitos). La regla de la petición para ese menú (la tarjeta se eleva y el menú nace de ella) solo aplicaría si un spec lo crea.
+- **Menú contextual de pulsación larga:** lo crea [06](06-task-actions.md) §3.4.4 (ADR-250): la tarjeta se eleva y el menú nace de ella, como un menú anclado.
 - El `ContextMenu` de clic derecho de [16](16-dex-keyboard.md): aún no está implementado; si nace de la fila lo decidirá ese spec (ADR-236). Lo mismo las aperturas por teclado de [16](16-dex-keyboard.md).
 - **Cambios de sección:** la cápsula, las filas de «Pantallas», Migradas y Canceladas desde «Más» y «Ver todas» **conservan el deslizamiento vertical** de [17](17-navigation.md) §4.3 (decisión 4). La píldora tampoco cambia.
 - **Selectores del sistema** (selector de archivos y ajustes del sistema): son otra ventana, fuera de la app.
