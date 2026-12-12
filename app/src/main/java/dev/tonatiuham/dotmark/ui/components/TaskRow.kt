@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextDecoration
@@ -34,6 +35,9 @@ import dev.tonatiuham.dotmark.ui.theme.Spacing
 
 /** Child indentation is 24 dp per level (UI-SPEC Spacing), capped at 3 levels (72 dp) on the narrow outer screen. */
 private const val MAX_INDENT_LEVELS = 3
+
+/** Test tag prefix of the card of an entry row; the row key follows. */
+internal const val ENTRY_ROW_TAG_PREFIX = "entryRow|"
 
 /** Minimum row height: the 48 dp touch target (spec 01 section 6). */
 private val MinRowHeight = 48.dp
@@ -59,7 +63,7 @@ fun TaskRow(
     inset: ListInset = ListInset.None,
     morph: MorphEnd? = null,
 ) {
-    EntryRowContainer(depth = row.depth, inset = inset, modifier = modifier) {
+    EntryRowContainer(depth = row.depth, inset = inset, modifier = modifier.testTag(ENTRY_ROW_TAG_PREFIX + row.key)) {
         StateIndicator(kind = row.kind, onTap = onCircleTap)
         EntryBody(
             row = row,

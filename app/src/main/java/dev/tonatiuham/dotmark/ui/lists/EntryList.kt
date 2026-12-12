@@ -27,6 +27,7 @@ import dev.tonatiuham.dotmark.ui.motion.Springs
 import dev.tonatiuham.dotmark.ui.motion.motionSpring
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Radii
+import dev.tonatiuham.dotmark.ui.theme.Spacing
 import java.time.LocalDate
 
 /** Key of the "Ver todas" item; row keys start with a day number, so it never collides with one. */
@@ -34,6 +35,14 @@ private const val SHOW_ALL_KEY = "recent-show-all"
 
 /** Key of the empty-state item. */
 private const val EMPTY_KEY = "empty-state"
+
+/** Test tags of the headers of the home blocks (spec 05 section 3.1.1, ADR-248). */
+internal const val HOME_PENDING_HEADER_TAG = "homeBlock|pending"
+internal const val HOME_NOTES_HEADER_TAG = "homeBlock|notes"
+internal const val HOME_DONE_HEADER_TAG = "homeBlock|done"
+
+/** The small gap between two cards of a list, each a first-level entry with its children (ADR-248). */
+internal val RowCardGap = Spacing.xs
 
 /**
  * One list item per row of [list], keyed by [EntryRow.key] so a write animates as an insert, a delete or a move

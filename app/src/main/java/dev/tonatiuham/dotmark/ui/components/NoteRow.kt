@@ -3,6 +3,7 @@ package dev.tonatiuham.dotmark.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.ui.lists.ListInset
 import dev.tonatiuham.dotmark.ui.morph.MorphEnd
@@ -22,7 +23,7 @@ fun NoteRow(
     inset: ListInset = ListInset.None,
     morph: MorphEnd? = null,
 ) {
-    EntryRowContainer(depth = row.depth, inset = inset, modifier = modifier) {
+    EntryRowContainer(depth = row.depth, inset = inset, modifier = modifier.testTag(ENTRY_ROW_TAG_PREFIX + row.key)) {
         EntryBody(
             row = row,
             dateLabel = dateLabel,
