@@ -268,14 +268,21 @@ class SettingsScreenTest {
         val gone = SETTINGS_RECENT_TAG_PREFIX + file.absolutePath
         rule.onNodeWithTag(gone).assertHasNoClickAction()
         rule.onNodeWithTag(SETTINGS_RECENT_TAG_PREFIX + other.absolutePath).assertHasClickAction()
-        assertEquals(1, count("Quitar"))
+        // The remove button is a small one with no text (spec 15 section 4.1), read "Quitar" and the path (ADR-209).
+        assertEquals(1, removeButtons())
 
         click(SETTINGS_REMOVE_TAG_PREFIX + file.absolutePath)
 
         waitFor { count(gone, byTag = true) == 0 }
-        assertEquals(0, count("Quitar"))
+        assertEquals(0, removeButtons())
         rule.onNodeWithTag(SETTINGS_RECENT_TAG_PREFIX + other.absolutePath).assertIsDisplayed()
     }
+
+    private fun removeButtons(): Int = rule.onAllNodes(
+        androidx.compose.ui.test.SemanticsMatcher("read Quitar and a path") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith("Quitar ") }
+        },
+    ).fetchSemanticsNodes().size
 
     @Test
     fun tappingAnAvailableRecentSwitchesTheActiveFile() {
@@ -529,18 +536,25 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theStoragePermissionIsReadAgainOnResumeAndConcederAccesoOpensTheAllFilesScreen() {
+    fun theStoragePermissionIsReadAgainOnResumeAndConcederAccesoOrAdministrarOpensTheAllFilesScreen() {
         granted = false
         launch("- [ ] una")
         openSettings()
         rule.onNodeWithText("No concedido").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Conceder acceso").performScrollTo().performClick()
+        assertTheAllFilesScreenOpened()
 
         granted = true
         rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         waitFor { count("Concedido") == 1 }
 
-        rule.onNodeWithText("Conceder acceso").performScrollTo().performClick()
+        // Granted, the button is "Administrar" and opens the same screen (spec 15 section 4.1, ADR-245).
+        rule.onNodeWithText("Administrar").performScrollTo().performClick()
+        assertTheAllFilesScreenOpened()
+    }
+
+    private fun assertTheAllFilesScreenOpened() {
         val started = shadowOf(rule.activity.application).nextStartedActivity
         assertEquals(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, started.action)
         assertEquals("package:" + rule.activity.packageName, started.dataString)

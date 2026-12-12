@@ -218,8 +218,16 @@ class MorphFullScreenTest {
         assertEquals("the settings are open", 1, count(SETTINGS_SCREEN_TAG))
     }
 
-    /** The settings come out of their control to [rest] and, left by back, go back to it, and the list is where it was. */
-    private fun assertTheSettingsAreTheirControlGrown(rest: Rect) {
+    /** The back arrow of the settings (spec 15 section 4.1, ADR-245), which does what back does. */
+    private fun tapTheArrow() {
+        rule.onNodeWithContentDescription("Atrás").performClick()
+    }
+
+    /**
+     * The settings come out of their control to [rest] and, left by back or by what [leave] does, go back to it, and the list is
+     * where it was.
+     */
+    private fun assertTheSettingsAreTheirControlGrown(rest: Rect, leave: () -> Unit = ::back) {
         val from = control()
         val title = tagged(SHELL_TITLE_TAG)
 
@@ -228,7 +236,7 @@ class MorphFullScreenTest {
         assertBounds("open", rest, tagged(SETTINGS_SCREEN_TAG))
         assertTrue("it takes a while", opening.filterNotNull().count { it.width < rest.width - 4f } > 3)
 
-        val closing = settingsFlight(::back)
+        val closing = settingsFlight(leave)
         assertBounds("the last frame is the control", from, closing.mapNotNull { it }.last(), tolerance = 2f)
         assertEquals("they are gone", 0, count(SETTINGS_SCREEN_TAG))
         assertBounds("the control is where it was", from, control())
@@ -247,6 +255,19 @@ class MorphFullScreenTest {
     fun theSettingsAreTheirCircleGrownToTheWholeWindowLeftHanded() {
         launch(leftHanded = true)
         assertTheSettingsAreTheirControlGrown(window())
+    }
+
+    @Test
+    fun theBackArrowTakesTheSettingsBackIntoTheirCircleAsBackDoes() {
+        launch()
+        assertTheSettingsAreTheirControlGrown(window(), leave = ::tapTheArrow)
+    }
+
+    @Test
+    @Config(qualifiers = INNER_SCREEN)
+    fun onTwoPanesTheBackArrowTakesTheSettingsBackIntoTheGearAsBackDoes() {
+        launch(PaneLayout.TWO)
+        assertTheSettingsAreTheirControlGrown(tagged(CONTENT_PANE_TAG), leave = ::tapTheArrow)
     }
 
     @Test

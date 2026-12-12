@@ -56,6 +56,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -97,6 +99,26 @@ internal const val SETTINGS_NOTIFICATION_TIME_TAG_PREFIX = "settingsNotification
 internal const val SETTINGS_STEP_DOWN_TAG = "settingsRecentDoneDown"
 internal const val SETTINGS_STEP_UP_TAG = "settingsRecentDoneUp"
 internal const val SETTINGS_STEP_VALUE_TAG = "settingsRecentDoneValue"
+internal const val SETTINGS_CARD_TAG_PREFIX = "settingsCard:"
+internal const val SETTINGS_THEME_TAG = "settingsTheme"
+internal const val SETTINGS_RECENTS_TAG = "settingsRecents"
+
+/** The six glass cards of the screen, in the order of the mockup (spec 15 section 4.1, ADR-245). */
+internal enum class SettingsCard { FILE, PREFERENCES, ACCENT, NOTIFICATIONS, LISTS, STORAGE }
+
+/** Test semantics: the path of the recent the highlight of the active file goes to, or null when none has it. */
+internal val RecentHighlight = SemanticsPropertyKey<String?>("RecentHighlight")
+internal var SemanticsPropertyReceiver.recentHighlight by RecentHighlight
+
+/** Test semantics: whether a control is drawn dimmed (the time of a notification that is off, spec 15 section 4.1). */
+internal val Dimmed = SemanticsPropertyKey<Boolean>("Dimmed")
+internal var SemanticsPropertyReceiver.dimmed by Dimmed
+
+/** What a screen reader says for the back arrow (spec 15 section 4.1, ADR-245). */
+internal const val DESCRIPTION_BACK = "Atrás"
+
+/** The storage button once the permission is granted (spec 15 section 4.1, ADR-245). */
+internal const val ACTION_MANAGE_STORAGE = "Administrar"
 
 /** The copy of the screen (UI-SPEC "Copywriting Contract", spec 15 section 2). */
 internal const val SETTINGS_TITLE = "Configuración"
