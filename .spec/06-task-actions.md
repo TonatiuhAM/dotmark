@@ -75,7 +75,7 @@ De arriba abajo:
 4. **Acciones:** botones en una cuadrícula de **dos columnas**: «Añadir subtarea» (icono de lista), «Añadir subnota» (icono de nota) y, en la segunda fila a la izquierda, «Convertir en nota» o «Convertir en tarea» (icono de flechas de intercambio). Los que no correspondan a la entrada no se muestran y los demás ocupan su sitio en el mismo orden.
 5. **Pie**, con más espacio por encima: **«Borrar»** a la izquierda y **«Guardar cambios»** a la derecha.
 
-Aspecto: [01](01-design.md) §7.2. Qué hace «Guardar cambios», cómo se añaden hijas y cuándo está desactivado cada botón no cambian. La hoja de crear, en [07](07-create-entries.md).
+Aspecto: [01](01-design.md) §7.2. Qué hace «Guardar cambios» y cuándo está desactivado cada botón no cambian. **«Añadir subtarea» o «Añadir subnota» guarda primero** los cambios del panel, como «Convertir» (§3.4.2), y luego abre el panel del hijo; sin cambios no se escribe nada (ADR-251 (c)). La hoja de crear, en [07](07-create-entries.md).
 
 #### 3.4.2 Convertir (ADR-240)
 - **«Convertir en nota»** en una tarea **pendiente** `[ ]`, de cualquier nivel: `- [ ] texto` → `- texto` ([03](03-markdown-format.md) §3.11). **No se ofrece** en una hecha, migrada o cancelada: perderían su estado. Tampoco en una `UNKNOWN`, que perdería su carácter.
@@ -172,6 +172,7 @@ Panel de edición (ADR-239 a ADR-243, fase 5.1):
 
 Respuestas a la revisión (ADR-251):
 - [x] Un toque en «Deshacer» deshace una sola acción; un segundo toque rápido no deshace la siguiente, y el «Deshacer» del aviso siguiente funciona una vez que ese aviso aparece (§3.5).
+- [ ] «Añadir subtarea» o «Añadir subnota» con cambios en el panel los escribe en la línea de la entrada, sin tocar ninguna otra, y abre el panel del hijo; sin cambios no escribe nada (§3.4.1).
 
 ## 8. Preguntas abiertas
 - El texto «Convertida en tarea», la regla de coincidencia y los valores visuales de ADR-242 (b) a (d) (Propuesta); los valores se confirman en la revisión del Fold.
