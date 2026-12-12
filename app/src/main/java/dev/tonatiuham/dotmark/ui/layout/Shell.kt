@@ -82,7 +82,6 @@ import dev.tonatiuham.dotmark.ui.nav.NavForm
 import dev.tonatiuham.dotmark.ui.nav.SectionCapsule
 import dev.tonatiuham.dotmark.ui.nav.SectionIndicatorState
 import dev.tonatiuham.dotmark.ui.nav.SectionMotion
-import dev.tonatiuham.dotmark.ui.nav.TITLE_BLOCK_DP
 import dev.tonatiuham.dotmark.ui.nav.controlsPlacement
 import dev.tonatiuham.dotmark.ui.nav.sectionMotion
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
@@ -133,8 +132,9 @@ internal const val SHELL_LIST_TAG = "entryList"
  * a segment calls [onSection] and "Más" calls [onMore]. The frame also shows the two 52 dp glass circles Configuración
  * ([onSettings]) and Filtros ([onFilter], with the accent dot and the state "Filtro activo" while [filterActive]),
  * Configuración above Filtros with a `space.md` gap, on the same axis (spec 17 §3.2, D12, ADR-174). Where they go
- * follows [controlsPlacement] of the frame's measured height, `listTop` and the navigation-bar inset: under the title block
- * (top edge at `listTop + 52 dp`, UI-SPEC P-3) in their own group that slides off the top edge; at the top of the bottom
+ * follows [controlsPlacement] of the frame's measured height, `listTop` and the navigation-bar inset: at the very top of the
+ * controls' column, level with the title (top edge at `listTop`, ADR-250 (b)), in their own group that slides off the top
+ * edge; at the top of the bottom
  * column, 12 dp above the capsule, when the window is too short for that (ADR-231); or not at all when even that column
  * does not fit (ADR-232). The list keeps no room for them: it starts right under the title, and at rest the circles may be
  * over the first card (spec 17 §3.6, ADR-249 (a)).
@@ -342,8 +342,9 @@ fun <T> ListFrame(
                 // Controls that a scroll hides are nowhere for what they opened to go back to, from the first frame.
                 val originsShown = remember(hide) { { hide.shown } }
                 CompositionLocalProvider(LocalOriginsShown provides originsShown) {
-                    // TOP: under the title, 18 dp from the thumb-side edge, in their own group that slides off the top edge. The
-                    // top padding is inside the visibility so the slide of its full height takes the circles off screen.
+                    // TOP: at the very top of the controls' column, level with the title (ADR-250 (b)), 18 dp from the thumb-side
+                    // edge, in their own group that slides off the top edge. The top padding is inside the visibility so the slide
+                    // of its full height takes the circles off screen.
                     if (placement == ControlsPlacement.TOP) {
                         AnimatedVisibility(
                             visible = hide.shown,
@@ -351,7 +352,7 @@ fun <T> ListFrame(
                             enter = circlesEnter(),
                             exit = circlesExit(),
                         ) {
-                            circles(Modifier.padding(top = listTop + TITLE_BLOCK_DP.dp).edgePadding(thumbSide, ControlsEdge).then(behind))
+                            circles(Modifier.padding(top = listTop).edgePadding(thumbSide, ControlsEdge).then(behind))
                         }
                     }
                     // The padding is inside the visibility so the slide of its full height takes the stack off screen.

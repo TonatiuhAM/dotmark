@@ -1,7 +1,8 @@
 package dev.tonatiuham.dotmark.ui.nav
 
 /**
- * Where the one-pane Configuración and Filtros circles go (spec 17 §3.2 and §6): under the screen title ([TOP]), just above
+ * Where the one-pane Configuración and Filtros circles go (spec 17 §3.2 and §6): at the top, level with the screen title
+ * ([TOP], ADR-250 (b)), just above
  * the capsule in the bottom column ([ABOVE_CAPSULE], ADR-231) or nowhere ([HIDDEN], ADR-232).
  */
 enum class ControlsPlacement { TOP, ABOVE_CAPSULE, HIDDEN }
@@ -33,7 +34,8 @@ internal const val ADD_MARGIN_DP = 16f
  * top is `capsuleTop = windowHeight - navBar - 16 - 56 - 12 - 208` (the "+" margin and size, the stack gap and the capsule).
  *
  * - [ControlsPlacement.TOP] when `listTop + 52 + 52 + 12 + 52 <= capsuleTop`: the title block and the two circles with
- *   their gap end above the capsule (ADR-231 (a)).
+ *   their gap end above the capsule (ADR-231 (a)). The circles now sit level with the title (ADR-250 (b)); the band is kept
+ *   as it was, since a test of the circles alone would leave no window for [ControlsPlacement.ABOVE_CAPSULE].
  * - [ControlsPlacement.ABOVE_CAPSULE] otherwise, when `capsuleTop - 12 - 52 - 12 - 52 >= listTop`: Configuración, gap,
  *   Filtros and gap fit between the list top and the capsule (ADR-231).
  * - [ControlsPlacement.HIDDEN] otherwise: not even the stacked column fits (below about 470 dp), so only the capsule and the
