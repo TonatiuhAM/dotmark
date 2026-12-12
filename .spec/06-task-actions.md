@@ -58,6 +58,7 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
    - Corregir el formato, si la entrada está mal formada ([03](03-markdown-format.md) §3.9).
 3. Al guardar, se reescribe la línea ([03](03-markdown-format.md) §3.11).
 - **Tags propios (ADR-173):** la hoja muestra y guarda los tags propios de la entrada; los que hereda de su padre no se escriben en su línea (ADR-085).
+- **Lo escrito se conserva (ADR-251 (b)):** si el archivo deja de poder leerse un momento con el panel abierto, al volver el panel sigue con su texto; no se escribe nada en el archivo sin que el usuario guarde ([04](04-file-sync.md) §6).
 - **Entrada mal formada (ADR-173):** la hoja solo ofrece las correcciones de [03](03-markdown-format.md) §3.9; la entrada no se edita ni se borra hasta corregirla. Sus correcciones llevan el aspecto de los botones de acción (§3.4.1).
 
 #### 3.4.1 El panel (ADR-239)

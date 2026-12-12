@@ -112,6 +112,7 @@ Si el archivo cambió desde la última lectura:
 | Escritura desde el widget, el tile o "Compartir" | Mismo pipeline. |
 | Aparece un `.sync-conflict` | Aviso; nada más. |
 | Archivo no UTF-8 | Solo lectura y error. |
+| El archivo deja de poder leerse un momento con un panel abierto | Lo escrito en el panel se conserva: al volver el archivo, el panel sigue con su texto. No se escribe nada sin que el usuario guarde (ADR-251 (b)). |
 
 ## 7. Criterios de aceptación
 - [x] La app pide acceso total al almacenamiento y explica por qué.
@@ -124,6 +125,7 @@ Si el archivo cambió desde la última lectura:
 - [x] Se avisa si existen `.sync-conflict` del archivo activo.
 - [x] Un fallo de escritura nunca deja el original truncado o modificado.
 - [x] El parseo no bloquea la UI.
+- [ ] Lo escrito en un panel se conserva si el archivo deja de poder leerse un momento y vuelve; el archivo no se toca sin guardar (ADR-251 (b)).
 
 ## 8. Preguntas abiertas
 - **Huella justo antes del rename:** la huella se comprueba al releer (§3.4 paso 2) pero no se vuelve a comprobar justo antes del rename (OQ9). ¿Hace falta?
@@ -132,4 +134,4 @@ Si el archivo cambió desde la última lectura:
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-08
+- **Última actualización:** 2026-12-12
