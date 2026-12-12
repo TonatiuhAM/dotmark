@@ -111,6 +111,8 @@ class ListSlideTest {
 
     private fun settingsTop(): Float = rule.onNodeWithTag(SETTINGS_SCREEN_TAG).fetchSemanticsNode().boundsInRoot.top
 
+    private fun settingsWidth(): Float = rule.onNodeWithTag(SETTINGS_SCREEN_TAG).fetchSemanticsNode().boundsInRoot.width
+
     private fun settingsShown(): Int = rule.onAllNodesWithTag(SETTINGS_SCREEN_TAG).fetchSemanticsNodes().size
 
     private fun plusCount(): Int = rule.onAllNodesWithContentDescription("Agregar").fetchSemanticsNodes().size
@@ -238,12 +240,15 @@ class ListSlideTest {
         val rest = titleTop("Pendientes")
         navigate(viewModel, Screen.Settings)
         val settingsRest = settingsTop()
+        val settingsRestWidth = settingsWidth()
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
         assertEquals(listOf("Pendientes"), titles())
 
         navigatePaused(viewModel, Screen.Settings)
-        assertTrue("the settings are on their way to the top", settingsTop() > settingsRest + 1f)
+        // They grow out of the Configuración circle, which is at the very top on one pane (ADR-250 (b)), so it is their
+        // width, not their top, that shows them on their way.
+        assertTrue("the settings are on their way to their full size", settingsWidth() < settingsRestWidth - 1f)
         assertEquals("what is under them is not read", emptyList<String>(), titles())
         runToIdle()
         assertEquals(settingsRest, settingsTop(), 0.5f)
