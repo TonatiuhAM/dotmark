@@ -15,7 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -42,6 +46,31 @@ internal const val ENTRY_ROW_TAG_PREFIX = "entryRow|"
 /** Minimum row height: the 48 dp touch target (spec 01 section 6). */
 private val MinRowHeight = 48.dp
 
+/**
+ * Where a row is in the card of its first-level entry (spec 05 section 3.1.1, ADR-248): a card is that entry with its children,
+ * so it is rounded only at the top of its [first] row and at the bottom of its [last] one; a row that is both is a card alone.
+ */
+@Immutable
+data class CardPart(val first: Boolean, val last: Boolean) {
+    /** The shape of this part of the card: `radius.row` at the card's own top and bottom, square where it goes on. */
+    val shape: Shape
+        get() = when {
+            first && last -> AloneShape
+            first -> TopShape
+            last -> BottomShape
+            else -> RectangleShape
+        }
+
+    companion object {
+        /** A card of one row. */
+        val Alone = CardPart(first = true, last = true)
+    }
+}
+
+private val AloneShape = RoundedCornerShape(Radii.row)
+private val TopShape = RoundedCornerShape(topStart = Radii.row, topEnd = Radii.row)
+private val BottomShape = RoundedCornerShape(bottomStart = Radii.row, bottomEnd = Radii.row)
+
 /** The indentation of an entry at [depth]: 24 dp per level, visually capped at 3 levels. */
 internal fun rowIndent(depth: Int): Dp = Spacing.xl * depth.coerceIn(0, MAX_INDENT_LEVELS)
 
@@ -62,8 +91,16 @@ fun TaskRow(
     modifier: Modifier = Modifier,
     inset: ListInset = ListInset.None,
     morph: MorphEnd? = null,
+    part: CardPart = CardPart.Alone,
+    fill: Color = Color.Unspecified,
 ) {
-    EntryRowContainer(depth = row.depth, inset = inset, modifier = modifier.testTag(ENTRY_ROW_TAG_PREFIX + row.key)) {
+    EntryRowContainer(
+        depth = row.depth,
+        inset = inset,
+        modifier = modifier.testTag(ENTRY_ROW_TAG_PREFIX + row.key),
+        shape = part.shape,
+        fill = fill,
+    ) {
         StateIndicator(kind = row.kind, onTap = onCircleTap)
         EntryBody(
             row = row,
@@ -80,7 +117,8 @@ fun TaskRow(
 }
 
 /**
- * The shared container of task and note rows: `radius.row`, `surface` fill, indentation by depth, 48 dp minimum. The
+ * The shared container of task and note rows: the [shape] of its part of the card (`radius.row` alone), the [fill] of the card
+ * (`surface` when unspecified, the glass tint of the cards), indentation by depth, 48 dp minimum. The
  * [inset]'s start is added to the indentation, inside the background, so on one pane left-handed the whole content (the
  * indicator and the body) moves off the controls floating on the left while the background still reaches the edge
  * (spec 17 §3.6, ADR-233); its end goes on the body's text ([EntryBody]'s `endInset`).
@@ -90,6 +128,8 @@ internal fun EntryRowContainer(
     depth: Int,
     modifier: Modifier,
     inset: ListInset = ListInset.None,
+    shape: Shape = AloneShape,
+    fill: Color = Color.Unspecified,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = LocalDotmarkColors.current
@@ -97,8 +137,8 @@ internal fun EntryRowContainer(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = MinRowHeight)
-            .clip(RoundedCornerShape(Radii.row))
-            .background(colors.surface)
+            .clip(shape)
+            .background(if (fill.isSpecified) fill else colors.surface)
             .padding(start = rowIndent(depth) + inset.start),
         verticalAlignment = Alignment.Top,
         content = content,

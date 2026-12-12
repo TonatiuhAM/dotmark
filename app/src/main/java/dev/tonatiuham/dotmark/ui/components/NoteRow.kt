@@ -22,8 +22,16 @@ fun NoteRow(
     modifier: Modifier = Modifier,
     inset: ListInset = ListInset.None,
     morph: MorphEnd? = null,
+    part: CardPart = CardPart.Alone,
+    fill: Color = Color.Unspecified,
 ) {
-    EntryRowContainer(depth = row.depth, inset = inset, modifier = modifier.testTag(ENTRY_ROW_TAG_PREFIX + row.key)) {
+    EntryRowContainer(
+        depth = row.depth,
+        inset = inset,
+        modifier = modifier.testTag(ENTRY_ROW_TAG_PREFIX + row.key),
+        shape = part.shape,
+        fill = fill,
+    ) {
         EntryBody(
             row = row,
             dateLabel = dateLabel,

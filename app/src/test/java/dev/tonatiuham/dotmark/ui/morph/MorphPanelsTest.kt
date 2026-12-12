@@ -665,11 +665,14 @@ class MorphPanelsTest {
             assertEquals("after $after frames nothing is open", listOf(null, null), listOf(editPanel(), rule.surfaceBounds(CONFIRM_TASK)))
             assertEquals(0, rule.onAllNodesWithTag(SHEET_SCRIM_TAG).fetchSemanticsNodes().size)
 
-            // It opens before the edit panel has.
+            // It opens before the edit panel has: the tap is on "Añadir subtarea" where it is at that frame. Where it will rest
+            // is, in the middle of the flight, on whatever of the panel passes there, which with the home blocks (ADR-248) can
+            // be another button of it, seen already.
             rule.mainClock.autoAdvance = false
             rowOf("uno").performClick()
             frames(after + 14)
-            rule.onRoot().performTouchInput { click(button) }
+            val now = clickable(ACTION_ADD_SUBTASK).fetchSemanticsNode().boundsInRoot.center
+            rule.onRoot().performTouchInput { click(now) }
             rule.mainClock.autoAdvance = true
             rule.waitForIdle()
             if (viewModel.composer.value != null) {

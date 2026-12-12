@@ -39,6 +39,7 @@ import dev.tonatiuham.dotmark.ui.lists.HOME_DONE_HEADER_TAG
 import dev.tonatiuham.dotmark.ui.lists.HOME_NOTES_HEADER_TAG
 import dev.tonatiuham.dotmark.ui.lists.HOME_PENDING_HEADER_TAG
 import dev.tonatiuham.dotmark.ui.lists.RowCardGap
+import dev.tonatiuham.dotmark.ui.lists.notesAmber
 import dev.tonatiuham.dotmark.ui.morph.windowPixels
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import dev.tonatiuham.dotmark.ui.theme.dotmarkColors
@@ -344,11 +345,12 @@ class HomeBlocksUiTest {
         val notes = header(HOME_NOTES_HEADER_TAG).boundsInRoot
         val y = notes.center.y.toInt()
         val inCard = pixels.getPixel((notes.left + px(4f)).toInt(), y)
-        val tint = tintOf(inCard, colors.surface, colors.warning)
+        val amber = notesAmber(colors)
+        val tint = tintOf(inCard, colors.surface, amber)
         assertTrue("$theme: the notes card is the glass of the cards with a subtle amber tint, 10 to 15 %: $tint", tint in 0.09f..0.16f)
 
         val note = card("una nota")
-        val tintUnder = tintOf(pixels.getPixel((note.left + px(4f)).toInt(), note.center.y.toInt()), colors.surface, colors.warning)
+        val tintUnder = tintOf(pixels.getPixel((note.left + px(4f)).toInt(), note.center.y.toInt()), colors.surface, amber)
         assertTrue("$theme: the note sits on the same amber card: $tintUnder", tintUnder in 0.09f..0.16f)
 
         val row = card("uno")
@@ -356,8 +358,8 @@ class HomeBlocksUiTest {
             "$theme: a task card has no amber",
             near(pixels.getPixel((row.left + px(4f)).toInt(), row.center.y.toInt()), colors.surface, 0.02f),
         )
-        assertTrue("$theme: the notes icon is amber", pixelsIn(pixels, notes, colors.warning) > 20)
-        assertEquals("$theme: the Pendientes header has no amber", 0, pixelsIn(pixels, header(HOME_PENDING_HEADER_TAG).boundsInRoot, colors.warning))
+        assertTrue("$theme: the notes icon is amber", pixelsIn(pixels, notes, amber) > 20)
+        assertEquals("$theme: the Pendientes header has no amber", 0, pixelsIn(pixels, header(HOME_PENDING_HEADER_TAG).boundsInRoot, amber))
         assertEquals("$theme: no \"Nota\" chip", 0, count(hasText("Nota")))
     }
 
@@ -375,8 +377,9 @@ class HomeBlocksUiTest {
         launch()
         val colors = dotmarkColors(true, Accent.BLUE)
         val pixels = windowPixels(rule.activity)
-        val count = rule.onNode(hasTestTag("$HOME_NOTES_HEADER_TAG|count"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertTrue("the count is amber", pixelsIn(pixels, count, colors.warning) > 10)
+        // The title text is "Notas" in textPrimary and "· N" in amber: what is amber in it is the count.
+        val title = rule.onNode(hasTestTag("$HOME_NOTES_HEADER_TAG|title"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("the count is amber", pixelsIn(pixels, title, notesAmber(colors)) > 10)
     }
 
     @Test

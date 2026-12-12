@@ -30,6 +30,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -154,13 +155,15 @@ private class ThresholdFlingBehavior(
  * "Cancelar" on pending and unknown rows, "Desmigrar" on `[>]` and "Descancelar" on `[-]` and `[/]` (ADR-162); they
  * call [onSwipe] like the swipe and play no haptic (ADR-164). The actions are attached to the focusable body of the content
  * with [swipeCustomActions], because that is the node TalkBack focuses. A change of the window (fold, unfold or resize) while a
- * swipe is in progress cancels the gesture: the row returns to rest and [onSwipe] is not called (ADR-163).
+ * swipe is in progress cancels the gesture: the row returns to rest and [onSwipe] is not called (ADR-163). The background
+ * the drag reveals has the [shape] of the row's part of its card (ADR-248).
  */
 @Composable
 fun SwipeRow(
     kind: RowKind,
     onSwipe: (SwipeAction) -> Unit,
     modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(Radii.row),
     content: @Composable () -> Unit,
 ) {
     val directions = swipeDirectionsFor(kind)
@@ -245,7 +248,7 @@ fun SwipeRow(
     ) {
         val backgroundAction = if (side > 0) directions.right else if (side < 0) directions.left else null
         if (backgroundAction != null) {
-            SwipeBackground(action = backgroundAction, crossed = crossed, modifier = Modifier.matchParentSize())
+            SwipeBackground(action = backgroundAction, crossed = crossed, modifier = Modifier.matchParentSize(), shape = shape)
         }
         Box(
             Modifier.offset {
@@ -286,7 +289,12 @@ private fun anchorsFor(directions: SwipeDirections, width: Float): DraggableAnch
  * only when [action] is non-null.
  */
 @Composable
-fun SwipeBackground(action: SwipeAction, crossed: Boolean, modifier: Modifier = Modifier) {
+fun SwipeBackground(
+    action: SwipeAction,
+    crossed: Boolean,
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(Radii.row),
+) {
     val colors = LocalDotmarkColors.current
     val towardEnd = action == SwipeAction.MIGRATE || action == SwipeAction.UNMIGRATE
     val fill by animateFloatAsState(
@@ -302,7 +310,7 @@ fun SwipeBackground(action: SwipeAction, crossed: Boolean, modifier: Modifier = 
     val base = if (towardEnd) colors.stateMigrated else colors.stateCancelled
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(Radii.row))
+            .clip(shape)
             .background(base.copy(alpha = fill)),
         contentAlignment = if (towardEnd) Alignment.CenterStart else Alignment.CenterEnd,
     ) {

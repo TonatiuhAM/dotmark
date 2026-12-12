@@ -176,3 +176,30 @@ internal fun DrawScope.drawCheckedCircleIcon(color: Color, ink: Color, strokeWid
     }
     drawPath(path, ink, style = Stroke(strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
+
+/**
+ * The Pendientes block of the home (spec 05 section 3.1.1, `event_available`): a calendar, its two rings and its top bar, with
+ * a check on its page.
+ */
+internal fun DrawScope.drawCalendarCheckIcon(color: Color, strokeWidth: Float) {
+    stroke(
+        color,
+        strokeWidth,
+        grid {
+            move(6f, 5f)
+            line(18f, 5f)
+            curve(19.4f, 5f, 20.5f, 6.1f, 20.5f, 7.5f)
+            line(20.5f, 18f)
+            curve(20.5f, 19.4f, 19.4f, 20.5f, 18f, 20.5f)
+            line(6f, 20.5f)
+            curve(4.6f, 20.5f, 3.5f, 19.4f, 3.5f, 18f)
+            line(3.5f, 7.5f)
+            curve(3.5f, 6.1f, 4.6f, 5f, 6f, 5f)
+            close()
+        },
+    )
+    polyline(color, strokeWidth, 3.5f to 9.5f, 20.5f to 9.5f)
+    polyline(color, strokeWidth, 8f to 3f, 8f to 6.5f)
+    polyline(color, strokeWidth, 16f to 3f, 16f to 6.5f)
+    polyline(color, strokeWidth, 8.5f to 15f, 11f to 17.5f, 15.5f to 13f)
+}

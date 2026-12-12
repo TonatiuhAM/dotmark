@@ -148,6 +148,7 @@ class ArchitectureGuardTest {
         "components/TagPill.kt" to Motion("a tag that is assigned or removed", "animateFloatAsState" to 2),
         "sheets/TagField.kt" to Motion("the pills as they change order", "animateItem" to 1),
         "lists/EntryList.kt" to Motion("the rows as they change place", "animateItem" to 2),
+        "lists/HomeBlocks.kt" to Motion("the headers of the home blocks as the rows change place", "animateItem" to 3),
         "nav/SectionCapsule.kt" to Motion("a drag on the capsule", "animateFloatAsState" to 1),
         "nav/SectionIndicatorState.kt" to Motion("the pill of the section", "Animatable" to 2),
         "nav/SectionName.kt" to Motion(

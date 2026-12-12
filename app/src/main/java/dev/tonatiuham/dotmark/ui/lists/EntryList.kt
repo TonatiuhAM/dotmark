@@ -2,7 +2,9 @@ package dev.tonatiuham.dotmark.ui.lists
 
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
@@ -14,6 +16,8 @@ import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.tags.TagSection
+import dev.tonatiuham.dotmark.domain.projection.topLevelCount
+import dev.tonatiuham.dotmark.ui.components.CardPart
 import dev.tonatiuham.dotmark.ui.components.NoteRow
 import dev.tonatiuham.dotmark.ui.components.SectionHeader
 import dev.tonatiuham.dotmark.ui.components.ShowAllButton
@@ -61,10 +65,20 @@ fun LazyListScope.entryRows(
     inset: ListInset = ListInset.None,
     opens: Boolean = true,
 ) {
-    items(list.rows, key = { it.key }) { row ->
-        EntryItem(row, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens)
+    val parts = cardParts(list.rows)
+    itemsIndexed(list.rows, key = { _, row -> row.key }) { at, row ->
+        EntryItem(row, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens, parts[at], gapAbove = at > 0)
     }
 }
+
+/**
+ * The part each of [rows] is of its card (ADR-248): a first-level row starts a card, and the card ends before the next one.
+ * A list's rows come each first-level entry followed by the rows under it, so depth 0 is where a card starts.
+ */
+internal fun cardParts(rows: List<EntryRow>): List<CardPart> =
+    rows.indices.map { at ->
+        CardPart(first = at == 0 || rows[at].depth == 0, last = at == rows.lastIndex || rows[at + 1].depth == 0)
+    }
 
 /** Key prefix of the section header items; row keys start with a day number or a tag name plus `/`, so it never collides. */
 private const val HEADER_KEY_PREFIX = "header|"
@@ -100,7 +114,8 @@ fun LazyListScope.groupedRows(
                 modifier = Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy)).listInset(inset),
             )
         }
-        items(section.rows, key = { it.key }) { row ->
+        val parts = cardParts(section.rows)
+        itemsIndexed(section.rows, key = { _, row -> row.key }) { at, row ->
             EntryItem(
                 row = row,
                 dateLabel = dateLabel,
@@ -110,6 +125,8 @@ fun LazyListScope.groupedRows(
                 onBodyClick = { onBodyClick(it.withoutSection()) },
                 inset = inset,
                 opens = opens,
+                part = parts[at],
+                gapAbove = at > 0,
             )
         }
     }
@@ -122,9 +139,10 @@ private fun EntryRow.withoutSection(): EntryRow = copy(key = key.substringAfter(
 internal fun isItemOf(item: String, row: EntryRow): Boolean = item == row.key || item.substringAfter('/') == row.key
 
 /**
- * The recent-done block of Pendientes (spec 05 section 3.1): the rows of [list] (the done tasks of
- * `Projections.recentDone`) followed by "Ver todas". An empty [list] emits nothing, so neither the block nor the button
- * shows with N = 0 or without done tasks. Every row and "Ver todas" take [inset] (spec 17 §3.6).
+ * The recent-done block of Pendientes (spec 05 section 3.1): its header when it has a [limit] (the blocks of the home, spec 05
+ * section 3.1.1; null in the group-by-tag mode, which has no blocks), the rows of [list] (the done tasks of
+ * `Projections.recentDone`) and "Ver todas". An empty [list] emits nothing, so neither the block nor the button shows with
+ * N = 0 or without done tasks. The header, every row and "Ver todas" take [inset] (spec 17 §3.6).
  */
 fun LazyListScope.recentDoneBlock(
     list: ProjectedList,
@@ -136,8 +154,10 @@ fun LazyListScope.recentDoneBlock(
     onShowAll: () -> Unit,
     inset: ListInset = ListInset.None,
     opens: Boolean = true,
+    limit: Int? = null,
 ) {
     if (list.rows.isEmpty()) return
+    if (limit != null) recentDoneHeader(limit, list.rows.topLevelCount(), inset)
     entryRows(list, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens)
     item(key = SHOW_ALL_KEY) { ShowAllButton(onClick = onShowAll, modifier = Modifier.listInset(inset)) }
 }
@@ -159,7 +179,7 @@ fun LazyListScope.filterEmptyStateItem(onClear: () -> Unit, inset: ListInset = L
 }
 
 @Composable
-private fun LazyItemScope.EntryItem(
+internal fun LazyItemScope.EntryItem(
     row: EntryRow,
     dateLabel: (LocalDate) -> String,
     tagColor: (String) -> Color,
@@ -168,8 +188,13 @@ private fun LazyItemScope.EntryItem(
     onBodyClick: (EntryRow) -> Unit,
     inset: ListInset,
     opens: Boolean,
+    part: CardPart,
+    gapAbove: Boolean,
+    fill: Color = Color.Unspecified,
 ) {
-    val modifier = Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy))
+    // The item is the card part and, above the first row of every card but the list's first, the gap (ADR-248). The gap is
+    // outside the row: the row is the card, which its edit panel comes out of and goes back to (spec 18 section 3.3).
+    val gap = if (part.first && gapAbove) Modifier.padding(top = RowCardGap) else Modifier
     val label = dateLabel(row.date)
     val host = LocalMorphHost.current
     // Only the card that was tapped shares anything with its panel: every other row has nothing more to lay out or draw, and
@@ -182,19 +207,37 @@ private fun LazyItemScope.EntryItem(
         if (opens) host?.openFromCard(row.key)
         onBodyClick(row)
     }
-    if (row.kind is RowKind.Note) {
-        NoteRow(
-            row = row,
-            dateLabel = label,
-            tagColor = tagColor,
-            onBodyClick = open,
-            modifier = modifier.then(source),
-            inset = inset,
-            morph = morph,
-        )
-    } else if (row.kind is RowKind.Task) {
-        // Only task rows swipe (D-06): context rows too, by their own state. Notes and malformed entries never do.
-        SwipeRow(kind = row.kind, onSwipe = { onSwipe(row, it) }, modifier = modifier) {
+    Box(Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy)).then(gap)) {
+        if (row.kind is RowKind.Note) {
+            NoteRow(
+                row = row,
+                dateLabel = label,
+                tagColor = tagColor,
+                onBodyClick = open,
+                modifier = source,
+                inset = inset,
+                morph = morph,
+                part = part,
+                fill = fill,
+            )
+        } else if (row.kind is RowKind.Task) {
+            // Only task rows swipe (D-06): context rows too, by their own state. Notes and malformed entries never do.
+            SwipeRow(kind = row.kind, onSwipe = { onSwipe(row, it) }, shape = part.shape) {
+                TaskRow(
+                    row = row,
+                    dateLabel = label,
+                    tagColor = tagColor,
+                    onCircleTap = { onCircleTap(row) },
+                    onBodyClick = open,
+                    onFix = open,
+                    modifier = source,
+                    inset = inset,
+                    morph = morph,
+                    part = part,
+                    fill = fill,
+                )
+            }
+        } else {
             TaskRow(
                 row = row,
                 dateLabel = label,
@@ -205,19 +248,9 @@ private fun LazyItemScope.EntryItem(
                 modifier = source,
                 inset = inset,
                 morph = morph,
+                part = part,
+                fill = fill,
             )
         }
-    } else {
-        TaskRow(
-            row = row,
-            dateLabel = label,
-            tagColor = tagColor,
-            onCircleTap = { onCircleTap(row) },
-            onBodyClick = open,
-            onFix = open,
-            modifier = modifier.then(source),
-            inset = inset,
-            morph = morph,
-        )
     }
 }

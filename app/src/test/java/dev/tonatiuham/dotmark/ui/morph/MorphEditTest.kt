@@ -87,6 +87,7 @@ import dev.tonatiuham.dotmark.ui.glass.LocalGlassBackend
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
+import dev.tonatiuham.dotmark.ui.lists.HOME_NOTES_HEADER_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.DELETE_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
@@ -372,6 +373,8 @@ class MorphEditTest {
 
     /** A tap on a card composes again its own row and not every row of the list on the screen (review IN-02). */
     @Test
+    // Tall enough for eight rows under the circles' room (ADR-247), the Pendientes header and the gaps of the cards (ADR-248).
+    @Config(qualifiers = "w411dp-h1000dp")
     fun aTapOnACardDoesNotComposeTheOtherRowsAgain() {
         launch(*(1..12).map { "- [ ] tarea $it" }.toTypedArray())
         val rows = rule.onAllNodes(isARow).fetchSemanticsNodes().size
@@ -401,8 +404,9 @@ class MorphEditTest {
     }
 
     @Test
-    // Tall enough for the recent block to be in sight under the circles' room (ADR-247) without a scroll.
-    @Config(qualifiers = "w411dp-h1100dp")
+    // Tall enough for the recent block to be in sight under the circles' room (ADR-247) and the block headers (ADR-248)
+    // without a scroll.
+    @Config(qualifiers = "w411dp-h1300dp")
     fun theCardOfADoneTaskInTheRecentBlockBecomesThePanel() {
         launch(*journal)
         assertTheCardBecomesThePanel("hecha", close = ::back)
@@ -1071,7 +1075,11 @@ class MorphEditTest {
         val closing = writingFlight(EDIT) { tapInPanel("Convertir en nota") }
 
         assertClosesTo(card("dos"), closing, EDIT)
-        assertEquals("it starts where the task did", card.topLeft, card("dos").topLeft)
+        // A first-level note of the home is in the Notas block (spec 05 section 3.1.1, ADR-248): the card is now the first one
+        // of the notes card, under its header, at the same left edge.
+        val notes = rule.onNodeWithTag(HOME_NOTES_HEADER_TAG).fetchSemanticsNode().boundsInRoot
+        assertEquals("it is the first note of the notes card", notes.bottom, card("dos").top, 1f)
+        assertEquals("it starts at the edge the task did", card.left, card("dos").left, 1f)
         assertEquals("it is a note now", 3, circles())
         assertChanged(before, listOf("- [ ] dos"), listOf("- dos"))
         assertNull("nothing is open", viewModel.editTarget.value)

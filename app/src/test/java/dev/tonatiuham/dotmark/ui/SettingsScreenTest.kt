@@ -19,6 +19,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -219,8 +221,10 @@ class SettingsScreenTest {
         rule.onNodeWithText("nota del día").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToNode(hasText("Ver todas"))
         rule.onNodeWithText("Ver todas").assertIsDisplayed()
-        // Back at the top, the controls the scroll hid are there again.
+        // Back at the top, the controls the scroll hid are there again. With the block headers (ADR-248) the list is long enough
+        // to hide them, so it goes back up as a finger takes it, which shows them.
         rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToNode(hasTestTag(SHELL_TITLE_TAG))
+        rule.onNodeWithTag(SHELL_LIST_TAG).performTouchInput { swipeDown() }
         rule.mainClock.advanceTimeBy(2_000)
         rule.waitForIdle()
         openSettings()

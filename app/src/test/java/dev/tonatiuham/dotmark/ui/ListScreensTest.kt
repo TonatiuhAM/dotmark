@@ -127,6 +127,8 @@ class ListScreensTest {
     @Test
     fun settingTheRecentDoneCountToZeroHidesTheBlockAndVerTodasWithoutARestart() {
         launch("- [x] hecha uno", "- [ ] pendiente")
+        // The rows start under the circles' room (ADR-247) and the blocks have headers (ADR-248): the block is scrolled to.
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToNode(hasText("Ver todas"))
         rule.onNodeWithText("Ver todas").assertIsDisplayed()
         rule.onNodeWithText("hecha uno").assertIsDisplayed()
 
@@ -142,11 +144,12 @@ class ListScreensTest {
         launch("- [x] hecha uno", "- [x] hecha dos", "- [x] hecha tres")
         runBlocking { preferences.setRecentDoneCount(2) }
 
+        // The block is under the empty state and its header (ADR-248): it is scrolled to before it is counted.
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToNode(hasText("Ver todas"))
         rule.waitUntil(5_000) { count("hecha tres") == 0 }
         // Same day, file order: the first two done tasks remain.
         assertEquals(1, count("hecha uno"))
         assertEquals(1, count("hecha dos"))
-        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToNode(hasText("Ver todas"))
         rule.onNodeWithText("Ver todas").assertIsDisplayed()
     }
 

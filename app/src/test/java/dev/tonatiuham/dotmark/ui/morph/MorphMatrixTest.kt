@@ -23,6 +23,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performSemanticsAction
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.ui.components.ACTION_REVIEW
@@ -274,6 +276,15 @@ internal val Openings: List<Opening> = listOf(
         titled = MATRIX_EDIT,
         shows = hasTestTag(EDIT_TEXT_TAG) and hasText("muchas"),
         origin = { card("muchas") },
+        // With the Pendientes header and the gaps of the cards (ADR-248) the card would reach where its panel docks: the list is
+        // dragged up first by a slow swipe, which hides the controls, so that nothing is over it, as for every other card of the
+        // table.
+        arrive = {
+            rule.onNodeWithTag(SHELL_LIST_TAG).performTouchInput {
+                swipeUp(startY = height * 0.8f, endY = height * 0.8f - 200f, durationMillis = 1_000)
+            }
+            rule.waitForIdle()
+        },
         tap = { row("muchas").performClick() },
         opensWithout = {
             tapAndWait(row("muchas"))

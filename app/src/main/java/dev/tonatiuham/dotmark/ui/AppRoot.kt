@@ -38,7 +38,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ProblemKind
+import dev.tonatiuham.dotmark.domain.projection.HomeBlocks
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
+import dev.tonatiuham.dotmark.domain.projection.homeBlocks
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.tags.TagSection
 import dev.tonatiuham.dotmark.domain.tags.tagAccent
@@ -70,6 +72,7 @@ import dev.tonatiuham.dotmark.ui.lists.groupedRows
 import dev.tonatiuham.dotmark.ui.lists.isItemOf
 import dev.tonatiuham.dotmark.ui.lists.listInset
 import dev.tonatiuham.dotmark.ui.lists.listInsetFor
+import dev.tonatiuham.dotmark.ui.lists.homeBlockRows
 import dev.tonatiuham.dotmark.ui.lists.recentDoneBlock
 import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
 import dev.tonatiuham.dotmark.ui.morph.LocalOriginsShown
@@ -503,6 +506,8 @@ internal fun EntriesScreen(
     val discardIsNote by viewModel.discardIsNote.collectAsStateWithLifecycle()
     val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
     val tagColor = { name: String -> tagAccent(name).color() }
+    // The N of "Terminadas recientes (últimas N)": the stored setting (spec 05 section 3.1).
+    val recentLimit = viewModel.settings.collectAsStateWithLifecycle().value.recentDoneCount
     // Each screen keeps its own filter and group mode (spec 09 section 3.3 point 6, ADR-092).
     val views by viewModel.views.collectAsStateWithLifecycle()
     val view = views.getValue(screen.viewKey)
@@ -598,6 +603,18 @@ internal fun EntriesScreen(
                     inset = inset,
                     opens = shownScreen == screen,
                 )
+            } else if (shownScreen == Screen.Home) {
+                // The home in its blocks (spec 05 section 3.1.1, ADR-248); the gestures act on the whole list they come from.
+                homeBlockRows(
+                    blocks = shown.blocks,
+                    dateLabel = viewModel::dateLabel,
+                    tagColor = tagColor,
+                    onCircleTap = { row -> viewModel.onCircleTap(shownList, row) },
+                    onSwipe = { row, action -> viewModel.onSwipe(shownList, row, action) },
+                    onBodyClick = { row -> viewModel.openEdit(shownList, row) },
+                    inset = inset,
+                    opens = shownScreen == screen,
+                )
             } else {
                 entryRows(
                     list = shownList,
@@ -622,6 +639,8 @@ internal fun EntriesScreen(
                     onShowAll = viewModel::showAll,
                     inset = inset,
                     opens = shownScreen == screen,
+                    // Its header is one of the home blocks, which the group-by-tag mode does not have (spec 05 section 3.1.1).
+                    limit = recentLimit.takeIf { !shown.view.grouped },
                 )
             }
         },
@@ -673,7 +692,10 @@ internal class EntriesSection(
     val filteredEmpty: Boolean,
     val view: ScreenView,
     val recentDone: ProjectedList?,
-)
+) {
+    /** The home's [list] in its blocks (spec 05 section 3.1.1), split once per snapshot and only where it is shown. */
+    val blocks: HomeBlocks by lazy(LazyThreadSafetyMode.NONE) { homeBlocks(list) }
+}
 
 /**
  * The "Más" popover of the one-pane screens with the arguments its hosts share, so the entry and read-only screens cannot

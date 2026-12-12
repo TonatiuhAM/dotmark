@@ -184,8 +184,11 @@ class ControlsClearanceTest {
         // Where the text ends is unchanged: ListMarginTest (12 dp more, 104 dp from the window's edge).
     }
 
+    /** The top of the first item after the title: a row's body or, on Pendientes, the header of its first block (ADR-248). */
     private fun firstBodyTop(): Float =
-        rule.onAllNodes(inList and hasClickAction()).fetchSemanticsNodes().filter(::visible).minOf { it.boundsInRoot.top }
+        rule.onAllNodes(inList and (hasClickAction() or blockHeader)).fetchSemanticsNodes().filter(::visible).minOf { it.boundsInRoot.top }
+
+    private val blockHeader = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and !hasTestTag(SHELL_TITLE_TAG)
 
     @Test
     fun rightHandedAtRestTheFirstItemStarts12dpUnderFiltros() {
