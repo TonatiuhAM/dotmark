@@ -43,7 +43,7 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 - Con teclado físico, Enter confirma ([16](16-dex-keyboard.md)).
 - **Campo de tags y teclado (ADR-173):** un Enter de teclado físico confirma en el campo de texto y, en el campo de tags, confirma el tag escrito. El «Listo» del teclado en pantalla oculta el teclado y, en el campo de tags, confirma además el tag escrito, como Enter; si no es válido, muestra el error y lo deja escrito (ADR-243). Con el campo de tags vacío, la fila muestra los elegidos y después todos los demás (ADR-239). **Lo que siga escrito en el campo de tags sin confirmar no es un tag** (ADR-243): un tag solo se añade tocando una píldora («+ Crear» incluida) o con espacio, Enter o «Listo»; al confirmar, lo demás se descarta sin aviso, en el compositor y en el de hijas.
 - **Tags y botones del panel nuevo (ADR-239):** el compositor, también el de hijas, usa la misma fila de tags que la edición ([06](06-task-actions.md) §3.4.1, puntos 2 y 3): sustituye al desplegable y a los chips. El botón de confirmar conserva su texto y su acción, con el relleno de acento. No hay «Borrar» ni acciones; el interruptor tarea/nota es el de hoy y hace de «Crear como nota» (desde ADR-252, el selector segmentado de §4.1).
-- **Compositor de hijas (ADR-173):** reutiliza «Agregar tarea» o «Agregar nota» según el tipo elegido; desde ADR-252 lleva el diseño de §4.1 con el título «Crear» (propuesta).
+- **Compositor de hijas (ADR-173):** reutiliza «Agregar tarea» o «Agregar nota» según el tipo elegido; desde ADR-252 lleva el diseño de §4.1 con el título «Crear».
 - **Cerrar una hoja (ADR-173):** tocar el velo o atrás cierra la hoja y descarta lo escrito, sin pedir confirmación.
 
 ### 4.1 Rediseño del panel «Crear» (Aprobado, 2026-12-12, fase 5.1, ADR-252)
@@ -68,8 +68,8 @@ De arriba abajo:
   - Los campos son de vidrio, un nivel más claro que el panel, con borde fino; el campo con el foco lleva el borde de acento.
   - El espaciado entre bloques es generoso, como en el mockup.
 - **Cerrar:** la «×», atrás, tocar el velo o arrastrar la barrita cierran con el morph de vuelta al «+» y descartan lo escrito sin preguntar, como hoy (ADR-173).
-- **Propuestas, por confirmar en el Fold:**
-  - El velo sigue sin desenfoque (ADR-238), como se ve en el mockup.
+- **Confirmado por el usuario (ADR-252):**
+  - El velo sigue sin desenfoque (ADR-238), como en el mockup.
   - El compositor de hijas («Añadir subtarea» o «Añadir subnota» desde editar) usa el mismo diseño y el mismo título «Crear».
 
 ## 5. Datos y dependencias
