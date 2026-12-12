@@ -53,8 +53,8 @@ import java.io.File
 import java.time.LocalDate
 
 /**
- * The long-press menu of a task (spec 06 §3.4.4, ADR-250 (c)) end to end over a real temp file: holding a pending or unknown
- * task opens the anchored menu "Opciones" with "Marcar como terminada", which writes exactly what the circle writes and
+ * The long-press menu of a task (spec 06 §3.4.4, ADR-250 (c)) end to end over a real temp file: holding a pending task
+ * (only, by the user's decision of 2026-12-12) opens the anchored menu "Opciones" with "Marcar como terminada", which writes exactly what the circle writes and
  * offers the same "Deshacer"; nothing else has a menu; a swipe, a scroll, a body tap and a circle tap keep doing what they
  * did; it works on one and two panes and in the view of a day.
  */
@@ -159,15 +159,13 @@ class TaskOptionsMenuTest {
     }
 
     @Test
-    fun holdingAnUnknownTaskOpensTheMenuAndItsOptionMarksItDone() {
+    fun holdingAnUnknownTaskOpensNoMenuAndWritesNothing() {
+        // The user's decision of 2026-12-12: only a pending task has the menu; an unknown one is like a note.
         launch()
         val original = file.readBytes()
         hold("rara")
-        assertEquals(1, menuCount())
-        markDone().performClick()
-        waitFor { !file.readBytes().contentEquals(original) }
-        val lines = file.readText().removeSuffix("\n").split("\n")
-        assertEquals("only the [?] line changed, to [x]", journal.map { if (it == "- [?] rara") "- [x] rara" else it }, lines)
+        assertEquals("an unknown task has no menu", 0, menuCount())
+        assertArrayEquals(original, file.readBytes())
     }
 
     @Test
@@ -226,9 +224,9 @@ class TaskOptionsMenuTest {
     }
 
     @Test
-    fun onlyPendingAndUnknownTasksHaveOptions() {
+    fun onlyPendingTasksHaveOptions() {
         assertTrue(hasOptions(RowKind.Task(TaskState.PENDING)))
-        assertTrue(hasOptions(RowKind.Task(TaskState.UNKNOWN)))
+        assertFalse(hasOptions(RowKind.Task(TaskState.UNKNOWN)))
         assertFalse(hasOptions(RowKind.Task(TaskState.DONE)))
         assertFalse(hasOptions(RowKind.Task(TaskState.MIGRATED)))
         assertFalse(hasOptions(RowKind.Task(TaskState.CANCELLED)))
