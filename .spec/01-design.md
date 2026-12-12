@@ -90,6 +90,7 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 - **Fondos claros con los acentos de Mocha** (no Catppuccin Latte completo).
 - Neutros claros (fondos, superficies y texto oscuro) tomados de **Latte** (Base `#eff1f5`, Mantle `#e6e9ef`, Crust `#dce0e8`, Text `#4c4f69`, Subtext0 `#6c6f85`, Overlay1 `#8c8fa1`) y **acentos de Mocha**.
 - Contraste: los acentos de Mocha son pastel. En el tema claro se usan como **relleno** (chips, fondos de iconos, botón "+") con el contenido encima en color oscuro, nunca como color de texto fino sobre fondo claro (aprobado en la ronda 2).
+  - **Excepción (ADR-251 (e)):** el contador de la tarjeta de notas del inicio va en un ámbar más oscuro que se lee sobre su fondo claro ([05](05-views.md) §3.1.1).
 - El tema se elige en configuración: claro, oscuro o automático ([15](15-settings.md)).
 
 ## 5. Tipografía
