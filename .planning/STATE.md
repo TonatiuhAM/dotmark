@@ -2,17 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: "05.1"
 current_phase_name: Liquid Glass Navigation
-status: executing
-stopped_at: Completed 05.1-13-PLAN.md
-last_updated: "2026-12-10T16:57:36.426Z"
-last_activity: 2026-12-10
-last_activity_desc: 05.1-13 complete (glass.shadow is 12 dp, chosen on the Fold)
-state_head: 09346536d46ebee85342ca7658cfacf0d0454110
+current_plan: 32
+status: verifying
+stopped_at: Completed 05.1-15-PLAN.md
+last_updated: "2026-12-12T21:39:19.091Z"
+last_activity: 2026-12-12
+last_activity_desc: 05.1-14 and 05.1-15 complete (the device plan and the spec close-out); all 32 plans of 05.1 done, ready for verification
+state_head: 88a7f55fd237d173e97aeebf748c71f6471c27fa
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 99
-  completed_plans: 97
+  completed_plans: 99
   percent: 56
 ---
 
@@ -28,9 +29,10 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 05.1 — Liquid Glass Navigation (INSERTED)
-Plan: 14, on the Fold with the user (32 in all; order: 14 and 15)
-Status: Ready to execute
-Last activity: 2026-12-10 — 05.1-13 complete (glass.shadow is 12 dp; 2254 tests)
+Current Plan: 32
+Total Plans in Phase: 32
+Status: Phase complete — ready for verification
+Last activity: 2026-12-12 — 05.1-14 and 05.1-15 complete (the device plan and the spec close-out; 2377 tests)
 
 Progress: [██████░░░░] 56%
 
@@ -152,6 +154,8 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P22 | 30 min | 3 tasks | 19 files |
 | Phase 05.1 P26 | 15min | 2 tasks | 13 files |
 | Phase 05.1 P27 | 60 min | 3 tasks | 15 files |
+| Phase 05.1 P14 | 2026-12-10 to 2026-12-12 | 2 tasks | 7 files |
+| Phase 05.1 P15 | 2026-12-12 | 4 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -307,6 +311,11 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-25: row 5 is built as the spec says; the ritual is left as its surface starts to close, as the plan says, so on one pane Atrás while the last decision is being written no longer completes it (to review on the Fold in 05.1-14)
 - [Phase 05.1]: 05.1-26: row 13 is built; a tapped day is a full screen over the lists of its frame, and any other way to a day keeps its fade. Its cell stays drawn and marked while it is open (to review on the Fold in 05.1-14)
 - [Phase 05.1]: 05.1-27: the content has the background of the theme behind it, so the light window is no longer seen as the ritual and a list cross in the dark theme
+- [Phase 05.1]: 05.1-14: a full screen flies with no blur (ADR-244); the user accepted the flights 1 to 4 ms worse folded and Configuración 1.5 ms worse unfolded; the shadow of Más and Filtros stays in flight (ADR-251 (d)); the release build was left on the phone
+- [Phase 05.1]: 05.1-15: ADR-253, glass.shadow is 12 dp, alpha 0.25 dark and 0.12 light, chosen on the Fold (amends ADR-229)
+- [Phase 05.1]: 05.1-15: ADR-254, the flight costs the user accepted on the Fold
+- [Phase 05.1]: 05.1-15: ADR-255, the code names of phase 5.1; ADR-256, the morph's implementation decisions
+- [Phase 05.1]: 05.1-15: ADR-242 Aprobada (review of 05.1-32, 2026-12-09)
 
 ### Pending Todos
 
@@ -337,6 +346,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T16:57:35.986Z
-Stopped at: Completed 05.1-27-PLAN.md
+Last session: 2026-12-12T21:39:00.269Z
+Stopped at: Completed 05.1-15-PLAN.md
 Resume file: None
