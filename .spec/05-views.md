@@ -111,18 +111,18 @@ Esta tabla es la lista completa de casos límite de las pantallas de tareas; no 
 - [x] Se muestra el `Banner` de problemas de formato cuando los hay ([03](03-markdown-format.md) §3.9).
 - [ ] Al abrir desde el widget, la tarea indicada se resalta.
 - [x] Bloques del inicio (§3.1.1): Pendientes, Notas y Terminadas recientes, cada uno con icono, título y contador, y sin bloque cuando no tiene nada. (`HomeBlocksUiTest.theHomeShowsItsThreeBlocksInOrderEachWithATitleAndTheCountOfItsFirstLevelEntriesReadAsAHeading`, `eachHeaderHasItsIcon`, `aBlockWithNothingIsNotShown`, `withTheDayNotesOffOrNoRecentDoneTheirBlocksAreNotShown`, `withNothingPendingTheEmptyStateStaysAndOnlyTheRecentDoneBlockIsShown`, `aFilterChangesTheCounts`, `theBlocksAreAlsoOnTwoPanes`; `HomeBlocksTest.theCountsAreTheVisibleFirstLevelEntries`, `aFilterChangesTheCounts`)
-- [ ] La tarjeta de notas es de vidrio con tinte ámbar sutil, con el icono y el contador en ámbar y sin chip «Nota». (Cumplido en el tema oscuro: `HomeBlocksUiTest.theNotesCardIsTheCardGlassWithASubtleAmberTintAndNoNotaChipInTheDarkTheme`, `theNotesCountIsAmberInTheDarkTheme`. En el claro, tinte, icono ámbar y sin chip: `…InTheLightTheme`; el contador va en `textSecondary`, ver §8.)
+- [x] La tarjeta de notas es de vidrio con tinte ámbar sutil, con el icono y el contador en ámbar y sin chip «Nota». (`HomeBlocksUiTest.theNotesCardIsTheCardGlassWithASubtleAmberTintAndNoNotaChipInTheDarkTheme`, `…InTheLightTheme`, `theNotesCountIsAmberInTheDarkTheme`; en el claro el contador va en el ámbar oscuro de ADR-251 (e): `theNotesCountIsADarkerAmberInTheLightThemeThatReadsOnItsCard`.)
 - [x] El bloque de notas tiene las mismas notas que antes, y una nota hija de una tarea sigue bajo ella. (`HomeBlocksTest.theFirstLevelNotesGoToTheNotesBlockWithTheirChildrenAndTheRestStaysInPendientes`, `theBlocksSplitThePendientesRowsWithoutLosingOrAddingAny`, `withTheDayNotesOffTheNotesBlockIsEmptyAndANoteChildOfATaskStaysUnderIt`)
 - [x] En todas las listas, cada entrada de primer nivel con sus hijos es una tarjeta separada por un hueco pequeño. (`HomeBlocksUiTest.inPendientesEachFirstLevelEntryWithItsChildrenIsOneCardApartFromTheNextByASmallGap`, `inTheOtherListsEachFirstLevelEntryWithItsChildrenIsOneCardToo`, `aCardHasRoundedCornersOnlyAtItsOwnTopAndBottom`)
 - [x] Los gestos, la edición, el filtro y las animaciones siguen como antes. (Suite completa sin fallos; `HomeBlocksUiTest.aTapOnTheCircleMovesTheTaskToTheRecentDoneBlockAndTheCountsFollow`, `aNoteOfTheNotesCardOpensItsEditPanel`, `theGroupByTagModeGroupsAsBeforeWithoutTheBlocks`, `theHeadersKeepTheControlsInsetRightHanded`, `theHeadersKeepTheControlsInsetLeftHanded`)
 
 ## 8. Preguntas abiertas
-- **Contador de «Notas» en el tema claro (ADR-248, 2026-12-11).** §3.1.1 pide el contador en ámbar, y [01](01-design.md) §4.3 prohíbe texto fino de acento sobre fondo claro. En claro el icono va relleno de ámbar (Yellow de Latte) y el contador en `textSecondary`. ¿Se queda así o va en ámbar?
 
 ### Resueltas
+- **Contador de «Notas» en el tema claro** (ADR-251 (e), 2026-12-12): «Ámbar también en claro», en un ámbar más oscuro que se lea sobre la tarjeta.
 - **Notas de primer nivel con tareas hijas pendientes** (ADR-249, 2026-12-11): el usuario respondió «Las notas de las pendientes se muestran siempre en la tarea mientras esta pendiente»; una nota con algo pendiente debajo se queda en Pendientes.
 - **Título de las terminadas recientes** (ADR-249, 2026-12-11): «Quita lo de (ultimas N)»; el encabezado es «Terminadas recientes · N».
 
 ## 9. Estado
 - **Estado:** Implementado (los bloques de §3.1.1 y las filas en tarjetas, el 2026-12-11; pendiente de verlo en el Fold y de las preguntas de §8)
-- **Última actualización:** 2026-12-11
+- **Última actualización:** 2026-12-12

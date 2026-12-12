@@ -308,4 +308,4 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 
 ## 13. Estado
 - **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229)
-- **Última actualización:** 2026-12-09
+- **Última actualización:** 2026-12-12

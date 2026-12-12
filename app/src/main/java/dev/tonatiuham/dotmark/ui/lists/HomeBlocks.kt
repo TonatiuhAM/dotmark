@@ -70,6 +70,15 @@ private val LatteYellow = Color(0xFFDF8E1D)
  */
 internal fun notesAmber(colors: DotmarkColors): Color = if (colors.isDark) colors.warning else LatteYellow
 
+/**
+ * The darker amber of the notes count in the light theme (ADR-251 (e), exception to spec 01 section 4.3): no Latte colour
+ * reaches 4.5:1 on the notes card, so it is Latte's Yellow with its hue and saturation, darkened to 4.52:1 on [notesCardFill].
+ */
+private val NotesCountAmberLight = Color(0xFF764B0F)
+
+/** The amber of the notes count: [notesAmber] in the dark theme, [NotesCountAmberLight] in the light one (ADR-251 (e)). */
+internal fun notesCountAmber(colors: DotmarkColors): Color = if (colors.isDark) notesAmber(colors) else NotesCountAmberLight
+
 /** The notes card: the fill of the row cards (`surface`, the tint of the glass) with the subtle amber over it. */
 internal fun notesCardFill(colors: DotmarkColors): Color = notesAmber(colors).copy(alpha = NOTES_TINT_ALPHA).compositeOver(colors.surface)
 
@@ -192,9 +201,10 @@ private fun BlockHeader(
 
 /**
  * The top of the notes card (spec 05 section 3.1.1): the card's glass with the amber tint, rounded at its top, the note icon
- * and `· N` in amber and the title "Notas", with no "Nota" chip. In the light theme a thin amber text would not read on the
- * light card (spec 01 section 4.3), so there the icon is the sheet filled in amber with its lines dark and the count is in
- * `textSecondary`. The [inset] is inside the card: its glass reaches the edges.
+ * and `· N` in amber and the title "Notas", with no "Nota" chip. In the light theme a thin amber line would not read on the
+ * light card (spec 01 section 4.3), so there the icon is the sheet filled in amber with its lines dark, and the count is in
+ * a darker amber that reads on the card ([notesCountAmber], ADR-251 (e)). The [inset] is inside the card: its glass reaches
+ * the edges.
  */
 @Composable
 private fun NotesCardHeader(count: Int, inset: ListInset, modifier: Modifier = Modifier) {
@@ -215,7 +225,7 @@ private fun NotesCardHeader(count: Int, inset: ListInset, modifier: Modifier = M
                 val stroke = BlockIconStroke.toPx()
                 if (colors.isDark) drawNoteIcon(amber, stroke) else drawNoteIconFilled(amber, colors.textPrimary, stroke)
             },
-            countColor = if (colors.isDark) amber else colors.textSecondary,
+            countColor = notesCountAmber(colors),
             modifier = Modifier
                 .fillMaxWidth()
                 .listInset(inset)
