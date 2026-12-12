@@ -37,7 +37,7 @@ Mostrar las tareas del archivo como una lista bonita al estilo Reminders o Todoi
 - **Al final:** las **terminadas más recientes**, por fecha de heading (las de días más nuevos), atenuadas y **tachadas**. El bloque cuenta solo las tareas `[x]` de **primer nivel**, cada una con sus hijas hechas debajo (ADR-145). Por defecto son **5**, configurable de 0 a 20 en [15](15-settings.md); con 0 no se muestra el bloque (ADR-048, ADR-097). Debajo, un **botón "ver todas"** que abre Terminadas; **se oculta si no hay terminadas**.
 - Al marcar una tarea como hecha, sale de la lista y, si corresponde, entra al bloque de terminadas recientes con animación.
 
-#### 3.1.1 Bloques del inicio (Aprobado, 2026-12-11, fase 5.1, ADR-248; sustituye aquí la lista plana de ADR-051)
+#### 3.1.1 Bloques del inicio (Implementado, 2026-12-11, fase 5.1, ADR-248, pendiente de verlo en el Fold; sustituye aquí la lista plana de ADR-051)
 Pedido por el usuario el 2026-12-11 con un mockup y respondido con sus cuatro elecciones. Cambia la presentación del inicio, no qué tareas o notas se ven ni el orden dentro de cada bloque.
 - El inicio se divide en hasta tres **bloques**, de arriba abajo. Cada uno tiene un **encabezado** con icono, título y contador (`· N`):
   1. **Pendientes** (icono de calendario con marca): todo lo que hoy muestra el inicio, menos las notas que pasan al bloque de notas, en el orden de §3.1. El contador cuenta las tareas de primer nivel.
@@ -75,7 +75,7 @@ Pedido por el usuario el 2026-12-11 con un mockup y respondido con sus cuatro el
 - `TaskRow`, `DoneTaskRow`, `MigratedIndicator`, `UnknownStateIcon`, `MalformedBadge`, `NoteRow`, `ShowAllButton` y `TagChip` ([01-design.md](01-design.md) §7).
 - Estados vacío, carga y error: [01-design.md](01-design.md) §9.
 - Navegación entre pantallas: botón de menú de pantallas del riel ([14](14-foldable-layout.md)).
-- Las filas no llevan hueco entre sí ni entre las pendientes y el bloque de terminadas recientes (ADR-171; provisional, ADR-178).
+- Cada entrada de primer nivel con sus hijos es una tarjeta, separada de la siguiente por un hueco pequeño (§3.1.1, ADR-248; sustituye en esto a ADR-171 y ADR-178).
 - Los `Banner` empujan la lista hacia abajo en lugar de tapar su primera fila: el margen superior de la lista sigue a la pila de avisos, así que el título baja mientras hay un aviso y vuelve al quitarse (ADR-171).
 - Con la lista de problemas de formato abierta, tras la última corrección la lista queda abierta y vacía (el banner desaparece) y no se cierra sola (ADR-173).
 
@@ -110,15 +110,17 @@ Esta tabla es la lista completa de casos límite de las pantallas de tareas; no 
 - [x] Las entradas mal formadas se muestran con aviso y corregir; las de estado desconocido, con icono genérico.
 - [x] Se muestra el `Banner` de problemas de formato cuando los hay ([03](03-markdown-format.md) §3.9).
 - [ ] Al abrir desde el widget, la tarea indicada se resalta.
-- [ ] Bloques del inicio (§3.1.1): Pendientes, Notas y Terminadas recientes, cada uno con icono, título y contador, y sin bloque cuando no tiene nada.
-- [ ] La tarjeta de notas es de vidrio con tinte ámbar sutil, con el icono y el contador en ámbar y sin chip «Nota».
-- [ ] El bloque de notas tiene las mismas notas que antes, y una nota hija de una tarea sigue bajo ella.
-- [ ] En todas las listas, cada entrada de primer nivel con sus hijos es una tarjeta separada por un hueco pequeño.
-- [ ] Los gestos, la edición, el filtro y las animaciones siguen como antes.
+- [x] Bloques del inicio (§3.1.1): Pendientes, Notas y Terminadas recientes, cada uno con icono, título y contador, y sin bloque cuando no tiene nada. (`HomeBlocksUiTest.theHomeShowsItsThreeBlocksInOrderEachWithATitleAndTheCountOfItsFirstLevelEntriesReadAsAHeading`, `eachHeaderHasItsIcon`, `aBlockWithNothingIsNotShown`, `withTheDayNotesOffOrNoRecentDoneTheirBlocksAreNotShown`, `withNothingPendingTheEmptyStateStaysAndOnlyTheRecentDoneBlockIsShown`, `aFilterChangesTheCounts`, `theBlocksAreAlsoOnTwoPanes`; `HomeBlocksTest.theCountsAreTheVisibleFirstLevelEntries`, `aFilterChangesTheCounts`)
+- [ ] La tarjeta de notas es de vidrio con tinte ámbar sutil, con el icono y el contador en ámbar y sin chip «Nota». (Cumplido en el tema oscuro: `HomeBlocksUiTest.theNotesCardIsTheCardGlassWithASubtleAmberTintAndNoNotaChipInTheDarkTheme`, `theNotesCountIsAmberInTheDarkTheme`. En el claro, tinte, icono ámbar y sin chip: `…InTheLightTheme`; el contador va en `textSecondary`, ver §8.)
+- [x] El bloque de notas tiene las mismas notas que antes, y una nota hija de una tarea sigue bajo ella. (`HomeBlocksTest.theFirstLevelNotesGoToTheNotesBlockWithTheirChildrenAndTheRestStaysInPendientes`, `theBlocksSplitThePendientesRowsWithoutLosingOrAddingAny`, `withTheDayNotesOffTheNotesBlockIsEmptyAndANoteChildOfATaskStaysUnderIt`)
+- [x] En todas las listas, cada entrada de primer nivel con sus hijos es una tarjeta separada por un hueco pequeño. (`HomeBlocksUiTest.inPendientesEachFirstLevelEntryWithItsChildrenIsOneCardApartFromTheNextByASmallGap`, `inTheOtherListsEachFirstLevelEntryWithItsChildrenIsOneCardToo`, `aCardHasRoundedCornersOnlyAtItsOwnTopAndBottom`)
+- [x] Los gestos, la edición, el filtro y las animaciones siguen como antes. (Suite completa sin fallos; `HomeBlocksUiTest.aTapOnTheCircleMovesTheTaskToTheRecentDoneBlockAndTheCountsFollow`, `aNoteOfTheNotesCardOpensItsEditPanel`, `theGroupByTagModeGroupsAsBeforeWithoutTheBlocks`, `theHeadersKeepTheControlsInsetRightHanded`, `theHeadersKeepTheControlsInsetLeftHanded`)
 
 ## 8. Preguntas abiertas
-- Ninguna por ahora.
+- **Contador de «Notas» en el tema claro (ADR-248, 2026-12-11).** §3.1.1 pide el contador en ámbar, y [01](01-design.md) §4.3 prohíbe texto fino de acento sobre fondo claro. En claro el icono va relleno de ámbar (Yellow de Latte) y el contador en `textSecondary`. ¿Se queda así o va en ámbar?
+- **Notas de primer nivel con tareas hijas pendientes (ADR-248, 2026-12-11).** Una nota de primer nivel se lleva al bloque de notas todo lo que tiene debajo, también sus tareas hijas pendientes, que entonces no cuentan en «Pendientes · N». ¿Es así, o esas tareas se quedan en Pendientes?
+- **Título y contador de las terminadas recientes (ADR-248, 2026-12-11).** El encabezado dice «Terminadas recientes (últimas 5) · 4»: el límite del ajuste y las que hay. ¿Se quedan los dos números?
 
 ## 9. Estado
-- **Estado:** Aprobado (los bloques de §3.1.1, aprobados el 2026-12-11, aún sin implementar)
+- **Estado:** Implementado (los bloques de §3.1.1 y las filas en tarjetas, el 2026-12-11; pendiente de verlo en el Fold y de las preguntas de §8)
 - **Última actualización:** 2026-12-11
