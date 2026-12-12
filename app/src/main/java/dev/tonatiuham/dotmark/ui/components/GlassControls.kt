@@ -365,6 +365,34 @@ fun ValuePill(
 @Composable
 private fun GlassCircleControl(glyph: String, description: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val colors = LocalDotmarkColors.current
+    GlassCircle(description, enabled, onClick, modifier) {
+        Text(text = glyph, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * A round button of discreet glass with its [icon] in `textPrimary`, drawn 42 dp in its 48 dp target as those of the stepper
+ * are: the "×" of the panel "Crear" (spec 07 section 4.1). It has no blur of its own, as the panel it is in is glass already.
+ * [description] is what a screen reader says for it.
+ */
+@Composable
+internal fun GlassCircleIconButton(icon: PanelIcon, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalDotmarkColors.current
+    GlassCircle(description, enabled = true, onClick, modifier) {
+        Canvas(Modifier.size(SegmentIconSize)) { icon(colors.textPrimary, IconStroke.toPx()) }
+    }
+}
+
+/** The round glass of [GlassCircleControl] and [GlassCircleIconButton], with [content] in its middle. */
+@Composable
+private fun GlassCircle(
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    val colors = LocalDotmarkColors.current
     val face = actionPillFace(ActionPillLook.TONAL, enabled = true, colors)
     val pill = liquidPillColors()
     val source = remember { MutableInteractionSource() }
@@ -388,7 +416,7 @@ private fun GlassCircleControl(glyph: String, description: String, enabled: Bool
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = glyph, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary, textAlign = TextAlign.Center)
+        content()
     }
 }
 

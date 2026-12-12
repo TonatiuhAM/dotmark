@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.domain.entryInputProblem
 import dev.tonatiuham.dotmark.ui.components.ACTION_CLOSE
+import dev.tonatiuham.dotmark.ui.components.GlassCircleIconButton
 import dev.tonatiuham.dotmark.ui.components.GlassSegmented
 import dev.tonatiuham.dotmark.ui.components.PanelIcon
 import dev.tonatiuham.dotmark.ui.components.PrimaryPill
@@ -71,7 +72,6 @@ import dev.tonatiuham.dotmark.ui.morph.dragToClose
 import dev.tonatiuham.dotmark.ui.morph.morphClose
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
-import dev.tonatiuham.dotmark.ui.nav.GlassCircleButton
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import kotlinx.coroutines.flow.first
@@ -259,10 +259,10 @@ fun EntryComposer(
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassCircleButton(
+            GlassCircleIconButton(
+                icon = { ink, stroke -> drawCrossIcon(ink, stroke) },
                 description = ACTION_CLOSE,
                 onClick = onDismiss,
-                icon = { ink, stroke -> drawCrossIcon(ink, stroke) },
                 modifier = Modifier.morphClose(),
             )
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {

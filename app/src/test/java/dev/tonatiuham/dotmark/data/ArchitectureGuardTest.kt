@@ -161,6 +161,14 @@ class ArchitectureGuardTest {
             "Animatable" to 4, "AnimatedContent" to 1, "animateFloatAsState" to 3,
             "fadeIn" to 2, "fadeOut" to 2, "slideInVertically" to 1, "slideOutVertically" to 1,
         ),
+        "components/ActionPill.kt" to Motion(
+            "the primary button of the panel Crear, that turns on and whose label changes with the kind (spec 07 section 4.1)",
+            "AnimatedContent" to 1, "animateFloatAsState" to 1, "fadeIn" to 1, "fadeOut" to 1,
+        ),
+        "sheets/EntryComposer.kt" to Motion(
+            "the icon and the hint of the text field of the panel Crear, that change with the kind (spec 07 section 4.1)",
+            "Crossfade" to 2,
+        ),
         "settings/SettingsScreen.kt" to Motion(
             "the highlight of the active recent that slides, the radio of a recent, the ring of the accent and the soft " +
                 "change of the accent (spec 15 section 4.1)",
