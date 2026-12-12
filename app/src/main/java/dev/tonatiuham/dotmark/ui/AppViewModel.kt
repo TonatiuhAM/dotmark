@@ -1104,10 +1104,25 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _discardOpen.value = false
     }
 
-    /** "Deshacer" of the notice: undoes the newest entry and shows what the result asks for (D-08, D-09). */
-    fun onUndo() {
+    /** Whether an undo is being written: a tap meanwhile undoes nothing more (ADR-251 (a)). */
+    private var undoing = false
+
+    /**
+     * "Deshacer" of the notice [id]: undoes the newest entry and shows what the result asks for (D-08, D-09). One tap undoes
+     * one action (ADR-251 (a)): a tap made on a notice that is no longer shown, or while an undo is being written, undoes
+     * nothing, and the offer that follows an undo is marked [Notice.Undo.afterUndo], so it takes no tap at once.
+     */
+    fun onUndo(id: Long) {
+        if (undoing || _notice.value?.id != id) return
+        undoing = true
         _notice.value = null
-        viewModelScope.launch { handle(container.taskUseCases.undo()) }
+        viewModelScope.launch {
+            try {
+                handle(container.taskUseCases.undo(), afterUndo = true)
+            } finally {
+                undoing = false
+            }
+        }
     }
 
     /**
@@ -1124,11 +1139,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * [UseCaseResult.Warn] of the same write already carries the discard, so observing the event would show a second
      * notice for one write (review IN-01). Public so the ritual's results go through the same mapping (ADR-149).
      */
-    fun handle(result: UseCaseResult, noteTarget: Boolean = false) {
+    fun handle(result: UseCaseResult, noteTarget: Boolean = false, afterUndo: Boolean = false) {
         when (result) {
             is UseCaseResult.Done -> {
                 dismissed = null
-                result.offerUndo?.let { _notice.value = Notice.Undo(it, ++noticeSequence) }
+                result.offerUndo?.let { _notice.value = Notice.Undo(it, ++noticeSequence, afterUndo) }
                 if (ActionWarning.COPY_KEPT in result.warnings) showMessage(COPY_KEPT_TEXT)
             }
             is UseCaseResult.Warn -> {
@@ -1160,8 +1175,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 sealed interface Notice {
     val id: Long
 
-    /** The text of [kind] with "Deshacer" for the newest undo entry (D-07, D-08). */
-    data class Undo(val kind: UndoKind, override val id: Long) : Notice
+    /**
+     * The text of [kind] with "Deshacer" for the newest undo entry (D-07, D-08). [afterUndo] marks the offer that follows an
+     * undo: its "Deshacer" takes a tap only once it has been shown for the double-tap time (ADR-251 (a)).
+     */
+    data class Undo(val kind: UndoKind, override val id: Long, val afterUndo: Boolean = false) : Notice
 
     /** A message without action; [next], when set, is the undo entry offered once it times out (D-08). */
     data class Message(val text: String, override val id: Long, val next: UndoKind? = null) : Notice

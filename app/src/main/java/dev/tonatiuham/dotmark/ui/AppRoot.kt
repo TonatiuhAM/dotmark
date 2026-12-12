@@ -792,9 +792,10 @@ private fun Notices(viewModel: AppViewModel, position: Modifier, layer: NoticeLa
             when (shown) {
                 is Notice.Undo -> UndoSnackbar(
                     kindText = shown.kind.noticeText(),
-                    onUndo = viewModel::onUndo,
+                    onUndo = { viewModel.onUndo(shown.id) },
                     onTimeout = viewModel::onNoticeTimeout,
                     noticeKey = shown.id,
+                    waitsDoubleTap = shown.afterUndo,
                     modifier = position,
                 )
                 is Notice.Message -> GlassNotice(

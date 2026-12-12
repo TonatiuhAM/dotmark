@@ -170,7 +170,7 @@ Panel de edición (ADR-239 a ADR-243, fase 5.1):
 - [x] Las notas y las tareas en otro estado no abren menú; un swipe o un desplazamiento no lo abren.
 
 Respuestas a la revisión (ADR-251):
-- [ ] Un toque en «Deshacer» deshace una sola acción; un segundo toque rápido no deshace la siguiente, y el «Deshacer» del aviso siguiente funciona una vez que ese aviso aparece (§3.5).
+- [x] Un toque en «Deshacer» deshace una sola acción; un segundo toque rápido no deshace la siguiente, y el «Deshacer» del aviso siguiente funciona una vez que ese aviso aparece (§3.5).
 
 ## 8. Preguntas abiertas
 - El texto «Convertida en tarea», la regla de coincidencia y los valores visuales de ADR-242 (b) a (d) (Propuesta); los valores se confirman en la revisión del Fold.

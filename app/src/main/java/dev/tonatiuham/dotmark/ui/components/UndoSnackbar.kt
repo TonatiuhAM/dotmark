@@ -13,11 +13,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -69,7 +72,8 @@ internal fun rememberNoticeTimeoutMillis(): Long {
 /**
  * An in-window glass notice (`glass.blur.rail`, `radius.surface`), never a separate window: [text] in `type.label` and,
  * when [actionLabel] is given, a 48 dp action that calls [onAction]. It calls [onTimeout] once, [timeoutMillis] after
- * it appears; [noticeKey] identifies the notice, so a new notice restarts the countdown even with the same text.
+ * it appears; [noticeKey] identifies the notice, so a new notice restarts the countdown even with the same text. With
+ * [actionDelayMillis] the action takes a tap only once the notice has been shown that long.
  */
 @Composable
 fun GlassNotice(
@@ -80,12 +84,20 @@ fun GlassNotice(
     timeoutMillis: Long,
     noticeKey: Any,
     modifier: Modifier = Modifier,
+    actionDelayMillis: Long = 0,
 ) {
     val colors = LocalDotmarkColors.current
     val onTimeoutNow by rememberUpdatedState(onTimeout)
     LaunchedEffect(noticeKey) {
         delay(timeoutMillis)
         onTimeoutNow()
+    }
+    var armed by remember(noticeKey) { mutableStateOf(actionDelayMillis <= 0) }
+    if (!armed) {
+        LaunchedEffect(noticeKey) {
+            delay(actionDelayMillis)
+            armed = true
+        }
     }
     GlassSurface(
         level = GlassLevel.RAIL,
@@ -113,7 +125,7 @@ fun GlassNotice(
                     modifier = Modifier
                         .heightIn(min = ActionTarget)
                         .widthIn(min = ActionTarget)
-                        .clickable(role = Role.Button, onClick = onAction)
+                        .clickable(enabled = armed, role = Role.Button, onClick = onAction)
                         .padding(horizontal = Spacing.md),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -126,7 +138,9 @@ fun GlassNotice(
 
 /**
  * The undo notice (D-07, D-08): [kindText] ("Tarea completada", ...) with "Deshacer". "Deshacer" calls [onUndo]; the
- * timeout calls [onTimeout] and never touches the undo stack (D-09).
+ * timeout calls [onTimeout] and never touches the undo stack (D-09). With [waitsDoubleTap] (the offer that follows an undo)
+ * "Deshacer" takes a tap only once the notice has been shown for the system's double-tap time, so the second tap of a quick
+ * double tap does not undo the next action too (ADR-251 (a)).
  */
 @Composable
 fun UndoSnackbar(
@@ -135,6 +149,7 @@ fun UndoSnackbar(
     onTimeout: () -> Unit,
     noticeKey: Any,
     modifier: Modifier = Modifier,
+    waitsDoubleTap: Boolean = false,
 ) {
     GlassNotice(
         text = kindText,
@@ -144,5 +159,6 @@ fun UndoSnackbar(
         timeoutMillis = rememberNoticeTimeoutMillis(),
         noticeKey = noticeKey,
         modifier = modifier,
+        actionDelayMillis = if (waitsDoubleTap) LocalViewConfiguration.current.doubleTapTimeoutMillis else 0,
     )
 }
