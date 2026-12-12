@@ -1,13 +1,8 @@
 package dev.tonatiuham.dotmark.ui.lists
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.composed
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.ui.components.longPressOptions
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
+import dev.tonatiuham.dotmark.ui.morph.morphLift
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.Box
@@ -234,7 +229,7 @@ internal fun LazyItemScope.EntryItem(
             .animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy))
             .then(gap)
             .longPressOptions(canHold, hold)
-            .then(if (held.value) Modifier.liftedFor(MorphKey.Options(row.key), part) else Modifier),
+            .then(if (held.value) Modifier.morphLift(MorphKey.Options(row.key), part.shape) else Modifier),
     ) {
         if (row.kind is RowKind.Note) {
             NoteRow(
@@ -283,36 +278,3 @@ internal fun LazyItemScope.EntryItem(
         if (held.value) Box(Modifier.matchParentSize().morphSource(MorphKey.Options(row.key), radius = Radii.row))
     }
 }
-
-/**
- * The card of the menu [key] while the menu is out (spec 06 §3.4.4): it rises a little (`press.scale`-sized lift with a
- * shadow, a spring honouring reduce motion) and is drawn over the scrim, so it stays in view with its menu. Taps still go to
- * the scrim, which closes the menu.
- */
-private fun Modifier.liftedFor(key: MorphKey.Options, part: CardPart): Modifier = composed {
-    val host = LocalMorphHost.current ?: return@composed Modifier
-    val lifted by remember(host, key) { derivedStateOf { host.isShown(key) } }
-    val rise by animateFloatAsState(if (lifted) 1f else 0f, motionSpring(Springs.snappy), label = "lift")
-    val elevation = with(LocalDensity.current) { LiftElevation.toPx() }
-    with(host.sharedScope) {
-        Modifier
-            .renderInSharedTransitionScopeOverlay(renderInOverlay = { lifted }, zIndexInOverlay = LIFTED_CARD_Z)
-            .graphicsLayer {
-                val scale = 1f + (LIFT_SCALE - 1f) * rise
-                scaleX = scale
-                scaleY = scale
-                shadowElevation = elevation * rise
-                shape = part.shape
-                clip = false
-            }
-    }
-}
-
-/** How much a held card grows while its menu is out: the inverse of `press.scale` (0.96). */
-private const val LIFT_SCALE = 1.03f
-
-/** The shadow of a held card. */
-private val LiftElevation = 8.dp
-
-/** Under what flies in the overlay: the menu comes out from under its card. */
-private const val LIFTED_CARD_Z = -1f
