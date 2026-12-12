@@ -128,82 +128,82 @@ Source: `.spec/08-notes.md` (classified SPEC in the ingest; its behavior is carr
 
 ### Navigation (Phase 5.1)
 
-One requirement per acceptance criterion of `.spec/17-navigation.md` §7, in the order they appear there (NAV-n = §7 bullet n). Proposed in `05.1-RESEARCH.md`; criteria 2, 9, 18, 23 and 26 carry the user's answers of 2026-12-08 (ADR-232). NAV-28 has no criterion of its own: it gathers ADR-234, which §7 states inside criteria 1 and 23.
+One requirement per acceptance criterion of `.spec/17-navigation.md` §7, in the order they appear there (NAV-n = §7 bullet n). Since ADR-247 added four criteria (§7 bullets 20 to 23), NAV-20 to NAV-27 are §7 bullets 24 to 31. Proposed in `05.1-RESEARCH.md`; criteria 2, 9, 18, 23 and 26 carry the user's answers of 2026-12-08 (ADR-232). NAV-28 has no criterion of its own: it gathers ADR-234, which §7 states inside criteria 1 and 23.
 
-- [ ] **NAV-01**: Outer screen (one pane): one vertical glass capsule with Pendientes, Notas, Terminadas and Más, without the ≡ button; Filtros and Configuración are separate 52 dp glass circles at the top end, under the title, with a visible gap; the "+" is separate, below the capsule; the capsule and the circles are 18 dp from the edge, on the axis of the "+". — `.spec/17-navigation.md` §3.2, §7; ADR-222, ADR-234
-- [ ] **NAV-02**: In a one-pane window too short for the top circles and the bottom stack to fit without overlapping, the Configuración and Filtros circles sit just above the capsule, in the same column with the same gaps; at a normal height they stay at the top; if even the stacked column cannot fit (below about 470 dp tall), the two circles hide, only the capsule and "+" show, and they reappear when the window grows. — `.spec/17-navigation.md` §3.2, §6, §7; ADR-231, ADR-232
-- [ ] **NAV-03**: The filter button is named "Filtros" and the active-filter indicator sits on the Filtros circle (and, on two panes, on the sidebar "Filtros" header). — `.spec/17-navigation.md` §3.2, §3.3, §7; ADR-174, ADR-222
-- [ ] **NAV-04**: A tap on a segment changes the section and the pill slides to it with `spring.snappy`, never disappearing and reappearing. — `.spec/17-navigation.md` §3.2, §4.3, §7; ADR-227
-- [ ] **NAV-05**: A vertical drag on the capsule moves the pill with the finger and, on release, selects the nearest segment's section; releasing over "Más" opens the "Más" popover; a horizontal swipe on a row still migrates or cancels. — `.spec/17-navigation.md` §3.2, §7; ADR-222
-- [ ] **NAV-06**: The pill stretches along its direction of travel while moving and returns to its shape on arrival; with reduce motion it does not stretch. — `.spec/17-navigation.md` §4.3, §7; ADR-227
-- [ ] **NAV-07**: On a section change the list slides vertically: going to a section lower in the form shown, the new list enters from below, and the reverse; on two panes the sidebar does not move. — `.spec/17-navigation.md` §3.2, §4.3, §7; ADR-227, ADR-230 (R-4)
-- [ ] **NAV-08**: Going to or from a non-section screen (day view, Settings or any other) does not slide the list: the content cross-fades with `motion.fade` (180 ms), except opening Settings, a day or (one pane) the ritual from its control and going back, which is the morph of spec 18. — `.spec/17-navigation.md` §4.3, §7; ADR-231, ADR-235, ADR-236
-- [ ] **NAV-09**: "Más" opens a glass popover, born from its segment (spec 18), with Migradas, Canceladas and Ritual de migración; choosing an option opens it and closes the popover; while open there is a scrim and a tap outside only closes it without reaching the list; back closes it; with one of those sections active the pill is on "Más" and the segment shows its icon (on one pane checked with Migradas and Canceladas; the Ritual case by a unit test of the section-to-slot mapping; on two panes the Ritual row carries the pill). — `.spec/17-navigation.md` §3.2, §7; ADR-223, ADR-230 (R-8), ADR-232
-- [ ] **NAV-10**: With no active section (day view; Settings open on two panes) no pill is shown. — `.spec/17-navigation.md` §3.5, §7
-- [ ] **NAV-11**: The screens menu (`ScreensMenu`) and the rail (`ActionRail`) exist in neither pane layout. — `.spec/17-navigation.md` §3.1, §7; ADR-222, ADR-223, ADR-224
-- [ ] **NAV-12**: Inner screen (two panes): no capsule and no Filtros/Configuración circles; the sidebar is a floating glass panel with a margin and rounded corners and nothing is drawn over it. — `.spec/17-navigation.md` §3.3, §7; ADR-224
-- [ ] **NAV-13**: In the sidebar the active "Pantallas" row carries the pill (neutral selection glass), which slides between rows on a section change; no fixed accent bar remains on those rows; the rows keep today's order; the shown day in "Fechas" and the active file in "Archivos recientes" keep their marker (ADR-203). — `.spec/17-navigation.md` §3.1, §3.3, §7; ADR-224
-- [ ] **NAV-14**: The gear to the right of the "Pantallas" title, fixed in the header (it does not scroll with the pane's list), opens Settings in the right pane. — `.spec/17-navigation.md` §3.3, §7; ADR-224, ADR-230 (R-3)
-- [ ] **NAV-15**: "Filtros" in the Tags block expands inline include/exclude, Y/O and group-by-tag above the chips; each change applies at once and the resulting filter is the same the outer screen's filter would give; it expands and collapses with a short animation (spec 18). — `.spec/17-navigation.md` §3.3, §7; ADR-224, ADR-230 (R-7), ADR-235
-- [ ] **NAV-16**: Outer screen: the capsule, the circles and the "+" hide on scrolling down and return on scrolling up or when scrolling stops. Inner screen: the "+" does so with the content list and the sidebar never hides. — `.spec/17-navigation.md` §3.4, §7; ADR-225
-- [ ] **NAV-17**: Left-handed mode: on the outer screen the capsule, the circles and the "+" go left and "Más" opens to the right; on the inner screen the sidebar goes right and the "+" bottom left of the content. — `.spec/17-navigation.md` §3.7, §7; ADR-226
-- [ ] **NAV-18**: Folding or unfolding keeps the active section with the pill already on it; the old form cross-fades into the new with `motion.fade`, or switches with no animation when the activity recreation prevents it (today the switch is instant, ADR-232); going to one pane the "Más" popover is closed; scroll, selection, filter and open sheets are kept (continuity tests stay green). — `.spec/17-navigation.md` §3.5, §6, §7; ADR-206, ADR-214, ADR-228, ADR-232
-- [ ] **NAV-19**: Every segment, circle and option has a spoken label and a touch target of at least 48 dp; TalkBack reads the active segment or row as selected. — `.spec/17-navigation.md` §4.5, §7; ADR-180
-- [ ] **NAV-20**: Every bubble, the "Más" popover and the sidebar use the `GlassBackend` glass with its no-blur fallback, the rim with the top highlight and the `glass.shadow`; `glass.blur.rail` on the bubbles and the popover and `glass.blur.sheet` on the sidebar; cards and calendar carry no glass. — `.spec/17-navigation.md` §4.2, §7; ADR-227, ADR-229
-- [ ] **NAV-21**: Pressing a segment, a circle, the "+" or a "Más" option scales to `press.scale.control` (0.92) with `spring.press` and a subtle brighten; the rest of the app stays at `press.scale` (0.96). — `.spec/17-navigation.md` §4.3, §7; ADR-229
-- [ ] **NAV-22**: No new dependency is added (the icons are project vectors). — `.spec/17-navigation.md` §4.2, §7; D13
-- [ ] **NAV-23**: The list reserves no empty column: only a uniform 76 dp end inset on the text of every one-pane row and on every other list item except the title (active-filter chip row with "Quitar filtro", group headers, "Ver todas", empty states), never on their background or swipe, plus a bottom padding that clears the "+"; left-handed, the inset goes on the start and shifts the whole row content, the "Marcar como hecha" circle included. — `.spec/17-navigation.md` §3.6, §7; ADR-225, ADR-230 (R-5), ADR-232, ADR-233, ADR-234
-- [ ] **NAV-24**: Filters, settings, creation and swipes work as before; no navigation action writes to the file (the integrity tests stay green). — `.spec/17-navigation.md` §3.8, §7; `.spec/03-markdown-format.md`; `.spec/04-file-sync.md`
-- [ ] **NAV-25**: G-05-1: `InnerScreenInstrumentedTest` passes 5 of 5 on the Fold, including `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine`. — `.spec/17-navigation.md` §3.9, §7; ADR-220
-- [ ] **NAV-26**: ADR-221: after any fix from the list is discarded ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior"), the "Problemas de formato" list is closed and the notice with "Ver qué pasó" can be tapped (with a test); "aún no implementado" is then removed from specs 03 §3.9 and 14. — `.spec/17-navigation.md` §3.9, §7; `.spec/03-markdown-format.md` §3.9; `.spec/14-foldable-layout.md` §6; ADR-221, ADR-232
-- [ ] **NAV-27**: Frames are re-measured on the Fold with the 05-09 method (`measure-frames.sh`); a result more than 1 ms worse (mean p90) than the version before the change, measured in the same session (ADR-237), is reported to the user and not silently accepted. — `.spec/17-navigation.md` §7; ADR-218, ADR-220, ADR-227, ADR-237
-- [ ] **NAV-28**: One pane: the capsule and the Configuración and Filtros circles sit 18 dp from the thumb-side edge (mirrored when left-handed), so their axis matches the "+" one, 44 dp from the edge; the list inset is 76 dp, on the same items and side as NAV-23. — `.spec/17-navigation.md` §3.2, §3.6, §3.7, §7; ADR-234
+- [x] **NAV-01**: Outer screen (one pane): one vertical glass capsule with Pendientes, Notas, Terminadas and Más, without the ≡ button; Filtros and Configuración are separate 52 dp glass circles at the top end, under the title, with a visible gap; the "+" is separate, below the capsule; the capsule and the circles are 18 dp from the edge, on the axis of the "+". — `.spec/17-navigation.md` §3.2, §7; ADR-222, ADR-234 — Changed by ADR-250 (b): the circles sit at the very top, level with the title, not under it (`.spec/17-navigation.md` §3.2, §7 criterion 1).
+- [x] **NAV-02**: In a one-pane window too short for the top circles and the bottom stack to fit without overlapping, the Configuración and Filtros circles sit just above the capsule, in the same column with the same gaps; at a normal height they stay at the top; if even the stacked column cannot fit (below about 470 dp tall), the two circles hide, only the capsule and "+" show, and they reappear when the window grows. — `.spec/17-navigation.md` §3.2, §6, §7; ADR-231, ADR-232
+- [x] **NAV-03**: The filter button is named "Filtros" and the active-filter indicator sits on the Filtros circle (and, on two panes, on the sidebar "Filtros" header). — `.spec/17-navigation.md` §3.2, §3.3, §7; ADR-174, ADR-222
+- [x] **NAV-04**: A tap on a segment changes the section and the pill slides to it with `spring.snappy`, never disappearing and reappearing. — `.spec/17-navigation.md` §3.2, §4.3, §7; ADR-227
+- [x] **NAV-05**: A vertical drag on the capsule moves the pill with the finger and, on release, selects the nearest segment's section; releasing over "Más" opens the "Más" popover; a horizontal swipe on a row still migrates or cancels. — `.spec/17-navigation.md` §3.2, §7; ADR-222
+- [x] **NAV-06**: The pill stretches along its direction of travel while moving and returns to its shape on arrival; with reduce motion it does not stretch. — `.spec/17-navigation.md` §4.3, §7; ADR-227
+- [x] **NAV-07**: On a section change the list slides vertically: going to a section lower in the form shown, the new list enters from below, and the reverse; on two panes the sidebar does not move. — `.spec/17-navigation.md` §3.2, §4.3, §7; ADR-227, ADR-230 (R-4)
+- [x] **NAV-08**: Going to or from a non-section screen (day view, Settings or any other) does not slide the list: the content cross-fades with `motion.fade` (180 ms), except opening Settings, a day or (one pane) the ritual from its control and going back, which is the morph of spec 18. — `.spec/17-navigation.md` §4.3, §7; ADR-231, ADR-235, ADR-236
+- [x] **NAV-09**: "Más" opens a glass popover, born from its segment (spec 18), with Migradas, Canceladas and Ritual de migración; choosing an option opens it and closes the popover; while open there is a scrim and a tap outside only closes it without reaching the list; back closes it; with one of those sections active the pill is on "Más" and the segment shows its icon (on one pane checked with Migradas and Canceladas; the Ritual case by a unit test of the section-to-slot mapping; on two panes the Ritual row carries the pill). — `.spec/17-navigation.md` §3.2, §7; ADR-223, ADR-230 (R-8), ADR-232
+- [x] **NAV-10**: With no active section (day view; Settings open on two panes) no pill is shown. — `.spec/17-navigation.md` §3.5, §7
+- [x] **NAV-11**: The screens menu (`ScreensMenu`) and the rail (`ActionRail`) exist in neither pane layout. — `.spec/17-navigation.md` §3.1, §7; ADR-222, ADR-223, ADR-224
+- [x] **NAV-12**: Inner screen (two panes): no capsule and no Filtros/Configuración circles; the sidebar is a floating glass panel with a margin and rounded corners and nothing is drawn over it. — `.spec/17-navigation.md` §3.3, §7; ADR-224
+- [x] **NAV-13**: In the sidebar the active "Pantallas" row carries the pill (neutral selection glass), which slides between rows on a section change; no fixed accent bar remains on those rows; the rows keep today's order; the shown day in "Fechas" and the active file in "Archivos recientes" keep their marker (ADR-203). — `.spec/17-navigation.md` §3.1, §3.3, §7; ADR-224
+- [x] **NAV-14**: The gear to the right of the "Pantallas" title, fixed in the header (it does not scroll with the pane's list), opens Settings in the right pane. — `.spec/17-navigation.md` §3.3, §7; ADR-224, ADR-230 (R-3)
+- [x] **NAV-15**: "Filtros" in the Tags block expands inline include/exclude, Y/O and group-by-tag above the chips; each change applies at once and the resulting filter is the same the outer screen's filter would give; it expands and collapses with a short animation (spec 18). — `.spec/17-navigation.md` §3.3, §7; ADR-224, ADR-230 (R-7), ADR-235
+- [x] **NAV-16**: Outer screen: the capsule, the circles and the "+" hide on scrolling down and return on scrolling up or when scrolling stops. Inner screen: the "+" does so with the content list and the sidebar never hides. — `.spec/17-navigation.md` §3.4, §7; ADR-225
+- [x] **NAV-17**: Left-handed mode: on the outer screen the capsule, the circles and the "+" go left and "Más" opens to the right; on the inner screen the sidebar goes right and the "+" bottom left of the content. — `.spec/17-navigation.md` §3.7, §7; ADR-226
+- [x] **NAV-18**: Folding or unfolding keeps the active section with the pill already on it; the old form cross-fades into the new with `motion.fade`, or switches with no animation when the activity recreation prevents it (today the switch is instant, ADR-232); going to one pane the "Más" popover is closed; scroll, selection, filter and open sheets are kept (continuity tests stay green). — `.spec/17-navigation.md` §3.5, §6, §7; ADR-206, ADR-214, ADR-228, ADR-232
+- [x] **NAV-19**: Every segment, circle and option has a spoken label and a touch target of at least 48 dp; TalkBack reads the active segment or row as selected. — `.spec/17-navigation.md` §4.5, §7; ADR-180
+- [x] **NAV-20**: Every bubble, the "Más" popover and the sidebar use the `GlassBackend` glass with its no-blur fallback, the rim with the top highlight and the `glass.shadow`; `glass.blur.rail` on the bubbles and the popover and `glass.blur.sheet` on the sidebar; cards and calendar carry no glass. — `.spec/17-navigation.md` §4.2, §7; ADR-227, ADR-229 — The `glass.shadow` value is 12 dp, chosen on the Fold (ADR-253).
+- [x] **NAV-21**: Pressing a segment, a circle, the "+" or a "Más" option scales to `press.scale.control` (0.92) with `spring.press` and a subtle brighten; the rest of the app stays at `press.scale` (0.96). — `.spec/17-navigation.md` §4.3, §7; ADR-229
+- [x] **NAV-22**: No new dependency is added (the icons are project vectors). — `.spec/17-navigation.md` §4.2, §7; D13
+- [x] **NAV-23**: The list reserves no empty column: only a uniform 76 dp end inset on the text of every one-pane row and on every other list item except the title (active-filter chip row with "Quitar filtro", group headers, "Ver todas", empty states), never on their background or swipe, plus a bottom padding that clears the "+"; left-handed, the inset goes on the start and shifts the whole row content, the "Marcar como hecha" circle included. — `.spec/17-navigation.md` §3.6, §7; ADR-225, ADR-230 (R-5), ADR-232, ADR-233, ADR-234 — Changed by ADR-249 (a) and ADR-250 (a): on one pane the whole list ends before the 82 dp column of the controls, nothing of it passes under them and the row text has no inset of its own; the list starts right under the title; left-handed the 82 dp go on the start (`.spec/17-navigation.md` §3.6, §7 criterion 27).
+- [x] **NAV-24**: Filters, settings, creation and swipes work as before; no navigation action writes to the file (the integrity tests stay green). — `.spec/17-navigation.md` §3.8, §7; `.spec/03-markdown-format.md`; `.spec/04-file-sync.md`
+- [x] **NAV-25**: G-05-1: `InnerScreenInstrumentedTest` passes 5 of 5 on the Fold, including `aDayFromFechasAndTheCircleOfItsFirstTaskCompleteOnlyThatLine`. — `.spec/17-navigation.md` §3.9, §7; ADR-220
+- [x] **NAV-26**: ADR-221: after any fix from the list is discarded ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior"), the "Problemas de formato" list is closed and the notice with "Ver qué pasó" can be tapped (with a test); "aún no implementado" is then removed from specs 03 §3.9 and 14. — `.spec/17-navigation.md` §3.9, §7; `.spec/03-markdown-format.md` §3.9; `.spec/14-foldable-layout.md` §6; ADR-221, ADR-232
+- [x] **NAV-27**: Frames are re-measured on the Fold with the 05-09 method (`measure-frames.sh`); a result more than 1 ms worse (mean p90) than the version before the change, measured in the same session (ADR-237), is reported to the user and not silently accepted. — `.spec/17-navigation.md` §7; ADR-218, ADR-220, ADR-227, ADR-237
+- [x] **NAV-28**: One pane: the capsule and the Configuración and Filtros circles sit 18 dp from the thumb-side edge (mirrored when left-handed), so their axis matches the "+" one, 44 dp from the edge; the list inset is 76 dp, on the same items and side as NAV-23. — `.spec/17-navigation.md` §3.2, §3.6, §3.7, §7; ADR-234 — Changed by ADR-250 (a): the 76 dp list inset gives way to the 82 dp column of NAV-23; the 18 dp and the shared axis with the "+" stay (`.spec/17-navigation.md` §3.2, §3.6).
 
 ### Morph Transitions (Phase 5.1)
 
 One requirement per acceptance criterion of `.spec/18-morph-transitions.md` §7, in the order they appear there (MORPH-n = §7 criterion n).
 
-- [ ] **MORPH-01**: Every opening of rows 1 to 13 of spec 18 §3.4 (row 14 is inline: MORPH-17) opens its destination with the morph of its kind; none keeps today's slide from the bottom or its appearance with no animation. — `.spec/18-morph-transitions.md` §3.4, §7; ADR-235
-- [ ] **MORPH-02**: On opening, origin and destination are one surface: the origin is not seen in its place while the destination is open, and nothing around it moves. — `.spec/18-morph-transitions.md` §3.1, §7; ADR-235
-- [ ] **MORPH-03**: On closing, the destination shrinks to the origin in its current position. — `.spec/18-morph-transitions.md` §3.1, §7; ADR-235
-- [ ] **MORPH-04**: Anchored: the "Más" popover and the Filtros popover grow from their origin, pivoting on its center, towards the free space; their options appear staggered by 25 ms. — `.spec/18-morph-transitions.md` §3.2, §4.3, §7; ADR-236
-- [ ] **MORPH-05**: On one pane Filtros is a popover anchored to its circle that grows down and towards the content side, mirrored when left-handed, at most 320 dp wide and scrolling inside; the resulting filter is the same the sheet gave. — `.spec/18-morph-transitions.md` §3.4, §7; ADR-235, ADR-236
-- [ ] **MORPH-06**: Panel: its content fades in starting at 50% of the expansion, not at the start. — `.spec/18-morph-transitions.md` §3.2, §4.3, §7; ADR-236
-- [ ] **MORPH-07**: "+": the button expands into the composer and its icon rotates about 45° and fades; on closing it is the "+" again. — `.spec/18-morph-transitions.md` §3.4, §7; ADR-235
-- [ ] **MORPH-08**: Full screen: Settings, the day view and, on one pane, the ritual expand from their origin to fill the screen (on two panes the content pane, with the sidebar in view) and their corners become the screen's; on going back they shrink to the origin (the ritual to the "Más" segment). On two panes the ritual keeps the slide. — `.spec/18-morph-transitions.md` §3.2, §3.4, §7; ADR-235, ADR-236
-- [ ] **MORPH-09**: A day of the "Fechas" calendar opens that day's view with the full-screen morph from that day. — `.spec/18-morph-transitions.md` §3.4, §7; ADR-235
-- [ ] **MORPH-10**: Tapping a card's text turns it into the edit panel; the title and the tag chips travel to their place in the panel, and the circle and the date fade; the panel's content is today's. — `.spec/18-morph-transitions.md` §3.3, §7; ADR-235, ADR-236
-- [ ] **MORPH-11**: While the edit panel is open the card's gap is kept and the list does not reflow. — `.spec/18-morph-transitions.md` §3.3, §7; ADR-235
-- [ ] **MORPH-12**: The edit panel is docked at the bottom with the keyboard below (on two panes, over the right pane and at its width). — `.spec/18-morph-transitions.md` §3.3, §7; ADR-194, ADR-235
-- [ ] **MORPH-13**: On closing the edit with the card visible the panel shrinks to the card; if it is no longer visible or left the section, it closes with a fade and short scale and then the row leaves the list. — `.spec/18-morph-transitions.md` §3.3, §7; ADR-235
-- [ ] **MORPH-14**: Tapping a card's circle marks or unmarks and does not open the panel. — `.spec/18-morph-transitions.md` §3.3, §7; ADR-235
-- [ ] **MORPH-15**: The fixes and the "Corregir todo" confirmation are born from the button that opens them inside the format list; back closes the upper one first. — `.spec/18-morph-transitions.md` §3.6, §7; ADR-235
-- [ ] **MORPH-16**: Sections (capsule, "Pantallas", Migradas and Canceladas from "Más", "Ver todas") still change with the vertical slide of spec 17 §4.3. — `.spec/18-morph-transitions.md` §2, §7; ADR-227, ADR-235
-- [ ] **MORPH-17**: The sidebar "Filtros" still expands inline, with a short animation on expanding and collapsing and no scrim. — `.spec/18-morph-transitions.md` §3.4, §4.3, §7; ADR-235, ADR-236
-- [ ] **MORPH-18**: Every transition uses springs, no linear curves: `spring.morph.open` on opening (about 350–450 ms, light bounce) and `spring.morph.close` on closing (about 250–300 ms). — `.spec/18-morph-transitions.md` §4.3, §7; `.spec/01-design.md` §8; ADR-236
-- [ ] **MORPH-19**: While something is open there is a dimmed scrim, with no blur, which leaves together with the close. — `.spec/18-morph-transitions.md` §4.2, §7; ADR-235, ADR-238
-- [ ] **MORPH-20**: The surface keeps the glass during the whole flight, and the edit panel ends as glass. — `.spec/18-morph-transitions.md` §4.2, §7; ADR-236
-- [ ] **MORPH-21**: With the predictive back gesture the open surface shrinks towards its origin following the finger; on release it completes or reverts; with reduce motion nothing moves until release. — `.spec/18-morph-transitions.md` §3.5, §7; ADR-235, ADR-236
-- [ ] **MORPH-22**: A tap halfway through opening or closing reverses the transition from where it is, with no jumps. — `.spec/18-morph-transitions.md` §3.5, §7; ADR-235
-- [ ] **MORPH-23**: With reduce motion, every opening and closing is a `motion.fade.reduced` (150 ms) fade. — `.spec/18-morph-transitions.md` §4.3, §7; ADR-235
-- [ ] **MORPH-24**: Spoken titles, focus and TalkBack reading are today's; the sidebar stays inert under a sheet or "Ver qué pasó". — `.spec/18-morph-transitions.md` §4.4, §7; ADR-180, ADR-204
-- [ ] **MORPH-25**: There is a single component or mechanism for every transition; no screen has its own opening animation, and a new origin is connected with one line. — `.spec/18-morph-transitions.md` §4.1, §7; ADR-235
-- [ ] **MORPH-26**: Folding or unfolding halfway through a transition leaves the surface in its final state and keeps its content (continuity tests stay green). — `.spec/18-morph-transitions.md` §6, §7; ADR-232
-- [ ] **MORPH-27**: No transition changes the logic or writes to the file (the integrity tests stay green). — `.spec/18-morph-transitions.md` §3.7, §7; `.spec/03-markdown-format.md`; `.spec/04-file-sync.md`; ADR-235
-- [ ] **MORPH-28**: Before any morph is built the list-scroll cost is measured on the Fold, and afterwards the frames of the flight, with `measure-frames.sh`; a result more than 1 ms worse (mean p90) than the version before the change, measured in the same session (ADR-237), is reported to the user before the flight's material is changed. — `.spec/18-morph-transitions.md` §4.5, §7; ADR-236, ADR-237
+- [x] **MORPH-01**: Every opening of rows 1 to 13 of spec 18 §3.4 (row 14 is inline: MORPH-17) opens its destination with the morph of its kind; none keeps today's slide from the bottom or its appearance with no animation. — `.spec/18-morph-transitions.md` §3.4, §7; ADR-235
+- [x] **MORPH-02**: On opening, origin and destination are one surface: the origin is not seen in its place while the destination is open, and nothing around it moves. — `.spec/18-morph-transitions.md` §3.1, §7; ADR-235
+- [x] **MORPH-03**: On closing, the destination shrinks to the origin in its current position. — `.spec/18-morph-transitions.md` §3.1, §7; ADR-235
+- [x] **MORPH-04**: Anchored: the "Más" popover and the Filtros popover grow from their origin, pivoting on its center, towards the free space; their options appear staggered by 25 ms. — `.spec/18-morph-transitions.md` §3.2, §4.3, §7; ADR-236
+- [x] **MORPH-05**: On one pane Filtros is a popover anchored to its circle that grows down and towards the content side, mirrored when left-handed, at most 320 dp wide and scrolling inside; the resulting filter is the same the sheet gave. — `.spec/18-morph-transitions.md` §3.4, §7; ADR-235, ADR-236
+- [x] **MORPH-06**: Panel: its content fades in starting at 50% of the expansion, not at the start. — `.spec/18-morph-transitions.md` §3.2, §4.3, §7; ADR-236
+- [x] **MORPH-07**: "+": the button expands into the composer and its icon rotates about 45° and fades; on closing it is the "+" again. — `.spec/18-morph-transitions.md` §3.4, §7; ADR-235
+- [x] **MORPH-08**: Full screen: Settings, the day view and, on one pane, the ritual expand from their origin to fill the screen (on two panes the content pane, with the sidebar in view) and their corners become the screen's; on going back they shrink to the origin (the ritual to the "Más" segment). On two panes the ritual keeps the slide. — `.spec/18-morph-transitions.md` §3.2, §3.4, §7; ADR-235, ADR-236
+- [x] **MORPH-09**: A day of the "Fechas" calendar opens that day's view with the full-screen morph from that day. — `.spec/18-morph-transitions.md` §3.4, §7; ADR-235
+- [x] **MORPH-10**: Tapping a card's text turns it into the edit panel; the title and the tag chips travel to their place in the panel, and the circle and the date fade; the panel's content is today's. — `.spec/18-morph-transitions.md` §3.3, §7; ADR-235, ADR-236
+- [x] **MORPH-11**: While the edit panel is open the card's gap is kept and the list does not reflow. — `.spec/18-morph-transitions.md` §3.3, §7; ADR-235
+- [x] **MORPH-12**: The edit panel is docked at the bottom with the keyboard below (on two panes, over the right pane and at its width). — `.spec/18-morph-transitions.md` §3.3, §7; ADR-194, ADR-235
+- [x] **MORPH-13**: On closing the edit with the card visible the panel shrinks to the card; if it is no longer visible or left the section, it closes with a fade and short scale and then the row leaves the list. — `.spec/18-morph-transitions.md` §3.3, §7; ADR-235
+- [x] **MORPH-14**: Tapping a card's circle marks or unmarks and does not open the panel. — `.spec/18-morph-transitions.md` §3.3, §7; ADR-235
+- [x] **MORPH-15**: The fixes and the "Corregir todo" confirmation are born from the button that opens them inside the format list; back closes the upper one first. — `.spec/18-morph-transitions.md` §3.6, §7; ADR-235
+- [x] **MORPH-16**: Sections (capsule, "Pantallas", Migradas and Canceladas from "Más", "Ver todas") still change with the vertical slide of spec 17 §4.3. — `.spec/18-morph-transitions.md` §2, §7; ADR-227, ADR-235
+- [x] **MORPH-17**: The sidebar "Filtros" still expands inline, with a short animation on expanding and collapsing and no scrim. — `.spec/18-morph-transitions.md` §3.4, §4.3, §7; ADR-235, ADR-236
+- [x] **MORPH-18**: Every transition uses springs, no linear curves: `spring.morph.open` on opening (about 350–450 ms, light bounce) and `spring.morph.close` on closing (about 250–300 ms). — `.spec/18-morph-transitions.md` §4.3, §7; `.spec/01-design.md` §8; ADR-236
+- [x] **MORPH-19**: While something is open there is a dimmed scrim, with no blur, which leaves together with the close. — `.spec/18-morph-transitions.md` §4.2, §7; ADR-235, ADR-238
+- [x] **MORPH-20**: The surface keeps the glass during the whole flight, and the edit panel ends as glass. — `.spec/18-morph-transitions.md` §4.2, §7; ADR-236 — Changed by ADR-244: a full-screen destination flies with no blur, with the glass tint and rim over an opaque backdrop (`.spec/18-morph-transitions.md` §4.2, §7 criterion 20).
+- [x] **MORPH-21**: With the predictive back gesture the open surface shrinks towards its origin following the finger; on release it completes or reverts; with reduce motion nothing moves until release. — `.spec/18-morph-transitions.md` §3.5, §7; ADR-235, ADR-236
+- [x] **MORPH-22**: A tap halfway through opening or closing reverses the transition from where it is, with no jumps. — `.spec/18-morph-transitions.md` §3.5, §7; ADR-235
+- [x] **MORPH-23**: With reduce motion, every opening and closing is a `motion.fade.reduced` (150 ms) fade. — `.spec/18-morph-transitions.md` §4.3, §7; ADR-235
+- [x] **MORPH-24**: Spoken titles, focus and TalkBack reading are today's; the sidebar stays inert under a sheet or "Ver qué pasó". — `.spec/18-morph-transitions.md` §4.4, §7; ADR-180, ADR-204
+- [x] **MORPH-25**: There is a single component or mechanism for every transition; no screen has its own opening animation, and a new origin is connected with one line. — `.spec/18-morph-transitions.md` §4.1, §7; ADR-235
+- [x] **MORPH-26**: Folding or unfolding halfway through a transition leaves the surface in its final state and keeps its content (continuity tests stay green). — `.spec/18-morph-transitions.md` §6, §7; ADR-232
+- [x] **MORPH-27**: No transition changes the logic or writes to the file (the integrity tests stay green). — `.spec/18-morph-transitions.md` §3.7, §7; `.spec/03-markdown-format.md`; `.spec/04-file-sync.md`; ADR-235
+- [x] **MORPH-28**: Before any morph is built the list-scroll cost is measured on the Fold, and afterwards the frames of the flight, with `measure-frames.sh`; a result more than 1 ms worse (mean p90) than the version before the change, measured in the same session (ADR-237), is reported to the user before the flight's material is changed. — `.spec/18-morph-transitions.md` §4.5, §7; ADR-236, ADR-237
 
 ### Edit Panel (Phase 5.1)
 
-- [ ] **PANEL-01**: Panel order: title, "Tags" field, one tag row, action buttons in two columns, footer with "Borrar" left and "Guardar cambios" right with extra space above; the loose chips and the vertical suggestion list are gone. Saving and adding children are unchanged. — `.spec/06-task-actions.md` §3.4.1; ADR-239
-- [ ] **PANEL-02**: The tag row is one horizontally scrolling line that never wraps: assigned tags first (solid, "×" removes), then available ones (dimmer, "+" assigns), each filled with its tag color and with readable dark or light text; a change of state animates and the row reorders. — `.spec/06-task-actions.md` §3.4.1; `.spec/01-design.md` §7.2; ADR-239
-- [ ] **PANEL-03**: Typing in "Tags" filters the row; when nothing matches and the name is valid, "+ Crear «texto»" creates and assigns it. Space, Enter and the on-screen keyboard's "Listo" (which also hides the keyboard) create it too; an invalid name offers no "+ Crear" and shows the ADR-160 error when the user tries to commit it. Text left uncommitted in the field, valid or not, is not a tag: it is dropped without a warning and does not block saving, creating or converting. — `.spec/06-task-actions.md` §3.4.1; `.spec/07-create-entries.md` §3, §4; ADR-239, ADR-160, ADR-243
-- [ ] **PANEL-04**: Action buttons are tonal pills about 52 dp high, fully rounded, slightly lighter than the panel with the glass rim, icon on the left; they and the footer buttons press with `press.scale`. Icons are drawn in the project; no new dependency. — `.spec/01-design.md` §7.2; ADR-239
-- [ ] **PANEL-05**: The create composer and the child composer use the same tag row; the first keeps its Tarea/Nota switch; neither shows "Borrar" nor the actions. A malformed entry offers only its fixes, in the new button style. — `.spec/07-create-entries.md` §4; `.spec/06-task-actions.md` §3.4; ADR-239
-- [ ] **PANEL-06**: A pending task, at any level, offers "Convertir en nota"; done, migrated, cancelled, unknown-state and malformed ones do not. With nothing else changed it only removes the checkbox of that line; children, tags, date and every other line stay byte for byte. — `.spec/03-markdown-format.md` §3.11; `.spec/06-task-actions.md` §3.4.2; ADR-240
-- [ ] **PANEL-07**: Converting, both ways, also saves the unsaved text and tags in the same write; it is disabled whenever "Guardar cambios" would be; a result that would be read differently (text starting with `[x] `) writes nothing and the panel stays open with what was typed. — `.spec/03-markdown-format.md` §3.11; `.spec/06-task-actions.md` §3.4.2; ADR-240
-- [ ] **PANEL-08**: After converting, both ways, the panel closes, the row leaves the list with its exit animation if it no longer belongs there, and a notice offers "Deshacer", which restores exactly the previous line. — `.spec/06-task-actions.md` §3.4.2, §3.5; ADR-240
-- [ ] **PANEL-09**: "Borrar" asks for confirmation in a panel born from the button, stacked over the edit panel, that says how many children are deleted too; cancelling returns with nothing lost; confirming deletes and still offers "Deshacer". — `.spec/06-task-actions.md` §3.4.3; `.spec/18-morph-transitions.md` §3.4, §3.6; ADR-241
-- [ ] **PANEL-10**: The card's tag chips travel to the assigned pills of the panel; those outside the visible part of the row fade instead. — `.spec/18-morph-transitions.md` §3.3; ADR-239
+- [x] **PANEL-01**: Panel order: title, "Tags" field, one tag row, action buttons in two columns, footer with "Borrar" left and "Guardar cambios" right with extra space above; the loose chips and the vertical suggestion list are gone. Saving and adding children are unchanged. — `.spec/06-task-actions.md` §3.4.1; ADR-239 — Changed by ADR-251 (c): "Añadir subtarea" and "Añadir subnota" now save the panel's changes first, as "Convertir" does (`.spec/06-task-actions.md` §3.4.1).
+- [x] **PANEL-02**: The tag row is one horizontally scrolling line that never wraps: assigned tags first (solid, "×" removes), then available ones (dimmer, "+" assigns), each filled with its tag color and with readable dark or light text; a change of state animates and the row reorders. — `.spec/06-task-actions.md` §3.4.1; `.spec/01-design.md` §7.2; ADR-239
+- [x] **PANEL-03**: Typing in "Tags" filters the row; when nothing matches and the name is valid, "+ Crear «texto»" creates and assigns it. Space, Enter and the on-screen keyboard's "Listo" (which also hides the keyboard) create it too; an invalid name offers no "+ Crear" and shows the ADR-160 error when the user tries to commit it. Text left uncommitted in the field, valid or not, is not a tag: it is dropped without a warning and does not block saving, creating or converting. — `.spec/06-task-actions.md` §3.4.1; `.spec/07-create-entries.md` §3, §4; ADR-239, ADR-160, ADR-243
+- [x] **PANEL-04**: Action buttons are tonal pills about 52 dp high, fully rounded, slightly lighter than the panel with the glass rim, icon on the left; they and the footer buttons press with `press.scale`. Icons are drawn in the project; no new dependency. — `.spec/01-design.md` §7.2; ADR-239
+- [x] **PANEL-05**: The create composer and the child composer use the same tag row; the first keeps its Tarea/Nota switch; neither shows "Borrar" nor the actions. A malformed entry offers only its fixes, in the new button style. — `.spec/07-create-entries.md` §4; `.spec/06-task-actions.md` §3.4; ADR-239 — Changed by ADR-252: the create composer has the Tarea / Nota segmented selector instead of the switch; the child composer has none (`.spec/07-create-entries.md` §4.1).
+- [x] **PANEL-06**: A pending task, at any level, offers "Convertir en nota"; done, migrated, cancelled, unknown-state and malformed ones do not. With nothing else changed it only removes the checkbox of that line; children, tags, date and every other line stay byte for byte. — `.spec/03-markdown-format.md` §3.11; `.spec/06-task-actions.md` §3.4.2; ADR-240
+- [x] **PANEL-07**: Converting, both ways, also saves the unsaved text and tags in the same write; it is disabled whenever "Guardar cambios" would be; a result that would be read differently (text starting with `[x] `) writes nothing and the panel stays open with what was typed. — `.spec/03-markdown-format.md` §3.11; `.spec/06-task-actions.md` §3.4.2; ADR-240
+- [x] **PANEL-08**: After converting, both ways, the panel closes, the row leaves the list with its exit animation if it no longer belongs there, and a notice offers "Deshacer", which restores exactly the previous line. — `.spec/06-task-actions.md` §3.4.2, §3.5; ADR-240
+- [x] **PANEL-09**: "Borrar" asks for confirmation in a panel born from the button, stacked over the edit panel, that says how many children are deleted too; cancelling returns with nothing lost; confirming deletes and still offers "Deshacer". — `.spec/06-task-actions.md` §3.4.3; `.spec/18-morph-transitions.md` §3.4, §3.6; ADR-241
+- [x] **PANEL-10**: The card's tag chips travel to the assigned pills of the panel; those outside the visible part of the row fade instead. — `.spec/18-morph-transitions.md` §3.3; ADR-239
 
 ### Widget
 
@@ -326,72 +326,72 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | LAY-06 | Phase 5 | Complete |
 | SC-06 | Phase 5 | Complete |
 | SC-07 | Phase 5 | Complete |
-| NAV-01 | Phase 05.1 | Pending |
-| NAV-02 | Phase 05.1 | Pending |
-| NAV-03 | Phase 05.1 | Pending |
-| NAV-04 | Phase 05.1 | Pending |
-| NAV-05 | Phase 05.1 | Pending |
-| NAV-06 | Phase 05.1 | Pending |
-| NAV-07 | Phase 05.1 | Pending |
-| NAV-08 | Phase 05.1 | Pending |
-| NAV-09 | Phase 05.1 | Pending |
-| NAV-10 | Phase 05.1 | Pending |
-| NAV-11 | Phase 05.1 | Pending |
-| NAV-12 | Phase 05.1 | Pending |
-| NAV-13 | Phase 05.1 | Pending |
-| NAV-14 | Phase 05.1 | Pending |
-| NAV-15 | Phase 05.1 | Pending |
-| NAV-16 | Phase 05.1 | Pending |
-| NAV-17 | Phase 05.1 | Pending |
-| NAV-18 | Phase 05.1 | Pending |
-| NAV-19 | Phase 05.1 | Pending |
-| NAV-20 | Phase 05.1 | Pending |
-| NAV-21 | Phase 05.1 | Pending |
-| NAV-22 | Phase 05.1 | Pending |
-| NAV-23 | Phase 05.1 | Pending |
-| NAV-24 | Phase 05.1 | Pending |
-| NAV-25 | Phase 05.1 | Pending |
-| NAV-26 | Phase 05.1 | Pending |
-| NAV-27 | Phase 05.1 | Pending |
-| NAV-28 | Phase 05.1 | Pending |
-| MORPH-01 | Phase 05.1 | Pending |
-| MORPH-02 | Phase 05.1 | Pending |
-| MORPH-03 | Phase 05.1 | Pending |
-| MORPH-04 | Phase 05.1 | Pending |
-| MORPH-05 | Phase 05.1 | Pending |
-| MORPH-06 | Phase 05.1 | Pending |
-| MORPH-07 | Phase 05.1 | Pending |
-| MORPH-08 | Phase 05.1 | Pending |
-| MORPH-09 | Phase 05.1 | Pending |
-| MORPH-10 | Phase 05.1 | Pending |
-| MORPH-11 | Phase 05.1 | Pending |
-| MORPH-12 | Phase 05.1 | Pending |
-| MORPH-13 | Phase 05.1 | Pending |
-| MORPH-14 | Phase 05.1 | Pending |
-| MORPH-15 | Phase 05.1 | Pending |
-| MORPH-16 | Phase 05.1 | Pending |
-| MORPH-17 | Phase 05.1 | Pending |
-| MORPH-18 | Phase 05.1 | Pending |
-| MORPH-19 | Phase 05.1 | Pending |
-| MORPH-20 | Phase 05.1 | Pending |
-| MORPH-21 | Phase 05.1 | Pending |
-| MORPH-22 | Phase 05.1 | Pending |
-| MORPH-23 | Phase 05.1 | Pending |
-| MORPH-24 | Phase 05.1 | Pending |
-| MORPH-25 | Phase 05.1 | Pending |
-| MORPH-26 | Phase 05.1 | Pending |
-| MORPH-27 | Phase 05.1 | Pending |
-| MORPH-28 | Phase 05.1 | Pending |
-| PANEL-01 | Phase 05.1 | Pending |
-| PANEL-02 | Phase 05.1 | Pending |
-| PANEL-03 | Phase 05.1 | Pending |
-| PANEL-04 | Phase 05.1 | Pending |
-| PANEL-05 | Phase 05.1 | Pending |
-| PANEL-06 | Phase 05.1 | Pending |
-| PANEL-07 | Phase 05.1 | Pending |
-| PANEL-08 | Phase 05.1 | Pending |
-| PANEL-09 | Phase 05.1 | Pending |
-| PANEL-10 | Phase 05.1 | Pending |
+| NAV-01 | Phase 05.1 | Complete (ADR-250) |
+| NAV-02 | Phase 05.1 | Complete |
+| NAV-03 | Phase 05.1 | Complete |
+| NAV-04 | Phase 05.1 | Complete |
+| NAV-05 | Phase 05.1 | Complete |
+| NAV-06 | Phase 05.1 | Complete |
+| NAV-07 | Phase 05.1 | Complete |
+| NAV-08 | Phase 05.1 | Complete |
+| NAV-09 | Phase 05.1 | Complete |
+| NAV-10 | Phase 05.1 | Complete |
+| NAV-11 | Phase 05.1 | Complete |
+| NAV-12 | Phase 05.1 | Complete |
+| NAV-13 | Phase 05.1 | Complete |
+| NAV-14 | Phase 05.1 | Complete |
+| NAV-15 | Phase 05.1 | Complete |
+| NAV-16 | Phase 05.1 | Complete |
+| NAV-17 | Phase 05.1 | Complete |
+| NAV-18 | Phase 05.1 | Complete |
+| NAV-19 | Phase 05.1 | Complete |
+| NAV-20 | Phase 05.1 | Complete |
+| NAV-21 | Phase 05.1 | Complete |
+| NAV-22 | Phase 05.1 | Complete |
+| NAV-23 | Phase 05.1 | Complete (ADR-249 and ADR-250) |
+| NAV-24 | Phase 05.1 | Complete |
+| NAV-25 | Phase 05.1 | Complete |
+| NAV-26 | Phase 05.1 | Complete |
+| NAV-27 | Phase 05.1 | Complete |
+| NAV-28 | Phase 05.1 | Complete (ADR-250) |
+| MORPH-01 | Phase 05.1 | Complete |
+| MORPH-02 | Phase 05.1 | Complete |
+| MORPH-03 | Phase 05.1 | Complete |
+| MORPH-04 | Phase 05.1 | Complete |
+| MORPH-05 | Phase 05.1 | Complete |
+| MORPH-06 | Phase 05.1 | Complete |
+| MORPH-07 | Phase 05.1 | Complete |
+| MORPH-08 | Phase 05.1 | Complete |
+| MORPH-09 | Phase 05.1 | Complete |
+| MORPH-10 | Phase 05.1 | Complete |
+| MORPH-11 | Phase 05.1 | Complete |
+| MORPH-12 | Phase 05.1 | Complete |
+| MORPH-13 | Phase 05.1 | Complete |
+| MORPH-14 | Phase 05.1 | Complete |
+| MORPH-15 | Phase 05.1 | Complete |
+| MORPH-16 | Phase 05.1 | Complete |
+| MORPH-17 | Phase 05.1 | Complete |
+| MORPH-18 | Phase 05.1 | Complete |
+| MORPH-19 | Phase 05.1 | Complete |
+| MORPH-20 | Phase 05.1 | Complete (ADR-244) |
+| MORPH-21 | Phase 05.1 | Complete |
+| MORPH-22 | Phase 05.1 | Complete |
+| MORPH-23 | Phase 05.1 | Complete |
+| MORPH-24 | Phase 05.1 | Complete |
+| MORPH-25 | Phase 05.1 | Complete |
+| MORPH-26 | Phase 05.1 | Complete |
+| MORPH-27 | Phase 05.1 | Complete |
+| MORPH-28 | Phase 05.1 | Complete |
+| PANEL-01 | Phase 05.1 | Complete (ADR-251) |
+| PANEL-02 | Phase 05.1 | Complete |
+| PANEL-03 | Phase 05.1 | Complete |
+| PANEL-04 | Phase 05.1 | Complete |
+| PANEL-05 | Phase 05.1 | Complete (ADR-252) |
+| PANEL-06 | Phase 05.1 | Complete |
+| PANEL-07 | Phase 05.1 | Complete |
+| PANEL-08 | Phase 05.1 | Complete |
+| PANEL-09 | Phase 05.1 | Complete |
+| PANEL-10 | Phase 05.1 | Complete |
 | WID-01 | Phase 6 | Pending |
 | WID-02 | Phase 6 | Pending |
 | WID-03 | Phase 6 | Pending |
@@ -463,4 +463,4 @@ Every requirement ID of `.planning/intel/requirements.md` (39) and the Notes scr
 
 ---
 *Requirements defined: 2026-12-01*
-*Last updated: 2026-12-09 — NAV-28 (ADR-234) and MORPH-01..MORPH-28 (spec 18 §7, ADR-235, ADR-236) added for Phase 05.1; then PANEL-01..PANEL-10 (ADR-239 to ADR-241, ADR-243)*
+*Last updated: 2026-12-12 — NAV-01..NAV-28, MORPH-01..MORPH-28 and PANEL-01..PANEL-10 complete (plan 05.1-15); the notes on NAV-01, NAV-23, NAV-28, MORPH-20, PANEL-01 and PANEL-05 cite the later ADRs that changed them. Before, 2026-12-09: NAV-28 (ADR-234) and MORPH-01..MORPH-28 (spec 18 §7, ADR-235, ADR-236) added for Phase 05.1; then PANEL-01..PANEL-10 (ADR-239 to ADR-241, ADR-243)*
