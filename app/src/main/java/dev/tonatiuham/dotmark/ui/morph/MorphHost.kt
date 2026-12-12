@@ -107,6 +107,9 @@ sealed interface MorphKey {
 
     /** "Borrar" of the edit panel and its confirmation. */
     data object Delete : MorphKey
+
+    /** The card of the list item [itemKey] that was held, and its menu "Opciones" (spec 06 §3.4.4, ADR-250 (c)). */
+    data class Options(val itemKey: String) : MorphKey
 }
 
 /**
@@ -150,6 +153,23 @@ internal class MorphHostState(
     /** The only card of the lists that is an origin: the last one that was tapped. */
     var card: MorphCard? by card
         private set
+
+    /**
+     * The list item whose card was held last, so the menu "Opciones" comes out of it and goes back to it ([hold]); null
+     * once nothing is to go back to it ([release]).
+     */
+    var held: String? by mutableStateOf(null)
+        private set
+
+    /** The card of the list item [item] is held: its menu opens now. */
+    fun hold(item: String) {
+        held = item
+    }
+
+    /** What the menu opened from is about to leave the list: the menu fades at its place instead of going back. */
+    fun release() {
+        held = null
+    }
 
     /** The day of the calendar that was tapped, until its view opens ([takeTapOn]). */
     private var tappedDay: LocalDate? = null

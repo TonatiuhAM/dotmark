@@ -7,8 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalView
 
-/** The moments of spec 01 section 8 that carry a haptic (ADR-107). */
-enum class HapticMoment { CHECK, SWIPE_THRESHOLD, MIGRATE, RITUAL_DECISION }
+/** The moments of spec 01 section 8 that carry a haptic (ADR-107); [LONG_PRESS] opens the menu of a task (ADR-250 (c)). */
+enum class HapticMoment { CHECK, SWIPE_THRESHOLD, MIGRATE, RITUAL_DECISION, LONG_PRESS }
 
 /**
  * `haptic.*` tokens of spec 01 section 8 (ADR-107). API 34 added `GESTURE_THRESHOLD_ACTIVATE` and `SEGMENT_TICK`;
@@ -23,6 +23,7 @@ fun hapticConstantFor(moment: HapticMoment, sdkInt: Int): Int {
         HapticMoment.MIGRATE -> HapticFeedbackConstants.CONTEXT_CLICK
         HapticMoment.RITUAL_DECISION ->
             if (hasApi34Constants) HapticFeedbackConstants.SEGMENT_TICK else HapticFeedbackConstants.CONTEXT_CLICK
+        HapticMoment.LONG_PRESS -> HapticFeedbackConstants.LONG_PRESS
     }
 }
 

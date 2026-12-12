@@ -39,6 +39,7 @@ import dev.tonatiuham.dotmark.domain.tags.availableTags
 import dev.tonatiuham.dotmark.domain.tags.groupByTag
 import dev.tonatiuham.dotmark.domain.tags.ownTagsOf
 import dev.tonatiuham.dotmark.ui.components.SwipeAction
+import dev.tonatiuham.dotmark.ui.lists.hasOptions
 import dev.tonatiuham.dotmark.ui.ritual.RITUAL_COMPLETED_TEXT
 import dev.tonatiuham.dotmark.ui.ritual.RitualEvent
 import dev.tonatiuham.dotmark.ui.ritual.RitualViewModel
@@ -511,14 +512,23 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     val filterSheetOpen: StateFlow<Boolean> =
         _filterSheet.map { it != null }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    /** Whether any sheet (composer, edit, fixes, format list, filter) is open: back closes those before anything else. */
+    private val _options = MutableStateFlow<TaskOptions?>(null)
+
+    /** The task whose long-press menu "Opciones" is open, or null (spec 06 §3.4.4, ADR-250 (c)). */
+    val options: StateFlow<TaskOptions?> = _options.asStateFlow()
+
+    /**
+     * Whether any sheet (composer, edit, fixes, format list, filter) or the menu of a task is open: back closes those before
+     * anything else.
+     */
     val sheetOpen: StateFlow<Boolean> = combine(
         combine(_composer, _editTarget, _fixChoice, _headingFix, _formatListOpen) { composer, edit, fix, heading, list ->
             composer != null || edit != null || fix != null || heading != null || list
         },
         _filterSheet,
         _fixAll,
-    ) { others, filter, fixAll -> others || filter != null || fixAll != null }
+        _options,
+    ) { others, filter, fixAll, options -> others || filter != null || fixAll != null || options != null }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     init {
@@ -649,6 +659,30 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         writtenEdit = null
         _deleteConfirm.value = null
         _editTarget.value = EditTarget(++sheetSequence, list.model, row, ownTagsOf(list.model, row.index))
+    }
+
+    /**
+     * A long press on the card of [row] of [list] (spec 06 §3.4.4, ADR-250 (c)): opens its menu "Opciones", only for a pending
+     * or unknown task. It keeps [list], whose model the option writes from, as the circle does.
+     */
+    fun openOptions(list: ProjectedList, row: EntryRow) {
+        if (!hasOptions(row.kind)) return
+        dismissed = null
+        _options.value = TaskOptions(++sheetSequence, list, row)
+    }
+
+    /** The scrim, "Atrás" or a tap on the card close the menu without writing. */
+    fun closeOptions() = dismiss(_options, closed = null)
+
+    /**
+     * "Marcar como terminada" of the menu: the menu closes and the task is marked done by the very path of the circle
+     * ([onCircleTap]): the same write and the same notice with "Deshacer".
+     */
+    fun onOptionsDone() {
+        val options = _options.value ?: return
+        dismissed = null
+        _options.value = null
+        onCircleTap(options.list, options.row)
     }
 
     /**
@@ -838,6 +872,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     private fun closeSheets(written: EditTarget? = null) {
         dismissed = null
         writtenEdit = written
+        _options.value = null
         _deleteConfirm.value = null
         _composer.value = null
         _editTarget.value = null
@@ -910,6 +945,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * should leave.
      */
     fun onBack(): Boolean = when {
+        _options.value != null -> {
+            closeOptions()
+            true
+        }
         _filterSheet.value != null -> {
             closeFilter()
             true
@@ -1147,6 +1186,9 @@ internal const val COPY_KEPT_TEXT = "La copia ya se modificó, así que se dejó
  * [id] is unique per opening, so a sheet opened again starts from the entry and not from what was typed before.
  */
 data class EditTarget(val id: Long, val model: JournalModel, val row: EntryRow, val ownTags: List<String>)
+
+/** The open menu "Opciones" of [row], held in [list], whose model its option writes from; each opening has its own [id]. */
+data class TaskOptions(val id: Long, val list: ProjectedList, val row: EntryRow)
 
 /** A delete waiting for its confirmation: the entry of [target] and the [children] that go with it, all of them. */
 data class DeleteConfirmation(val target: EditTarget, val children: Int)

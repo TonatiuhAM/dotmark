@@ -65,6 +65,7 @@ import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.rememberPaneLayout
 import dev.tonatiuham.dotmark.ui.layout.sectionTransform
 import dev.tonatiuham.dotmark.ui.layout.thumbSideOf
+import dev.tonatiuham.dotmark.ui.lists.TaskOptionsMenu
 import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.entryRows
 import dev.tonatiuham.dotmark.ui.lists.filterEmptyStateItem
@@ -602,6 +603,7 @@ internal fun EntriesScreen(
                     onBodyClick = { row -> viewModel.openEdit(shownList, row) },
                     inset = inset,
                     opens = shownScreen == screen,
+                    onLongPress = { row -> viewModel.openOptions(shownList, row) },
                 )
             } else if (shownScreen == Screen.Home) {
                 // The home in its blocks (spec 05 section 3.1.1, ADR-248); the gestures act on the whole list they come from.
@@ -614,6 +616,7 @@ internal fun EntriesScreen(
                     onBodyClick = { row -> viewModel.openEdit(shownList, row) },
                     inset = inset,
                     opens = shownScreen == screen,
+                    onLongPress = { row -> viewModel.openOptions(shownList, row) },
                 )
             } else {
                 entryRows(
@@ -625,6 +628,7 @@ internal fun EntriesScreen(
                     onBodyClick = { row -> viewModel.openEdit(shownList, row) },
                     inset = inset,
                     opens = shownScreen == screen,
+                    onLongPress = { row -> viewModel.openOptions(shownList, row) },
                 )
             }
             val shownRecentDone = shown.recentDone
@@ -639,6 +643,7 @@ internal fun EntriesScreen(
                     onShowAll = viewModel::showAll,
                     inset = inset,
                     opens = shownScreen == screen,
+                    onLongPress = { row -> viewModel.openOptions(shownRecentDone, row) },
                     // Its header is one of the home blocks, which the group-by-tag mode does not have (spec 05 section 3.1.1).
                     limit = recentLimit.takeIf { !shown.view.grouped },
                 )
@@ -653,6 +658,7 @@ internal fun EntriesScreen(
             val noticePosition = undoNoticePosition(thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.UNDO)
             Sheets(viewModel, thumbSide, editTarget, editReturn)
+            TaskOptionsHost(viewModel, thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
             WhatHappened(viewModel)
         },
@@ -718,6 +724,34 @@ private fun MoreHost(app: AppViewModel, screen: Screen, readOnly: Boolean, menuO
         onDismiss = app::closeMenu,
         onReopen = app::openMenu,
     )
+}
+
+/**
+ * The menu "Opciones" of the held task (spec 06 §3.4.4, ADR-250 (c)), over the lists of the entry screens on one and two panes
+ * and over the view of a day. It comes out of the card that was held ([MorphHostState.held]), fixed for each opening. Its
+ * option first lets go of that card, which is about to leave the list, so the menu fades at its place, and then marks the
+ * task done by the path of the circle.
+ */
+@Composable
+private fun TaskOptionsHost(app: AppViewModel, thumbSide: ThumbSide) {
+    val options by app.options.collectAsStateWithLifecycle()
+    val host = LocalMorphHost.current
+    Held(options) { target, visible ->
+        key(target.id) {
+            val morphKey = remember { MorphKey.Options(host?.held ?: target.row.key) }
+            TaskOptionsMenu(
+                key = morphKey,
+                visible = visible,
+                thumbSide = thumbSide,
+                onDone = {
+                    host?.release()
+                    app.onOptionsDone()
+                },
+                onDismiss = app::closeOptions,
+                onReopen = { app.reopen() },
+            )
+        }
+    }
 }
 
 /**

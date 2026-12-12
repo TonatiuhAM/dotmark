@@ -77,9 +77,9 @@ internal const val PANE_TITLE_MORE = "Más"
 internal val MoreIconActive = SemanticsPropertyKey<Boolean>("MoreIconActive")
 internal var SemanticsPropertyReceiver.moreIconActive by MoreIconActive
 
-/** The popover wraps its content between 200 and 280 dp (UI-SPEC P-2). */
-private val PopoverMinWidth = 200.dp
-private val PopoverMaxWidth = 280.dp
+/** The popover wraps its content between 200 and 280 dp (UI-SPEC P-2); the menu of a task too. */
+internal val PopoverMinWidth = 200.dp
+internal val PopoverMaxWidth = 280.dp
 
 /** A row is at least the 48 dp touch target (spec 17 §4.5). */
 private val RowMinHeight = 48.dp
@@ -202,10 +202,11 @@ fun MorePopover(
 /**
  * One row of the popover: a button of at least 48 dp named by its [label] (and [trailing], read as shown), with its [icon] in
  * the active or inactive treatment, the label in `bodyLarge` that wraps with no line limit, and no selection background or
- * marker. It has no ripple: the press scale and the popover's brighten are its feedback.
+ * marker. It has no ripple: the press scale and the popover's brighten are its feedback. The menu of a task reuses it with
+ * its own [tag] (spec 06 §3.4.4).
  */
 @Composable
-private fun MoreRow(
+internal fun MoreRow(
     label: String,
     icon: SectionIcon,
     active: Boolean,
@@ -215,13 +216,14 @@ private fun MoreRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     trailing: String? = null,
+    tag: String = MORE_ENTRY_TAG,
 ) {
     val colors = LocalDotmarkColors.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = RowMinHeight)
-            .testTag(MORE_ENTRY_TAG)
+            .testTag(tag)
             .graphicsLayer {
                 scaleX = press.scale
                 scaleY = press.scale

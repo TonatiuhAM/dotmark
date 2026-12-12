@@ -1,5 +1,13 @@
 package dev.tonatiuham.dotmark.ui.lists
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.ui.components.longPressOptions
+import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.Box
@@ -53,7 +61,8 @@ internal val RowCardGap = Spacing.xs
  * (`animateItem` with `spring.bouncy`, honouring reduce motion). A note renders as [NoteRow], every other entry as
  * [TaskRow]; task rows are wrapped in a `SwipeRow` (D-06) that calls [onSwipe]. Every row takes [inset], the controls
  * inset of the one-pane list (spec 17 §3.6), inside its background and its swipe. With [opens] the card of the row tapped
- * becomes its edit panel (spec 18 §3.3); a list that is leaving the screen does not.
+ * becomes its edit panel (spec 18 §3.3); a list that is leaving the screen does not. With [onLongPress], holding the card of
+ * a pending or unknown task opens its menu (spec 06 §3.4.4).
  */
 fun LazyListScope.entryRows(
     list: ProjectedList,
@@ -64,10 +73,11 @@ fun LazyListScope.entryRows(
     onBodyClick: (EntryRow) -> Unit,
     inset: ListInset = ListInset.None,
     opens: Boolean = true,
+    onLongPress: ((EntryRow) -> Unit)? = null,
 ) {
     val parts = cardParts(list.rows)
     itemsIndexed(list.rows, key = { _, row -> row.key }) { at, row ->
-        EntryItem(row, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens, parts[at], gapAbove = at > 0)
+        EntryItem(row, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens, parts[at], gapAbove = at > 0, onLongPress = onLongPress)
     }
 }
 
@@ -105,6 +115,7 @@ fun LazyListScope.groupedRows(
     onBodyClick: (EntryRow) -> Unit,
     inset: ListInset = ListInset.None,
     opens: Boolean = true,
+    onLongPress: ((EntryRow) -> Unit)? = null,
 ) {
     for (section in sections) {
         item(key = HEADER_KEY_PREFIX + (section.tag ?: NO_TAG_KEY), contentType = "section-header") {
@@ -127,6 +138,7 @@ fun LazyListScope.groupedRows(
                 opens = opens,
                 part = parts[at],
                 gapAbove = at > 0,
+                onLongPress = onLongPress?.let { hold -> { hold(it.withoutSection()) } },
             )
         }
     }
@@ -155,10 +167,11 @@ fun LazyListScope.recentDoneBlock(
     inset: ListInset = ListInset.None,
     opens: Boolean = true,
     limit: Int? = null,
+    onLongPress: ((EntryRow) -> Unit)? = null,
 ) {
     if (list.rows.isEmpty()) return
     if (limit != null) recentDoneHeader(list.rows.topLevelCount(), inset)
-    entryRows(list, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens)
+    entryRows(list, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens, onLongPress)
     item(key = SHOW_ALL_KEY) { ShowAllButton(onClick = onShowAll, modifier = Modifier.listInset(inset)) }
 }
 
@@ -191,6 +204,7 @@ internal fun LazyItemScope.EntryItem(
     part: CardPart,
     gapAbove: Boolean,
     fill: Color = Color.Unspecified,
+    onLongPress: ((EntryRow) -> Unit)? = null,
 ) {
     // The item is the card part and, above the first row of every card but the list's first, the gap (ADR-248). The gap is
     // outside the row: the row is the card, which its edit panel comes out of and goes back to (spec 18 section 3.3).
@@ -207,7 +221,21 @@ internal fun LazyItemScope.EntryItem(
         if (opens) host?.openFromCard(row.key)
         onBodyClick(row)
     }
-    Box(Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy)).then(gap)) {
+    // The card that was held is the origin of its menu (spec 06 §3.4.4) and is lifted while the menu is out of it.
+    val held = remember(host, row.key, opens) { derivedStateOf { opens && host?.held == row.key } }
+    val canHold = onLongPress != null && opens && hasOptions(row.kind)
+    val hold = {
+        host?.hold(row.key)
+        onLongPress?.invoke(row)
+        Unit
+    }
+    Box(
+        Modifier
+            .animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy))
+            .then(gap)
+            .longPressOptions(canHold, hold)
+            .then(if (held.value) Modifier.liftedFor(MorphKey.Options(row.key), part) else Modifier),
+    ) {
         if (row.kind is RowKind.Note) {
             NoteRow(
                 row = row,
@@ -252,5 +280,39 @@ internal fun LazyItemScope.EntryItem(
                 fill = fill,
             )
         }
+        if (held.value) Box(Modifier.matchParentSize().morphSource(MorphKey.Options(row.key), radius = Radii.row))
     }
 }
+
+/**
+ * The card of the menu [key] while the menu is out (spec 06 §3.4.4): it rises a little (`press.scale`-sized lift with a
+ * shadow, a spring honouring reduce motion) and is drawn over the scrim, so it stays in view with its menu. Taps still go to
+ * the scrim, which closes the menu.
+ */
+private fun Modifier.liftedFor(key: MorphKey.Options, part: CardPart): Modifier = composed {
+    val host = LocalMorphHost.current ?: return@composed Modifier
+    val lifted by remember(host, key) { derivedStateOf { host.isShown(key) } }
+    val rise by animateFloatAsState(if (lifted) 1f else 0f, motionSpring(Springs.snappy), label = "lift")
+    val elevation = with(LocalDensity.current) { LiftElevation.toPx() }
+    with(host.sharedScope) {
+        Modifier
+            .renderInSharedTransitionScopeOverlay(renderInOverlay = { lifted }, zIndexInOverlay = LIFTED_CARD_Z)
+            .graphicsLayer {
+                val scale = 1f + (LIFT_SCALE - 1f) * rise
+                scaleX = scale
+                scaleY = scale
+                shadowElevation = elevation * rise
+                shape = part.shape
+                clip = false
+            }
+    }
+}
+
+/** How much a held card grows while its menu is out: the inverse of `press.scale` (0.96). */
+private const val LIFT_SCALE = 1.03f
+
+/** The shadow of a held card. */
+private val LiftElevation = 8.dp
+
+/** Under what flies in the overlay: the menu comes out from under its card. */
+private const val LIFTED_CARD_Z = -1f

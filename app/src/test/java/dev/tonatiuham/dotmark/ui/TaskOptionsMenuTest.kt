@@ -73,8 +73,8 @@ class TaskOptionsMenuTest {
     private val journal = listOf(
         "# 2026", "",
         dayHeading(day1),
-        "- [ ] padre #casa",
-        "  - [ ] hija",
+        "- [ ] padre",
+        "    - [ ] hija",
         "- [?] rara",
         "- [ ] otra",
         "- nota",
@@ -196,12 +196,17 @@ class TaskOptionsMenuTest {
     @Test
     fun notesAndDoneTasksHaveNoMenu() {
         launch()
-        hold("nota")
-        assertEquals("a note has no menu", 0, menuCount())
-        rule.runOnIdle { viewModel.closeSheet() }
-        waitFor { count("Guardar cambios") == 0 }
+        rule.runOnIdle { viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS)) }
+        waitFor { count("hecha") == 1 }
         hold("hecha")
         assertEquals("a done task has no menu", 0, menuCount())
+        rule.runOnIdle {
+            viewModel.closeSheet()
+            viewModel.navigate(Screen.Entries(ListScreen.NOTAS))
+        }
+        waitFor { count("nota") == 1 && count("Guardar cambios") == 0 }
+        hold("nota")
+        assertEquals("a note has no menu", 0, menuCount())
     }
 
     @Test
@@ -285,10 +290,11 @@ class TaskOptionsMenuTest {
 
     @Test
     fun theMenuWorksInTheViewOfADay() {
-        launch()
+        // The view of a day opens from the calendar of the sidebar, on two panes (spec 18 section 3.4 row 13).
+        launch(widthDp = 933)
         val original = file.readBytes()
-        rule.runOnIdle { viewModel.onDay(day1) }
-        waitFor { count("migrada") > 0 }
+        rule.runOnIdle { viewModel.navigate(Screen.Day(day1)) }
+        waitFor { viewModel.screen.value == Screen.Day(day1) && viewModel.content.value != null && count("otra") == 1 }
         hold("otra")
         assertEquals(1, menuCount())
         markDone().performClick()

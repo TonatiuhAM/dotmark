@@ -102,6 +102,7 @@ fun LazyListScope.homeBlockRows(
     onBodyClick: (EntryRow) -> Unit,
     inset: ListInset = ListInset.None,
     opens: Boolean = true,
+    onLongPress: ((EntryRow) -> Unit)? = null,
 ) {
     val pending = blocks.pending
     if (pending.rows.isNotEmpty()) {
@@ -114,7 +115,7 @@ fun LazyListScope.homeBlockRows(
                 modifier = Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy)).listInset(inset),
             )
         }
-        entryRows(pending, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens)
+        entryRows(pending, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens, onLongPress)
     }
     val notes = blocks.notes.rows
     if (notes.isEmpty()) return
@@ -140,6 +141,7 @@ fun LazyListScope.homeBlockRows(
             part = CardPart(first = false, last = at == notes.lastIndex),
             gapAbove = false,
             fill = notesCardFill(LocalDotmarkColors.current),
+            onLongPress = onLongPress,
         )
     }
 }
