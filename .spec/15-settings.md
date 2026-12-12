@@ -42,6 +42,42 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 - Nombres hablados (ADR-180, que sustituye aquí a ADR-176): los botones del selector de terminadas recientes se leen «Reducir terminadas recientes» y «Aumentar terminadas recientes»; los muestrarios del acento se leen con su nombre de Catppuccin en inglés (01 §4.1); el botón de hora de cada notificación se lee «{rótulo del tipo} {hora}», por ejemplo «Revisión de la noche 19:00».
 - La configuración se muestra en cualquier estado del repositorio, también con el archivo ausente o sin permiso, para poder reemplazarlo desde ella (ADR-176).
 
+### 4.1 Rediseño en tarjetas de vidrio (Borrador, 2026-12-11, fase 5.1)
+Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se ve hoy y un mockup de referencia, que se respeta lo más fielmente posible. **Es solo presentación:** no cambia cómo se guarda ninguna opción, ni los permisos, ni cómo se programan las notificaciones, salvo lo que se dice aquí: la lista de archivos tocable, los estados del permiso de almacenamiento y los límites del selector de terminadas. Pendiente de aprobación; las preguntas de §8 lo bloquean.
+
+- **Principio:** la configuración se organiza en tarjetas de vidrio que agrupan opciones relacionadas, cada una con un encabezado de icono y título. Todos los controles (interruptores, selector segmentado, selector numérico, botones) son del mismo vidrio que el resto de la app: nada de texto plano que parezca tocable, ni controles con el estilo Material por defecto.
+- **Barra superior:** flecha atrás y título «Configuración» grande (ver §8, pregunta 2). Se sigue abriendo con el morph desde el engrane y cerrando hacia él, también con el atrás predictivo ([18](18-morph-transitions.md)).
+- **Fondo:** degradado oscuro sutil, de azul marino a violeta muy tenue, para que se note el vidrio de las tarjetas; no es un fondo plano (en tema claro, §8, pregunta 4).
+- **Tarjeta 1 · Archivo activo** (icono de carpeta):
+  - Bajo el título, la ruta completa en texto secundario atenuado.
+  - Debajo, los recientes, cada uno en su propia píldora de vidrio (un nivel más oscura que la tarjeta, borde fino, esquinas redondeadas), con un botón de opción a la izquierda y el nombre a la derecha (con la carpeta si dos se llaman igual, ADR-209).
+  - El activo tiene la opción rellena con una marca, un borde de unos 2 dp del color de acento con un brillo exterior suave del mismo color y un tinte muy ligero de acento.
+  - Los demás tienen la opción vacía, un borde fino neutro y no brillan.
+  - Al tocar otro, ese pasa a ser el activo: el resaltado se desliza de una fila a otra con spring, como la píldora de las secciones, y la ruta de arriba cambia.
+  - «Elegir otro» es un botón píldora con icono de carpeta que abre el selector del sistema; el elegido se añade a la lista y queda activo (§3, como hoy).
+  - Los recientes no disponibles y «Quitar»: §8, pregunta 3.
+- **Tarjeta 2 · Preferencias de uso:**
+  - «Modo zurdo» (icono de mano) con interruptor; al cambiarlo, los controles flotantes pasan de lado con animación.
+  - Divisor fino.
+  - «Tema»: selector segmentado de vidrio Claro / Oscuro / Automático, con la misma píldora deslizante de las secciones (`LiquidPill`, [17](17-navigation.md)), con spring.
+- **Tarjeta 3 · Color de acento** (icono de paleta): los 14 círculos de los acentos (01 §4.1), en filas de hasta 8 que se ajustan al ancho. El elegido lleva un anillo exterior con un brillo de su color y un pequeño reflejo de cristal. El cambio se aplica en vivo en toda la app, como hoy, con una transición de color suave.
+- **Tarjeta 4 · Notificaciones** (icono de campana):
+  - Una fila por tipo («Ritual de migración», «Revisión de la tarde», «Revisión de la noche»), con una píldora con la hora y un interruptor.
+  - Tocar la hora abre el selector de hora que nace de la píldora (morph, como hoy desde su botón). Con el interruptor apagado, la píldora se ve atenuada.
+  - Con las notificaciones desactivadas en el sistema, la tarjeta muestra un aviso ámbar translúcido con icono de advertencia, «Las notificaciones están desactivadas en el sistema» y un botón píldora «Conceder» que pide el permiso. Con el permiso concedido no aparece.
+- **Tarjeta 5 · Listas:**
+  - «Mostrar notas en las listas» (icono de nota) con interruptor.
+  - Divisor fino.
+  - «Terminadas recientes en el home» con un selector numérico de vidrio: botón circular «−», el número y botón circular «+», de 0 a 20 como hoy. En cada límite su botón se ve desactivado; el número cambia con una animación corta.
+- **Tarjeta 6 · Permiso de almacenamiento** (icono de disco): un chip de estado a la izquierda, «Concedido» en verde con marca o «No concedido» en ámbar con advertencia, y a la derecha «Conceder acceso» si no está concedido (con el permiso concedido, §8, pregunta 5).
+- **Componentes** (reutilizables):
+  - Tarjeta de vidrio: esquinas de unos 24 dp, borde fino con brillo arriba, desenfoque, relleno interior de unos 16 dp, 12 dp entre tarjetas.
+  - Interruptor de vidrio: carril translúcido y una esfera clara con brillo que se desliza con spring; encendido, el carril es del color de acento.
+  - Botón píldora secundario: vidrio tonal con borde fino.
+  - Píldora de valor, selector numérico y chip de estado, del mismo material.
+  - Los estados de cada control se distinguen con buen contraste.
+- **Pantalla interior:** las tarjetas no se estiran a todo el ancho: una columna de 600 dp como máximo, centrada (§8, pregunta 6).
+
 ## 5. Datos y dependencias
 - Preferencias locales (nunca en el `.md`).
 - [04](04-file-sync.md), [14](14-foldable-layout.md), [13](13-notifications.md), [05](05-views.md), [01](01-design.md) y [12](12-widget.md).
@@ -66,8 +102,14 @@ Reunir las opciones de la app, accesibles desde el botón de configuración del 
 - [x] Los recientes muestran el nombre del archivo y, si dos se llaman igual, también su carpeta (ADR-209).
 
 ## 8. Preguntas abiertas
-- Ninguna por ahora.
+Del rediseño de §4.1 (2026-12-11); hasta que se respondan no se escribe código:
+1. **Las imágenes:** las dos imágenes del pedido (hoy y el mockup) no llegaron; sin el mockup no se puede respetar su diseño.
+2. **Flecha atrás:** §4 y ADR-176 dicen que no hay botón de volver. ¿La flecha del mockup sustituye esa decisión? Debe cerrar con el mismo morph que el atrás.
+3. **Recientes no disponibles:** hoy se ven atenuados y se pueden quitar con «Quitar» (§6, ADR-176). El pedido no lo menciona. Propuesta: la píldora atenuada, sin botón de opción, y un botón pequeño de quitar a la derecha.
+4. **Tema claro:** el degradado pedido es oscuro. Propuesta: en tema claro, un degradado de Latte igual de sutil, de azul claro a lavanda.
+5. **Almacenamiento concedido:** hoy «Conceder acceso» se muestra siempre (§6, ADR-176). ¿Se oculta o pasa a «Administrar», que abre la misma pantalla del sistema? Propuesta: «Administrar».
+6. **Pantalla interior:** allí la configuración ocupa el panel derecho, 2/3 de la ventana (unos 470 dp en vertical y 620 dp en horizontal), así que dos columnas quedarían demasiado estrechas. Propuesta: una columna de 600 dp como máximo, centrada.
 
 ## 9. Estado
-- **Estado:** Aprobado
-- **Última actualización:** 2026-12-08
+- **Estado:** Aprobado; el rediseño de §4.1 está en **Borrador**
+- **Última actualización:** 2026-12-11
