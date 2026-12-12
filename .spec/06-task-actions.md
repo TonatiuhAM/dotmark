@@ -105,6 +105,7 @@ Pedido por el usuario el 2026-12-12: con la mano derecha el círculo de marcar q
 - **Alcance:** "Deshacer" se ofrece solo tras completar, migrar, cancelar, borrar (incluida una nota) y **convertir** una tarea en nota o una nota en tarea (ADR-240). No se ofrece tras desmarcar, des-migrar, des-cancelar, editar, crear ni corregir formato (ADR-138). Deshacer una conversión deja la línea **exactamente** como estaba antes, incluido el cambio de texto o de tags que se guardó con ella.
 - **Pila de varios niveles:** cada acción deshacible apunta su inverso; deshacer aplica la entrada más nueva por el pipeline verificado y, si sus líneas cambiaron por fuera, la descarta con un aviso y la saca de la pila (ADR-139).
 - **Aviso:** dura unos 5 s (más si accesibilidad lo pide). Al tocar "Deshacer", si quedan entradas, un aviso nuevo ofrece la siguiente. Un aviso que vence no quita su entrada de la pila (ADR-140).
+- **Un toque, una acción (ADR-251 (a)):** un toque en «Deshacer» deshace una sola acción; un segundo toque rápido no deshace la siguiente. Para deshacer otra hay que esperar a que aparezca su aviso y tocarlo.
 - **Un aviso a la vez (ADR-172):** hay un solo aviso y gana el más nuevo. Un fallo o un «copia conservada» reemplaza un aviso de deshacer (su entrada sigue en la pila, solo desaparece el ofrecimiento) y un ofrecimiento nuevo reemplaza un mensaje; los mensajes duran lo mismo que el de deshacer. Un deshacer descartado muestra solo «No se pudo deshacer: esas líneas cambiaron por fuera.», sin banner ni «Ver qué pasó», y después, en otro aviso, el siguiente ofrecimiento. El aviso va abajo al inicio, alineado con la pila del «+» y el riel, junto a ella y no encima.
 - **Vida de la pila:** vive en la capa de ViewModels y sobrevive a plegar y desplegar, a cambiar de pantalla y a los cambios de configuración. Se vacía al cambiar de archivo activo o al morir el proceso; guarda unas 20 entradas como máximo (se descarta la más antigua); un cambio externo no la vacía (ADR-141).
 
@@ -167,6 +168,9 @@ Panel de edición (ADR-239 a ADR-243, fase 5.1):
 - [ ] La entrada mal formada sigue ofreciendo solo sus correcciones, con los botones nuevos.
 - [x] Mantener pulsada una tarea pendiente abre un mini menú que nace de su tarjeta, con «Marcar como terminada», que hace lo mismo que el círculo, con su «Deshacer» (§3.4.4).
 - [x] Las notas y las tareas en otro estado no abren menú; un swipe o un desplazamiento no lo abren.
+
+Respuestas a la revisión (ADR-251):
+- [ ] Un toque en «Deshacer» deshace una sola acción; un segundo toque rápido no deshace la siguiente, y el «Deshacer» del aviso siguiente funciona una vez que ese aviso aparece (§3.5).
 
 ## 8. Preguntas abiertas
 - El texto «Convertida en tarea», la regla de coincidencia y los valores visuales de ADR-242 (b) a (d) (Propuesta); los valores se confirman en la revisión del Fold.
