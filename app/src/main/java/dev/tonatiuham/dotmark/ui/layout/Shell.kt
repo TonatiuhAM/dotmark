@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -82,8 +81,6 @@ import dev.tonatiuham.dotmark.ui.nav.NavForm
 import dev.tonatiuham.dotmark.ui.nav.SectionCapsule
 import dev.tonatiuham.dotmark.ui.nav.SectionIndicatorState
 import dev.tonatiuham.dotmark.ui.nav.SectionMotion
-import dev.tonatiuham.dotmark.ui.nav.CIRCLE_GAP_DP
-import dev.tonatiuham.dotmark.ui.nav.CIRCLE_SIZE_DP
 import dev.tonatiuham.dotmark.ui.nav.TITLE_BLOCK_DP
 import dev.tonatiuham.dotmark.ui.nav.controlsPlacement
 import dev.tonatiuham.dotmark.ui.nav.sectionMotion
@@ -106,13 +103,6 @@ internal fun listBottomPadding(navigationBarBottom: Dp): Dp = AddButtonSize + Sp
  * the edge, is that of the 56 dp "+" on its `space.lg` margin (16 + 56 / 2).
  */
 internal val ControlsEdge = 18.dp
-
-/**
- * The room the title item keeps while the Configuración and Filtros circles are under it (spec 17 §3.6, ADR-247): the
- * title block the circles start under, the two circles and their gap, and `space.md` before the first item. The circles
- * start `TITLE_BLOCK_DP` under the list top whatever the title measures, so the room is counted from there too.
- */
-internal fun circlesRoom(): Dp = (TITLE_BLOCK_DP + CIRCLE_SIZE_DP + CIRCLE_GAP_DP + CIRCLE_SIZE_DP).dp + Spacing.md
 
 /** Test tag of the scrolling list. */
 internal const val SHELL_LIST_TAG = "entryList"
@@ -139,9 +129,8 @@ internal const val SHELL_LIST_TAG = "entryList"
  * follows [controlsPlacement] of the frame's measured height, `listTop` and the navigation-bar inset: under the title block
  * (top edge at `listTop + 52 dp`, UI-SPEC P-3) in their own group that slides off the top edge; at the top of the bottom
  * column, 12 dp above the capsule, when the window is too short for that (ADR-231); or not at all when even that column
- * does not fit (ADR-232). Under the title block the title item keeps [circlesRoom], so at rest the first item starts
- * `space.md` under Filtros and no row is beside a circle (spec 17 §3.6, ADR-247); with the circles elsewhere or on two panes
- * it keeps no room.
+ * does not fit (ADR-232). The list keeps no room for them: it starts right under the title, and at rest the circles may be
+ * over the first card (spec 17 §3.6, ADR-249 (a)).
  *
  * The circles, the capsule and "+" hide when the active list scrolls down and return when it scrolls up or stops (LAY-03,
  * spec 17 §3.4); a list that scrolls only through its bottom padding behaves as any list (ADR-171). The list's bottom
@@ -242,9 +231,6 @@ fun <T> ListFrame(
     var frameHeightPx by remember { mutableIntStateOf(0) }
     val frameHeight = with(LocalDensity.current) { frameHeightPx.toDp() }
     val placement = if (showRail) controlsPlacement(frameHeight.value, listTop.value, navigationBarBottom.value) else ControlsPlacement.HIDDEN
-    // With the circles under the title, the title item keeps their room, so at rest the first item starts `space.md` under
-    // Filtros; scrolled, the cards pass under the glass (spec 17 §3.6, ADR-247). Elsewhere nothing floats there.
-    val titleRoom = if (placement == ControlsPlacement.TOP) circlesRoom() else 0.dp
     // One list, whatever it is in: the ones that slide or the view of a day.
     val entryList: @Composable (Screen) -> Unit = { listScreen ->
         // The shown section reads the current snapshot; a list that is leaving keeps the last one it showed.
@@ -268,18 +254,16 @@ fun <T> ListFrame(
                 ),
             ) {
                 item(key = "screen-title", contentType = "screen-title") {
-                    Box(Modifier.fillMaxWidth().heightIn(min = titleRoom)) {
-                        Text(
-                            text = title(shown),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = colors.textPrimary,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = Spacing.md)
-                                .testTag(SHELL_TITLE_TAG)
-                                .semantics { heading() },
-                        )
-                    }
+                    Text(
+                        text = title(shown),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = Spacing.md)
+                            .testTag(SHELL_TITLE_TAG)
+                            .semantics { heading() },
+                    )
                 }
                 list(shown)
             }

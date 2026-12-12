@@ -157,7 +157,7 @@ fun LazyListScope.recentDoneBlock(
     limit: Int? = null,
 ) {
     if (list.rows.isEmpty()) return
-    if (limit != null) recentDoneHeader(limit, list.rows.topLevelCount(), inset)
+    if (limit != null) recentDoneHeader(list.rows.topLevelCount(), inset)
     entryRows(list, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens)
     item(key = SHOW_ALL_KEY) { ShowAllButton(onClick = onShowAll, modifier = Modifier.listInset(inset)) }
 }

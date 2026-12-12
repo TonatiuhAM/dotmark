@@ -276,11 +276,11 @@ internal val Openings: List<Opening> = listOf(
         titled = MATRIX_EDIT,
         shows = hasTestTag(EDIT_TEXT_TAG) and hasText("muchas"),
         origin = { card("muchas") },
-        // With the Pendientes header and the gaps of the cards (ADR-248) the card would reach where its panel docks: the list is
-        // dragged up first by a slow swipe, which hides the controls, so that nothing is over it, as for every other card of the
-        // table.
+        // With the Pendientes header and the gaps of the cards (ADR-248) the card would reach where its panel docks on two panes:
+        // the list is dragged up first by a slow swipe, which hides the controls, so that nothing is over it, as for every other
+        // card of the table. On one pane the list starts right under the title (ADR-249 (a)) and the card is clear as it is.
         arrive = {
-            rule.onNodeWithTag(SHELL_LIST_TAG).performTouchInput {
+            if (panes == PaneLayout.TWO) rule.onNodeWithTag(SHELL_LIST_TAG).performTouchInput {
                 swipeUp(startY = height * 0.8f, endY = height * 0.8f - 200f, durationMillis = 1_000)
             }
             rule.waitForIdle()

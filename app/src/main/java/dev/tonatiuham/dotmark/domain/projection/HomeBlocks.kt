@@ -1,5 +1,7 @@
 package dev.tonatiuham.dotmark.domain.projection
 
+import dev.tonatiuham.dotmark.core.model.TaskState
+
 /**
  * Pendientes split into the blocks of the home (spec 05 section 3.1.1, ADR-248): [pending] and [notes], each in the order of
  * the projection it comes from. The recent-done block is `Projections.recentDone`, apart.
@@ -13,18 +15,25 @@ class HomeBlocks(val pending: ProjectedList, val notes: ProjectedList) {
 }
 
 /**
- * The blocks of [list], the Pendientes projection after the filter: every first-level note, with the rows under it, goes to
- * the notes block; every other row stays in the pending block. Nothing is added, dropped or reordered: the notes are the
- * ones the projection shows (ADR-053, ADR-155), newest day first and in file order within a day, and a note child of a task
- * is under its task, so it stays in the pending block.
+ * The blocks of [list], the Pendientes projection after the filter: every first-level note with nothing pending under it,
+ * with the rows under it, goes to the notes block; every other row stays in the pending block. A first-level note with a
+ * pending task anywhere under it stays in the pending block with all it has under it, since what is pending is always seen
+ * in Pendientes (ADR-249 (b)). Nothing is added, dropped or reordered: the notes are the ones the projection shows (ADR-053,
+ * ADR-155), newest day first and in file order within a day, and a note child of a task is under its task, so it stays in
+ * the pending block.
  */
 fun homeBlocks(list: ProjectedList): HomeBlocks {
     val pending = ArrayList<EntryRow>(list.rows.size)
     val notes = ArrayList<EntryRow>()
-    var inNote = false
-    for (row in list.rows) {
-        if (row.depth == 0) inNote = row.kind == RowKind.Note
-        if (inNote) notes += row else pending += row
+    var start = 0
+    while (start < list.rows.size) {
+        // One first-level entry and the rows under it, up to the next first-level row.
+        var end = start + 1
+        while (end < list.rows.size && list.rows[end].depth != 0) end++
+        val group = list.rows.subList(start, end)
+        val toNotes = group.first().kind == RowKind.Note && group.none { it.kind == RowKind.Task(TaskState.PENDING) }
+        if (toNotes) notes += group else pending += group
+        start = end
     }
     return HomeBlocks(ProjectedList(list.model, pending), ProjectedList(list.model, notes))
 }

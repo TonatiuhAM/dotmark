@@ -52,8 +52,8 @@ import java.time.LocalDate
 internal const val TITLE_PENDING_BLOCK = "Pendientes"
 internal const val TITLE_NOTES_BLOCK = "Notas"
 
-/** The title of the recent-done block, with N the "Terminadas recientes en el home" setting (spec 05 section 3.1). */
-internal fun recentDoneTitle(limit: Int): String = "Terminadas recientes (últimas $limit)"
+/** The title of the recent-done block; its header reads "Terminadas recientes · N", with no "(últimas N)" (ADR-249 (c)). */
+internal const val RECENT_DONE_TITLE = "Terminadas recientes"
 
 /** The count after a block title: `· N`. */
 internal fun blockCount(count: Int): String = " · $count"
@@ -144,12 +144,12 @@ fun LazyListScope.homeBlockRows(
     }
 }
 
-/** The header of the recent-done block: its title with the [limit] of the setting and the [count] of its first-level tasks. */
-internal fun LazyListScope.recentDoneHeader(limit: Int, count: Int, inset: ListInset) {
+/** The header of the recent-done block: its title and the [count] of its first-level tasks (ADR-249 (c)). */
+internal fun LazyListScope.recentDoneHeader(count: Int, inset: ListInset) {
     item(key = DONE_HEADER_KEY, contentType = "block-header") {
         val colors = LocalDotmarkColors.current
         BlockHeader(
-            title = recentDoneTitle(limit),
+            title = RECENT_DONE_TITLE,
             count = count,
             tag = HOME_DONE_HEADER_TAG,
             icon = { color -> drawCheckedCircleIcon(color, colors.background, BlockIconStroke.toPx()) },

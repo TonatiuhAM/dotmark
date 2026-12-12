@@ -87,7 +87,6 @@ import dev.tonatiuham.dotmark.ui.glass.LocalGlassBackend
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
-import dev.tonatiuham.dotmark.ui.lists.HOME_NOTES_HEADER_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.DELETE_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
@@ -384,6 +383,8 @@ class MorphEditTest {
     }
 
     @Test
+    // Tall enough for the whole home with no row cut by the window's bottom edge (ADR-249 (a) moved the rows up).
+    @Config(qualifiers = "w411dp-h1300dp")
     fun theCardOfATaskBecomesThePanelAndComesBack() {
         launch(*journal)
         assertTheCardBecomesThePanel("dos")
@@ -423,6 +424,8 @@ class MorphEditTest {
     }
 
     @Test
+    // Tall enough for the whole home with no row cut by the window's bottom edge (ADR-249 (a) moved the rows up).
+    @Config(qualifiers = "w411dp-h1300dp")
     fun corregirOpensThePanelFromTheWholeCardWithTheFixes() {
         launch(*journal)
         assertTheCardBecomesThePanel(
@@ -437,6 +440,8 @@ class MorphEditTest {
     }
 
     @Test
+    // Tall enough for the whole home with no row cut by the window's bottom edge (ADR-249 (a) moved the rows up).
+    @Config(qualifiers = "w411dp-h1300dp")
     fun savingWithNothingChangedGoesBackToTheCard() {
         launch(*journal)
         val before = file.readText()
@@ -1075,11 +1080,8 @@ class MorphEditTest {
         val closing = writingFlight(EDIT) { tapInPanel("Convertir en nota") }
 
         assertClosesTo(card("dos"), closing, EDIT)
-        // A first-level note of the home is in the Notas block (spec 05 section 3.1.1, ADR-248): the card is now the first one
-        // of the notes card, under its header, at the same left edge.
-        val notes = rule.onNodeWithTag(HOME_NOTES_HEADER_TAG).fetchSemanticsNode().boundsInRoot
-        assertEquals("it is the first note of the notes card", notes.bottom, card("dos").top, 1f)
-        assertEquals("it starts at the edge the task did", card.left, card("dos").left, 1f)
+        // A first-level note with a pending task under it stays in the Pendientes block (spec 05 section 3.1.1, ADR-249 (b)).
+        assertEquals("it starts where the task did", card.topLeft, card("dos").topLeft)
         assertEquals("it is a note now", 3, circles())
         assertChanged(before, listOf("- [ ] dos"), listOf("- dos"))
         assertNull("nothing is open", viewModel.editTarget.value)

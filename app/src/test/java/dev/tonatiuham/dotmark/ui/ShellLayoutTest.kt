@@ -524,8 +524,6 @@ class ShellLayoutTest {
     }
 
     @Test
-    // Tall enough for the circles' room under the title and four rows (ADR-247), short enough for the padding to scroll.
-    @Config(qualifiers = "w320dp-h620dp")
     fun aListThatOnlyScrollsThroughItsBottomPaddingHidesTheControlsLikeAnyList() {
         // ADR-171 (31), kept by ADR-225: the bottom padding is part of the scrollable content, so a short list that scrolls
         // only through it hides the controls on a scroll down like any list. Four rows end above the viewport's bottom here;

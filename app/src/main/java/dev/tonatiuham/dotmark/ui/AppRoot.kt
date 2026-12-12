@@ -506,7 +506,7 @@ internal fun EntriesScreen(
     val discardIsNote by viewModel.discardIsNote.collectAsStateWithLifecycle()
     val discardOpen by viewModel.discardOpen.collectAsStateWithLifecycle()
     val tagColor = { name: String -> tagAccent(name).color() }
-    // The N of "Terminadas recientes (últimas N)": the stored setting (spec 05 section 3.1).
+    // How many recent done tasks the home shows: the stored setting (spec 05 section 3.1).
     val recentLimit = viewModel.settings.collectAsStateWithLifecycle().value.recentDoneCount
     // Each screen keeps its own filter and group mode (spec 09 section 3.3 point 6, ADR-092).
     val views by viewModel.views.collectAsStateWithLifecycle()
