@@ -165,12 +165,12 @@ Panel de edición (ADR-239 a ADR-243, fase 5.1):
 - [ ] Una conversión cuya línea se leería de otra manera no escribe nada y el panel sigue abierto.
 - [ ] «Borrar» pide confirmación en un panel que nace del botón y dice cuántas hijas se borran; cancelar vuelve a la edición sin perder nada; confirmar borra y ofrece «Deshacer».
 - [ ] La entrada mal formada sigue ofreciendo solo sus correcciones, con los botones nuevos.
-- [ ] Mantener pulsada una tarea pendiente abre un mini menú que nace de su tarjeta, con «Marcar como terminada», que hace lo mismo que el círculo, con su «Deshacer» (§3.4.4).
-- [ ] Las notas y las tareas en otro estado no abren menú; un swipe o un desplazamiento no lo abren.
+- [x] Mantener pulsada una tarea pendiente abre un mini menú que nace de su tarjeta, con «Marcar como terminada», que hace lo mismo que el círculo, con su «Deshacer» (§3.4.4).
+- [x] Las notas y las tareas en otro estado no abren menú; un swipe o un desplazamiento no lo abren.
 
 ## 8. Preguntas abiertas
 - El texto «Convertida en tarea», la regla de coincidencia y los valores visuales de ADR-242 (b) a (d) (Propuesta); los valores se confirman en la revisión del Fold.
 
 ## 9. Estado
-- **Estado:** Implementado, salvo el panel de edición de la fase 5.1 (§3.4.1 a §3.4.3, **Aprobado** con las preguntas de §8)
-- **Última actualización:** 2026-12-09
+- **Estado:** Implementado, salvo el panel de edición de la fase 5.1 (§3.4.1 a §3.4.3, **Aprobado** con las preguntas de §8). El menú de pulsación larga (§3.4.4, ADR-250 (c)) está implementado el 2026-12-12, con pruebas, y queda por ver en el Fold.
+- **Última actualización:** 2026-12-12
