@@ -34,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -222,6 +223,8 @@ private class MorphShape(private val sizes: MorphSize, private val top: Dp, priv
  * gives way to another screen, and only fades. In a morph the surface is remeasured to the animated
  * bounds while its content is laid out once, at the size it rests at, and appears from half the expansion. Without a
  * [MorphHost] it only fades (`motion.fade`), and "Atrás" closes it.
+ *
+ * A [MorphKind.Panel] can have its own [look]: the radius of its top corners and the room above what is in it.
  */
 @Composable
 internal fun MorphSurface(
@@ -233,6 +236,7 @@ internal fun MorphSurface(
     modifier: Modifier = Modifier,
     onReopen: () -> Unit = {},
     fades: () -> Boolean = { false },
+    look: PanelLook = PanelLook(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val host = LocalMorphHost.current
@@ -270,7 +274,7 @@ internal fun MorphSurface(
             }
             PlacedWhile({ host?.isShown(key) != false }, place) {
                 CompositionLocalProvider(LocalMorphTaps provides taps, LocalMorphHolder provides key) {
-                    MorphPanel(key, kind, title, host, shown, taps, content)
+                    MorphPanel(key, kind, title, host, shown, taps, look, content)
                 }
             }
         }
@@ -381,6 +385,10 @@ private fun MorphScrim(shown: Transition<Boolean>, springs: Boolean, holdsDrags:
     )
 }
 
+/** How a [MorphKind.Panel] looks: the radius of its top corners and the room above what is in it. */
+@Immutable
+internal data class PanelLook(val radius: Dp = Radii.sheet, val top: Dp = Spacing.lg)
+
 /** The surface of [key] as its flight wants it: sharing its bounds with its origin, or fading. */
 @Composable
 private fun MorphPanel(
@@ -390,6 +398,7 @@ private fun MorphPanel(
     host: MorphHostState?,
     shown: Transition<Boolean>,
     taps: MorphTaps,
+    look: PanelLook,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val morphs = host?.flightOf(key) == MorphFlight.Morph
@@ -404,9 +413,10 @@ private fun MorphPanel(
         }
     }
     val anchored = kind is MorphKind.Anchored
-    val shape = remember(sizes, kind::class) {
+    val shape = remember(sizes, kind::class, look) {
         when (kind) {
-            MorphKind.Panel, MorphKind.TallPanel -> MorphShape(sizes, top = Radii.sheet, bottom = 0.dp)
+            MorphKind.Panel -> MorphShape(sizes, top = look.radius, bottom = 0.dp)
+            MorphKind.TallPanel -> MorphShape(sizes, top = Radii.sheet, bottom = 0.dp)
             is MorphKind.FloatingPanel -> MorphShape(sizes, top = Radii.sheet, bottom = Radii.sheet)
             is MorphKind.Anchored -> MorphShape(sizes, top = Radii.surface, bottom = Radii.surface)
             MorphKind.FullScreen -> MorphShape(sizes, top = 0.dp, bottom = 0.dp)
@@ -431,6 +441,7 @@ private fun MorphPanel(
     GlassPanel(
         kind = kind,
         title = title,
+        look = look,
         shape = shape,
         modifier = surface,
         contentModifier = atRestSize.then(late),
@@ -543,14 +554,15 @@ private fun rememberFade(shown: Transition<Boolean>, scales: Boolean): Modifier 
  * The scroll of a panel and the room around what is in it. The room at the bottom scrolls with the rest, so the scroll does
  * not cut the shadow of the last thing of the panel.
  */
-internal fun Modifier.sheetScroll(state: ScrollState): Modifier =
-    padding(start = Spacing.lg, top = Spacing.lg, end = Spacing.lg).verticalScroll(state).padding(bottom = Spacing.lg)
+internal fun Modifier.sheetScroll(state: ScrollState, top: Dp = Spacing.lg): Modifier =
+    padding(start = Spacing.lg, top = top, end = Spacing.lg).verticalScroll(state).padding(bottom = Spacing.lg)
 
 /** The glass of a surface: that of a panel with what every bottom sheet has, and a popover's as it is. */
 @Composable
 private fun GlassPanel(
     kind: MorphKind,
     title: String?,
+    look: PanelLook,
     shape: Shape,
     modifier: Modifier,
     contentModifier: Modifier,
@@ -564,7 +576,7 @@ private fun GlassPanel(
         is MorphKind.Anchored, MorphKind.FullScreen -> Modifier
     }
     val inside = when (kind) {
-        MorphKind.Panel -> Modifier.navigationBarsPadding().sheetScroll(rememberScrollState())
+        MorphKind.Panel -> Modifier.navigationBarsPadding().sheetScroll(rememberScrollState(), look.top)
         MorphKind.TallPanel -> Modifier.navigationBarsPadding().padding(Spacing.lg).fillMaxSize()
         is MorphKind.FloatingPanel -> Modifier.verticalScroll(rememberScrollState()).padding(Spacing.lg)
         is MorphKind.Anchored, MorphKind.FullScreen -> Modifier

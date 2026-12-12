@@ -1,6 +1,14 @@
 package dev.tonatiuham.dotmark.ui.components
 
 import android.graphics.Matrix
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +53,8 @@ import dev.tonatiuham.dotmark.ui.glass.glassRim
 import dev.tonatiuham.dotmark.ui.glass.glassShadow
 import dev.tonatiuham.dotmark.ui.layout.IconSize
 import dev.tonatiuham.dotmark.ui.layout.IconStroke
+import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
+import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.motion.rememberPressFeedback
 import dev.tonatiuham.dotmark.ui.theme.DotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
@@ -73,6 +84,14 @@ private const val GLOW_REACH = 1.45f
 
 /** The steps of the gradient of that light, which grows slowly at first, so that where it starts is not seen. */
 private const val GLOW_STEPS = 4
+
+/**
+ * The primary button of the panel "Crear" (spec 07 section 4.1, ADR-252): the rim of its glass is brighter than that of the
+ * others, and with nothing to create it is all of it at this opacity, so it keeps its shape and its accent.
+ */
+private const val PRIMARY_RIM_TOP_ALPHA = 0.55f
+private const val PRIMARY_RIM_SIDE_ALPHA = 0.18f
+internal const val PRIMARY_DISABLED_ALPHA = 0.40f
 
 /** How high a button is, at least. */
 private val ActionPillHeight = 52.dp
@@ -135,6 +154,14 @@ internal fun actionPillFace(look: ActionPillLook, enabled: Boolean, colors: Dotm
     }
 }
 
+/**
+ * The face of the primary button of the panel "Crear" (spec 07 section 4.1, ADR-252): the accent with the light and the
+ * brighter rim of glass, and its shadow. It is the same enabled or not: disabled, the whole button is seen at
+ * [PRIMARY_DISABLED_ALPHA].
+ */
+internal fun primaryPillFace(colors: DotmarkColors): ActionPillFace =
+    raisedFace(colors, colors.accent, colors.onAccent, RimParams(PRIMARY_RIM_TOP_ALPHA, PRIMARY_RIM_SIDE_ALPHA))
+
 /** The [shadow] of a button, around it and not under it, where it would darken a fill that lets it through. */
 private fun Modifier.pillShadow(shadow: Shadow): Modifier = drawWithCache {
     val painter = obtainShadowContext().createDropShadowPainter(PillShape, shadow)
@@ -188,19 +215,51 @@ fun ActionPill(
     look: ActionPillLook = ActionPillLook.TONAL,
     icon: PanelIcon? = null,
     enabled: Boolean = true,
+) = PillButton(actionPillFace(look, enabled, LocalDotmarkColors.current), label, onClick, modifier, icon, enabled, primary = false)
+
+/**
+ * The primary button of the panel "Crear" (spec 07 section 4.1, ADR-252): an [ActionPill] of [primaryPillFace], the most
+ * visible thing of the panel. Not [enabled] it keeps its shape and its accent at [PRIMARY_DISABLED_ALPHA], and does nothing;
+ * it turns on, and its [label] changes, with a short fade (`motion.fade`, `motion.fade.reduced` with reduce motion).
+ */
+@Composable
+fun PrimaryPill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: PanelIcon? = null,
+    enabled: Boolean = true,
+) = PillButton(primaryPillFace(LocalDotmarkColors.current), label, onClick, modifier, icon, enabled, primary = true)
+
+@Composable
+private fun PillButton(
+    face: ActionPillFace,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    icon: PanelIcon?,
+    enabled: Boolean,
+    primary: Boolean,
 ) {
-    val face = actionPillFace(look, enabled, LocalDotmarkColors.current)
     val source = remember { MutableInteractionSource() }
     val press = rememberPressFeedback(source)
     // Remembered, or each frame of a press would make the gradients and the shadow again.
     val shadow = remember(face.shadow) { face.shadow?.let { Modifier.pillShadow(it) } ?: Modifier }
     val glow = remember(face.glow) { face.glow?.let { Modifier.pillGlow(it) } ?: Modifier }
     val fill = face.fill.copy(alpha = (face.fill.alpha + press.brighten).coerceIn(0f, 1f))
+    val reduce = LocalReduceMotion.current
+    val fade = if (reduce) MotionTokens.FADE_REDUCED_MS else MotionTokens.FADE_MS
+    val seen by animateFloatAsState(
+        targetValue = if (primary && !enabled) PRIMARY_DISABLED_ALPHA else 1f,
+        animationSpec = tween(fade),
+        label = "enabled",
+    )
     Row(
         modifier = modifier
             .graphicsLayer {
                 scaleX = press.scale
                 scaleY = press.scale
+                alpha = seen
             }
             .heightIn(min = ActionPillHeight)
             .then(if (face.rim == null) Modifier else Modifier.glassRim(PillShape, face.rim.brightened(press.brighten)))
@@ -216,12 +275,26 @@ fun ActionPill(
         if (icon != null) {
             Canvas(Modifier.size(IconSize).testTag(ACTION_PILL_ICON_TAG)) { icon(face.ink, IconStroke.toPx()) }
         }
-        Text(
-            text = label,
-            modifier = Modifier.weight(1f, fill = false),
-            style = MaterialTheme.typography.labelLarge,
-            color = face.ink,
-            textAlign = if (icon == null) TextAlign.Center else TextAlign.Start,
-        )
+        if (primary) {
+            AnimatedContent(
+                targetState = label,
+                modifier = Modifier.weight(1f, fill = false),
+                transitionSpec = {
+                    (fadeIn(tween(fade)) togetherWith fadeOut(tween(fade)))
+                        .using(if (reduce) SizeTransform { _, _ -> snap() } else SizeTransform(clip = false))
+                },
+                label = "label",
+            ) { shown ->
+                Text(text = shown, style = MaterialTheme.typography.labelLarge, color = face.ink, textAlign = TextAlign.Start)
+            }
+        } else {
+            Text(
+                text = label,
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.labelLarge,
+                color = face.ink,
+                textAlign = if (icon == null) TextAlign.Center else TextAlign.Start,
+            )
+        }
     }
 }

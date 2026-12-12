@@ -101,6 +101,9 @@ internal val PillVisualHeight = 40.dp
 /** How big a round button of the stepper is drawn inside its 48 dp target. */
 private val CircleVisualSize = 42.dp
 
+/** The icon of an option of the segmented selector, as big as that of a secondary pill button. */
+private val SegmentIconSize = 20.dp
+
 /** The switch: its track, and the room between the track and the sphere. */
 private val SwitchWidth = 50.dp
 private val SwitchHeight = 30.dp
@@ -498,7 +501,9 @@ fun AmberNotice(text: String, actionLabel: String, onAction: () -> Unit, modifie
  * A glass segmented selector (spec 15 section 4.1): a track one level darker than the card, drawn 40 dp high in a 48 dp row,
  * with the pill of the sections (`LiquidPill`, spec 17) under the [selected] one of the [options], which slides to the one
  * chosen with `spring.snappy`; with reduce motion it fades out and in where it goes (`motion.fade.reduced`). Each option is a
- * radio button, with [segmentModifier] on it.
+ * radio button, with [segmentModifier] on it. With [icons] each option has its icon at the left of its label, in the colour
+ * of the label, and some room at its ends, so a selector as wide as its options (`IntrinsicSize.Max`) has air (spec 07
+ * section 4.1).
  */
 @Composable
 fun GlassSegmented(
@@ -507,6 +512,7 @@ fun GlassSegmented(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     segmentModifier: (Int) -> Modifier = { Modifier },
+    icons: List<PanelIcon>? = null,
 ) {
     val colors = LocalDotmarkColors.current
     val pill = liquidPillColors()
@@ -559,12 +565,16 @@ fun GlassSegmented(
                         .selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(index) }),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (chosen) colors.textPrimary else colors.textSecondary,
-                        maxLines = 1,
-                    )
+                    val ink = if (chosen) colors.textPrimary else colors.textSecondary
+                    val icon = icons?.getOrNull(index)
+                    Row(
+                        modifier = if (icon == null) Modifier else Modifier.padding(horizontal = Spacing.lg),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (icon != null) Canvas(Modifier.size(SegmentIconSize)) { icon(ink, IconStroke.toPx() * 0.85f) }
+                        Text(text = label, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1)
+                    }
                 }
             }
         }

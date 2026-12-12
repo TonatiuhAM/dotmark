@@ -241,7 +241,12 @@ class ComposerTest {
         val confirm = rule.onNodeWithText(label).fetchSemanticsNode()
         assertEquals("as high as the buttons of the panel", 52, confirm.size.height)
         assertEquals("at the right", field.right, confirm.boundsInRoot.right, 0.5f)
-        assertTrue("as wide as its label", confirm.boundsInRoot.left > field.center.x)
+        // With the "+" at its left (ADR-252) it no longer fits in the right half of the narrowest panel: it is as wide as its
+        // icon, its label and the room at its ends, and no wider.
+        val text = rule.onNode(hasText(label), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val dp = rule.density.density
+        assertEquals("as wide as its label: from its start", confirm.boundsInRoot.left + 48 * dp, text.left, 1f)
+        assertEquals("as wide as its label: to its end", confirm.boundsInRoot.right - 24 * dp, text.right, 1f)
         assertTrue(rule.onNodeWithTag(TAG_FIELD_TAG).fetchSemanticsNode().boundsInRoot.bottom < confirm.boundsInRoot.top)
         rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).assertTextEquals(label)
     }

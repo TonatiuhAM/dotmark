@@ -104,3 +104,12 @@ internal fun DrawScope.drawBinIcon(color: Color, strokeWidth: Float) {
     lines(color, strokeWidth, 10f to 10f, 10f to 16.5f)
     lines(color, strokeWidth, 14f to 10f, 14f to 16.5f)
 }
+
+/**
+ * The field "Tags" of the panel "Crear" (`sell`): a tag with its hole by the square corner at the top left, the rest of it
+ * going to the bottom right.
+ */
+internal fun DrawScope.drawTagIcon(color: Color, strokeWidth: Float) {
+    lines(color, strokeWidth, 3.5f to 3.5f, 3.5f to 11f, 13f to 20.5f, 20.5f to 13f, 11f to 3.5f, 3.5f to 3.5f)
+    drawCircle(color, radius = 1.6f * size.width / GRID, center = Offset(7.75f, 7.75f) * (size.width / GRID))
+}

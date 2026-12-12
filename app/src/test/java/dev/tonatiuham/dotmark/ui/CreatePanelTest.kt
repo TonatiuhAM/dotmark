@@ -167,7 +167,9 @@ class CreatePanelTest {
         show()
         rule.mainClock.autoAdvance = false
         option("Nota").performClick()
-        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        fun shown(text: String) = rule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().size
+        var frames = 0
+        while (shown("Agregar nota") == 0 && frames++ < 20) rule.mainClock.advanceTimeByFrame()
 
         for (both in listOf("Agregar tarea", "Agregar nota", "Escribe una tarea", "Escribe una nota")) {
             rule.onAllNodesWithText(both, useUnmergedTree = true).assertCountEquals(1)

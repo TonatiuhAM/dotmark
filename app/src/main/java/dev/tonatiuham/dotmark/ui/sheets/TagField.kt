@@ -100,7 +100,8 @@ internal fun sheetTextFieldColors(): TextFieldColors {
  * are never removed in silence (ADR-160): a word that is not a valid tag is not committed and stays in the input, with the
  * error under it until something else is typed. [error], when set, is what keeps the sheet from confirming, shown there too.
  *
- * The pills of the chosen tags travel with the [morph] they are in (spec 18 section 3.3).
+ * The pills of the chosen tags travel with the [morph] they are in (spec 18 section 3.3). The panel "Crear" gives the input
+ * its own [colors] and a [leadingIcon] (spec 07 section 4.1).
  */
 @Composable
 fun TagField(
@@ -112,6 +113,8 @@ fun TagField(
     modifier: Modifier = Modifier,
     error: String? = null,
     morph: MorphEnd? = null,
+    colors: TextFieldColors = sheetTextFieldColors(),
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     val row = rememberLazyListState()
 
@@ -177,6 +180,7 @@ fun TagField(
                     }
                 },
             placeholder = { Text(TAG_FIELD_PLACEHOLDER, style = MaterialTheme.typography.bodyLarge) },
+            leadingIcon = leadingIcon,
             textStyle = MaterialTheme.typography.bodyLarge,
             singleLine = true,
             isError = message != null,
@@ -191,7 +195,7 @@ fun TagField(
                 },
             ),
             shape = MaterialTheme.shapes.medium,
-            colors = sheetTextFieldColors(),
+            colors = colors,
         )
         val pills = pillsOf(chosen, suggestions, typed = pending)
         if (pills.isNotEmpty()) {
