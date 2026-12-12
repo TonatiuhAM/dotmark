@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -40,6 +41,7 @@ import dev.tonatiuham.dotmark.ui.lists.HOME_NOTES_HEADER_TAG
 import dev.tonatiuham.dotmark.ui.lists.HOME_PENDING_HEADER_TAG
 import dev.tonatiuham.dotmark.ui.lists.RowCardGap
 import dev.tonatiuham.dotmark.ui.lists.notesAmber
+import dev.tonatiuham.dotmark.ui.lists.notesCardFill
 import dev.tonatiuham.dotmark.ui.morph.windowPixels
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import dev.tonatiuham.dotmark.ui.theme.dotmarkColors
@@ -380,6 +382,25 @@ class HomeBlocksUiTest {
         // The title text is "Notas" in textPrimary and "· N" in amber: what is amber in it is the count.
         val title = rule.onNode(hasTestTag("$HOME_NOTES_HEADER_TAG|title"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue("the count is amber", pixelsIn(pixels, title, notesAmber(colors)) > 10)
+    }
+
+    /** WCAG contrast ratio of [a] over [b]. */
+    private fun contrast(a: Color, b: Color): Float {
+        val (high, low) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (high + 0.05f) / (low + 0.05f)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theNotesCountIsADarkerAmberInTheLightThemeThatReadsOnItsCard() {
+        launch(theme = ThemeMode.LIGHT)
+        val colors = dotmarkColors(false, Accent.BLUE)
+        // The value ADR-251 (e) records: Latte's Yellow darkened, same hue and saturation, to 4.5:1 on the card.
+        val countAmber = Color(0xFF764B0F)
+        assertTrue("4.5:1 on the card's light fill", contrast(countAmber, notesCardFill(colors)) >= 4.5f)
+        val pixels = windowPixels(rule.activity)
+        val title = rule.onNode(hasTestTag("$HOME_NOTES_HEADER_TAG|title"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("the count is that amber", pixelsIn(pixels, title, countAmber) > 10)
     }
 
     @Test
