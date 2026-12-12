@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import dev.tonatiuham.dotmark.data.ByteDiff
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
 import dev.tonatiuham.dotmark.data.PermissionChecker
@@ -22,8 +23,10 @@ import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.TAG_FIELD_TAG
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -241,5 +244,51 @@ class ReviewAnswersTest {
         waitFor { countTag(EDIT_TEXT_TAG) == 0 }
         settle()
         assertTrue("closing without saving writes nothing", file.readBytes().contentEquals(original))
+    }
+
+    // ---- (c) Adding a child saves the panel first ----
+
+    @Test
+    fun anadirSubtareaWritesTheChangedPanelToItsLineOnlyAndOpensTheChildComposer() {
+        launch("- [ ] antes", "- [ ] p", "- [ ] otra")
+        val original = file.readBytes()
+        rule.onNodeWithText("p").performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) == 1 }
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("p nueva")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("psico ")
+
+        rule.onNodeWithText("Añadir subtarea").performClick()
+        waitFor { !file.readBytes().contentEquals(original) }
+
+        val saved = file.readBytes()
+        val diff = ByteDiff.diff(original, saved)
+        assertEquals("only the line of the entry changes", listOf(4), diff.removed)
+        assertEquals(diff.removed, diff.added)
+        assertEquals("- [ ] \$PSICO: p nueva", ByteDiff.lines(saved)[4].trimEnd('\n'))
+        waitFor { countTag(EDIT_TEXT_TAG) == 0 && countTag(COMPOSER_TEXT_TAG) == 1 }
+        assertEquals("the child's panel opens empty", "", typed(COMPOSER_TEXT_TAG))
+
+        // The child goes under the saved parent.
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("hija")
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        waitFor { "\t- [ ] hija" in fileLines() }
+        assertEquals(
+            listOf("# 2026", "", dayHeading(today), "- [ ] antes", "- [ ] \$PSICO: p nueva", "\t- [ ] hija", "- [ ] otra"),
+            fileLines(),
+        )
+    }
+
+    @Test
+    fun anadirSubnotaWithNothingChangedWritesNothingAndOpensTheChildComposer() {
+        launch("- [ ] p", "- [ ] otra")
+        val original = file.readBytes()
+        rule.onNodeWithText("p").performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) == 1 }
+
+        rule.onNodeWithText("Añadir subnota").performClick()
+
+        waitFor { countTag(EDIT_TEXT_TAG) == 0 && countTag(COMPOSER_TEXT_TAG) == 1 }
+        settle()
+        assertTrue("nothing is written", file.readBytes().contentEquals(original))
     }
 }
