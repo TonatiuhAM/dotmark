@@ -91,9 +91,9 @@ Aspecto: [01](01-design.md) §7.2. Qué hace «Guardar cambios», cómo se añad
 
 ### 3.4.4 Menú de pulsación larga (ADR-250)
 Pedido por el usuario el 2026-12-12: con la mano derecha el círculo de marcar queda al otro lado, y no quiere que se mueva con el lado de la mano.
-- Mantener pulsada una **tarea pendiente o de estado desconocido** (ADR-081) abre un **mini menú** que nace de su tarjeta, como dice [18](18-morph-transitions.md) §1: la tarjeta se eleva y el menú crece desde ella. Es un menú anclado, como «Más», con velo y con «Cerrar» al tocar fuera o con atrás.
+- Mantener pulsada una **tarea pendiente** abre un **mini menú** que nace de su tarjeta, como dice [18](18-morph-transitions.md) §1: la tarjeta se eleva y el menú crece desde ella. Es un menú anclado, como «Más», con velo y con «Cerrar» al tocar fuera o con atrás.
 - Por ahora tiene una sola opción: **«Marcar como terminada»**. Hace exactamente lo que el toque en el círculo (§3.1): la misma escritura y el mismo aviso con «Deshacer». El menú se cierra al elegirla.
-- Las notas, las tareas hechas, migradas o canceladas y las entradas con formato incorrecto no tienen menú: la pulsación larga no hace nada en ellas.
+- Las notas, las tareas hechas, migradas, canceladas o de estado desconocido y las entradas con formato incorrecto no tienen menú: la pulsación larga no hace nada en ellas.
 - El círculo no cambia de sitio. El swipe, el toque en el texto (editar) y el toque en el círculo siguen como hoy. Si el dedo se mueve antes del tiempo de pulsación larga del sistema, es un swipe o un desplazamiento y el menú no se abre.
 - Accesibilidad: la opción se lee «Marcar como terminada» y el menú tiene el título hablado «Opciones». Con TalkBack la fila ya ofrece marcar como hecha con su círculo, así que no se añade otra acción.
 - Pulsar y mantener da la respuesta háptica de pulsación larga del sistema ([01](01-design.md) §8).
@@ -165,7 +165,7 @@ Panel de edición (ADR-239 a ADR-243, fase 5.1):
 - [ ] Una conversión cuya línea se leería de otra manera no escribe nada y el panel sigue abierto.
 - [ ] «Borrar» pide confirmación en un panel que nace del botón y dice cuántas hijas se borran; cancelar vuelve a la edición sin perder nada; confirmar borra y ofrece «Deshacer».
 - [ ] La entrada mal formada sigue ofreciendo solo sus correcciones, con los botones nuevos.
-- [ ] Mantener pulsada una tarea pendiente o desconocida abre un mini menú que nace de su tarjeta, con «Marcar como terminada», que hace lo mismo que el círculo, con su «Deshacer» (§3.4.4).
+- [ ] Mantener pulsada una tarea pendiente abre un mini menú que nace de su tarjeta, con «Marcar como terminada», que hace lo mismo que el círculo, con su «Deshacer» (§3.4.4).
 - [ ] Las notas y las tareas en otro estado no abren menú; un swipe o un desplazamiento no lo abren.
 
 ## 8. Preguntas abiertas

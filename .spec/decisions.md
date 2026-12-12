@@ -1239,7 +1239,7 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
   - (a) La versión de prueba de ADR-249 pasa a ser la de la app. En un panel la lista termina 82 dp antes del borde del lado de los controles, nada pasa bajo ellos y el texto de las filas no lleva margen propio ([17](17-navigation.md) §3.6). Sus palabras: «Me gusta esta version de la apliación, trabajemosla con este por ahora. Todo se ve y funciona bien».
   - (b) Los círculos de Configuración y Filtros suben arriba del todo, a la altura del título: «Les falta estar mas arriba a los botones de config y de filtros, deben de estar hasta arriba».
   - (c) Mantener pulsada una tarea pendiente abre un mini menú que nace de su tarjeta, por ahora con «Marcar como terminada» ([06](06-task-actions.md) §3.4.4): «Me gustaria que al dejar presionado sobre una tarea saliera un mini menu de opciones, La que agregaremos por el momento es marcar como terminada […] no me gustaria que se moviera con los cambios de mano».
-- **Propuestas del orquestador, por confirmar en el Fold:** el menú solo en tareas pendientes o desconocidas; su título hablado «Opciones»; que funcione también con dos paneles y en la vista de un día.
+- **Detalles confirmados por el usuario el 2026-12-12** («Solo en tareas pendientes por ahora, lo anuncia como copnes, tambien con el fold abierto»): el menú solo en tareas pendientes (no en las de estado desconocido); su título hablado «Opciones»; también con dos paneles. Propuesta aún por ver en el Fold: que funcione en la vista de un día.
 - **Descartadas:** la lista bajo los controles con margen de texto (ADR-234, ADR-247); mover el círculo de marcar con el lado de la mano.
 - **Motivo:** con la mano derecha, el círculo de marcar queda lejos del pulgar.
 
