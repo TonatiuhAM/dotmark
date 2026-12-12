@@ -1242,4 +1242,5 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Detalles confirmados por el usuario el 2026-12-12** («Solo en tareas pendientes por ahora, lo anuncia como copnes, tambien con el fold abierto»): el menú solo en tareas pendientes (no en las de estado desconocido); su título hablado «Opciones»; también con dos paneles. Propuesta aún por ver en el Fold: que funcione en la vista de un día.
 - **Descartadas:** la lista bajo los controles con margen de texto (ADR-234, ADR-247); mover el círculo de marcar con el lado de la mano.
 - **Motivo:** con la mano derecha, el círculo de marcar queda lejos del pulgar.
+- **Implementada el 2026-12-12:** (a), (b) y (c) en el código, con pruebas; queda verlas en el Fold. Propuestas del agente por ver allí: el menú bajo la tarjeta (o encima si no cabe), alineado con su borde del lado del pulgar; la tarjeta elevada a 1,03 con una sombra de 8 dp; al elegir la opción, el menú se funde en lugar de volver a la tarjeta, que sale de la lista.
 
