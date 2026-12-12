@@ -46,7 +46,7 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 - **Compositor de hijas (ADR-173):** reutiliza «Agregar tarea» o «Agregar nota» según el tipo elegido; desde ADR-252 lleva el diseño de §4.1 con el título «Crear».
 - **Cerrar una hoja (ADR-173):** tocar el velo o atrás cierra la hoja y descarta lo escrito, sin pedir confirmación.
 
-### 4.1 Rediseño del panel «Crear» (Aprobado, 2026-12-12, fase 5.1, ADR-252)
+### 4.1 Rediseño del panel «Crear» (Implementado, 2026-12-12, fase 5.1, ADR-252; pendiente de confirmar en el Fold)
 Pedido por el usuario el 2026-12-12 con una imagen de cómo se ve hoy y un mockup, que se respeta lo más fielmente posible en layout, jerarquía y estilo (no se guarda en el repositorio). **Solo presentación:** no cambia cómo se crean tareas, notas ni tags. Sustituye aquí lo que ADR-239 decía del interruptor tarea/nota.
 De arriba abajo:
 1. **Barrita de arrastre** centrada arriba. Arrastrarla hacia abajo cierra el panel.
@@ -104,15 +104,15 @@ De arriba abajo:
 - [x] No cambia ninguna otra línea del archivo.
 - [ ] El compositor y el de hijas usan la fila de tags nueva, conservan el interruptor (solo el primero) y no muestran «Borrar» ni acciones (ADR-239, fase 5.1).
 - [ ] Lo que queda escrito en el campo de tags sin confirmar no se añade como tag ni impide confirmar (ADR-243, fase 5.1).
-- [ ] Panel «Crear» (§4.1): barrita, título, campos con icono, fila de tags, selector Tarea / Nota con la píldora deslizante, «×» y botón principal, en el orden del mockup.
-- [ ] El icono y el texto de ayuda del campo, y el texto del botón, cambian con el tipo con una transición corta.
-- [ ] Con el campo vacío, el botón principal conserva forma y acento al 40 % y no se puede pulsar; se activa al escribir.
-- [ ] La «×», atrás, el velo y arrastrar la barrita cierran con el morph hacia el «+» sin escribir nada.
-- [ ] Lo que se escribe y se crea es exactamente lo de antes.
+- [x] Panel «Crear» (§4.1): barrita, título, campos con icono, fila de tags, selector Tarea / Nota con la píldora deslizante, «×» y botón principal, en el orden del mockup.
+- [x] El icono y el texto de ayuda del campo, y el texto del botón, cambian con el tipo con una transición corta.
+- [x] Con el campo vacío, el botón principal conserva forma y acento al 40 % y no se puede pulsar; se activa al escribir.
+- [x] La «×», atrás, el velo y arrastrar la barrita cierran con el morph hacia el «+» sin escribir nada.
+- [x] Lo que se escribe y se crea es exactamente lo de antes.
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Implementado, salvo la fila de tags de ADR-239 y la regla de ADR-243 (fase 5.1, Aprobado)
-- **Última actualización:** 2026-12-09
+- **Estado:** Implementado, salvo la fila de tags de ADR-239 y la regla de ADR-243 (fase 5.1, Aprobado). El panel «Crear» de §4.1 está implementado y probado en Robolectric; falta confirmarlo en el Fold, con las propuestas de ADR-252.
+- **Última actualización:** 2026-12-12
