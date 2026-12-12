@@ -1227,5 +1227,6 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
   - (c) El encabezado de las terminadas recientes es «Terminadas recientes · N», sin «(últimas N)»: «Quita lo de (ultimas N)».
   - (d) La píldora del tema se queda neutra: «LA pildora de tema me gusta neutal».
   - (e) El modo zurdo cambia de lado sin animación: «no hace falta el cambio con animacion ya que no se notara porque estas en config».
+- **Implementada** el 2026-12-11: (a), (b) y (c) en el código; (b) cuenta como pendiente una tarea `[ ]` en cualquier nivel bajo la nota. (d) y (e) no piden código: la píldora del tema ya es neutra y el lado de los controles cambia sin animación.
 - **A prueba:** una versión aparte en la que las tarjetas terminan antes de la columna de los controles y estos quedan en su propio espacio, como en una imagen de referencia del usuario: «Crees que puedas crear una version que los botones sean como con las apps en el iPhone […] SObre todo para ver si me gusta». No entra en los specs hasta que el usuario la elija.
 
