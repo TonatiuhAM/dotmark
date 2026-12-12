@@ -62,7 +62,7 @@ internal val RowCardGap = Spacing.xs
  * [TaskRow]; task rows are wrapped in a `SwipeRow` (D-06) that calls [onSwipe]. Every row takes [inset], the controls
  * inset of the one-pane list (spec 17 §3.6), inside its background and its swipe. With [opens] the card of the row tapped
  * becomes its edit panel (spec 18 §3.3); a list that is leaving the screen does not. With [onLongPress], holding the card of
- * a pending or unknown task opens its menu (spec 06 §3.4.4).
+ * a pending task opens its menu (spec 06 §3.4.4).
  */
 fun LazyListScope.entryRows(
     list: ProjectedList,

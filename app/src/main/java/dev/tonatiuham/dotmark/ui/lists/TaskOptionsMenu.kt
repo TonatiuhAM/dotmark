@@ -54,9 +54,11 @@ internal const val OPTION_MARK_DONE = "Marcar como terminada"
 /** Test tag of the rows of the menu of a task. */
 internal const val TASK_OPTION_TAG = "taskOption"
 
-/** Whether a long press on an entry of [kind] opens its menu: only a pending or unknown task (spec 06 §3.4.4, ADR-250). */
-internal fun hasOptions(kind: RowKind): Boolean =
-    kind is RowKind.Task && (kind.state == TaskState.PENDING || kind.state == TaskState.UNKNOWN)
+/**
+ * Whether a long press on an entry of [kind] opens its menu: only a pending task (spec 06 §3.4.4, ADR-250; an unknown one
+ * has none, by the user's decision of 2026-12-12).
+ */
+internal fun hasOptions(kind: RowKind): Boolean = kind is RowKind.Task && kind.state == TaskState.PENDING
 
 /**
  * The menu "Opciones" of a held task (spec 06 §3.4.4, ADR-250 (c)): an anchored surface of the morph system, like "Más"

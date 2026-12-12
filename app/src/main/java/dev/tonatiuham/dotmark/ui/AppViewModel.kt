@@ -663,7 +663,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     /**
      * A long press on the card of [row] of [list] (spec 06 §3.4.4, ADR-250 (c)): opens its menu "Opciones", only for a pending
-     * or unknown task. It keeps [list], whose model the option writes from, as the circle does.
+     * task. It keeps [list], whose model the option writes from, as the circle does.
      */
     fun openOptions(list: ProjectedList, row: EntryRow) {
         if (!hasOptions(row.kind)) return
