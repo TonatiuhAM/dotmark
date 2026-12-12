@@ -46,7 +46,7 @@ Capturar tareas y notas nuevas desde la app y añadirlas automáticamente al arc
 - **Compositor de hijas (ADR-173):** reutiliza «Agregar tarea» o «Agregar nota» según el tipo elegido; desde ADR-252 lleva el diseño de §4.1 con el título «Crear».
 - **Cerrar una hoja (ADR-173):** tocar el velo o atrás cierra la hoja y descarta lo escrito, sin pedir confirmación.
 
-### 4.1 Rediseño del panel «Crear» (Implementado, 2026-12-12, fase 5.1, ADR-252; pendiente de confirmar en el Fold)
+### 4.1 Rediseño del panel «Crear» (Implementado, 2026-12-12, fase 5.1, ADR-252; aprobado por el usuario en el Fold el mismo día)
 Pedido por el usuario el 2026-12-12 con una imagen de cómo se ve hoy y un mockup, que se respeta lo más fielmente posible en layout, jerarquía y estilo (no se guarda en el repositorio). **Solo presentación:** no cambia cómo se crean tareas, notas ni tags. Sustituye aquí lo que ADR-239 decía del interruptor tarea/nota.
 De arriba abajo:
 1. **Barrita de arrastre** centrada arriba. Arrastrarla hacia abajo cierra el panel.
