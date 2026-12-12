@@ -48,6 +48,7 @@ import dev.tonatiuham.dotmark.ui.layout.IconSize
 import dev.tonatiuham.dotmark.ui.layout.NavIconColors
 import dev.tonatiuham.dotmark.ui.layout.RITUAL_MENU_ENTRY
 import dev.tonatiuham.dotmark.ui.layout.SectionIcon
+import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.layout.drawMoreIcon
 import dev.tonatiuham.dotmark.ui.layout.navIconColors
 import dev.tonatiuham.dotmark.ui.layout.sectionIcon
@@ -68,6 +69,15 @@ import kotlinx.coroutines.launch
 
 /** Test tag of the section capsule. */
 internal const val SECTION_CAPSULE_TAG = "sectionCapsule"
+
+/** Test tag of the label with the section's name: the tooltip of a long press and the name after a change (ADR-247). */
+internal const val SECTION_NAME_TAG = "sectionName"
+
+/** Test tag of the thin divider between Terminadas and "Más" (ADR-247). */
+internal const val MORE_DIVIDER_TAG = "moreDivider"
+
+/** How far, in dp, the name label starts from its place toward the capsule as it appears (ADR-247). */
+internal fun nameLabelStartShiftDp(@Suppress("UNUSED_PARAMETER") reduceMotion: Boolean): Float = 0f
 
 /** A segment of the capsule is 52 x 52 dp, its own touch target (spec 17 §3.2, §4.5; D14). */
 internal val CapsuleSegmentSize = CIRCLE_SIZE_DP.dp
@@ -133,6 +143,7 @@ fun SectionCapsule(
     onSection: (ListScreen) -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
+    @Suppress("UNUSED_PARAMETER") thumbSide: ThumbSide = ThumbSide.End,
 ) {
     val iconColors = navIconColors()
     val pill = liquidPillColors()
