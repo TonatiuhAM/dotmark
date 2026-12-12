@@ -1244,3 +1244,15 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Motivo:** con la mano derecha, el círculo de marcar queda lejos del pulgar.
 - **Implementada el 2026-12-12:** (a), (b) y (c) en el código, con pruebas; vistas por el usuario en el Fold el mismo día: «Todo se ve y funciona excelente». Con eso quedan aceptadas también las propuestas del agente: el menú bajo la tarjeta (o encima si no cabe), alineado con su borde del lado del pulgar; la tarjeta elevada a 1,03 con una sombra de 8 dp; al elegir la opción, el menú se funde en lugar de volver a la tarjeta, que sale de la lista.
 
+
+### ADR-251 — Respuestas del usuario a la revisión del código y a los detalles de ADR-248 (modifica ADR-248)
+- **Estado:** Aprobada por el usuario el 2026-12-12, eligiendo entre opciones.
+- **Decisión:**
+  - (a) **Un toque en «Deshacer» deshace una sola acción:** un segundo toque rápido no deshace la siguiente; para deshacer otra hay que esperar a que aparezca su aviso y tocarlo ([06](06-task-actions.md) §3.5). Elección: «Un toque, una acción».
+  - (b) **Lo escrito en un panel se conserva** aunque el archivo deje de poder leerse un momento; al volver, el panel sigue con su texto. No se escribe nada en el archivo sin que el usuario guarde ([04](04-file-sync.md), [06](06-task-actions.md) §3.4). Elección: «Conservar lo escrito».
+  - (c) **«Añadir subtarea» o «Añadir subnota» guarda primero** los cambios del panel de edición, como «Convertir», y luego abre el panel del hijo ([06](06-task-actions.md) §3.4.1). Elección: «Guardarlos primero».
+  - (d) **Sombra de los menús anclados en vuelo:** se prueba una versión sin la sombra mientras «Más» y Filtros se abren y cierran (quietos no cambian), se mide en el Fold cerrado y el usuario decide. Elección: «Probarlo y medir».
+  - (e) **El contador de la tarjeta de notas es ámbar también en el tema claro,** en un ámbar más oscuro que se lea sobre fondo claro ([05](05-views.md) §3.1.1; excepción a [01](01-design.md) §4.3). Elección: «Ámbar también en claro».
+  - (f) **Las tarjetas de las filas se quedan como están,** con el color sólido de las filas y sin vidrio. Elección: «Como están».
+- **Descartadas:** cada toque deshace una acción; perder lo escrito; preguntar antes de añadir el hijo; descartar los cambios; contador gris en claro; tarjetas de vidrio.
+- **Motivo:** los hallazgos WR-01, WR-02 e IN-01 de la revisión de datos y CR-01 de la de UI (05.1-REVIEW-*.md) y las preguntas abiertas de ADR-248.
