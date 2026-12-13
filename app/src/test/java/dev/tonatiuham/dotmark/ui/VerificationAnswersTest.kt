@@ -1,0 +1,131 @@
+package dev.tonatiuham.dotmark.ui
+
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.filter
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import dev.tonatiuham.dotmark.data.ByteDiff
+import dev.tonatiuham.dotmark.data.FakeFileWatcher
+import dev.tonatiuham.dotmark.data.FileOps
+import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
+import dev.tonatiuham.dotmark.data.NioFileOps
+import dev.tonatiuham.dotmark.data.PermissionChecker
+import dev.tonatiuham.dotmark.data.hasStarted
+import dev.tonatiuham.dotmark.data.testRepository
+import dev.tonatiuham.dotmark.di.AppContainer
+import dev.tonatiuham.dotmark.domain.Clock
+import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.sheets.ACTION_FIX
+import dev.tonatiuham.dotmark.ui.sheets.FIX_HOIST
+import dev.tonatiuham.dotmark.ui.sheets.FORMAT_LIST_TAG
+import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.LocalDate
+
+/**
+ * The decisions that close the review and the verification of phase 5.1 (ADR-257), end to end over real temp files. Every
+ * test that writes the file compares its bytes: exactly the lines of the action change.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class VerificationAnswersTest {
+    @get:Rule val rule = createComposeRule()
+    @get:Rule val folder = TemporaryFolder()
+
+    private val today = LocalDate.of(2026, 12, 2)
+    private lateinit var file: File
+    private lateinit var watcher: FakeFileWatcher
+    private lateinit var viewModel: AppViewModel
+
+    private fun bytesOf(lines: List<String>): ByteArray =
+        lines.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
+
+    private fun journal(vararg lines: String): List<String> = listOf("# 2026", "", dayHeading(today)) + lines
+
+    /** Opens the app on a journal whose lines are [lines], under today's heading. */
+    private fun launch(vararg lines: String, ops: FileOps = NioFileOps()) {
+        file = folder.newFile("bujo.md")
+        file.writeBytes(bytesOf(journal(*lines)))
+        val preferences = InMemoryPreferencesStore()
+        watcher = FakeFileWatcher()
+        val repository = testRepository(ops = ops, prefs = preferences, watcher = watcher, debounceMillis = 50)
+        runBlocking { repository.setActiveFile(file.absolutePath) }
+        val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
+        viewModel = AppViewModel(container)
+        rule.setContent { DotmarkTheme { AppRoot(viewModel) } }
+        waitFor { rule.onAllNodesWithTag(SHELL_TITLE_TAG).fetchSemanticsNodes().isNotEmpty() && repository.hasStarted(watcher) }
+    }
+
+    private fun count(text: String): Int = rule.onAllNodesWithText(text).fetchSemanticsNodes().size
+
+    private fun countTag(tag: String): Int = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
+
+    /** Polls [condition] in real time: file writes run on another thread and the test clock does not wait for them. */
+    private fun waitFor(timeoutMillis: Long = 10_000, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + timeoutMillis
+        rule.waitForIdle()
+        while (!condition()) {
+            check(System.currentTimeMillis() < end) { "condition not met after $timeoutMillis ms" }
+            Thread.sleep(10)
+            rule.waitForIdle()
+        }
+    }
+
+    /** Real time for a write that was not asked for to land, if one were on its way. */
+    private fun settle() {
+        Thread.sleep(500)
+        rule.waitForIdle()
+    }
+
+    /** Asserts that from [before] to [after] exactly the lines [changed] (0-based, the same in both) were rewritten. */
+    private fun assertOnlyRewritten(before: ByteArray, after: ByteArray, vararg changed: Int) {
+        val diff = ByteDiff.diff(before, after)
+        assertEquals("only these lines change", changed.toList(), diff.removed)
+        assertEquals("and they keep their place", changed.toList(), diff.added)
+    }
+
+    // ---- (a) "Corregir" of the format list takes the line and the model of the list that was tapped ----
+
+    @Test
+    fun corregirTappedBeforeTheListIsDrawnAgainFixesTheTappedLineAndOnlyIt() {
+        launch("- [ ] uno", "  - [ ] torcida A", "  - [ ] torcida B")
+        rule.runOnUiThread { viewModel.openFormatList() }
+        waitFor { count("  - [ ] torcida A") == 1 && count("  - [ ] torcida B") == 1 }
+
+        // The file changes outside: another malformed line now stands where the tapped one was drawn. The view model sees
+        // the new file, but no frame goes by, so the list on the screen is the one drawn before.
+        rule.mainClock.autoAdvance = false
+        val changed = bytesOf(journal("- [ ] uno", "  - [ ] torcida C", "  - [ ] torcida A", "  - [ ] torcida B"))
+        file.writeBytes(changed)
+        watcher.emit(null)
+        waitFor { viewModel.formatProblems.value?.items?.size == 3 }
+        assertEquals("the list on the screen is still the one drawn before", 0, count("  - [ ] torcida C"))
+
+        // "Corregir" of "torcida A", the first problem of the list drawn.
+        rule.onAllNodesWithText(ACTION_FIX).filter(hasAnyAncestor(hasTestTag(FORMAT_LIST_TAG))).onFirst().performClick()
+        rule.mainClock.autoAdvance = true
+        waitFor { count(FIX_HOIST) == 1 }
+        rule.onNodeWithText(FIX_HOIST).performClick()
+        waitFor { !file.readBytes().contentEquals(changed) || count("Ver qué pasó") > 0 }
+        settle()
+
+        val after = file.readBytes()
+        assertOnlyRewritten(changed, after, 5)
+        assertEquals("- [ ] torcida A\n", ByteDiff.lines(after)[5])
+    }
+}
