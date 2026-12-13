@@ -78,7 +78,7 @@ De arriba abajo:
 4. **Acciones:** botones en una cuadrícula de **dos columnas**: «Añadir subtarea» (icono de lista), «Añadir subnota» (icono de nota) y, en la segunda fila a la izquierda, «Convertir en nota» o «Convertir en tarea» (icono de flechas de intercambio). Los que no correspondan a la entrada no se muestran y los demás ocupan su sitio en el mismo orden.
 5. **Pie**, con más espacio por encima: **«Borrar»** a la izquierda y **«Guardar cambios»** a la derecha.
 
-Aspecto: [01](01-design.md) §7.2. Qué hace «Guardar cambios» y cuándo está desactivado cada botón no cambian. **«Añadir subtarea» o «Añadir subnota» guarda primero** los cambios del panel, como «Convertir» (§3.4.2), y luego abre el panel del hijo; sin cambios no se escribe nada (ADR-251 (c)). La hoja de crear, en [07](07-create-entries.md).
+Aspecto: [01](01-design.md) §7.2. Qué hace «Guardar cambios» y cuándo está desactivado cada botón no cambian. **«Añadir subtarea» o «Añadir subnota» guarda primero** los cambios del panel, como «Convertir» (§3.4.2), y luego abre el panel del hijo; sin cambios no se escribe nada (ADR-251 (c)). Ese guardado no ofrece «Deshacer», como cualquier otro guardado de la edición (§3.5), y con un texto que no se puede guardar (vacío o que es solo un prefijo de tag) los dos botones están desactivados, como «Convertir» (ADR-257 (e)). La hoja de crear, en [07](07-create-entries.md).
 
 #### 3.4.2 Convertir (ADR-240)
 - **«Convertir en nota»** en una tarea **pendiente** `[ ]`, de cualquier nivel: `- [ ] texto` → `- texto` ([03](03-markdown-format.md) §3.11). **No se ofrece** en una hecha, migrada o cancelada: perderían su estado. Tampoco en una `UNKNOWN`, que perdería su carácter.
@@ -106,7 +106,7 @@ Pedido por el usuario el 2026-12-12: con la mano derecha el círculo de marcar q
 ### 3.5 Deshacer (ADR-046)
 - Tras completar, migrar, cancelar, **borrar** o **convertir**, aparece un aviso breve con **"Deshacer"** (ADR-088, ADR-240).
 - Deshacer revierte **exactamente** las líneas que escribió esa acción (incluidas las copias insertadas al migrar), usando el mismo pipeline verificado ([04](04-file-sync.md)). Si esas líneas cambiaron por fuera, el deshacer se descarta y se avisa.
-- **Alcance:** "Deshacer" se ofrece solo tras completar, migrar, cancelar, borrar (incluida una nota) y **convertir** una tarea en nota o una nota en tarea (ADR-240). No se ofrece tras desmarcar, des-migrar, des-cancelar, editar, crear ni corregir formato (ADR-138). Deshacer una conversión deja la línea **exactamente** como estaba antes, incluido el cambio de texto o de tags que se guardó con ella.
+- **Alcance:** "Deshacer" se ofrece solo tras completar, migrar, cancelar, borrar (incluida una nota) y **convertir** una tarea en nota o una nota en tarea (ADR-240). No se ofrece tras desmarcar, des-migrar, des-cancelar, editar (incluido el guardado previo de «Añadir subtarea» o «Añadir subnota», ADR-257 (e)), crear ni corregir formato (ADR-138). Deshacer una conversión deja la línea **exactamente** como estaba antes, incluido el cambio de texto o de tags que se guardó con ella.
 - **Pila de varios niveles:** cada acción deshacible apunta su inverso; deshacer aplica la entrada más nueva por el pipeline verificado y, si sus líneas cambiaron por fuera, la descarta con un aviso y la saca de la pila (ADR-139).
 - **Aviso:** dura unos 5 s (más si accesibilidad lo pide). Al tocar "Deshacer", si quedan entradas, un aviso nuevo ofrece la siguiente. Un aviso que vence no quita su entrada de la pila (ADR-140).
 - **Un toque, una acción (ADR-251 (a)):** un toque en «Deshacer» deshace una sola acción; un segundo toque rápido no deshace la siguiente. Para deshacer otra hay que esperar a que aparezca su aviso y tocarlo.
@@ -139,6 +139,7 @@ Pedido por el usuario el 2026-12-12: con la mano derecha el círculo de marcar q
 | Tarea `UNKNOWN` | Admite todos los gestos y la edición, como una pendiente, salvo «Convertir en nota» (ADR-240). |
 | Convertir en nota la copia pendiente de una migrada | Deja de ser su copia: [03](03-markdown-format.md) §3.9.1 solo cuenta tareas. La original `[>]` sale de Pendientes y des-migrarla ya no borra la copia. Deshacer, o volver a convertirla con el mismo texto, recupera el vínculo. Es lo único que no se conserva (ADR-240). |
 | Convertir con el texto vacío o que es solo un prefijo de tag | El botón está desactivado. |
+| «Añadir subtarea» o «Añadir subnota» con el texto vacío o que es solo un prefijo de tag | Los dos botones están desactivados, como «Convertir» (ADR-257 (e)). |
 | Texto sin confirmar en el campo «Tags», válido o no, al guardar o convertir | Se descarta sin aviso y no impide guardar (ADR-243). |
 | La fila de tags no cabe | Se desplaza en horizontal; nunca salta de línea. |
 | Archivo sin tags | No hay píldoras; se crean escribiendo. |
@@ -182,13 +183,15 @@ Respuestas a la verificación (ADR-257):
 - [x] «Corregir» de la lista de problemas corrige la línea que se tocó, aunque el archivo cambie entre que se dibujó la lista y el toque, o no escribe nada; nunca otra línea (§3.4). (`VerificationAnswersTest.corregirTappedBeforeTheListIsDrawnAgainFixesTheTappedLineAndOnlyIt` y `corregirOfALineThatWentMeanwhileWritesNothingEvenIfAnotherMalformedLineTookItsPlace`)
 - [x] Al terminar una escritura se cierra solo el panel que la pidió; otro panel abierto después sigue abierto con lo escrito (§3.4). (`VerificationAnswersTest.aSaveThatEndsLeavesTheComposerOpenedMeanwhileOpenWithWhatIsTypedInIt`)
 - [x] Un guardado, una conversión o una hija nueva que se descartan no pierden lo escrito: el panel sigue abierto sobre la entrada actual, o «Ver qué pasó» muestra lo escrito si ya no existe; nada se escribe sin volver a guardar (§3.4, [04](04-file-sync.md) §3.5). (`VerificationAnswersTest`, [04](04-file-sync.md) §7)
+- [ ] Con un texto que no se puede guardar, «Añadir subtarea» y «Añadir subnota» están desactivados, como «Convertir»; su guardado previo no ofrece «Deshacer» (§3.4.1, §3.5).
 
 ## 8. Preguntas abiertas
-- **Guardado de «Añadir subtarea» o «Añadir subnota» (ADR-251 (c)):** ¿ofrece «Deshacer»? Hoy no: es un guardado, y §3.5 no ofrece «Deshacer» tras editar. Y con un texto que no se puede guardar (vacío o solo un prefijo de tag) el botón sigue activo y su toque no escribe ni abre nada: ¿se desactiva, como «Convertir»?
+- Ninguna por ahora.
 
 ### Resueltas
+- **Guardado de «Añadir subtarea» o «Añadir subnota» (ADR-251 (c))** (2026-12-12, ADR-257 (e)): no ofrece «Deshacer», como cualquier otro guardado de la edición (§3.5); con un texto que no se puede guardar (vacío o solo un prefijo de tag), los dos botones quedan desactivados, como «Convertir» (§3.4.1).
 - **El texto «Convertida en tarea», la regla de coincidencia y los valores visuales de ADR-242 (b) a (d)** (2026-12-09, revisión del Fold del plan 05.1-32): el usuario vio el panel tal como estaba construido y respondió «esta bien y continua»; quedan como se propusieron (ADR-242, Aprobada; [01](01-design.md) §7.2).
 
 ## 9. Estado
-- **Estado:** Implementado. El panel de edición de la fase 5.1 (§3.4.1 a §3.4.3) lo revisó el usuario en el Fold el 2026-12-09 (plan 05.1-32); el menú de pulsación larga (§3.4.4, ADR-250 (c)) se implementó el 2026-12-12 y el usuario lo aprobó en el Fold ese día; las respuestas de ADR-251 (§3.4, §3.4.1 y §3.5), el 2026-12-12. Quedan abiertas las dos preguntas de §8 sobre «Añadir subtarea».
+- **Estado:** Implementado. El panel de edición de la fase 5.1 (§3.4.1 a §3.4.3) lo revisó el usuario en el Fold el 2026-12-09 (plan 05.1-32); el menú de pulsación larga (§3.4.4, ADR-250 (c)) se implementó el 2026-12-12 y el usuario lo aprobó en el Fold ese día; las respuestas de ADR-251 (§3.4, §3.4.1 y §3.5), el 2026-12-12; las de ADR-257 (a), (b), (c) y (e) (§3.4, §3.4.1, §3.4.2 y §3.5), el 2026-12-12, que responden también las dos preguntas de §8 sobre «Añadir subtarea».
 - **Última actualización:** 2026-12-12
