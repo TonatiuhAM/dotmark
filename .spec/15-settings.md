@@ -119,5 +119,5 @@ Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se v
 - Rediseño de §4.1 (2026-12-11, ADR-245): el usuario mandó el mockup y respondió «2.Si pongas , 3.Me gusta tu propuesta , 4.Tu propuesta esta bien , 5.Tu propuesta , 6.Me parece bien»: flecha atrás; recientes no disponibles atenuados con botón de quitar; degradado claro de Latte; «Administrar» con el permiso concedido; una columna de 600 dp como máximo.
 
 ## 9. Estado
-- **Estado:** Implementado (el rediseño de §4.1, aprobado e implementado el 2026-12-11 y visto en el Fold ese día, ADR-249; de §7 quedan sin marcar la reprogramación de notificaciones y el deslizamiento del resaltado de los recientes)
+- **Estado:** Implementado, salvo dos criterios de §7: «Los cambios de notificaciones las reprograman», que llega con las notificaciones (fase 6 del [roadmap](roadmap.md); Phase 7 de la planificación), y el deslizamiento con spring del resaltado del archivo reciente, que falta verse en el Fold porque ningún test lo mide (ADR-257). (El rediseño de §4.1 se aprobó e implementó el 2026-12-11 y se vio en el Fold ese día, ADR-249.)
 - **Última actualización:** 2026-12-12

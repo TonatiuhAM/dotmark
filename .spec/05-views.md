@@ -124,5 +124,5 @@ Esta tabla es la lista completa de casos límite de las pantallas de tareas; no 
 - **Título de las terminadas recientes** (ADR-249, 2026-12-11): «Quita lo de (ultimas N)»; el encabezado es «Terminadas recientes · N».
 
 ## 9. Estado
-- **Estado:** Implementado (los bloques de §3.1.1 y las filas en tarjetas, el 2026-12-11; vistos en el Fold, ADR-249, y las preguntas de §8 respondidas, ADR-249 y ADR-251)
+- **Estado:** Implementado, salvo un criterio de §7: «Al abrir desde el widget, la tarea indicada se resalta», que llega con el widget (fase 5 del [roadmap](roadmap.md); Phase 6 de la planificación). (Los bloques de §3.1.1 y las filas en tarjetas, el 2026-12-11; vistos en el Fold, ADR-249, y las preguntas de §8 respondidas, ADR-249 y ADR-251)
 - **Última actualización:** 2026-12-12

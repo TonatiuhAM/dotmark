@@ -215,9 +215,9 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 
 ## 8. Preguntas abiertas
 - [ ] **Imágenes de referencia (nota, no bloquea este spec):** las tres imágenes que mencionó el usuario no llegaron; siguen pendientes del usuario y hacen falta antes de escribir la UI-SPEC de la fase 5.1.
-- [ ] **Valores de ADR-247 (nota, no bloquea):** el aspecto del tooltip y del nombre de la sección, cuánto dura el instante, el divisor de «Más», el icono de Notas activo y el anillo de Pendientes activo son propuesta del agente, pendientes de verse en el Fold.
 
 ### Resueltas
+- **Valores de ADR-247** (ADR-257 (f), 2026-12-12): el aspecto del tooltip y del nombre de la sección, cuánto dura el instante, el divisor de «Más», el icono de Notas activo y el anillo de Pendientes activo se aceptan como el usuario los vio en el Fold el 2026-12-12: «Todo se ve y funciona bien».
 Puntos abiertos de la petición del 2026-12-11, cerrados por el usuario en el Fold:
 - **Cuánto margen superior** (ADR-249 (a), 2026-12-11): la lista empieza justo bajo el título, sin reservar arriba el espacio de los círculos: «no importa si lo tapan debe de mostrarse sin ese espacio en blanco gigantesco» (§3.6).
 - **Lo que tapaba la cápsula en Terminadas** (ADR-250 (a), 2026-12-12): en un panel la lista entera termina antes de la columna de los controles, así que nada pasa bajo ellos: «Me gusta esta version de la apliación, trabajemosla con este por ahora. Todo se ve y funciona bien» (§3.6).

@@ -1217,6 +1217,7 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Descartadas:** subir el margen de 76 dp (ya cubría lo pedido); un espacio extra antes de «Más» (cambiaba la altura de la cápsula, los umbrales de ventana baja de ADR-231 y ADR-232 y la geometría del arrastre; el usuario aceptaba un divisor); dejar la zona que se toca de la fila bajo los controles; anunciar el nombre a TalkBack (el segmento ya dice su nombre y TalkBack ya lee la selección).
 - **Motivo:** petición del usuario del 2026-12-11.
 - **Modificada por ADR-250** (2026-12-12: la columna de los controles en un panel y los círculos arriba del todo).
+- **Modificada por ADR-257** (2026-12-12: (f) los valores propuestos por el agente se aceptan como el usuario los vio en el Fold).
 
 ### ADR-248 — Bloques en el inicio y filas en tarjetas (modifica ADR-051, ADR-053, ADR-171 y ADR-178)
 - **Estado:** Aprobada por el usuario el 2026-12-11 («Sí, quiero esos bloques en el inicio»), con un mockup, y sus cuatro elecciones: «Todas, título «Pendientes»», «Bloque aparte, mismas notas», «Sí, tarjetas separadas» y «Solo el inicio».
@@ -1260,6 +1261,7 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
   - (f) **Las tarjetas de las filas se quedan como están,** con el color sólido de las filas y sin vidrio. Elección: «Como están».
 - **Descartadas:** cada toque deshace una acción; perder lo escrito; preguntar antes de añadir el hijo; descartar los cambios; contador gris en claro; tarjetas de vidrio.
 - **Motivo:** los hallazgos WR-01, WR-02 e IN-01 de la revisión de datos y CR-01 de la de UI (05.1-REVIEW-*.md) y las preguntas abiertas de ADR-248.
+- **Modificada por ADR-257** (2026-12-12: (c) con un texto que no se puede guardar, «Añadir subtarea» y «Añadir subnota» quedan desactivados, y su guardado no ofrece «Deshacer»; un guardado previo que se descarta no pierde lo escrito).
 
 ### ADR-252 — Rediseño del panel «Crear» (modifica ADR-239 (d) y ADR-173)
 - **Estado:** Aprobada por el usuario el 2026-12-12, con su pedido detallado, una imagen de hoy y un mockup (no guardados en el repositorio).
