@@ -61,6 +61,7 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 - **Lo escrito se conserva (ADR-251 (b)):** si el archivo deja de poder leerse un momento con el panel abierto, al volver el panel sigue con su texto; no se escribe nada en el archivo sin que el usuario guarde ([04](04-file-sync.md) §6).
 - **Entrada mal formada (ADR-173):** la hoja solo ofrece las correcciones de [03](03-markdown-format.md) §3.9; la entrada no se edita ni se borra hasta corregirla. Sus correcciones llevan el aspecto de los botones de acción (§3.4.1).
 - **«Corregir» desde la lista (ADR-257 (a)):** «Corregir» de una entrada mal formada o de un encabezado en la lista «Problemas de formato» ([03](03-markdown-format.md) §3.9) toma la línea y el modelo de la misma lista que se tocó, como ya hace «Corregir todo». Si el archivo cambió entre que se dibujó la lista y el toque, la corrección se escribe en la línea tocada, encontrada de nuevo como dice [04](04-file-sync.md) §3.5, o se descarta con «Ver qué pasó»; nunca va a otra línea.
+- **Guardado descartado (ADR-257 (c)):** si «Guardar cambios», «Convertir», «Añadir subtarea» o «Añadir subnota» se descartan porque la línea cambió por fuera, lo escrito no se pierde: si la entrada sigue existiendo, el panel queda abierto con lo escrito sobre la entrada actual, para volver a guardar; si ya no existe, el panel se cierra y «Ver qué pasó» muestra además lo escrito, para copiarlo. Nada se escribe sin que el usuario vuelva a guardar. Lo mismo para el panel de una hija nueva. Cuándo sigue existiendo la entrada: [04](04-file-sync.md) §3.5.
 - **Cada escritura cierra solo su panel (ADR-257 (b)):** al terminar la escritura de un panel (guardar, convertir, añadir una hija, borrar o corregir), se cierra solo el panel que la pidió, con su confirmación si la tiene. Un panel que se abrió después sigue abierto con lo escrito: por ejemplo, el de crear abierto tras salir del de edición por el velo mientras este aún guardaba.
 
 #### 3.4.1 El panel (ADR-239)
@@ -86,7 +87,7 @@ Aspecto: [01](01-design.md) §7.2. Qué hace «Guardar cambios» y cuándo está
 - Se conservan el título, los tags, la fecha y las hijas: solo cambia la línea de la entrada.
 - Al terminar, el panel se cierra ([18](18-morph-transitions.md) §3.3) y, si la entrada deja la lista, se anima su salida. Qué lista la muestra lo deciden las reglas de hoy: una nota recién convertida puede seguir en Pendientes si el ajuste muestra notas o si tiene subtareas pendientes ([05](05-views.md), [15](15-settings.md)).
 - Aparece «Convertida en nota» o «Convertida en tarea» con **«Deshacer»** (§3.5).
-- Si la línea resultante se leería de otra manera (por ejemplo, un texto que empieza por `[x] `), no se escribe nada, se avisa como en cualquier escritura fallida y el panel sigue abierto con lo escrito. Si la línea cambió por fuera, se descarta con «Ver qué pasó», como las demás; la acción se llama como su botón.
+- Si la línea resultante se leería de otra manera (por ejemplo, un texto que empieza por `[x] `), no se escribe nada, se avisa como en cualquier escritura fallida y el panel sigue abierto con lo escrito. Si la línea cambió por fuera, se descarta con «Ver qué pasó», como las demás; la acción se llama como su botón. Lo escrito no se pierde (§3.4, ADR-257 (c)).
 
 #### 3.4.3 Confirmar el borrado (ADR-241)
 - «Borrar» abre un panel de confirmación que **nace del propio botón** ([18](18-morph-transitions.md) §3.4, fila 16). Dice que se borra la entrada y, si tiene hijas, **que se borran también y cuántas son** (todas las que se borrarían, ADR-084). Textos: ADR-242 (a).
@@ -142,6 +143,7 @@ Pedido por el usuario el 2026-12-12: con la mano derecha el círculo de marcar q
 | La fila de tags no cabe | Se desplaza en horizontal; nunca salta de línea. |
 | Archivo sin tags | No hay píldoras; se crean escribiendo. |
 | Des-migrar con la copia modificada | Solo cambia la original; la copia se queda y se avisa. |
+| Guardar o convertir con la línea cambiada por fuera | Se descarta con «Ver qué pasó» y lo escrito no se pierde: el panel sigue abierto sobre la entrada actual o, si ya no existe, «Ver qué pasó» lo muestra para copiarlo ([04](04-file-sync.md) §3.5, ADR-257 (c)). |
 
 ## 7. Criterios de aceptación
 - [x] El tap en el círculo alterna `[ ]` ↔ `[x]`; sobre una migrada, cancelada o `UNKNOWN` la marca como hecha.
@@ -179,6 +181,7 @@ Respuestas a la revisión (ADR-251):
 Respuestas a la verificación (ADR-257):
 - [x] «Corregir» de la lista de problemas corrige la línea que se tocó, aunque el archivo cambie entre que se dibujó la lista y el toque, o no escribe nada; nunca otra línea (§3.4). (`VerificationAnswersTest.corregirTappedBeforeTheListIsDrawnAgainFixesTheTappedLineAndOnlyIt` y `corregirOfALineThatWentMeanwhileWritesNothingEvenIfAnotherMalformedLineTookItsPlace`)
 - [x] Al terminar una escritura se cierra solo el panel que la pidió; otro panel abierto después sigue abierto con lo escrito (§3.4). (`VerificationAnswersTest.aSaveThatEndsLeavesTheComposerOpenedMeanwhileOpenWithWhatIsTypedInIt`)
+- [ ] Un guardado, una conversión o una hija nueva que se descartan no pierden lo escrito: el panel sigue abierto sobre la entrada actual, o «Ver qué pasó» muestra lo escrito si ya no existe; nada se escribe sin volver a guardar (§3.4, [04](04-file-sync.md) §3.5).
 
 ## 8. Preguntas abiertas
 - **Guardado de «Añadir subtarea» o «Añadir subnota» (ADR-251 (c)):** ¿ofrece «Deshacer»? Hoy no: es un guardado, y §3.5 no ofrece «Deshacer» tras editar. Y con un texto que no se puede guardar (vacío o solo un prefijo de tag) el botón sigue activo y su toque no escribe ni abre nada: ¿se desactiva, como «Convertir»?

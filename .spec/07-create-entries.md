@@ -91,6 +91,7 @@ De arriba abajo:
 | Tag con caracteres no admitidos (p. ej. `año`), al crearlo con espacio, Enter o «Listo» | Error en línea en el campo de tags («Los tags solo admiten letras A-Z sin acentos, dígitos y _.»); no se añade (ADR-160, ADR-243). |
 | Texto que es solo un prefijo de tag | El mismo error; no se escribe nada y la hoja sigue abierta (ADR-160, ADR-173). |
 | Texto sin confirmar en el campo de tags, válido o no, al confirmar | Se descarta sin aviso; la entrada se crea sin él (ADR-243). |
+| El padre de una hija nueva cambió por fuera | Se descarta con «Ver qué pasó» y lo escrito no se pierde: el panel de la hija sigue abierto sobre el padre actual o, si ya no existe, «Ver qué pasó» lo muestra para copiarlo ([04](04-file-sync.md) §3.5, ADR-257 (c)). |
 | Crear una hija con un índice fuera del modelo o que no es una entrada de primer nivel | Se rechaza sin escribir (`NOT_FIRST_LEVEL`), sin lanzar excepción (ADR-161). |
 
 ## 7. Criterios de aceptación

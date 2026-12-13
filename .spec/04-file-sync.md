@@ -67,6 +67,10 @@ Si el archivo cambió desde la última lectura:
 - **Deshacer** es otra edición con su inverso registrado y sigue las mismas reglas (ADR-126).
 - **«Ver qué pasó»** muestra los datos del repositorio tal cual: la acción intentada, la línea como estaba, la línea que está ahora en la misma posición de la misma región, o «Ya no existe». No hay búsqueda adicional (ADR-142).
 - **Aviso de descarte (ADR-172):** el `Banner` «No se aplicó el cambio» no tiene cierre propio: cerrar el panel de «Ver qué pasó» solo cierra el panel, y el banner se queda hasta que lo reemplaza una escritura descartada más nueva o muere el proceso. El panel nombra la acción intentada con el texto que fija la UI-SPEC para cada tipo de acción, seguido de la línea objetivo tal cual. Un deshacer descartado no genera banner ni «Ver qué pasó»: solo su mensaje (06 §3.5).
+- **Guardado descartado de un panel (ADR-257 (c)):** si se descarta un guardado de la edición, una conversión o una hija nueva (incluido el guardado previo de «Añadir subtarea» o «Añadir subnota»), lo escrito en el panel no se pierde:
+  - **Si la entrada sigue existiendo**, el panel queda abierto con lo escrito, ahora sobre la entrada tal como está en el archivo, para volver a guardar. La entrada sigue existiendo cuando en su día (la misma región de §3.5) el archivo tiene las mismas líneas que tenía el panel salvo, como mucho, la de la entrada, y en esa línea sigue habiendo una tarea o una nota bien formada; para una hija nueva, la entrada es su padre, que además sigue siendo de primer nivel. Si cambió cualquier otra línea de ese día, la entrada cuenta como que ya no existe: así el panel nunca pasa a otra línea.
+  - **Si ya no existe**, el panel se cierra como antes y «Ver qué pasó» muestra además lo que se escribió (los tags y el texto, como irían en la línea), en una sección «Lo que escribiste» (texto propuesto) que se puede seleccionar para copiar. Lo mismo si el panel ya se había cerrado cuando llegó el descarte.
+  - En los dos casos el aviso «No se aplicó el cambio» y «Ver qué pasó» siguen como dicen los puntos anteriores, y **nada se escribe** hasta que el usuario vuelve a guardar. Ese segundo guardado es una escritura normal sobre el archivo actual: reescribe solo la línea de esa entrada, o inserta la hija bajo ella.
 
 ### 3.6 Archivo temporal y Syncthing (ADR-071)
 - Nombre del temporal: **oculto**, en el mismo directorio del archivo: `.<nombre-del-archivo>.dotmark-tmp` (p. ej. `.bujo.md.dotmark-tmp`).
@@ -112,6 +116,7 @@ Si el archivo cambió desde la última lectura:
 | Escritura desde el widget, el tile o "Compartir" | Mismo pipeline. |
 | Aparece un `.sync-conflict` | Aviso; nada más. |
 | Archivo no UTF-8 | Solo lectura y error. |
+| Se descarta un guardado, una conversión o una hija nueva de un panel | Lo escrito no se pierde: el panel queda abierto sobre la entrada actual o, si ya no existe, se cierra y «Ver qué pasó» muestra lo escrito para copiarlo (§3.5, ADR-257 (c)). |
 | El archivo deja de poder leerse un momento con un panel abierto | Lo escrito en el panel se conserva: al volver el archivo, el panel sigue con su texto. No se escribe nada sin que el usuario guarde (ADR-251 (b)). |
 
 ## 7. Criterios de aceptación
@@ -126,11 +131,13 @@ Si el archivo cambió desde la última lectura:
 - [x] Un fallo de escritura nunca deja el original truncado o modificado.
 - [x] El parseo no bloquea la UI.
 - [x] Lo escrito en un panel se conserva si el archivo deja de poder leerse un momento y vuelve; el archivo no se toca sin guardar (ADR-251 (b)).
+- [ ] Un guardado, una conversión o una hija nueva que se descartan no pierden lo escrito: el panel sigue abierto sobre la entrada actual y un segundo guardado reescribe solo su línea; si la entrada ya no existe, «Ver qué pasó» muestra lo escrito para copiarlo; nada se escribe sin volver a guardar (§3.5, ADR-257 (c)).
 
 ## 8. Preguntas abiertas
 - **Huella justo antes del rename:** la huella se comprueba al releer (§3.4 paso 2) pero no se vuelve a comprobar justo antes del rename (OQ9). ¿Hace falta?
 - **Límite de tamaño al leer:** el archivo se lee entero en memoria sin tope (OQ10). ¿Hace falta un límite?
-- **Hija nueva cuyo padre cambió por fuera:** se descarta con «Ver qué pasó» en lugar de reintentarse bajo otra línea, aunque §3.5 dice que las inserciones se reintentan. ¿Es la lectura correcta?
+- **Hija nueva cuyo padre cambió por fuera:** se descarta con «Ver qué pasó» en lugar de reintentarse bajo otra línea, aunque §3.5 dice que las inserciones se reintentan. ¿Es la lectura correcta? (Desde ADR-257 (c) lo escrito no se pierde: el panel de la hija sigue abierto sobre el padre actual, o «Ver qué pasó» muestra lo escrito.)
+- **Panel que sigue abierto tras un descarte (ADR-257 (c)):** el aviso «No se aplicó el cambio» queda bajo el velo del panel y TalkBack no lo lee mientras el panel está abierto; solo que el panel no se cierra dice que no se guardó. ¿Debe el panel decirlo él mismo?
 
 ## 9. Estado
 - **Estado:** Aprobado
