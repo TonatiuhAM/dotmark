@@ -129,13 +129,14 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - Redimensionar una superficie de vidrio con blur en cada fotograma puede costar en el Z Fold. Se mide en el dispositivo con el método de 05-09 (`measure-frames.sh`). Si el resultado es peor según esa regla, **se pregunta al usuario antes** de usar tinte sin blur durante el vuelo; no se decide en silencio.
 - **Pantalla completa (ADR-244):** Configuración plegada medía 27,9 ms de p90 con el desenfoque y 16,2 ms sin él ni la captura de lo de debajo. El usuario eligió lo segundo el 2026-12-11.
 - **Medición final (plan 05.1-14, ADR-254):** plegados, los vuelos del «+», de «Más» y de Configuración quedan de 1 a 4 ms peores que en la app sin morph, y desplegada Configuración 1,5 ms peor; el usuario lo aceptó el 2026-12-11 y el 2026-12-12. La sombra de «Más» y Filtros se queda en vuelo (ADR-251 (d)).
+- **La sombra en vuelo no guarda memoria (ADR-257 (h), CR-01):** se ve igual que antes, pero cada superficie guarda la sombra de su tamaño de ahora y ninguna más, y la suelta al cerrarse. Antes se guardaba una por cada tamaño de cada fotograma y no se soltaba: en el Fold plegado, diez aperturas de «Más» y diez de Filtros llevaban el *Native Heap* de 21 a 598 MB. Queda volver a medirlo en el Fold.
 - **La lista en su propia capa (ADR-257 (d)):** un fotograma de un vuelo o del velo no vuelve a grabar la lista que el vidrio desenfoca, porque la lista va en su propia capa. Se demostró con Robolectric y dibujo NATIVE que no cambia ni un píxel, en reposo ni en ningún fotograma de los vuelos. El oscurecimiento del velo sigue dibujándose como hoy, porque como propiedad de una capa cambiaba un nivel de color. Queda medir en el Fold los fotogramas con este cambio frente a la versión anterior (regla de ADR-237).
 
 ## 5. Datos y dependencias
 - No lee ni escribe el archivo. Lee la preferencia de reducir animaciones del sistema, «Modo zurdo» ([15](15-settings.md)) y el tamaño de la ventana (`PaneLayout`).
 - Depende de: [01-design.md](01-design.md) (vidrio §3.1, movimiento §8, títulos hablados §7.1), [17-navigation.md](17-navigation.md) (controles de origen, velo de «Más», deslizamiento de secciones), [14-foldable-layout.md](14-foldable-layout.md) (paneles, hojas sobre el panel derecho, continuidad), [06](06-task-actions.md), [07](07-create-entries.md), [09](09-tags.md), [03](03-markdown-format.md) §3.9, [04](04-file-sync.md) §3.5, [15](15-settings.md), [10](10-migration-ritual.md).
 - La usan: todos los puntos de apertura de §3.4.
-- Decisiones: ADR-235 y ADR-236 (y ADR-234 para la alineación del mismo pedido); ADR-237 y ADR-238 (medición y valores elegidos en el Fold); ADR-244 (pantalla completa sin desenfoque en vuelo); ADR-251 (d) (la sombra en vuelo); ADR-254 (costo de los vuelos aceptado); ADR-255 (nombres) y ADR-256 (decisiones de implementación).
+- Decisiones: ADR-235 y ADR-236 (y ADR-234 para la alineación del mismo pedido); ADR-237 y ADR-238 (medición y valores elegidos en el Fold); ADR-244 (pantalla completa sin desenfoque en vuelo); ADR-251 (d) y ADR-257 (h) (la sombra en vuelo y su memoria); ADR-254 (costo de los vuelos aceptado); ADR-255 (nombres) y ADR-256 (decisiones de implementación).
 
 ## 6. Casos límite y manejo de errores
 | Caso | Comportamiento esperado |
@@ -199,4 +200,4 @@ Los valores que se elegían en el Fold los fijó el usuario el 2026-12-09 (ADR-2
 
 ## 9. Estado
 - **Estado:** Implementado (fase 5.1, 2026-12-12)
-- **Última actualización:** 2026-12-12
+- **Última actualización:** 2026-12-13
