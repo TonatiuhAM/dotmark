@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,6 +78,7 @@ import dev.tonatiuham.dotmark.ui.lists.listInsetFor
 import dev.tonatiuham.dotmark.ui.lists.homeBlockRows
 import dev.tonatiuham.dotmark.ui.lists.recentDoneBlock
 import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
+import dev.tonatiuham.dotmark.ui.morph.LocalPanelTopRoom
 import dev.tonatiuham.dotmark.ui.morph.LocalOriginsShown
 import dev.tonatiuham.dotmark.ui.morph.MorphHost
 import dev.tonatiuham.dotmark.ui.morph.MorphHostState
@@ -516,6 +519,8 @@ internal fun EntriesScreen(
     val view = views.getValue(screen.viewKey)
     val sheetOpen by viewModel.sheetOpen.collectAsStateWithLifecycle()
     val editTarget by viewModel.editTarget.collectAsStateWithLifecycle()
+    val composer by viewModel.composer.collectAsStateWithLifecycle()
+    val discardOver by viewModel.discardOver.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val editReturn = rememberEditReturn(viewModel)
     val grown = rememberGrownDay(viewModel, screen)
@@ -527,6 +532,20 @@ internal fun EntriesScreen(
     // The controls inset of every list item but the title: 76 dp on the thumb side on one pane, none on two (spec 17 §3.6,
     // ADR-232 (b), ADR-233). It follows the form and the hand only, never the scroll (ADR-230 R-5).
     val inset = listInsetFor(form, thumbSide)
+    // While the panel a discard kept open is open, its notice is over that panel's scrim, not under it (ADR-257 (c2)).
+    val overKeptPanel = discardOver != null && (editTarget?.id == discardOver || composer?.id == discardOver)
+    // How much of the top of the window that notice takes: a panel ends below it (a short window, a tall panel).
+    var noticeRoom by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    val discardBanner: @Composable (Modifier) -> Unit = { modifier ->
+        Banner(
+            text = if (discardIsNote) NOTE_CHANGED_BANNER_TEXT else DISCARD_BANNER_TEXT,
+            actionLabel = ACTION_WHAT_HAPPENED,
+            onAction = viewModel::openDiscard,
+            actionModifier = if (LocalCovered.current) Modifier else Modifier.morphSource(MorphKey.Discard),
+            modifier = modifier,
+        )
+    }
     ListFrame(
         section = section,
         sectionScreen = { it.screen },
@@ -564,14 +583,7 @@ internal fun EntriesScreen(
                     actionModifier = Modifier.morphSource(MorphKey.FormatList),
                 )
             }
-            if (discard != null) {
-                Banner(
-                    text = if (discardIsNote) NOTE_CHANGED_BANNER_TEXT else DISCARD_BANNER_TEXT,
-                    actionLabel = ACTION_WHAT_HAPPENED,
-                    onAction = viewModel::openDiscard,
-                    actionModifier = if (LocalCovered.current) Modifier else Modifier.morphSource(MorphKey.Discard),
-                )
-            }
+            if (discard != null && !overKeptPanel) discardBanner(Modifier)
         },
         // Reads only the snapshot it is given, never the current state: a tap on a row of the list that is sliding out acts
         // on the row it shows, with the list it belongs to (T-05.1-06).
@@ -659,9 +671,26 @@ internal fun EntriesScreen(
             // sheets, so a failed write is told while the sheet stays open.
             val noticePosition = undoNoticePosition(thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.UNDO)
-            Sheets(viewModel, thumbSide, editTarget, editReturn)
+            val noticeOver = discard != null && overKeptPanel
+            CompositionLocalProvider(LocalPanelTopRoom provides if (noticeOver) noticeRoom else 0.dp) {
+                Sheets(viewModel, thumbSide, editTarget, editReturn)
+            }
             TaskOptionsHost(viewModel, thumbSide)
             Notices(viewModel, noticePosition, NoticeLayer.MESSAGE)
+            if (noticeOver) {
+                // Where the banners always are, at the top of the window, above the panel and clear of its text field; drawn
+                // after the sheets, so TalkBack reaches it, and before "Ver qué pasó", which opens over it (ADR-257 (c2)).
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .onSizeChanged { noticeRoom = with(density) { it.height.toDp() } + Spacing.sm }
+                        .statusBarsPadding()
+                        .padding(horizontal = Spacing.lg),
+                ) {
+                    discardBanner(Modifier)
+                }
+            }
             WhatHappened(viewModel)
         },
     )

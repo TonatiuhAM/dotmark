@@ -265,7 +265,7 @@ internal fun MorphSurface(
         }
         if (seen) {
             val place = when (kind) {
-                MorphKind.Panel -> Modifier.align(Alignment.BottomCenter).imePadding()
+                MorphKind.Panel -> Modifier.align(Alignment.BottomCenter).imePadding().then(panelTopRoom())
                 MorphKind.TallPanel -> Modifier.align(Alignment.BottomCenter).imePadding().statusBarsPadding()
                 is MorphKind.FloatingPanel ->
                     Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(Spacing.lg).widthIn(max = kind.maxWidth)
@@ -342,6 +342,12 @@ private fun HideKeyboardOnClose(open: Boolean, its: () -> Boolean) {
     }
 }
 
+/**
+ * Room that a [MorphKind.Panel] leaves free at the top of its window: the height of the notice of a discard drawn over the
+ * panel it kept open (ADR-257 (c2)), so the panel ends below it and scrolls rather than go under it. None otherwise.
+ */
+internal val LocalPanelTopRoom = compositionLocalOf { 0.dp }
+
 /** The transition of a surface with no host: it starts closed, so an open one plays its opening. */
 @Composable
 private fun rememberOwnTransition(open: Boolean): Transition<Boolean> {
@@ -349,6 +355,9 @@ private fun rememberOwnTransition(open: Boolean): Transition<Boolean> {
     state.targetState = open
     return rememberTransition(state, label = "surface")
 }
+
+@Composable
+private fun panelTopRoom(): Modifier = LocalPanelTopRoom.current.let { room -> if (room > 0.dp) Modifier.padding(top = room) else Modifier }
 
 @Composable
 private fun fadeMillis(): Int = if (LocalReduceMotion.current) MotionTokens.FADE_REDUCED_MS else MotionTokens.FADE_MS

@@ -444,6 +444,7 @@ class VerificationAnswersTest {
         assertEquals("TalkBack reaches the notice over the panel", 1, text.size)
         assertEquals("and its Ver qué pasó", 1, action.size)
         val fieldBounds = rule.onNodeWithTag(field).fetchSemanticsNode().boundsInRoot
+        assertTrue("the text field is in view: $fieldBounds", fieldBounds.height >= 40f)
         for (node in text + action) {
             assertFalse("${node.boundsInRoot} does not cover the text field $fieldBounds", node.boundsInRoot.overlaps(fieldBounds))
         }

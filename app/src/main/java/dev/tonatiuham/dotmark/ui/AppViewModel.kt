@@ -755,7 +755,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         sheetWrite(
             noteTarget = parent.row.kind == RowKind.Note,
             asking = listOf(Asker(_editTarget, parent)),
-            onDiscard = OnDiscard(typedLine(text, tags)) { fresh -> stayOver(parent, fresh) },
+            onDiscard = OnDiscard(typedLine(text, tags), parent.id) { fresh -> stayOver(parent, fresh) },
             onDone = afterSave,
         ) {
             val (result, model) = entryUseCases.editEntryKeepingModel(parent.model, parent.row.index, text, tags)
@@ -806,7 +806,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             sheetWrite(
                 noteTarget = parent.row.kind == RowKind.Note,
                 asking = listOf(Asker(_composer, state)),
-                onDiscard = OnDiscard(typedLine(text, tags)) { fresh -> keepChild(state, fresh) },
+                onDiscard = OnDiscard(typedLine(text, tags), state.id) { fresh -> keepChild(state, fresh) },
             ) {
                 entryUseCases.createChild(parent.model, parent.row.index, kind, text, tags)
             }
@@ -824,7 +824,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         sheetWrite(
             noteTarget = target.row.kind == RowKind.Note,
             asking = listOf(Asker(_editTarget, target)),
-            onDiscard = OnDiscard(typedLine(text, tags)) { fresh -> stayOver(target, fresh) },
+            onDiscard = OnDiscard(typedLine(text, tags), target.id) { fresh -> stayOver(target, fresh) },
         ) {
             entryUseCases.editEntry(target.model, target.row.index, text, tags)
         }
@@ -839,7 +839,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         if (entryInputProblem(text, tags) != null) return
         val useCases = container.taskUseCases
         val asking = listOf(Asker(_editTarget, target))
-        val onDiscard = OnDiscard(typedLine(text, tags)) { fresh -> stayOver(target, fresh) }
+        val onDiscard = OnDiscard(typedLine(text, tags), target.id) { fresh -> stayOver(target, fresh) }
         when (target.row.kind) {
             RowKind.Note -> sheetWrite(noteTarget = true, asking = asking, onDiscard = onDiscard) {
                 useCases.convertNoteToTask(target.model, target.row.index, text, tags)
@@ -959,6 +959,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 val discarded = (result as? UseCaseResult.Warn)?.takeIf { onDiscard != null }
                 val kept = discarded?.fresh?.let { onDiscard?.stayOpen?.invoke(it) } == true
                 if (discarded != null && !kept) _discardTyped.value = onDiscard?.typed
+                if (kept) _discardOver.value = onDiscard?.panel
                 val followed = result is UseCaseResult.Done && onDone?.invoke() == true
                 if (!followed && !kept && (result is UseCaseResult.Done || result is UseCaseResult.Warn)) closeAsking(asking)
             } finally {
@@ -970,9 +971,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /**
      * What the write of a panel keeps when it is discarded (ADR-257 (c), spec 04 section 3.5): [typed] is what was typed, which
      * "Ver qué pasó" shows when the panel cannot stay open; [stayOpen] puts the panel over its entry as it is in the file the
-     * write was resolved on, and is false when the entry is no longer there or the panel is no longer open.
+     * write was resolved on, and is false when the entry is no longer there or the panel is no longer open. [panel] is the id
+     * of that panel, over which the notice of the discard is shown while it stays open (ADR-257 (c2)).
      */
-    private class OnDiscard(val typed: String, val stayOpen: (JournalModel) -> Boolean)
+    private class OnDiscard(val typed: String, val panel: Long, val stayOpen: (JournalModel) -> Boolean)
 
     /** What was typed in a panel as it would be in its line: the tags, then the text. */
     private fun typedLine(text: String, tags: List<String>): String = tags.joinToString("") { "\$$it: " } + text
@@ -1103,12 +1105,18 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun settingsViewModelFactory() = SettingsViewModel.factory(container)
 
     /**
-     * Back (UI-SPEC "Back behavior"): the filter sheet closes first, then the heading confirmation, then the "Corregir todo" confirmation, then the fix choice,
+     * Back (UI-SPEC "Back behavior"): an open "Ver qué pasó" over a panel that a discard kept open closes first (ADR-257 (c2)),
+     * then the filter sheet, then the heading confirmation, then the "Corregir todo" confirmation, then the fix choice,
      * then the confirmation of a delete, then the composer or edit sheet, then the format list, then an open "Ver qué pasó" panel, then an open popover, then
      * any screen other than Pendientes returns to it. Returns true when the back was consumed here, false when the app
      * should leave.
      */
     fun onBack(): Boolean = when {
+        // "Ver qué pasó" opened from the notice over a panel kept open by a discard is above that panel (ADR-257 (c2)).
+        _discardOpen.value && (_editTarget.value != null || _composer.value != null) -> {
+            closeDiscard()
+            true
+        }
         _options.value != null -> {
             closeOptions()
             true
@@ -1235,6 +1243,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     val discardTyped: StateFlow<String?> = _discardTyped.asStateFlow()
 
+    private val _discardOver = MutableStateFlow<Long?>(null)
+
+    /**
+     * The id of the panel ([EditTarget.id] or [ComposerState.id]) that the last discard kept open (ADR-257 (c)): while that
+     * panel is open, the notice of the discard is drawn over its scrim, where TalkBack reaches it (ADR-257 (c2)).
+     */
+    val discardOver: StateFlow<Long?> = _discardOver.asStateFlow()
+
     private val _discardIsNote = MutableStateFlow(false)
 
     /** Whether the discarded write targeted a note: the banner then says "La nota cambió por fuera" (spec 08 section 6). */
@@ -1273,6 +1289,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         dismissed = null
         _discard.value = null
         _discardTyped.value = null
+        _discardOver.value = null
         _discardIsNote.value = false
         _discardOpen.value = false
     }
@@ -1322,6 +1339,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             is UseCaseResult.Warn -> {
                 _discard.value = result.info
                 _discardTyped.value = null
+                _discardOver.value = null
                 _discardIsNote.value = noteTarget
             }
             is UseCaseResult.UndoDiscarded -> showMessage(UNDO_DISCARDED_TEXT, next = result.next)
