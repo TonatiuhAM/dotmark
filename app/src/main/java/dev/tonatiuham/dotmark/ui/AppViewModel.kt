@@ -574,15 +574,22 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     fun closeFilter() = dismiss(_filterSheet, closed = null)
 
+    /** A sheet or panel the user dismissed: [state] held [value], which [putBack] puts there again. */
+    private class Dismissed<T>(private val state: MutableStateFlow<T>, val value: T) {
+        fun putBack() {
+            state.value = value
+        }
+    }
+
     /** What puts back the sheet or panel the user dismissed last ([reopen]); null once something else opened or was written. */
-    private var dismissed: (() -> Unit)? = null
+    private var dismissed: Dismissed<*>? = null
 
     /** Closes what [state] holds because the user dismissed it, and keeps it for [reopen]. With nothing open it does nothing. */
     private fun <T> dismiss(state: MutableStateFlow<T>, closed: T) {
         val dropped = state.value
         if (dropped == closed) return
         state.value = closed
-        dismissed = { state.value = dropped }
+        dismissed = Dismissed(state, dropped)
     }
 
     /**
@@ -592,7 +599,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun reopen(): Boolean {
         val putBack = dismissed ?: return false
         dismissed = null
-        putBack()
+        putBack.putBack()
         return true
     }
 
@@ -743,7 +750,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             }
             stillOpen
         }
-        sheetWrite(noteTarget = parent.row.kind == RowKind.Note, onDone = afterSave) {
+        sheetWrite(noteTarget = parent.row.kind == RowKind.Note, asking = listOf(Asker(_editTarget, parent)), onDone = afterSave) {
             val (result, model) = entryUseCases.editEntryKeepingModel(parent.model, parent.row.index, text, tags)
             saved = model
             result
@@ -789,21 +796,21 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         if (entryInputProblem(text, tags) != null) return
         val parent = state.parent
         if (parent != null) {
-            sheetWrite(noteTarget = parent.row.kind == RowKind.Note) {
+            sheetWrite(noteTarget = parent.row.kind == RowKind.Note, asking = listOf(Asker(_composer, state))) {
                 entryUseCases.createChild(parent.model, parent.row.index, kind, text, tags)
             }
             return
         }
         // A new entry is written only to the file it was opened on (review CR-01); without one there is nothing to write to.
         val path = state.path ?: return
-        sheetWrite(noteTarget = false) { entryUseCases.createEntry(path, kind, text, tags) }
+        sheetWrite(noteTarget = false, asking = listOf(Asker(_composer, state))) { entryUseCases.createEntry(path, kind, text, tags) }
     }
 
     /** "Guardar cambios": rewrites only the text and tags of the entry being edited. */
     fun onSaveEdit(text: String, tags: List<String>) {
         val target = _editTarget.value ?: return
         if (entryInputProblem(text, tags) != null) return
-        sheetWrite(noteTarget = target.row.kind == RowKind.Note) {
+        sheetWrite(noteTarget = target.row.kind == RowKind.Note, asking = listOf(Asker(_editTarget, target))) {
             entryUseCases.editEntry(target.model, target.row.index, text, tags)
         }
     }
@@ -816,9 +823,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         val target = _editTarget.value ?: return
         if (entryInputProblem(text, tags) != null) return
         val useCases = container.taskUseCases
+        val asking = listOf(Asker(_editTarget, target))
         when (target.row.kind) {
-            RowKind.Note -> sheetWrite(noteTarget = true) { useCases.convertNoteToTask(target.model, target.row.index, text, tags) }
-            is RowKind.Task -> sheetWrite(noteTarget = false) { useCases.convertTaskToNote(target.model, target.row.index, text, tags) }
+            RowKind.Note -> sheetWrite(noteTarget = true, asking = asking) { useCases.convertNoteToTask(target.model, target.row.index, text, tags) }
+            is RowKind.Task -> sheetWrite(noteTarget = false, asking = asking) { useCases.convertTaskToNote(target.model, target.row.index, text, tags) }
             RowKind.Malformed -> Unit
         }
     }
@@ -827,7 +835,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun onFixHoist() {
         val target = fixTarget() ?: return
         // From the edit sheet the list is not open, so closing it on a discard changes nothing there (ADR-232).
-        sheetWrite(noteTarget = false, closeFormatListOnWarn = true) {
+        sheetWrite(noteTarget = false, asking = fixAsking(), closeFormatListOnWarn = true) {
             entryUseCases.hoistMalformed(target.model, target.index)
         }
     }
@@ -835,13 +843,17 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** "Hacer subtarea de la anterior" of a malformed entry (from its edit sheet or the format list). */
     fun onFixChild() {
         val target = fixTarget() ?: return
-        sheetWrite(noteTarget = false, closeFormatListOnWarn = true) {
+        sheetWrite(noteTarget = false, asking = fixAsking(), closeFormatListOnWarn = true) {
             entryUseCases.childOfPrevious(target.model, target.index)
         }
     }
 
     private fun fixTarget(): FixChoice? =
         _fixChoice.value ?: _editTarget.value?.let { FixChoice(it.model, it.row.index) }
+
+    /** The panel a fix of [fixTarget] comes from: the fix choice of the format list, or the edit panel of the entry. */
+    private fun fixAsking(): List<Asker<*>> =
+        listOfNotNull(_fixChoice.value?.let { Asker(_fixChoice, it) } ?: _editTarget.value?.let { Asker(_editTarget, it) })
 
     /** "Borrar" of the edit panel: asks whether to delete its entry, and deletes nothing (ADR-241). */
     fun onDelete() {
@@ -853,8 +865,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     /** "Borrar" of the confirmation, the only place an entry is deleted: it goes with its children (ADR-084). */
     fun onConfirmDelete() {
-        val target = _deleteConfirm.value?.target ?: return
-        sheetWrite(noteTarget = target.row.kind == RowKind.Note) {
+        val confirm = _deleteConfirm.value ?: return
+        val target = confirm.target
+        // The confirmation and the panel it is over close together (section 3.4.3 of spec 06).
+        val asking = listOf(Asker(_deleteConfirm, confirm), Asker(_editTarget, target))
+        sheetWrite(noteTarget = target.row.kind == RowKind.Note, asking = asking) {
             container.taskUseCases.delete(target.model, target.row.index)
         }
     }
@@ -882,26 +897,32 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun onConfirmHeadingFix() {
         val fix = _headingFix.value ?: return
         if (fix.preview !is HeadingFixPreview.Ready) return
-        sheetWrite(noteTarget = false, closeFormatListOnWarn = true) { entryUseCases.fixHeading(fix.model, fix.index) }
+        sheetWrite(noteTarget = false, asking = listOf(Asker(_headingFix, fix)), closeFormatListOnWarn = true) {
+            entryUseCases.fixHeading(fix.model, fix.index)
+        }
     }
 
     /** "Corregir todo": the only place the batch is written, the confirmed one and not a recomputed one (T-05-34). */
     fun onConfirmFixAll() {
         val fix = _fixAll.value ?: return
-        sheetWrite(noteTarget = false, closeFormatListOnWarn = true) { entryUseCases.fixAll(fix.model, fix.batch) }
+        sheetWrite(noteTarget = false, asking = listOf(Asker(_fixAll, fix)), closeFormatListOnWarn = true) {
+            entryUseCases.fixAll(fix.model, fix.batch)
+        }
     }
 
     /**
      * Runs the write of a sheet. One runs at a time ([busy] is claimed atomically, so a second tap before the first
      * result writes nothing, T-04-26). The result goes through the same exhaustive mapping as the gestures; then a
-     * write that landed (Done) or was discarded (Warn) closes the sheets, and anything else (a rollback, nothing to
-     * do) leaves them open with what the user typed. [noteTarget] marks a discard of a note, which has its own copy.
+     * write that landed (Done) or was discarded (Warn) closes the panels [asking] for it, and only those, if they are still
+     * open: a panel opened meanwhile stays open with what is typed in it (ADR-257 (b), review IN-03). Anything else (a
+     * rollback, nothing to do) leaves them open with what the user typed. [noteTarget] marks a discard of a note, which has its own copy.
      * [closeFormatListOnWarn] marks a fix started from the format-problem list: when it is discarded the list closes
      * too, so the notice with "Ver qué pasó" is visible (ADR-221, ADR-232); a fix that lands keeps the list open. [onDone],
      * when it returns true after a write that landed, has opened what follows instead of closing the sheets (ADR-251 (c)).
      */
     private fun sheetWrite(
         noteTarget: Boolean,
+        asking: List<Asker<*>>,
         closeFormatListOnWarn: Boolean = false,
         onDone: (() -> Boolean)? = null,
         call: suspend () -> UseCaseResult,
@@ -913,20 +934,43 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 handle(result, noteTarget)
                 if (closeFormatListOnWarn && result is UseCaseResult.Warn) _formatListOpen.value = false
                 val followed = result is UseCaseResult.Done && onDone?.invoke() == true
-                if (!followed && (result is UseCaseResult.Done || result is UseCaseResult.Warn)) closeSheets(written = _editTarget.value)
+                if (!followed && (result is UseCaseResult.Done || result is UseCaseResult.Warn)) closeAsking(asking)
             } finally {
                 _busy.value = false
             }
         }
     }
 
+    /** A panel that asked for a write: [state] held [value] when the write started (ADR-257 (b)). */
+    private class Asker<T : Any>(private val state: MutableStateFlow<T?>, val value: T) {
+        /** Closes the panel if it is still the opening that asked; true when it did. */
+        fun close(): Boolean {
+            if (state.value !== value) return false
+            state.value = null
+            return true
+        }
+    }
+
     /**
-     * Closes every sheet that writes, after one wrote or with the file it was planned on: none of them can be put back.
-     * [written] is the edit that wrote.
+     * After a write that ended, closes the panels [asking] for it that are still open, and nothing else (ADR-257 (b)). One of
+     * them that the user dismissed meanwhile can no longer be put back. The edit panel that closes here is the one written.
      */
-    private fun closeSheets(written: EditTarget? = null) {
-        dismissed = null
+    private fun closeAsking(asking: List<Asker<*>>) {
+        if (asking.any { it.value === dismissed?.value }) dismissed = null
+        var written: EditTarget? = null
+        for (asker in asking) {
+            val edit = asker.value as? EditTarget
+            if (asker.close() && edit != null) written = edit
+        }
+        // A confirmation of a delete never stays without its panel.
+        if (written != null && _deleteConfirm.value?.target === written) _deleteConfirm.value = null
         writtenEdit = written
+    }
+
+    /** Closes every sheet that writes, with the file it was planned on: none of them can be put back. */
+    private fun closeSheets() {
+        dismissed = null
+        writtenEdit = null
         _options.value = null
         _deleteConfirm.value = null
         _composer.value = null
