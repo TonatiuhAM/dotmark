@@ -41,14 +41,18 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import dev.tonatiuham.dotmark.data.FaultyFileOps
+import dev.tonatiuham.dotmark.data.GatedReadFileOps
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.performTouchInput
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.text.TextRange
+import androidx.test.core.app.ApplicationProvider
+import dev.tonatiuham.dotmark.ui.components.DISCARD_TYPED_TAG
 import dev.tonatiuham.dotmark.ui.sheets.ACTION_ADD_SUBTASK
 import dev.tonatiuham.dotmark.ui.sheets.ACTION_CONVERT_TO_NOTE
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
@@ -298,19 +302,22 @@ class VerificationAnswersTest {
         assertEquals("\t- [ ] hija\n", ByteDiff.lines(file.readBytes())[4])
     }
 
-    /** The nodes of the handles of a text selection. */
-    private val selectionHandles = SemanticsMatcher("is a selection handle") { node ->
-        node.config.any { (key, _) -> key.name == "SelectionHandleInfo" }
-    }
-
-    /** "Ver qué pasó" shows [line] under "Lo que escribiste", and a long press on it selects it, to copy. */
+    /**
+     * "Ver qué pasó" shows [line] under "Lo que escribiste", and it can be selected and copied: what the copy puts on the
+     * clipboard is exactly [line].
+     */
     private fun assertVerQuePasoShowsWhatWasTyped(line: String) {
         waitFor { count("Ver qué pasó") > 0 }
         rule.onNodeWithText("Ver qué pasó").performClick()
         waitFor { count("Lo que escribiste") == 1 }
-        rule.onNodeWithText(line).assertExists()
-        rule.onNodeWithText(line).performTouchInput { longClick() }
-        waitFor { rule.onAllNodes(selectionHandles).fetchSemanticsNodes().isNotEmpty() }
+        val typedNode = rule.onNodeWithTag(DISCARD_TYPED_TAG)
+        assertEquals(line, typedNode.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+        typedNode.performTextInputSelection(TextRange(0, line.length))
+        rule.waitForIdle()
+        val copy = checkNotNull(typedNode.fetchSemanticsNode().config[SemanticsActions.CopyText].action)
+        rule.runOnUiThread { copy() }
+        val clipboard = ApplicationProvider.getApplicationContext<Context>().getSystemService(ClipboardManager::class.java)
+        waitFor { clipboard.primaryClip?.getItemAt(0)?.text?.toString() == line }
     }
 
     @Test
@@ -342,5 +349,30 @@ class VerificationAnswersTest {
         settle()
         assertTrue("nothing is written", file.readBytes().contentEquals(outside))
         assertVerQuePasoShowsWhatWasTyped("idea mia")
+    }
+
+    @Test
+    fun aSaveDiscardedAfterItsPanelWasLeftShowsWhatWasTypedInVerQuePaso() {
+        // Slow storage: the save's read of the file waits until the test lets it go.
+        val ops = GatedReadFileOps()
+        launch("- [ ] antes", "- [ ] idea", "- [ ] despues", ops = ops)
+        typeInto("idea", "idea mia")
+        ops.hold(file.toPath())
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+        try {
+            assertTrue("the save is reading the file", ops.awaitHeld())
+            rule.runOnUiThread { viewModel.closeSheet() }
+            waitFor { countTag(EDIT_TEXT_TAG) == 0 }
+            val outside = changeOutside("- [ ] antes", "- [ ] idea editada fuera", "- [ ] despues")
+            ops.release()
+
+            waitFor { discarded }
+            settle()
+            assertTrue("nothing is written", file.readBytes().contentEquals(outside))
+            assertEquals("the panel that was left does not come back", 0, countTag(EDIT_TEXT_TAG))
+            assertVerQuePasoShowsWhatWasTyped("idea mia")
+        } finally {
+            ops.release()
+        }
     }
 }

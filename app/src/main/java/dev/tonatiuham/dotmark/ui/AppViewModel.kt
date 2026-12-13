@@ -750,7 +750,12 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             }
             stillOpen
         }
-        sheetWrite(noteTarget = parent.row.kind == RowKind.Note, asking = listOf(Asker(_editTarget, parent)), onDone = afterSave) {
+        sheetWrite(
+            noteTarget = parent.row.kind == RowKind.Note,
+            asking = listOf(Asker(_editTarget, parent)),
+            onDiscard = OnDiscard(typedLine(text, tags)) { fresh -> stayOver(parent, fresh) },
+            onDone = afterSave,
+        ) {
             val (result, model) = entryUseCases.editEntryKeepingModel(parent.model, parent.row.index, text, tags)
             saved = model
             result
@@ -796,7 +801,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         if (entryInputProblem(text, tags) != null) return
         val parent = state.parent
         if (parent != null) {
-            sheetWrite(noteTarget = parent.row.kind == RowKind.Note, asking = listOf(Asker(_composer, state))) {
+            sheetWrite(
+                noteTarget = parent.row.kind == RowKind.Note,
+                asking = listOf(Asker(_composer, state)),
+                onDiscard = OnDiscard(typedLine(text, tags)) { fresh -> keepChild(state, fresh) },
+            ) {
                 entryUseCases.createChild(parent.model, parent.row.index, kind, text, tags)
             }
             return
@@ -810,7 +819,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun onSaveEdit(text: String, tags: List<String>) {
         val target = _editTarget.value ?: return
         if (entryInputProblem(text, tags) != null) return
-        sheetWrite(noteTarget = target.row.kind == RowKind.Note, asking = listOf(Asker(_editTarget, target))) {
+        sheetWrite(
+            noteTarget = target.row.kind == RowKind.Note,
+            asking = listOf(Asker(_editTarget, target)),
+            onDiscard = OnDiscard(typedLine(text, tags)) { fresh -> stayOver(target, fresh) },
+        ) {
             entryUseCases.editEntry(target.model, target.row.index, text, tags)
         }
     }
@@ -824,9 +837,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         if (entryInputProblem(text, tags) != null) return
         val useCases = container.taskUseCases
         val asking = listOf(Asker(_editTarget, target))
+        val onDiscard = OnDiscard(typedLine(text, tags)) { fresh -> stayOver(target, fresh) }
         when (target.row.kind) {
-            RowKind.Note -> sheetWrite(noteTarget = true, asking = asking) { useCases.convertNoteToTask(target.model, target.row.index, text, tags) }
-            is RowKind.Task -> sheetWrite(noteTarget = false, asking = asking) { useCases.convertTaskToNote(target.model, target.row.index, text, tags) }
+            RowKind.Note -> sheetWrite(noteTarget = true, asking = asking, onDiscard = onDiscard) {
+                useCases.convertNoteToTask(target.model, target.row.index, text, tags)
+            }
+            is RowKind.Task -> sheetWrite(noteTarget = false, asking = asking, onDiscard = onDiscard) {
+                useCases.convertTaskToNote(target.model, target.row.index, text, tags)
+            }
             RowKind.Malformed -> Unit
         }
     }
@@ -915,7 +933,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * result writes nothing, T-04-26). The result goes through the same exhaustive mapping as the gestures; then a
      * write that landed (Done) or was discarded (Warn) closes the panels [asking] for it, and only those, if they are still
      * open: a panel opened meanwhile stays open with what is typed in it (ADR-257 (b), review IN-03). Anything else (a
-     * rollback, nothing to do) leaves them open with what the user typed. [noteTarget] marks a discard of a note, which has its own copy.
+     * rollback, nothing to do) leaves them open with what the user typed. A discard of a write with [onDiscard] (a save, a
+     * conversion or a new child) keeps what was typed (ADR-257 (c)): the panel stays open over its entry as it is now, or,
+     * when it cannot, "Ver qué pasó" shows what was typed. [noteTarget] marks a discard of a note, which has its own copy.
      * [closeFormatListOnWarn] marks a fix started from the format-problem list: when it is discarded the list closes
      * too, so the notice with "Ver qué pasó" is visible (ADR-221, ADR-232); a fix that lands keeps the list open. [onDone],
      * when it returns true after a write that landed, has opened what follows instead of closing the sheets (ADR-251 (c)).
@@ -923,6 +943,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     private fun sheetWrite(
         noteTarget: Boolean,
         asking: List<Asker<*>>,
+        onDiscard: OnDiscard? = null,
         closeFormatListOnWarn: Boolean = false,
         onDone: (() -> Boolean)? = null,
         call: suspend () -> UseCaseResult,
@@ -933,12 +954,54 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 val result = call()
                 handle(result, noteTarget)
                 if (closeFormatListOnWarn && result is UseCaseResult.Warn) _formatListOpen.value = false
+                val discarded = (result as? UseCaseResult.Warn)?.takeIf { onDiscard != null }
+                val kept = discarded?.fresh?.let { onDiscard?.stayOpen?.invoke(it) } == true
+                if (discarded != null && !kept) _discardTyped.value = onDiscard?.typed
                 val followed = result is UseCaseResult.Done && onDone?.invoke() == true
-                if (!followed && (result is UseCaseResult.Done || result is UseCaseResult.Warn)) closeAsking(asking)
+                if (!followed && !kept && (result is UseCaseResult.Done || result is UseCaseResult.Warn)) closeAsking(asking)
             } finally {
                 _busy.value = false
             }
         }
+    }
+
+    /**
+     * What the write of a panel keeps when it is discarded (ADR-257 (c), spec 04 section 3.5): [typed] is what was typed, which
+     * "Ver qué pasó" shows when the panel cannot stay open; [stayOpen] puts the panel over its entry as it is in the file the
+     * write was resolved on, and is false when the entry is no longer there or the panel is no longer open.
+     */
+    private class OnDiscard(val typed: String, val stayOpen: (JournalModel) -> Boolean)
+
+    /** What was typed in a panel as it would be in its line: the tags, then the text. */
+    private fun typedLine(text: String, tags: List<String>): String = tags.joinToString("") { "\$$it: " } + text
+
+    /**
+     * The open edit panel [target] goes over its entry as it is in [fresh], with the same opening, so what is typed in it stays
+     * (ADR-257 (c)). False when the panel is no longer the one open or the entry is no longer there.
+     */
+    private fun stayOver(target: EditTarget, fresh: JournalModel): Boolean {
+        if (_editTarget.value !== target) return false
+        _editTarget.value = movedTo(target, fresh) ?: return false
+        return true
+    }
+
+    /** The open panel of a new child [state] goes over its parent as it is in [fresh], if it can still have a child. */
+    private fun keepChild(state: ComposerState, fresh: JournalModel): Boolean {
+        val parent = state.parent ?: return false
+        if (_composer.value !== state) return false
+        val moved = movedTo(parent, fresh)?.takeIf { fresh.isFirstLevel(it.row.index) } ?: return false
+        _composer.value = state.copy(parent = moved)
+        return true
+    }
+
+    /**
+     * [target] over its entry as it is in [fresh], or null when there is no telling which line that is (spec 04 section 3.5).
+     * It keeps its id, and the key of its row, which ties the panel to the card it came from.
+     */
+    private fun movedTo(target: EditTarget, fresh: JournalModel): EditTarget? {
+        val index = entryUseCases.stillThere(target.model, target.row.index, fresh) ?: return null
+        val row = Projections.RowFactory(fresh).row(index, target.row.depth, target.row.isContext).copy(key = target.row.key)
+        return target.copy(model = fresh, row = row, ownTags = ownTagsOf(fresh, index))
     }
 
     /** A panel that asked for a write: [state] held [value] when the write started (ADR-257 (b)). */
@@ -1162,6 +1225,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /** The data of the last write the pipeline discarded; non-null shows the "No se aplicó el cambio" banner. */
     val discard: StateFlow<DiscardInfo?> = _discard.asStateFlow()
 
+    private val _discardTyped = MutableStateFlow<String?>(null)
+
+    /**
+     * What was typed in the panel whose write was discarded when that panel could not stay open (ADR-257 (c)): "Ver qué pasó"
+     * shows it, to copy. Null for any other discard.
+     */
+    val discardTyped: StateFlow<String?> = _discardTyped.asStateFlow()
+
     private val _discardIsNote = MutableStateFlow(false)
 
     /** Whether the discarded write targeted a note: the banner then says "La nota cambió por fuera" (spec 08 section 6). */
@@ -1199,6 +1270,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun dismissDiscard() {
         dismissed = null
         _discard.value = null
+        _discardTyped.value = null
         _discardIsNote.value = false
         _discardOpen.value = false
     }
@@ -1247,6 +1319,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             }
             is UseCaseResult.Warn -> {
                 _discard.value = result.info
+                _discardTyped.value = null
                 _discardIsNote.value = noteTarget
             }
             is UseCaseResult.UndoDiscarded -> showMessage(UNDO_DISCARDED_TEXT, next = result.next)

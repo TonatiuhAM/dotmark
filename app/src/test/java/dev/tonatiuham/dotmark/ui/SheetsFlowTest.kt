@@ -530,6 +530,12 @@ class SheetsFlowTest {
         tapTwice("Convertir en nota")
 
         waitForText("Ver qué pasó")
+        // ADR-257 (c): only the line of "idea" changed in its day, so the panel stays open over it, with what was typed.
+        waitFor { viewModel.editTarget.value?.row?.text == "idea editada fuera" }
+        assertEquals(1, countTag(EDIT_TEXT_TAG))
+        assertEquals("idea", rule.onNodeWithTag(EDIT_TEXT_TAG).fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+        assertTrue("nothing was written", file.readBytes().contentEquals(rewritten))
+        rule.runOnUiThread { viewModel.closeSheet() }
         waitFor { countTag(EDIT_TEXT_TAG) == 0 }
         assertTrue("nothing was written", file.readBytes().contentEquals(rewritten))
         assertEquals(0, count("Convertir en nota"))
@@ -867,7 +873,13 @@ class SheetsFlowTest {
         waitForText("La nota cambió por fuera; se recargó la lista.")
         assertEquals("not the generic discard text", 0, count("No se aplicó el cambio: el archivo cambió mientras tanto."))
         assertTrue("the save wrote nothing", file.readBytes().contentEquals(rewritten))
-        waitFor { countTag(EDIT_TEXT_TAG) == 0 }
+        // ADR-257 (c): only the line of the note changed in its day, so the panel stays open over it, with what was typed.
+        waitFor { viewModel.editTarget.value?.row?.text == "idea editada fuera" }
+        assertEquals(1, countTag(EDIT_TEXT_TAG))
+        assertEquals("mi cambio", rule.onNodeWithTag(EDIT_TEXT_TAG).fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+        Thread.sleep(500)
+        rule.waitForIdle()
+        assertTrue("still nothing is written", file.readBytes().contentEquals(rewritten))
     }
 
     @Test

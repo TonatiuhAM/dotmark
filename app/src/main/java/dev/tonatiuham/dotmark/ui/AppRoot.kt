@@ -964,8 +964,9 @@ private fun WhatHappened(app: AppViewModel) {
     if (LocalCovered.current) return
     val discard by app.discard.collectAsStateWithLifecycle()
     val open by app.discardOpen.collectAsStateWithLifecycle()
+    val typed by app.discardTyped.collectAsStateWithLifecycle()
     Held(discard.takeIf { open }) { info, visible ->
-        DiscardPanel(info = info, onClose = app::closeDiscard, visible = visible, onReopen = app::openDiscard)
+        DiscardPanel(info = info, onClose = app::closeDiscard, visible = visible, onReopen = app::openDiscard, typed = typed)
     }
 }
 

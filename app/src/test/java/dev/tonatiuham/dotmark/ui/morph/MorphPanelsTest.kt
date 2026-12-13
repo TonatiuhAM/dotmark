@@ -757,7 +757,8 @@ class MorphPanelsTest {
         launch(after = arrayOf("  - [ ] torcida", "- [ ] tres"))
         openEdit()
         rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("uno y medio")
-        var expected = writeOutside { it.replace("- [ ] uno", "- [ ] fuera") }
+        // Another line of its day changes too, so the entry counts as gone and the panel closes (ADR-257 (c)).
+        var expected = writeOutside { it.replace("- [ ] uno", "- [ ] fuera").replace("- [ ] dos", "- [ ] dos de fuera") }
         rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
         waitForWrite { viewModel.discard.value != null && viewModel.editTarget.value == null }
         assertNothingIsOpen("the edit is discarded")

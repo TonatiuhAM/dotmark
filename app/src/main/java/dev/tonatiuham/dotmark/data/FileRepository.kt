@@ -207,7 +207,7 @@ class FileRepository(
         val ready = when (val resolution = ConflictResolver.resolve(action, fresh.model)) {
             is Resolution.Discarded -> {
                 _events.tryEmit(RepositoryEvent.ActionDiscarded(resolution.info))
-                return WriteOutcome.Discarded(resolution.info)
+                return WriteOutcome.Discarded(resolution.info, fresh.model)
             }
             Resolution.NoChange -> return WriteOutcome.NoChange
             is Resolution.Rejected -> return WriteOutcome.Rejected(resolution.reason)

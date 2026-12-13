@@ -2,6 +2,7 @@ package dev.tonatiuham.dotmark.domain
 
 import dev.tonatiuham.dotmark.core.action.ActionWarning
 import dev.tonatiuham.dotmark.core.action.DiscardInfo
+import dev.tonatiuham.dotmark.core.model.JournalModel
 
 /** What the UI needs to know about a use case; mapped exhaustively from the repository's write outcome. */
 sealed interface UseCaseResult {
@@ -15,7 +16,11 @@ sealed interface UseCaseResult {
         val warnings: Set<ActionWarning> = emptySet(),
     ) : UseCaseResult
 
-    data class Warn(val info: DiscardInfo) : UseCaseResult
+    /**
+     * The action was discarded ([info] feeds "Ver qué pasó"). [fresh] is the model of the active file it was resolved on,
+     * where a panel looks for its entry again (ADR-257 (c)); null when there is none.
+     */
+    data class Warn(val info: DiscardInfo, val fresh: JournalModel? = null) : UseCaseResult
 
     /**
      * An undo entry was dropped because the lines it wrote changed outside the app (or its edit was refused);

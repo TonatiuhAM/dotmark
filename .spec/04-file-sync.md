@@ -131,7 +131,7 @@ Si el archivo cambió desde la última lectura:
 - [x] Un fallo de escritura nunca deja el original truncado o modificado.
 - [x] El parseo no bloquea la UI.
 - [x] Lo escrito en un panel se conserva si el archivo deja de poder leerse un momento y vuelve; el archivo no se toca sin guardar (ADR-251 (b)).
-- [ ] Un guardado, una conversión o una hija nueva que se descartan no pierden lo escrito: el panel sigue abierto sobre la entrada actual y un segundo guardado reescribe solo su línea; si la entrada ya no existe, «Ver qué pasó» muestra lo escrito para copiarlo; nada se escribe sin volver a guardar (§3.5, ADR-257 (c)).
+- [x] Un guardado, una conversión o una hija nueva que se descartan no pierden lo escrito: el panel sigue abierto sobre la entrada actual y un segundo guardado reescribe solo su línea; si la entrada ya no existe, «Ver qué pasó» muestra lo escrito para copiarlo; nada se escribe sin volver a guardar (§3.5, ADR-257 (c)). (`VerificationAnswersTest.aSaveDiscardedBecauseItsLineChangedOutsideKeepsThePanelOpenAndASecondSaveWritesOnlyThatLine`, `aConversionDiscardedBecauseItsLineChangedOutsideKeepsThePanelOpenAndASecondOneWritesOnlyThatLine`, `aNewChildDiscardedBecauseItsParentChangedOutsideKeepsItsPanelOpenAndASecondConfirmInsertsOnlyIt`, `aSaveOfAnEntryThatIsGoneClosesThePanelAndVerQuePasoShowsWhatWasTypedToCopy`, `anEntryWhoseDayChangedElsewhereTooCountsAsGoneSoThePanelNeverMovesToAnotherLine` y `aSaveDiscardedAfterItsPanelWasLeftShowsWhatWasTypedInVerQuePaso`; `StillThereTest`)
 
 ## 8. Preguntas abiertas
 - **Huella justo antes del rename:** la huella se comprueba al releer (§3.4 paso 2) pero no se vuelve a comprobar justo antes del rename (OQ9). ¿Hace falta?

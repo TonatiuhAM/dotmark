@@ -7,11 +7,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.core.action.ActionKind
@@ -33,6 +38,15 @@ internal const val LABEL_ATTEMPTED = "Qué se intentó"
 internal const val LABEL_BEFORE = "Como estaba"
 internal const val LABEL_NOW = "Como está ahora"
 internal const val TEXT_GONE = "Ya no existe"
+
+/**
+ * The section with what was typed in a panel whose save could not stay open after its discard (ADR-257 (c), spec 04 section
+ * 3.5). Proposed copy.
+ */
+internal const val LABEL_TYPED = "Lo que escribiste"
+
+/** Test tag of what was typed, in "Ver qué pasó". */
+internal const val DISCARD_TYPED_TAG = "discardTyped"
 
 /**
  * Said under "Como está ahora" when a "Corregir todo" was discarded because what surrounds its lines changed
@@ -79,7 +93,8 @@ internal fun ActionKind.attemptedLabel(): String = when (this) {
  * "Ya no existe" when nothing is there. There is no search for a moved line. A batch discarded because what surrounds its
  * lines changed lists the same lines twice and says so under them (ADR-219). The "Cerrar" button, the scrim and back
  * close it through [onClose]; with [visible] false it plays its close, and a tap that turns that round calls [onReopen]. Draw
- * it as a sibling after the list, inside the overlay box.
+ * it as a sibling after the list, inside the overlay box. [typed], when set, is what was typed in the panel whose save was
+ * discarded and could not stay open: it shows under "Lo que escribiste", selectable, so it can be copied (ADR-257 (c)).
  */
 @Composable
 fun DiscardPanel(
@@ -88,6 +103,7 @@ fun DiscardPanel(
     modifier: Modifier = Modifier,
     visible: Boolean = true,
     onReopen: () -> Unit = {},
+    typed: String? = null,
 ) {
     val colors = LocalDotmarkColors.current
     MorphSurface(
@@ -111,6 +127,7 @@ fun DiscardPanel(
                 modifier = Modifier.padding(bottom = Spacing.md),
             )
         }
+        if (typed != null) Typed(typed)
         Box(
             modifier = Modifier
                 .align(Alignment.End)
@@ -124,6 +141,25 @@ fun DiscardPanel(
             Text(text = ACTION_CLOSE, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
         }
     }
+}
+
+/**
+ * What was typed, under "Lo que escribiste" (ADR-257 (c)): a field that cannot be changed, so it reads like the other lines
+ * and a long press selects it, with the system's "Copiar".
+ */
+@Composable
+private fun Typed(typed: String) {
+    val colors = LocalDotmarkColors.current
+    Text(text = LABEL_TYPED, style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
+    BasicTextField(
+        value = typed,
+        onValueChange = {},
+        readOnly = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary),
+        cursorBrush = SolidColor(Color.Transparent),
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs).testTag(DISCARD_TYPED_TAG),
+    )
+    Spacer(Modifier.height(Spacing.md))
 }
 
 @Composable

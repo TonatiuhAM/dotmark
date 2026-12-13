@@ -1167,13 +1167,16 @@ class MorphEditTest {
         assertEquals("nothing was written", outside, file.readText())
     }
 
-    /** A discarded write: the line changed outside while its panel was open. */
+    /**
+     * A discarded write: the line changed outside while its panel was open, and another line of its day too, so the entry
+     * counts as gone and the panel closes (with only its own line changed it stays open over it, ADR-257 (c)).
+     */
     @Test
     fun aDiscardedChangeClosesAndSaysSo() {
         launch("- [ ] uno", "- [ ] dos", "- [ ] tres")
         tapCard("dos")
         type("lo mio")
-        file.writeText(file.readText().replace("- [ ] dos", "- [ ] lo de fuera"))
+        file.writeText(file.readText().replace("- [ ] dos", "- [ ] lo de fuera").replace("- [ ] tres", "- [ ] tres de fuera"))
         val outside = file.readText()
 
         writingFlight(EDIT) { save() }

@@ -64,8 +64,12 @@ sealed interface WriteOutcome {
     /** The action was refused by its writer; nothing was written. */
     data class Rejected(val reason: RejectReason) : WriteOutcome
 
-    /** The target changed (or is gone) since the user acted; nothing was written (spec 04 section 3.5). */
-    data class Discarded(val info: DiscardInfo) : WriteOutcome
+    /**
+     * The target changed (or is gone) since the user acted; nothing was written (spec 04 section 3.5). [fresh] is the model
+     * of the active file the action was resolved on, which the repository now shows; null when the action was planned on
+     * another file.
+     */
+    data class Discarded(val info: DiscardInfo, val fresh: JournalModel? = null) : WriteOutcome
 
     /** The file cannot be written in its current state; nothing was written. */
     data class NotWritable(val reason: NotWritableReason) : WriteOutcome

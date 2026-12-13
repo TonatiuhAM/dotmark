@@ -1,6 +1,7 @@
 package dev.tonatiuham.dotmark.core.action
 
 import dev.tonatiuham.dotmark.core.model.JournalModel
+import dev.tonatiuham.dotmark.core.model.LineKind
 import java.time.LocalDate
 
 /**
@@ -77,6 +78,30 @@ object Anchors {
         if (regionOf(fresh, anchor.index) != anchor.region) return null
         return blockAt(fresh, anchor.index, anchor.withDescendants)
     }
+
+    /**
+     * Where the entry at [index] of [planned] is in [fresh] after a discarded write of a panel (ADR-257 (c), spec 04 section
+     * 3.5): its region has the same lines in both, in the same order, save at most that one, and that line is still a task
+     * or a note (not malformed). Null otherwise: when anything else of its region changed there is no telling which line it
+     * is now, and no line is guessed.
+     */
+    fun stillThere(planned: JournalModel, index: Int, fresh: JournalModel): Int? {
+        if (index !in 0 until planned.size) return null
+        val region = regionOf(planned, index)
+        val before = linesOf(planned, region)
+        val after = linesOf(fresh, region)
+        if (before.size != after.size) return null
+        val at = before.indexOf(index)
+        for (k in before.indices) {
+            if (k != at && textAt(planned, before[k]) != textAt(fresh, after[k])) return null
+        }
+        val found = after[at]
+        return found.takeIf { fresh.kindAt(it) is LineKind.Entry }
+    }
+
+    /** The lines of [region] in [model], in file order. */
+    private fun linesOf(model: JournalModel, region: Region): List<Int> =
+        (0 until model.size).filter { regionOf(model, it) == region }
 
     private fun candidates(model: JournalModel, region: Region, text: String): List<Int> {
         val out = ArrayList<Int>()

@@ -2,6 +2,7 @@ package dev.tonatiuham.dotmark.domain
 
 import dev.tonatiuham.dotmark.core.action.Action
 import dev.tonatiuham.dotmark.core.action.Actions
+import dev.tonatiuham.dotmark.core.action.Anchors
 import dev.tonatiuham.dotmark.core.action.MigrationActions
 import dev.tonatiuham.dotmark.core.insertion.NewEntryKind
 import dev.tonatiuham.dotmark.core.edit.EditOutcome
@@ -97,6 +98,12 @@ class EntryUseCases(
     }
 
     /**
+     * Where the entry at [index] of [planned] is in [fresh] after a discarded write of its panel, or null when there is no
+     * telling (ADR-257 (c), spec 04 section 3.5). Pure: nothing is read or written.
+     */
+    fun stillThere(planned: JournalModel, index: Int, fresh: JournalModel): Int? = Anchors.stillThere(planned, index, fresh)
+
+    /**
      * The heading as it is now and the exact line the fix would write, so the user confirms before anything is
      * written (spec 03 section 3.9). Pure: nothing is written and nothing is pushed.
      */
@@ -176,7 +183,7 @@ class EntryUseCases(
     private fun map(outcome: WriteOutcome): UseCaseResult = when (outcome) {
         is WriteOutcome.Written -> UseCaseResult.Done(warnings = outcome.warnings)
         WriteOutcome.NoChange -> UseCaseResult.Done()
-        is WriteOutcome.Discarded -> UseCaseResult.Warn(outcome.info)
+        is WriteOutcome.Discarded -> UseCaseResult.Warn(outcome.info, outcome.fresh)
         is WriteOutcome.Rejected -> UseCaseResult.RolledBack("Rejected")
         is WriteOutcome.NotWritable -> UseCaseResult.RolledBack("NotWritable")
         is WriteOutcome.Failed -> UseCaseResult.RolledBack("Failed")

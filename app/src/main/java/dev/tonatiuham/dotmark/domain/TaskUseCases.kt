@@ -113,7 +113,7 @@ class TaskUseCases(
                 UseCaseResult.Done(pushKind, outcome.warnings)
             }
             WriteOutcome.NoChange -> UseCaseResult.Done()
-            is WriteOutcome.Discarded -> UseCaseResult.Warn(outcome.info)
+            is WriteOutcome.Discarded -> UseCaseResult.Warn(outcome.info, outcome.fresh)
             is WriteOutcome.Rejected -> UseCaseResult.RolledBack("Rejected")
             is WriteOutcome.NotWritable -> UseCaseResult.RolledBack("NotWritable")
             is WriteOutcome.Failed -> UseCaseResult.RolledBack("Failed")
