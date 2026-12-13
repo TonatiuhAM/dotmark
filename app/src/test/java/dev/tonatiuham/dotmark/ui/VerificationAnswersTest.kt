@@ -102,20 +102,24 @@ class VerificationAnswersTest {
 
     // ---- (a) "Corregir" of the format list takes the line and the model of the list that was tapped ----
 
-    @Test
-    fun corregirTappedBeforeTheListIsDrawnAgainFixesTheTappedLineAndOnlyIt() {
+    /**
+     * Opens the format list of a journal with two malformed lines, "torcida A" and "torcida B", lets the file change to
+     * [changed] outside, and taps "Corregir" of "torcida A" on the list drawn before the change, then "Pasar a nivel
+     * superior". Returns the bytes of [changed].
+     */
+    private fun hoistTorcidaAOnTheListDrawnBefore(changed: List<String>): ByteArray {
         launch("- [ ] uno", "  - [ ] torcida A", "  - [ ] torcida B")
         rule.runOnUiThread { viewModel.openFormatList() }
         waitFor { count("  - [ ] torcida A") == 1 && count("  - [ ] torcida B") == 1 }
 
-        // The file changes outside: another malformed line now stands where the tapped one was drawn. The view model sees
-        // the new file, but no frame goes by, so the list on the screen is the one drawn before.
+        // The file changes outside. The view model sees the new file, but no frame goes by, so the list on the screen is
+        // the one drawn before.
         rule.mainClock.autoAdvance = false
-        val changed = bytesOf(journal("- [ ] uno", "  - [ ] torcida C", "  - [ ] torcida A", "  - [ ] torcida B"))
-        file.writeBytes(changed)
+        val bytes = bytesOf(changed)
+        file.writeBytes(bytes)
         watcher.emit(null)
-        waitFor { viewModel.formatProblems.value?.items?.size == 3 }
-        assertEquals("the list on the screen is still the one drawn before", 0, count("  - [ ] torcida C"))
+        waitFor { viewModel.formatProblems.value?.model?.document?.lines?.size == changed.size }
+        assertEquals("the list on the screen is still the one drawn before", 1, count("  - [ ] torcida A"))
 
         // "Corregir" of "torcida A", the first problem of the list drawn, tapped before the next frame (an injected touch
         // would let a frame go by between its down and its up).
@@ -125,11 +129,29 @@ class VerificationAnswersTest {
         rule.mainClock.autoAdvance = true
         waitFor { count(FIX_HOIST) == 1 }
         rule.onNodeWithText(FIX_HOIST).performClick()
-        waitFor { !file.readBytes().contentEquals(changed) || count("Ver qué pasó") > 0 }
+        waitFor { !file.readBytes().contentEquals(bytes) || count("Ver qué pasó") > 0 }
         settle()
+        return bytes
+    }
+
+    @Test
+    fun corregirTappedBeforeTheListIsDrawnAgainFixesTheTappedLineAndOnlyIt() {
+        // Another malformed line now stands where the tapped one was drawn; the tapped one moved down one line.
+        val changed = hoistTorcidaAOnTheListDrawnBefore(
+            journal("- [ ] uno", "  - [ ] torcida C", "  - [ ] torcida A", "  - [ ] torcida B"),
+        )
 
         val after = file.readBytes()
         assertOnlyRewritten(changed, after, 5)
         assertEquals("- [ ] torcida A\n", ByteDiff.lines(after)[5])
+    }
+
+    @Test
+    fun corregirOfALineThatWentMeanwhileWritesNothingEvenIfAnotherMalformedLineTookItsPlace() {
+        // "torcida A" was taken out outside, and "torcida B" is now on its line.
+        val changed = hoistTorcidaAOnTheListDrawnBefore(journal("- [ ] uno", "  - [ ] torcida B"))
+
+        assertTrue("nothing is written", file.readBytes().contentEquals(changed))
+        waitFor { count("Ver qué pasó") > 0 }
     }
 }

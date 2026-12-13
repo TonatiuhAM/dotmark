@@ -277,7 +277,7 @@ class MorphBackTest {
     fun whatTheHostClosesIsWhatBackCloses() {
         launch(after = listOf("  - [ ] torcida", "## 1.dic.mar"))
         rule.waitUntil(5_000) { app.viewModel.formatProblems.value?.count == 2 }
-        fun AppViewModel.fix(kind: ProblemKind) = onFixProblem(checkNotNull(formatProblems.value).items.first { it.kind == kind })
+        fun AppViewModel.fix(kind: ProblemKind) = checkNotNull(formatProblems.value).let { list -> onFixProblem(list, list.items.first { it.kind == kind }) }
         val states: List<Pair<String, AppViewModel.() -> Unit>> = listOf(
             "the composer" to { openComposer() },
             "the composer over a section" to {

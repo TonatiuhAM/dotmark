@@ -1015,7 +1015,7 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
         CompositionLocalProvider(LocalOriginsShown provides isCurrent) {
             FormatProblemsList(
                 problems = problems,
-                onFix = viewModel::onFixProblem,
+                onFix = { problem -> viewModel.onFixProblem(problems, problem) },
                 onDismiss = viewModel::closeFormatList,
                 visible = visible,
                 // Only when at least one problem has a correction (C-03, ADR-210).

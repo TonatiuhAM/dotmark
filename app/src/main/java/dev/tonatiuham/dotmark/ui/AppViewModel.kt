@@ -863,11 +863,13 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun onCancelDelete() = dismiss(_deleteConfirm, closed = null)
 
     /**
-     * "Corregir" of a problem of the format list: a heading shows what would change and waits for the confirmation
-     * (spec 03 section 3.9); a malformed entry opens its two fixes.
+     * "Corregir" of [problem] of [problems], the list that was tapped: a heading shows what would change and waits for the
+     * confirmation (spec 03 section 3.9); a malformed entry opens its two fixes. The line and the model are those of that
+     * list, as for [onFixAll], never the model of a newer list that has not been drawn yet, so the fix never goes to
+     * another line (ADR-257 (a), review IN-04): the write finds the tapped line again or is discarded (spec 04 section 3.5).
      */
-    fun onFixProblem(problem: FormatProblem) {
-        val model = formatProblems.value?.model ?: return
+    fun onFixProblem(problems: FormatProblemList, problem: FormatProblem) {
+        val model = problems.model
         dismissed = null
         when (problem.kind) {
             ProblemKind.HEADING ->
