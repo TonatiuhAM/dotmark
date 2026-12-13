@@ -78,7 +78,7 @@ internal const val ACTION_DELETE = "Borrar"
  * only, whose state is not lost, ADR-240). Adding a child hands over what was typed, which is saved first when it changed
  * (ADR-251 (c)). In the foot, "Borrar" ([onDelete]) asks whether to delete the entry with its
  * children ([DeleteConfirm], which it becomes) and "Guardar cambios" is the single accent button; it is disabled for blank
- * text and while [busy], and so is the conversion, which saves what was typed too. Every button is disabled while [busy],
+ * text and while [busy], and so are the conversion and the two child actions, which save what was typed too (ADR-257 (e)). Every button is disabled while [busy],
  * so a second tap cannot run a write twice.
  *
  * [initialTags] are the entry's own tags (not the ones inherited from its parent), so saving never writes an inherited
@@ -181,8 +181,9 @@ fun EditSheet(
         } else {
             val actions = buildList {
                 if (row.firstLevel) {
-                    add(PanelAction(ACTION_ADD_SUBTASK, DrawScope::drawChecklistIcon, !busy, NewEntryKind.TASK) { onAddChild(NewEntryKind.TASK, text, chosen) })
-                    add(PanelAction(ACTION_ADD_SUBNOTE, DrawScope::drawNoteIcon, !busy, NewEntryKind.NOTE) { onAddChild(NewEntryKind.NOTE, text, chosen) })
+                    // They save what was typed first, so they are disabled when it cannot be saved, as "Convertir" (ADR-257 (e)).
+                    add(PanelAction(ACTION_ADD_SUBTASK, DrawScope::drawChecklistIcon, canSave, NewEntryKind.TASK) { if (canSave) onAddChild(NewEntryKind.TASK, text, chosen) })
+                    add(PanelAction(ACTION_ADD_SUBNOTE, DrawScope::drawNoteIcon, canSave, NewEntryKind.NOTE) { if (canSave) onAddChild(NewEntryKind.NOTE, text, chosen) })
                 }
                 conversionOf(row.kind)?.let { label ->
                     add(PanelAction(label, DrawScope::drawSwapIcon, canSave) { if (canSave) onConvert(text, chosen) })

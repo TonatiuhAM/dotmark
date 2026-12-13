@@ -183,7 +183,7 @@ Respuestas a la verificación (ADR-257):
 - [x] «Corregir» de la lista de problemas corrige la línea que se tocó, aunque el archivo cambie entre que se dibujó la lista y el toque, o no escribe nada; nunca otra línea (§3.4). (`VerificationAnswersTest.corregirTappedBeforeTheListIsDrawnAgainFixesTheTappedLineAndOnlyIt` y `corregirOfALineThatWentMeanwhileWritesNothingEvenIfAnotherMalformedLineTookItsPlace`)
 - [x] Al terminar una escritura se cierra solo el panel que la pidió; otro panel abierto después sigue abierto con lo escrito (§3.4). (`VerificationAnswersTest.aSaveThatEndsLeavesTheComposerOpenedMeanwhileOpenWithWhatIsTypedInIt`)
 - [x] Un guardado, una conversión o una hija nueva que se descartan no pierden lo escrito: el panel sigue abierto sobre la entrada actual, o «Ver qué pasó» muestra lo escrito si ya no existe; nada se escribe sin volver a guardar (§3.4, [04](04-file-sync.md) §3.5). (`VerificationAnswersTest`, [04](04-file-sync.md) §7)
-- [ ] Con un texto que no se puede guardar, «Añadir subtarea» y «Añadir subnota» están desactivados, como «Convertir»; su guardado previo no ofrece «Deshacer» (§3.4.1, §3.5).
+- [x] Con un texto que no se puede guardar, «Añadir subtarea» y «Añadir subnota» están desactivados, como «Convertir»; su guardado previo no ofrece «Deshacer» (§3.4.1, §3.5). (`VerificationAnswersTest.withATextThatCannotBeSavedTheChildButtonsAreDisabledLikeConvertir` y `theSaveOfAnadirSubtareaOffersNoDeshacer`)
 
 ## 8. Preguntas abiertas
 - Ninguna por ahora.

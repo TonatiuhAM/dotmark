@@ -734,12 +734,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * changed the panel gives way to the child composer at once and nothing is written. Otherwise the changes are saved
      * first, as "Convertir" saves them: one write of the entry's own line through [sheetWrite]; once it landed the child
      * composer opens, planned on the model written. A save that fails keeps the panel open with what was typed, and one that
-     * is discarded closes it with "Ver qué pasó", as for "Convertir".
+     * is discarded keeps what was typed as for "Convertir" (ADR-257 (c)). That save offers no "Deshacer", as no save of the
+     * panel does, and a text that cannot be saved adds nothing (ADR-257 (e)).
      */
     fun onAddChild(kind: NewEntryKind, text: String, tags: List<String>) {
         val parent = _editTarget.value ?: return
+        // A text that cannot be saved adds no child: the panel disables both buttons, as "Convertir" (ADR-257 (e)).
+        if (text.isBlank() || entryInputProblem(text, tags) != null) return
         if (text == parent.row.text && tags == parent.ownTags) return openChildComposer(kind, parent)
-        if (entryInputProblem(text, tags) != null) return
         var saved: JournalModel? = null
         val afterSave = {
             val model = saved
