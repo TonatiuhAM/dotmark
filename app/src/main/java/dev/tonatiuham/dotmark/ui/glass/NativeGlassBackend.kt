@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -34,7 +35,10 @@ object NativeGlassBackend : GlassBackend {
 
     override fun Modifier.glassSource(source: GlassSource): Modifier {
         val layer = source.layer ?: return this
+        // The list in its own layer: a frame that redraws only what is over it (a flight, the scrim) does not record
+        // the list again (ADR-257 (d)).
         return this
+            .graphicsLayer {}
             .onGloballyPositioned { source.origin = it.positionInRoot() }
             .drawWithContent {
                 layer.record { this@drawWithContent.drawContent() }
