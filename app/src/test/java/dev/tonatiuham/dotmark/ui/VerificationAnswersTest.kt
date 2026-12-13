@@ -60,6 +60,14 @@ import dev.tonatiuham.dotmark.ui.sheets.ACTION_ADD_SUBTASK
 import dev.tonatiuham.dotmark.ui.sheets.ACTION_CONVERT_TO_NOTE
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
 import dev.tonatiuham.dotmark.ui.sheets.TAG_FIELD_TAG
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasText
+import dev.tonatiuham.dotmark.ui.components.ACTION_WHAT_HAPPENED
+import dev.tonatiuham.dotmark.ui.components.DISCARD_BANNER_TEXT
+import dev.tonatiuham.dotmark.ui.components.LABEL_ATTEMPTED
+import org.junit.Assert.assertFalse
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 
@@ -416,5 +424,106 @@ class VerificationAnswersTest {
         settle()
         assertEquals("no Deshacer is offered", 0, count("Deshacer"))
         assertEquals(null, viewModel.notice.value)
+    }
+
+    // ---- (c2) The notice of a discard that keeps the panel open is over the scrim ----
+
+    /** How many nodes [matcher] matches that TalkBack reaches, each node of the unmerged tree on its own. */
+    private fun reachedNodes(matcher: SemanticsMatcher): List<SemanticsNode> {
+        val view = composeView(rule)
+        return rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().filter { talkBackReaches(view, it) }
+    }
+
+    /**
+     * With the panel of [field] kept open by a discard: TalkBack reads and reaches its notice and "Ver qué pasó", which is
+     * clear of the text field; "Ver qué pasó" opens its panel over it, and Back closes that one first, leaving [typedText].
+     */
+    private fun assertTheNoticeIsOverTheKeptPanel(field: String, typedText: String, notice: String = DISCARD_BANNER_TEXT) {
+        val text = reachedNodes(hasText(notice))
+        val action = reachedNodes(hasText(ACTION_WHAT_HAPPENED))
+        assertEquals("TalkBack reaches the notice over the panel", 1, text.size)
+        assertEquals("and its Ver qué pasó", 1, action.size)
+        val fieldBounds = rule.onNodeWithTag(field).fetchSemanticsNode().boundsInRoot
+        for (node in text + action) {
+            assertFalse("${node.boundsInRoot} does not cover the text field $fieldBounds", node.boundsInRoot.overlaps(fieldBounds))
+        }
+
+        rule.onNode(hasText(ACTION_WHAT_HAPPENED) and rule.reachedByTalkBack(), useUnmergedTree = true).performClick()
+        waitFor { viewModel.discardOpen.value && count(LABEL_ATTEMPTED) > 0 }
+        rule.runOnUiThread { viewModel.onBack() }
+        waitFor { !viewModel.discardOpen.value }
+        assertEquals("Back closed Ver qué pasó, not the panel under it", 1, countTag(field))
+        assertEquals("with what was typed", typedText, typed(field))
+    }
+
+    private fun keepTheEditPanelOpenByADiscard(): ByteArray {
+        launch("- [ ] antes", "- [ ] idea", "- [ ] despues")
+        typeInto("idea", "idea mia")
+        val outside = changeOutside("- [ ] antes", "- [ ] idea editada fuera", "- [ ] despues")
+        assertKeptOpenAfter({ rule.onNodeWithTag(EDIT_SAVE_TAG).performClick() }, outside, "idea mia")
+        return outside
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theNoticeOfASaveKeptOpenIsOverTheScrimReadByTalkBackAndVerQuePasoOpensOverThePanel() {
+        val outside = keepTheEditPanelOpenByADiscard()
+        assertTheNoticeIsOverTheKeptPanel(EDIT_TEXT_TAG, "idea mia")
+        assertTrue("nothing is written", file.readBytes().contentEquals(outside))
+
+        // Once that panel closes, the notice is under the scrim of any other panel again, as before.
+        rule.runOnUiThread { viewModel.closeSheet() }
+        waitFor { countTag(EDIT_TEXT_TAG) == 0 }
+        rule.onNodeWithText("antes").performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) == 1 }
+        rule.waitForIdle()
+        assertEquals("under another panel TalkBack does not reach it", 0, reachedNodes(hasText(DISCARD_BANNER_TEXT)).size)
+        assertEquals(1, rule.onAllNodesWithText(DISCARD_BANNER_TEXT, useUnmergedTree = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w411dp-h891dp")
+    fun onTheOuterScreenTheNoticeOverTheKeptPanelLeavesItsTextFieldClear() {
+        keepTheEditPanelOpenByADiscard()
+        assertTheNoticeIsOverTheKeptPanel(EDIT_TEXT_TAG, "idea mia")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w933dp-h704dp")
+    fun onTheInnerScreenTheNoticeOverTheKeptPanelLeavesItsTextFieldClear() {
+        keepTheEditPanelOpenByADiscard()
+        assertTheNoticeIsOverTheKeptPanel(EDIT_TEXT_TAG, "idea mia")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theNoticeOfANewChildKeptOpenIsOverTheScrimToo() {
+        launch("- [ ] p", "- [ ] otra")
+        rule.onNodeWithText("p").performClick()
+        waitFor { count(ACTION_ADD_SUBTASK) == 1 }
+        rule.onNodeWithText(ACTION_ADD_SUBTASK).performClick()
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 1 }
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("hija")
+        val outside = changeOutside("- [ ] p editada fuera", "- [ ] otra")
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        waitFor { discarded }
+        settle()
+        assertEquals("the panel of the child stays open", 1, countTag(COMPOSER_TEXT_TAG))
+
+        assertTheNoticeIsOverTheKeptPanel(COMPOSER_TEXT_TAG, "hija")
+        assertTrue("nothing is written", file.readBytes().contentEquals(outside))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theNoticeOfANoteKeptOpenIsOverTheScrimWithItsOwnText() {
+        launch("- [ ] antes", "- nota", "- [ ] despues")
+        typeInto("nota", "nota mia")
+        val outside = changeOutside("- [ ] antes", "- nota editada fuera", "- [ ] despues")
+        assertKeptOpenAfter({ rule.onNodeWithTag(EDIT_SAVE_TAG).performClick() }, outside, "nota mia")
+
+        assertTheNoticeIsOverTheKeptPanel(EDIT_TEXT_TAG, "nota mia", notice = NOTE_CHANGED_BANNER_TEXT)
     }
 }
