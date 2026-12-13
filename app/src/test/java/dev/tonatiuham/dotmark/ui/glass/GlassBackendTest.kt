@@ -137,8 +137,10 @@ class GlassBackendTest {
     }
 
     /** Whether [modifier] carries a `dropShadow` element, by its inspector name. */
-    private fun hasDropShadow(modifier: Modifier): Boolean =
-        modifier.foldIn(false) { found, element -> found || (element as? InspectableValue)?.nameFallback == "dropShadow" }
+    /** Whether [modifier] draws a drop shadow: `dropShadow`, or `glassShadow`, which draws the same (ADR-257 (h)). */
+    private fun hasDropShadow(modifier: Modifier): Boolean = modifier.foldIn(false) { found, element ->
+        found || (element as? InspectableValue)?.nameFallback in setOf("dropShadow", "glassShadow")
+    }
 
     private fun hex(color: Color): String = "#%06x".format(color.toArgb() and 0xFFFFFF)
 
