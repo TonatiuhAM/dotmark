@@ -2,6 +2,7 @@ package dev.tonatiuham.dotmark.ui
 
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -116,8 +117,11 @@ class VerificationAnswersTest {
         waitFor { viewModel.formatProblems.value?.items?.size == 3 }
         assertEquals("the list on the screen is still the one drawn before", 0, count("  - [ ] torcida C"))
 
-        // "Corregir" of "torcida A", the first problem of the list drawn.
-        rule.onAllNodesWithText(ACTION_FIX).filter(hasAnyAncestor(hasTestTag(FORMAT_LIST_TAG))).onFirst().performClick()
+        // "Corregir" of "torcida A", the first problem of the list drawn, tapped before the next frame (an injected touch
+        // would let a frame go by between its down and its up).
+        val corregir = rule.onAllNodesWithText(ACTION_FIX).filter(hasAnyAncestor(hasTestTag(FORMAT_LIST_TAG))).onFirst()
+        val tap = checkNotNull(corregir.fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        rule.runOnUiThread { tap() }
         rule.mainClock.autoAdvance = true
         waitFor { count(FIX_HOIST) == 1 }
         rule.onNodeWithText(FIX_HOIST).performClick()
