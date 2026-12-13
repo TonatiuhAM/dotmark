@@ -61,6 +61,7 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 - **Lo escrito se conserva (ADR-251 (b)):** si el archivo deja de poder leerse un momento con el panel abierto, al volver el panel sigue con su texto; no se escribe nada en el archivo sin que el usuario guarde ([04](04-file-sync.md) §6).
 - **Entrada mal formada (ADR-173):** la hoja solo ofrece las correcciones de [03](03-markdown-format.md) §3.9; la entrada no se edita ni se borra hasta corregirla. Sus correcciones llevan el aspecto de los botones de acción (§3.4.1).
 - **«Corregir» desde la lista (ADR-257 (a)):** «Corregir» de una entrada mal formada o de un encabezado en la lista «Problemas de formato» ([03](03-markdown-format.md) §3.9) toma la línea y el modelo de la misma lista que se tocó, como ya hace «Corregir todo». Si el archivo cambió entre que se dibujó la lista y el toque, la corrección se escribe en la línea tocada, encontrada de nuevo como dice [04](04-file-sync.md) §3.5, o se descarta con «Ver qué pasó»; nunca va a otra línea.
+- **Cada escritura cierra solo su panel (ADR-257 (b)):** al terminar la escritura de un panel (guardar, convertir, añadir una hija, borrar o corregir), se cierra solo el panel que la pidió, con su confirmación si la tiene. Un panel que se abrió después sigue abierto con lo escrito: por ejemplo, el de crear abierto tras salir del de edición por el velo mientras este aún guardaba.
 
 #### 3.4.1 El panel (ADR-239)
 De arriba abajo:
@@ -177,6 +178,7 @@ Respuestas a la revisión (ADR-251):
 
 Respuestas a la verificación (ADR-257):
 - [x] «Corregir» de la lista de problemas corrige la línea que se tocó, aunque el archivo cambie entre que se dibujó la lista y el toque, o no escribe nada; nunca otra línea (§3.4). (`VerificationAnswersTest.corregirTappedBeforeTheListIsDrawnAgainFixesTheTappedLineAndOnlyIt` y `corregirOfALineThatWentMeanwhileWritesNothingEvenIfAnotherMalformedLineTookItsPlace`)
+- [ ] Al terminar una escritura se cierra solo el panel que la pidió; otro panel abierto después sigue abierto con lo escrito (§3.4).
 
 ## 8. Preguntas abiertas
 - **Guardado de «Añadir subtarea» o «Añadir subnota» (ADR-251 (c)):** ¿ofrece «Deshacer»? Hoy no: es un guardado, y §3.5 no ofrece «Deshacer» tras editar. Y con un texto que no se puede guardar (vacío o solo un prefijo de tag) el botón sigue activo y su toque no escribe ni abre nada: ¿se desactiva, como «Convertir»?
