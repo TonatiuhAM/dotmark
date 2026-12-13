@@ -3,6 +3,8 @@ package dev.tonatiuham.dotmark.ui
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -53,6 +55,7 @@ import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.text.TextRange
 import androidx.test.core.app.ApplicationProvider
 import dev.tonatiuham.dotmark.ui.components.DISCARD_TYPED_TAG
+import dev.tonatiuham.dotmark.ui.sheets.ACTION_ADD_SUBNOTE
 import dev.tonatiuham.dotmark.ui.sheets.ACTION_ADD_SUBTASK
 import dev.tonatiuham.dotmark.ui.sheets.ACTION_CONVERT_TO_NOTE
 import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
@@ -374,5 +377,44 @@ class VerificationAnswersTest {
         } finally {
             ops.release()
         }
+    }
+
+    // ---- (e) "Añadir subtarea" and "Añadir subnota" with a text that cannot be saved ----
+
+    @Test
+    fun withATextThatCannotBeSavedTheChildButtonsAreDisabledLikeConvertir() {
+        launch("- [ ] p", "- [ ] otra")
+        val original = file.readBytes()
+        rule.onNodeWithText("p").performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) == 1 }
+
+        for (text in listOf("", "   ", "\$CASA: ")) {
+            rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement(text)
+            rule.waitForIdle()
+            rule.onNodeWithText(ACTION_CONVERT_TO_NOTE).assertIsNotEnabled()
+            rule.onNodeWithText(ACTION_ADD_SUBTASK).assertIsNotEnabled()
+            rule.onNodeWithText(ACTION_ADD_SUBNOTE).assertIsNotEnabled()
+        }
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("p nueva")
+        rule.waitForIdle()
+        rule.onNodeWithText(ACTION_ADD_SUBTASK).assertIsEnabled()
+        rule.onNodeWithText(ACTION_ADD_SUBNOTE).assertIsEnabled()
+        settle()
+        assertTrue("nothing is written", file.readBytes().contentEquals(original))
+    }
+
+    @Test
+    fun theSaveOfAnadirSubtareaOffersNoDeshacer() {
+        launch("- [ ] p", "- [ ] otra")
+        val original = file.readBytes()
+        typeInto("p", "p nueva")
+        rule.onNodeWithText(ACTION_ADD_SUBTASK).performClick()
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 1 && !file.readBytes().contentEquals(original) }
+        assertOnlyRewritten(original, file.readBytes(), 3)
+        rule.runOnUiThread { viewModel.closeSheet() }
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 0 }
+        settle()
+        assertEquals("no Deshacer is offered", 0, count("Deshacer"))
+        assertEquals(null, viewModel.notice.value)
     }
 }
