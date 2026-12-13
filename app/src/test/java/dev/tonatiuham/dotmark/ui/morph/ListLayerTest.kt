@@ -21,6 +21,7 @@ import dev.tonatiuham.dotmark.ui.glass.GlassSource
 import dev.tonatiuham.dotmark.ui.glass.NativeGlassBackend
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -32,7 +33,7 @@ import java.nio.ByteBuffer
 
 /**
  * The list behind the glass is in its own layer (ADR-257 (d), spec 18 §4.5): a frame of a flight redraws what flies and the
- * scrim over the list, and does not record the list again. Each frame is drawn as on the phone, through the hardware
+ * scrim over the list, and does not record the list again. Each frame is drawn as on the phone, through one hardware
  * renderer, which reuses what did not change; the native backend is wrapped so it counts each time the list is recorded.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -63,25 +64,40 @@ class ListLayerTest {
     private val glass = CountingGlass()
     private lateinit var app: LaunchedApp
 
-    /** The window drawn as on the phone, as its bytes. */
+    private var reader: ImageReader? = null
+    private var renderer: HardwareRenderer? = null
+    private val root = RenderNode("window")
+
+    /**
+     * The window drawn as on the phone, as its bytes: through one hardware renderer for the whole test, as a window has
+     * one, so what did not change since the last frame is drawn as it was recorded and not recorded again.
+     */
     private fun frame(): ByteArray {
         val view = rule.activity.window.decorView
-        val usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT
-        val reader = ImageReader.newInstance(view.width, view.height, PixelFormat.RGBA_8888, 1, usage)
-        val content = RenderNode("window").apply { setPosition(0, 0, view.width, view.height) }
-        view.draw(content.beginRecording())
-        content.endRecording()
-        val renderer = HardwareRenderer().apply {
-            setContentRoot(content)
-            setSurface(reader.surface)
-            createRenderRequest().setWaitForPresent(true).syncAndDraw()
+        val renderer = renderer ?: run {
+            val usage = HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT
+            val images = ImageReader.newInstance(view.width, view.height, PixelFormat.RGBA_8888, 1, usage).also { reader = it }
+            root.setPosition(0, 0, view.width, view.height)
+            HardwareRenderer().apply {
+                setContentRoot(root)
+                setSurface(images.surface)
+            }.also { renderer = it }
         }
-        val plane = reader.acquireNextImage().planes[0]
+        view.draw(root.beginRecording())
+        root.endRecording()
+        renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
+        val image = checkNotNull(reader).acquireNextImage()
+        val plane = image.planes[0]
         val bitmap = Bitmap.createBitmap(plane.rowStride / plane.pixelStride, view.height, Bitmap.Config.ARGB_8888)
         bitmap.copyPixelsFromBuffer(plane.buffer)
-        renderer.destroy()
-        reader.close()
+        image.close()
         return ByteBuffer.allocate(bitmap.byteCount).also { bitmap.copyPixelsToBuffer(it) }.array()
+    }
+
+    @After
+    fun release() {
+        renderer?.destroy()
+        reader?.close()
     }
 
     private fun launch() {
