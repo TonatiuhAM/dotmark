@@ -35,6 +35,17 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import dev.tonatiuham.dotmark.data.FaultyFileOps
+import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
+import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
+import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.io.File
 import java.time.LocalDate
 
@@ -153,5 +164,49 @@ class VerificationAnswersTest {
 
         assertTrue("nothing is written", file.readBytes().contentEquals(changed))
         waitFor { count("Ver qué pasó") > 0 }
+    }
+
+    // ---- (b) A write that ends closes only the panel that asked for it ----
+
+    private fun typed(tag: String): String =
+        rule.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+
+    @Test
+    fun aSaveThatEndsLeavesTheComposerOpenedMeanwhileOpenWithWhatIsTypedInIt() {
+        // Slow storage: the save waits at its rename until the test lets it go.
+        val ops = FaultyFileOps()
+        val writing = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        ops.beforeReplace = { _, _ ->
+            writing.countDown()
+            release.await(10, TimeUnit.SECONDS)
+        }
+        try {
+            launch("- [ ] a", "- [ ] b", ops = ops)
+            val original = file.readBytes()
+            rule.onNodeWithText("a").performClick()
+            waitFor { countTag(EDIT_TEXT_TAG) == 1 }
+            rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement("a cambiada")
+            rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+            assertTrue("the save is writing", writing.await(5, TimeUnit.SECONDS))
+
+            // The user leaves the panel by its scrim while it is still being saved, and opens the composer.
+            rule.runOnUiThread { viewModel.closeSheet() }
+            waitFor { countTag(EDIT_TEXT_TAG) == 0 }
+            rule.onNodeWithContentDescription("Agregar").performClick()
+            waitFor { countTag(COMPOSER_TEXT_TAG) == 1 }
+            rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("mi entrada")
+
+            release.countDown()
+            waitFor { !file.readBytes().contentEquals(original) }
+            settle()
+
+            assertOnlyRewritten(original, file.readBytes(), 3)
+            assertEquals("- [ ] a cambiada\n", ByteDiff.lines(file.readBytes())[3])
+            assertEquals("the composer is still open", 1, countTag(COMPOSER_TEXT_TAG))
+            assertEquals("with what is typed in it", "mi entrada", typed(COMPOSER_TEXT_TAG))
+        } finally {
+            release.countDown()
+        }
     }
 }
