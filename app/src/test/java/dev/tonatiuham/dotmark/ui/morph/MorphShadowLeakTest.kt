@@ -11,8 +11,10 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import dev.tonatiuham.dotmark.ui.glass.OneShadow
 import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -46,17 +48,20 @@ class MorphShadowLeakTest {
         windowPixels(rule.activity)
     }
 
-    /** Draws each frame of what [change] starts. */
-    private fun flight(change: () -> Unit) {
-        rule.eachFrame(frames = FLIGHT_FRAMES, change = change) { draw() }
+    /** Draws each frame of what [change] starts and returns the shadows kept in each. */
+    private fun flight(change: () -> Unit): List<Int> = rule.eachFrame(frames = FLIGHT_FRAMES, change = change) {
+        draw()
+        keptShadows()
     }
 
     private fun openMore() = rule.onNode(hasContentDescription("Más") and hasAnyAncestor(hasTestTag(SECTION_CAPSULE_TAG))).performClick()
 
     private fun openFilter() = rule.onNodeWithContentDescription("Filtros").performClick()
 
-    /** The shadows the window keeps: those of its shadow cache, the one `Modifier.dropShadow` draws through. */
-    private fun keptShadows(): Int {
+    /** The shadows kept: those of the window's shadow cache, the one `Modifier.dropShadow` draws through, and the glass's. */
+    private fun keptShadows(): Int = windowShadows() + OneShadow.keptShadows
+
+    private fun windowShadows(): Int {
         val graphics = composeView(rule.activity.window.decorView)
             .let { it.javaClass.getMethod("getGraphicsContext").invoke(it) as GraphicsContext }
         val context = graphics.shadowContext
@@ -80,13 +85,17 @@ class MorphShadowLeakTest {
         draw()
         val atRest = keptShadows()
 
-        repeat(FLIGHTS) {
-            flight(::openMore)
-            flight { rule.runOnUiThread { app.viewModel.closeMenu() } }
-            flight(::openFilter)
-            flight { rule.runOnUiThread { app.viewModel.closeFilter() } }
+        val inFlight = buildList {
+            repeat(FLIGHTS) {
+                addAll(flight(::openMore))
+                addAll(flight { rule.runOnUiThread { app.viewModel.closeMenu() } })
+                addAll(flight(::openFilter))
+                addAll(flight { rule.runOnUiThread { app.viewModel.closeFilter() } })
+            }
         }
         draw()
+
+        assertTrue("in flight, the surface keeps one shadow: at most ${atRest + 1}, ${inFlight.max()}", inFlight.max() <= atRest + 1)
 
         assertEquals("the shadows kept after $FLIGHTS flights of «Más» and Filtros", atRest, keptShadows())
     }

@@ -10,7 +10,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -72,8 +71,10 @@ fun GlassScreen(
  * With [shadow] the surface draws `glass.shadow` (ADR-229): a black `dropShadow` in [shape] with the radius
  * [GlassTokens.shadowElevation] and the alpha of [glassShadowAlpha]. It is chained before the backend's modifier, so
  * the backend's clip never removes it and its opaque underlay hides it inside the outline: the shadow shows only outside
- * the shape, the same in the native, Haze and no-blur backends (UI-SPEC "Material", RESEARCH Pattern 8). `dropShadow`
- * adds no graphics layer. The documented one-edit alternative is
+ * the shape, the same in the native, Haze and no-blur backends (UI-SPEC "Material", RESEARCH Pattern 8). It is drawn by
+ * [glassShadow], which draws what `dropShadow` draws but keeps the shadow of one size only, where `dropShadow` kept one per
+ * size forever and a surface in flight left one per frame (ADR-257 (h), review CR-01). It adds no graphics layer. The
+ * documented one-edit alternative is
  * `Modifier.shadow(GlassTokens.shadowElevation, shape, clip = false, ambientColor = black, spotColor = black)` with the
  * same alpha on both colors (RESEARCH Pattern 8 (A)). Surfaces that leave [shadow] false draw exactly as before.
  */
@@ -94,7 +95,7 @@ fun GlassSurface(
         glassParamsFor(level, shape, colors, accentTint, brighten)
     }
     val shadowModifier = if (shadow) {
-        Modifier.dropShadow(
+        Modifier.glassShadow(
             shape,
             glassShadow(colors),
         )
