@@ -46,6 +46,13 @@ import dev.tonatiuham.dotmark.ui.sheets.EDIT_SAVE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.EDIT_TEXT_TAG
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
+import dev.tonatiuham.dotmark.ui.sheets.ACTION_ADD_SUBTASK
+import dev.tonatiuham.dotmark.ui.sheets.ACTION_CONVERT_TO_NOTE
+import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_CONFIRM_TAG
+import dev.tonatiuham.dotmark.ui.sheets.TAG_FIELD_TAG
 import java.io.File
 import java.time.LocalDate
 
@@ -208,5 +215,132 @@ class VerificationAnswersTest {
         } finally {
             release.countDown()
         }
+    }
+
+    // ---- (c) A discarded save, conversion or new child keeps what was typed ----
+
+    private val discarded get() = viewModel.discard.value != null
+
+    /** Opens the edit panel of [entry] and replaces its text with [text]. */
+    private fun typeInto(entry: String, text: String) {
+        rule.onNodeWithText(entry).performClick()
+        waitFor { countTag(EDIT_TEXT_TAG) == 1 }
+        rule.onNodeWithTag(EDIT_TEXT_TAG).performTextReplacement(text)
+    }
+
+    /** Writes [lines] under today's heading outside the app, unseen by it until its next read; returns their bytes. */
+    private fun changeOutside(vararg lines: String): ByteArray = bytesOf(journal(*lines)).also { file.writeBytes(it) }
+
+    /** Taps [button] of the edit panel, which is discarded: the panel stays open over the entry as it is now. */
+    private fun assertKeptOpenAfter(button: () -> Unit, outside: ByteArray, typedText: String) {
+        button()
+        waitFor { discarded }
+        settle()
+        assertTrue("nothing is written", file.readBytes().contentEquals(outside))
+        assertEquals("the panel stays open", 1, countTag(EDIT_TEXT_TAG))
+        assertEquals("with what was typed", typedText, typed(EDIT_TEXT_TAG))
+    }
+
+    @Test
+    fun aSaveDiscardedBecauseItsLineChangedOutsideKeepsThePanelOpenAndASecondSaveWritesOnlyThatLine() {
+        launch("- [ ] antes", "- [ ] idea", "- [ ] despues")
+        typeInto("idea", "idea mia")
+        val outside = changeOutside("- [ ] antes", "- [ ] idea editada fuera", "- [ ] despues")
+
+        assertKeptOpenAfter({ rule.onNodeWithTag(EDIT_SAVE_TAG).performClick() }, outside, "idea mia")
+
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+        waitFor { !file.readBytes().contentEquals(outside) }
+        settle()
+        assertOnlyRewritten(outside, file.readBytes(), 4)
+        assertEquals("- [ ] idea mia\n", ByteDiff.lines(file.readBytes())[4])
+        waitFor { countTag(EDIT_TEXT_TAG) == 0 }
+    }
+
+    @Test
+    fun aConversionDiscardedBecauseItsLineChangedOutsideKeepsThePanelOpenAndASecondOneWritesOnlyThatLine() {
+        launch("- [ ] antes", "- [ ] idea", "- [ ] despues")
+        typeInto("idea", "idea mia")
+        val outside = changeOutside("- [ ] antes", "- [ ] idea editada fuera", "- [ ] despues")
+
+        assertKeptOpenAfter({ rule.onNodeWithText(ACTION_CONVERT_TO_NOTE).performClick() }, outside, "idea mia")
+
+        rule.onNodeWithText(ACTION_CONVERT_TO_NOTE).performClick()
+        waitFor { !file.readBytes().contentEquals(outside) }
+        settle()
+        assertOnlyRewritten(outside, file.readBytes(), 4)
+        assertEquals("- idea mia\n", ByteDiff.lines(file.readBytes())[4])
+    }
+
+    @Test
+    fun aNewChildDiscardedBecauseItsParentChangedOutsideKeepsItsPanelOpenAndASecondConfirmInsertsOnlyIt() {
+        launch("- [ ] p", "- [ ] otra")
+        rule.onNodeWithText("p").performClick()
+        waitFor { count(ACTION_ADD_SUBTASK) == 1 }
+        rule.onNodeWithText(ACTION_ADD_SUBTASK).performClick()
+        waitFor { countTag(COMPOSER_TEXT_TAG) == 1 }
+        rule.onNodeWithTag(COMPOSER_TEXT_TAG).performTextInput("hija")
+        val outside = changeOutside("- [ ] p editada fuera", "- [ ] otra")
+
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        waitFor { discarded }
+        settle()
+        assertTrue("nothing is written", file.readBytes().contentEquals(outside))
+        assertEquals("the panel of the child stays open", 1, countTag(COMPOSER_TEXT_TAG))
+        assertEquals("with what was typed", "hija", typed(COMPOSER_TEXT_TAG))
+
+        rule.onNodeWithTag(COMPOSER_CONFIRM_TAG).performClick()
+        waitFor { !file.readBytes().contentEquals(outside) }
+        settle()
+        val diff = ByteDiff.diff(outside, file.readBytes())
+        assertEquals("no line is rewritten", emptyList<Int>(), diff.removed)
+        assertEquals("one line is added, under the parent as it is now", listOf(4), diff.added)
+        assertEquals("\t- [ ] hija\n", ByteDiff.lines(file.readBytes())[4])
+    }
+
+    /** The nodes of the handles of a text selection. */
+    private val selectionHandles = SemanticsMatcher("is a selection handle") { node ->
+        node.config.any { (key, _) -> key.name == "SelectionHandleInfo" }
+    }
+
+    /** "Ver qué pasó" shows [line] under "Lo que escribiste", and a long press on it selects it, to copy. */
+    private fun assertVerQuePasoShowsWhatWasTyped(line: String) {
+        waitFor { count("Ver qué pasó") > 0 }
+        rule.onNodeWithText("Ver qué pasó").performClick()
+        waitFor { count("Lo que escribiste") == 1 }
+        rule.onNodeWithText(line).assertExists()
+        rule.onNodeWithText(line).performTouchInput { longClick() }
+        waitFor { rule.onAllNodes(selectionHandles).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun aSaveOfAnEntryThatIsGoneClosesThePanelAndVerQuePasoShowsWhatWasTypedToCopy() {
+        launch("- [ ] antes", "- [ ] idea", "- [ ] despues")
+        typeInto("idea", "idea mia")
+        rule.onNodeWithTag(TAG_FIELD_TAG).performTextInput("casa ")
+        val outside = changeOutside("- [ ] antes", "- [ ] despues")
+
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+        waitFor { discarded && countTag(EDIT_TEXT_TAG) == 0 }
+        settle()
+        assertTrue("nothing is written", file.readBytes().contentEquals(outside))
+
+        assertVerQuePasoShowsWhatWasTyped("\$CASA: idea mia")
+        settle()
+        assertTrue("still nothing is written", file.readBytes().contentEquals(outside))
+    }
+
+    @Test
+    fun anEntryWhoseDayChangedElsewhereTooCountsAsGoneSoThePanelNeverMovesToAnotherLine() {
+        launch("- [ ] antes", "- [ ] idea", "- [ ] despues")
+        typeInto("idea", "idea mia")
+        // Its line changed and another line of its day was taken out: there is no telling which line it is now.
+        val outside = changeOutside("- [ ] idea editada fuera", "- [ ] despues")
+
+        rule.onNodeWithTag(EDIT_SAVE_TAG).performClick()
+        waitFor { discarded && countTag(EDIT_TEXT_TAG) == 0 }
+        settle()
+        assertTrue("nothing is written", file.readBytes().contentEquals(outside))
+        assertVerQuePasoShowsWhatWasTyped("idea mia")
     }
 }
