@@ -1,5 +1,13 @@
 package dev.tonatiuham.dotmark.widget
 
+import android.appwidget.AppWidgetHostView
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
+import androidx.glance.appwidget.GlanceRemoteViews
+import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.Emittable
@@ -32,6 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 
 /**
@@ -236,6 +245,48 @@ class TasksWidgetContentTest {
                 .assert(opening(WidgetRequest.Open))
                 .assert(hasAnyDescendant(hasTextEqualTo(message)))
             onAllNodes(opensSomething).assertCountEquals(1)
+        }
+    }
+
+    /**
+     * The views the launcher builds from the content, laid out at [size]: the RemoteViews Glance makes, applied in an
+     * [AppWidgetHostView] as a launcher does (the list adapter is only set under one).
+     */
+    @OptIn(ExperimentalGlanceRemoteViewsApi::class)
+    private fun laidOut(size: DpSize, snapshot: WidgetSnapshot): View {
+        val context = RuntimeEnvironment.getApplication()
+        val views = runBlocking {
+            GlanceRemoteViews().compose(context, size) { WidgetContent(snapshot, WidgetPalette.of(AppSettings())) }.remoteViews
+        }
+        val density = context.resources.displayMetrics.density
+        val width = (size.width.value * density).toInt()
+        val height = (size.height.value * density).toInt()
+        val host = AppWidgetHostView(context).apply { setPadding(0, 0, 0, 0) }
+        host.addView(views.apply(context, host), FrameLayout.LayoutParams(width, height))
+        repeat(2) {
+            host.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+            )
+            host.layout(0, 0, width, height)
+        }
+        return host
+    }
+
+    private fun View.textViews(): List<TextView> = when (this) {
+        is TextView -> listOf(this)
+        is ViewGroup -> (0 until childCount).flatMap { getChildAt(it).textViews() }
+        else -> emptyList()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun inRegularThePillsAndTheCounterGetTheirFullHeightInTheRow() {
+        val texts = laidOut(DpSize(250.dp, 250.dp), withSubtasks).textViews()
+
+        for (text in listOf("llamar a Ana", "TRABAJO", "2 subtareas")) {
+            val view = texts.single { it.text.toString() == text }
+            assertTrue("$text is ${view.height} px high, its line ${view.lineHeight}", view.height >= view.lineHeight)
         }
     }
 }
