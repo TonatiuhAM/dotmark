@@ -17,6 +17,7 @@ import dev.tonatiuham.dotmark.domain.TaskUseCases
 import dev.tonatiuham.dotmark.domain.UndoStack
 import dev.tonatiuham.dotmark.widget.TasksWidget
 import dev.tonatiuham.dotmark.widget.WidgetRefresher
+import dev.tonatiuham.dotmark.widget.WidgetTicks
 import dev.tonatiuham.dotmark.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,15 @@ class AppContainer(
     val undoStack = UndoStack()
     val taskUseCases = TaskUseCases(repository, undoStack, clock)
     val entryUseCases = EntryUseCases(repository, undoStack, clock)
+
+    /**
+     * The widget's tick (WID-02, D-08): the app's own use case and pipeline, on an undo stack of its own. The widget offers
+     * no undo, and the app's "Deshacer" must never undo a widget tick instead of the app's own last action (research A9).
+     */
+    val widgetTaskUseCases = TaskUseCases(repository, UndoStack(), clock)
+
+    /** The keys of the widget rows being ticked now: their circle shows the done glyph and takes no tap (UI-SPEC P-15). */
+    val widgetTicks = WidgetTicks()
 
     private val startMutex = Mutex()
 
