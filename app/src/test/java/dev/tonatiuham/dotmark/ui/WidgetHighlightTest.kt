@@ -6,10 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.FileRepository
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
@@ -18,6 +21,7 @@ import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.components.ENTRY_ROW_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.ACTIVE_FILTER_ROW_TAG
@@ -25,6 +29,7 @@ import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.lists.HighlightedRow
+import dev.tonatiuham.dotmark.ui.lists.isItemOf
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.nav.TITLE_BLOCK_DP
 import dev.tonatiuham.dotmark.ui.theme.Spacing
@@ -34,6 +39,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -86,8 +92,14 @@ class WidgetHighlightTest {
     private fun bytesOf(lines: List<String>): ByteArray =
         (listOf("# 2026", "", dayHeading(day)) + lines).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
 
-    /** The app open on Pendientes over a temp journal with [lines] under one day; with [reduceMotion], the system's animations off. */
-    private fun loaded(lines: List<String>, reduceMotion: Boolean = false) {
+    /** Composes the app again from its saved state, over the same view model, as a recreation of the activity does. */
+    private val restoration by lazy { StateRestorationTester(rule) }
+
+    /**
+     * The app open on Pendientes over a temp journal with [lines] under one day; with [reduceMotion], the system's animations
+     * off; with [restorable], composed so that a recreation can be emulated ([restoration]).
+     */
+    private fun loaded(lines: List<String>, reduceMotion: Boolean = false, restorable: Boolean = false) {
         if (reduceMotion) {
             Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
             systemScale.factor = 0f
@@ -100,12 +112,20 @@ class WidgetHighlightTest {
         repository = testRepository(prefs = preferences, watcher = watcher)
         runBlocking { repository.setActiveFile(file.absolutePath) }
         viewModel = AppViewModel(AppContainer(repository, preferences, PermissionChecker { true }, Clock { day.plusDays(1) }))
-        rule.setContent { AppRoot(viewModel, paneLayout = PaneLayout.ONE) }
+        if (restorable) {
+            restoration.setContent { AppRoot(viewModel, paneLayout = PaneLayout.ONE) }
+        } else {
+            rule.setContent { AppRoot(viewModel, paneLayout = PaneLayout.ONE) }
+        }
         rule.waitUntil(10_000) { count(SHELL_TITLE_TAG) == 1 && viewModel.content.value?.screen == Screen.Home }
         rule.waitForIdle()
     }
 
     private fun count(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
+
+    /** The titles of the lists on screen (two while one slides out). */
+    private fun titles(): List<String> = rule.onAllNodesWithTag(SHELL_TITLE_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+        .map { node -> node.config[SemanticsProperties.Text].joinToString("") { it.text } }
 
     /** The row key of the Pendientes row that reads [text]. */
     private fun keyOf(text: String): String = checkNotNull(viewModel.current.value).rows.single { it.text == text }.key
@@ -299,6 +319,147 @@ class WidgetHighlightTest {
         // The item's top goes 60 dp below the content top; the row is 4 dp lower when it has the gap between cards above it.
         val offset = (shown.top - top) / rule.density.density
         assertTrue("its own row is the one 60 dp below the top: $offset dp", offset in 59.5f..64.5f)
+        assertNothingWritten()
+    }
+    private val home = ViewKey.OfList(ListScreen.PENDIENTES)
+
+    /** The key of the first list item that is the row [key] in the group-by-tag mode (its section prefixes it). */
+    private fun firstItemOf(key: String): String {
+        val row = checkNotNull(viewModel.current.value).rows.single { it.key == key }
+        return checkNotNull(viewModel.content.value?.sections).flatMap { it.rows }.first { isItemOf(it.key, row) }.key
+    }
+
+    /** Runs the paused clock through the flash that started on this frame, to its end and a little more. */
+    private fun runOutTheFlash() {
+        rule.mainClock.advanceTimeBy(fade + hold + fade + 64)
+        assertEquals(emptyList<String>(), flashing())
+    }
+
+    @Test
+    fun inGroupByTagTheFirstItemOfTheTaskIsReachedAndOnlyItFlashes() {
+        // Sections in order: ALFA (15 tasks), BETA (the task), GAMA (15 tasks), ZETA (the task again), far down.
+        loaded(tasks(15, tag = "ALFA") + "- [ ] \$BETA: \$ZETA: objetivo" + (1..15).map { "- [ ] \$GAMA: otra %02d".format(it) })
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), grouped = true) }
+        rule.waitUntil(10_000) { viewModel.content.value?.sections != null }
+        rule.waitForIdle()
+        val key = keyOf("objetivo")
+        val first = firstItemOf(key)
+        assertTrue("its first item is that of the BETA section: $first", first.startsWith("BETA/"))
+        val top = contentTop()
+
+        tapTask(key)
+        stepToTheFlash()
+
+        assertEquals("only its first item flashes", listOf(first), flashing())
+        val offset = (row(first).top - top) / rule.density.density
+        assertTrue("that item is the one 60 dp below the top: $offset dp", offset in 59.5f..64.5f)
+        assertTrue("group-by-tag stays (UI-SPEC R-4)", viewModel.views.value.getValue(home).grouped)
+        assertNull(viewModel.scrollTarget.value)
+        runOutTheFlash()
+        assertNothingWritten()
+    }
+
+    @Test
+    fun aTaskTheFilterHidIsReachedInTheUnfilteredListWithNoFrameOfTheOldFilter() {
+        val lines = tasks(tag = "CASA").map { if (it.endsWith("tarea 25")) "- [ ] tarea 25" else it }
+        loaded(lines)
+        val key = keyOf("tarea 25")
+        val top = contentTop()
+        rule.runOnUiThread { viewModel.applyView(TagFilter(included = setOf("CASA")), grouped = false) }
+        rule.waitUntil(10_000) { count(ACTIVE_FILTER_ROW_TAG) == 1 && viewModel.current.value?.rows?.none { it.key == key } == true }
+        rule.waitForIdle()
+
+        tapTask(key)
+        frame()
+        stepUntil("a row flashes") {
+            assertEquals("no frame shows the filter it had", 0, count(ACTIVE_FILTER_ROW_TAG))
+            flashing().isNotEmpty()
+        }
+
+        assertEquals(listOf(key), flashing())
+        assertEquals("the filter is gone", TagFilter(), viewModel.views.value.getValue(home).filter)
+        val offset = (row(key).top - top) / rule.density.density
+        assertTrue("its row is the one 60 dp below the top: $offset dp", offset in 59.5f..64.5f)
+        runOutTheFlash()
+        assertNothingWritten()
+    }
+
+    @Test
+    fun afterTheFlashARecreationNeitherScrollsNorFlashesAgain() {
+        loaded(tasks(), restorable = true)
+        val key = keyOf("tarea 25")
+        tapTask(key)
+        stepToTheFlash()
+        runOutTheFlash()
+        val shown = row(key)
+
+        rule.mainClock.autoAdvance = true
+        restoration.emulateSavedInstanceStateRestore()
+        rule.mainClock.autoAdvance = false
+        repeat(60) {
+            frame()
+            assertEquals("a recreation flashes nothing", emptyList<String>(), flashing())
+        }
+
+        assertEquals("nor does it scroll", shown, row(key))
+        assertNull(viewModel.scrollTarget.value)
+        assertNothingWritten()
+    }
+
+    @Test
+    fun afterTheFlashAReturnToPendientesNeitherScrollsNorFlashesAgain() {
+        loaded(tasks())
+        val atRest = bounds(SHELL_TITLE_TAG)
+        tapTask(keyOf("tarea 25"))
+        stepToTheFlash()
+        runOutTheFlash()
+        // Back at the top by hand, so a scroll to the task on the way back would show.
+        rule.onNodeWithTag(SHELL_LIST_TAG).performScrollToIndex(0)
+        repeat(10) { frame() }
+        assertEquals(atRest, bounds(SHELL_TITLE_TAG))
+
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.NOTAS)) }
+        stepUntil("Notas alone") { titles() == listOf("Notas") }
+        rule.runOnUiThread { viewModel.navigate(Screen.Home) }
+        stepUntil("Pendientes alone") {
+            assertEquals("a return to Pendientes flashes nothing", emptyList<String>(), flashing())
+            titles() == listOf("Pendientes")
+        }
+        repeat(60) {
+            frame()
+            assertEquals("a return to Pendientes flashes nothing", emptyList<String>(), flashing())
+        }
+
+        assertEquals("Pendientes is where it was left, not at the task", atRest, bounds(SHELL_TITLE_TAG))
+        assertNull(viewModel.scrollTarget.value)
+        assertNothingWritten()
+    }
+
+    @Test
+    fun aSecondRequestWhileTheFirstFlashRunsStopsItAtOnceAndRunsItsOwn() {
+        loaded(tasks())
+        val first = keyOf("tarea 25")
+        val second = keyOf("tarea 05")
+        tapTask(first)
+        stepToTheFlash()
+        rule.mainClock.advanceTimeBy(fade + 160)
+        assertEquals("the first flash holds", listOf(first), flashing())
+
+        tapTask(second)
+        var firstStopped = false
+        stepUntil("the second flash starts") {
+            val now = flashing()
+            assertTrue("never two flashes: $now", now.size <= 1)
+            if (first !in now) firstStopped = true
+            assertFalse("the first does not come back once it stopped", firstStopped && first in now)
+            now == listOf(second)
+        }
+
+        assertTrue(firstStopped)
+        rule.mainClock.advanceTimeBy(fade + hold + fade - 32)
+        assertEquals("the second runs its whole flash", listOf(second), flashing())
+        rule.mainClock.advanceTimeBy(32)
+        assertEquals(emptyList<String>(), flashing())
         assertNothingWritten()
     }
 }
