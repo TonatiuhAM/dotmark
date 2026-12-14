@@ -16,7 +16,7 @@ Define el lenguaje visual y de interacción de dotmark: frosted glass inspirado 
 ## 3. Lenguaje visual
 - **Referencia:** estilo y comportamiento de **Liquid Glass** (Apple), pero con **frosted glass**: superficies translúcidas con **blur**, **esquinas redondeadas** y **animaciones fluidas y elásticas**.
 - **Blur real** en la app (Android 12+, ADR-004), detrás de una **abstracción intercambiable** (`GlassBackend`) con dos implementaciones: **Haze** y **nativa** (`Modifier.blur`/`RenderEffect`). Se cambia de una a otra en un solo punto del código, sin tocar las pantallas (ADR-076).
-- **Widgets:** sin blur, solo fondo translúcido (ADR-022).
+- **Widgets:** sin blur; fondo sólido del color del panel (ADR-258; antes translúcido, ADR-022).
 - Inspiración funcional: Reminders de iPhone y Todoist.
 
 ### 3.1 Superficies de vidrio (`GlassSurface`)
@@ -296,7 +296,7 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - **DeX:** hover, foco en `focus` (Lavender) y menú contextual ([16](16-dex-keyboard.md)).
 
 ## 11. Criterios de aceptación
-- [ ] Blur real en la app detrás de `GlassBackend` intercambiable (Haze o nativo); fondo translúcido en el widget.
+- [ ] Blur real en la app detrás de `GlassBackend` intercambiable (Haze o nativo); fondo sólido en el widget (ADR-258).
 - [ ] Temas claro, oscuro y automático, elegibles en configuración; acento configurable (Mauve por defecto).
 - [ ] Roles de color según la tabla de §4.2.
 - [ ] Tipografía del sistema.

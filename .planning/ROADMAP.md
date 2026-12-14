@@ -326,7 +326,7 @@ Plans:
 **Spec phase**: Fase 5 — `.spec/12-widget.md`. Spec done-when: acceptance criteria met.
 **Requirements**: WID-01, WID-02, WID-03
 **Success Criteria** (what must be TRUE):
-  1. A Glance widget of at least 2x2, resizable, lists at most 5 first-level pending tasks, most recent first, with scroll when they do not fit, on a translucent background without blur that follows the app's light or dark theme.
+  1. A Glance widget of at least 2x2, resizable, lists at most 5 first-level pending tasks, most recent first, with scroll when they do not fit, on a solid background in the app's panel colour that follows the app's light or dark theme (ADR-258).
   2. Ticking a task's checkbox marks it done without opening the app and the task disappears immediately; if the write is discarded by the verified pipeline the task reappears.
   3. The widget's add button opens the app on the composer; tapping a task opens Pendientes scrolled to that task with a brief highlight; with no permission or file the widget says so and opens initial setup; with no pending tasks it shows an empty state with the add button.
   4. The widget refreshes after any write, when the app opens or returns, when the active file is switched and on external changes detected while the app is open; with the app closed it may show the last known state.

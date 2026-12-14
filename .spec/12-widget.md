@@ -11,6 +11,7 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 - **Botón** para crear una entrada rápida: un círculo relleno del color de acento con «+», arriba, sin título (ADR-258).
 - Cada tarea: el **círculo** de la app para marcar, el texto y sus **tags**, sin fecha. Si tiene subtareas pendientes, un **contador pequeño** («2 subtareas») bajo el texto (ADR-258).
 - Si hay más de 5 pendientes, una línea final **«+N más»** que abre Pendientes (ADR-258).
+- **Qué cuenta:** solo tareas abiertas `[ ]` de primer nivel; una tarea hecha con subtareas pendientes no aparece (ADR-258).
 - Tocar una tarea abre Pendientes con esa tarea resaltada.
 - Fondo **sólido** del color del panel de la app, con esquinas redondeadas (ADR-258; antes translúcido sin blur, ADR-022).
 - Actualización tras las escrituras propias y **al abrir la app** (ADR-062).
@@ -32,7 +33,7 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 3. Al confirmar, se inserta bajo hoy y el widget se actualiza.
 
 ### Flujo: abrir una tarea
-- Tocar una tarea (fuera del checkbox) abre la app en **Pendientes**, hace scroll hasta esa tarea y la **resalta** (ADR-095).
+- Tocar una tarea (fuera del checkbox) abre la app en **Pendientes**, hace scroll hasta esa tarea y la **resalta** (ADR-095). Si un filtro de tag la ocultaba, el filtro se quita (ADR-258).
 
 ### Actualización (ADR-062)
 - Se actualiza tras cualquier escritura de la app, del widget, del tile o de "Compartir", al abrir o volver a la app, y ante cambios externos detectados con la app abierta ([04](04-file-sync.md) §3.7).
@@ -40,10 +41,10 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 
 ## 4. UI e interacción
 - Tokens de [01-design.md](01-design.md); fondo sólido del color del panel, esquinas redondeadas, tema claro u oscuro según la configuración de la app (ADR-258).
-- Sin encabezado: solo el «+» de acento arriba (ADR-258).
+- Sin encabezado: solo el «+» de acento arriba a la derecha, también en modo zurdo (ADR-258).
 - Las tareas son las mismas y en el mismo orden que el bloque Pendientes del inicio ([05](05-views.md) §3.1.1), futuras incluidas; se muestran las 5 primeras de primer nivel (ADR-258).
 - El layout se adapta al tamaño (desde 2x2). En 2x2, cada tarea en **una línea** cortada con «…», sin tags ni contador; en tamaños mayores, el texto en **hasta 2 líneas**, con tags y contador (ADR-258).
-- Al marcar, el círculo se rellena con el check al instante y la tarea se quita enseguida (ADR-258).
+- Al marcar, el círculo de la app se rellena con el check y la tarea se quita enseguida. Un widget no puede cambiar un dibujo en el mismo instante del toque: el relleno llega una fracción de segundo después, y el usuario lo aceptó (ADR-258).
 - El «+» abre la app con el panel «Crear» ([07](07-create-entries.md) §4.1) en modo Tarea y con el teclado abierto (ADR-258).
 
 ## 5. Datos y dependencias

@@ -1328,6 +1328,7 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
   - **Qué tareas:** las del bloque Pendientes del inicio, en su orden, futuras incluidas; las 5 primeras de primer nivel. Con más de 5, una línea «+N más» que abre Pendientes.
   - **Tamaños:** en 2x2, una línea por tarea con «…», sin tags ni contador; en mayores, hasta 2 líneas con tags y contador.
   - **Al marcar:** el círculo se rellena con el check al instante y la tarea se quita enseguida.
-- **Descartadas:** fondo translúcido; encabezado «Pendientes · N»; botón al pie a lo ancho; mostrar la fecha; solo tareas hasta hoy; texto completo; quitar la tarea sin el check.
+  - **Respuestas del usuario a la investigación** (2026-12-13): solo tareas abiertas `[ ]` de primer nivel (no la tarea hecha con subtareas pendientes); al abrir una tarea desde el widget se quita el filtro de tag de Pendientes si la ocultaba; el círculo es el de la app aunque su relleno llegue una fracción de segundo después del toque; el «+» va arriba a la derecha también en modo zurdo.
+- **Descartadas:** fondo translúcido; encabezado «Pendientes · N»; la casilla cuadrada del sistema; el «+» según el modo zurdo; mantener el filtro al abrir desde el widget; botón al pie a lo ancho; mostrar la fecha; solo tareas hasta hoy; texto completo; quitar la tarea sin el check.
 - **Motivo:** decisiones del usuario sobre el aspecto, el contenido y el tamaño pequeño.
 
