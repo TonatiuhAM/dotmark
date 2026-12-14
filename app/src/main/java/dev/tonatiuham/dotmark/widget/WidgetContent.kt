@@ -250,19 +250,21 @@ private fun TaskRow(context: Context, row: WidgetRow, compact: Boolean, palette:
     } else {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Ring(palette)
-            Column(
-                modifier = GlanceModifier.defaultWeight().fillMaxHeight()
-                    .padding(top = TextInset, end = TextInset, bottom = TextInset).then(open),
-            ) {
-                Text(text = row.text, style = text, maxLines = 2)
-                if (row.tags.isNotEmpty()) Pills(row.tags, palette)
-                if (row.pendingSubtasks > 0) {
-                    Text(
-                        text = subtaskCounter(row.pendingSubtasks),
-                        style = TextStyle(color = palette.textSecondary, fontSize = 12.sp),
-                        maxLines = 1,
-                        modifier = GlanceModifier.padding(top = CounterTop),
-                    )
+            // The target is at least 48 dp high through the spacer, never by filling the row: a wrap-height row gives a
+            // filling child the height of its tallest other child, the ring target, and would cut the pills and counter.
+            Box(modifier = GlanceModifier.defaultWeight().then(open)) {
+                Spacer(GlanceModifier.height(Target))
+                Column(modifier = GlanceModifier.fillMaxWidth().padding(top = TextInset, end = TextInset, bottom = TextInset)) {
+                    Text(text = row.text, style = text, maxLines = 2)
+                    if (row.tags.isNotEmpty()) Pills(row.tags, palette)
+                    if (row.pendingSubtasks > 0) {
+                        Text(
+                            text = subtaskCounter(row.pendingSubtasks),
+                            style = TextStyle(color = palette.textSecondary, fontSize = 12.sp),
+                            maxLines = 1,
+                            modifier = GlanceModifier.padding(top = CounterTop),
+                        )
+                    }
                 }
             }
         }
