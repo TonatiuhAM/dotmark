@@ -743,14 +743,27 @@ private fun rememberWidgetScrollRequest(viewModel: AppViewModel, screen: Screen.
 
 /**
  * The item of the row [key] among the items the list of [section] emits, in their order: the title, the chip row of an
- * active filter, then the home's blocks (each header, then its rows) or the flat rows. Null when the list has no such item.
+ * active filter, then the sections of the group-by-tag mode (each header, then its rows), the home's blocks (each header,
+ * then its rows) or the flat rows. Null when the list has no such item. In the group-by-tag mode a task is in each of its
+ * tags' sections (spec 09 §3.4): its item is the first one, the one location the literal reading of spec 12 §3 ("hace
+ * scroll hasta esa tarea y la resalta") gives, a reading for the device review.
  */
 internal fun widgetScrollRequest(section: EntriesSection, key: String): ListScrollRequest? {
     val list = section.list
-    if (section.filteredEmpty || list.rows.none { it.key == key }) return null
+    val row = list.rows.firstOrNull { it.key == key }
+    if (section.filteredEmpty || row == null) return null
     var index = 1 // the screen title
     if (section.view.filter.isActive) index++ // the chip row of the filter
-    if (section.sections != null) return null
+    val sections = section.sections
+    if (sections != null) {
+        for (group in sections) {
+            index++ // the section's header
+            val at = group.rows.indexOfFirst { isItemOf(it.key, row) }
+            if (at >= 0) return ListScrollRequest(index + at, group.rows[at].key)
+            index += group.rows.size
+        }
+        return null
+    }
     if (section.screen == Screen.Home) {
         for (block in listOf(section.blocks.pending.rows, section.blocks.notes.rows)) {
             if (block.isEmpty()) continue
