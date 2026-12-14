@@ -1065,9 +1065,18 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _menuOpen.value = false
     }
 
-    val scrollTarget: StateFlow<String?> = MutableStateFlow(null)
+    private val _scrollTarget = MutableStateFlow<String?>(null)
 
-    fun scrollTargetHandled() = Unit
+    /**
+     * The key of the Pendientes row a widget tap opened (D-10, spec 12 §3), or null: the list scrolls to that row and
+     * highlights it once, then calls [scrollTargetHandled]. It lives in the view model, so a recreation does not set it again.
+     */
+    val scrollTarget: StateFlow<String?> = _scrollTarget.asStateFlow()
+
+    /** The list scrolled to the target and highlighted it: the target is done. */
+    fun scrollTargetHandled() {
+        _scrollTarget.value = null
+    }
 
     /** The widget request still waiting for the file, if any: a newer one replaces it. */
     private var widgetRequest: Job? = null
@@ -1076,8 +1085,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * A tap on the widget that opened the app (spec 12 §3, §4 and §6; research Pattern 3). It waits for the first state of
      * the repository that is not Loading (a cold start reads the file first) and acts only on a loaded file: every other
      * state already shows its own screen, so the request is dropped. "+" closes every open panel, shows Pendientes and opens
-     * the composer by the same path as the app's "+", on Tarea with the keyboard (D-09, ADR-094). A request only navigates:
-     * nothing here writes, because any app can send one to the exported activity (T-06-11).
+     * the composer by the same path as the app's "+", on Tarea with the keyboard (D-09, ADR-094). A task shows Pendientes
+     * with its row as the [scrollTarget] ([showTask]); "+N más" shows Pendientes with no target (D-06); a message only opened
+     * the app, which shows its own screen. A request only navigates: nothing here writes, because any app can send one to
+     * the exported activity (T-06-11).
      */
     fun onWidgetRequest(request: WidgetRequest) {
         widgetRequest?.cancel()
@@ -1090,9 +1101,41 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                     navigate(Screen.Home)
                     openComposer()
                 }
-                is WidgetRequest.Task, WidgetRequest.Pending, WidgetRequest.Open -> Unit
+                is WidgetRequest.Task -> showTask(state.model, request.key)
+                WidgetRequest.Pending -> {
+                    closePanels()
+                    _scrollTarget.value = null
+                    navigate(Screen.Home)
+                }
+                WidgetRequest.Open -> Unit
             }
         }
+    }
+
+    /**
+     * A task tapped on the widget (D-10, spec 12 §3): every panel closes and Pendientes shows. The row is looked for, by
+     * [key], in the unfiltered Pendientes of [model], projected with the stored "Mostrar notas" setting as the widget's own
+     * rows are (the keys count notes, research Pitfall 6). When the Pendientes filter hides it, that filter is cleared before
+     * the screen changes, so no frame shows the old filter, and group-by-tag stays (ADR-258, UI-SPEC R-4); a filter that does
+     * not hide it stays. Then the row is the [scrollTarget]. A key that is not there (the widget was stale) only shows
+     * Pendientes: the filter stays and there is no target (UI-SPEC step 4). Only navigation and in-memory state change.
+     */
+    private suspend fun showTask(model: JournalModel, key: String) {
+        val showNotes = container.preferences.settings().first().showNotes
+        val pending = Projections.forScreen(ListScreen.PENDIENTES, model, ListOptions(showNotes = showNotes))
+        val found = pending.rows.any { it.key == key }
+        val home = Screen.Home.viewKey
+        if (found) {
+            val filter = _views.value.getValue(home).filter
+            val hidden = filter.isActive && filteredBy(pending, filter).rows.none { it.key == key }
+            if (hidden) {
+                _views.update { it + (home to it.getValue(home).copy(filter = TagFilter())) }
+                forgetPanelTag(home)
+            }
+        }
+        closePanels()
+        navigate(Screen.Home)
+        _scrollTarget.value = if (found) key else null
     }
 
     /** Closes every panel over the screens, the ones that write ([closeSheets]) and the others; none can be put back. */
