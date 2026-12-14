@@ -4,16 +4,16 @@ current_phase: 6
 current_phase_name: Widget
 current_plan: Not started
 status: planning
-stopped_at: Phase 6 planned (9 plans, 6 waves)
-last_updated: "2026-12-14T02:19:29.019Z"
+stopped_at: 06-01 Task 1 done (commits 17d86ed, 29761e7); Task 2 device check pending the device session
+last_updated: "2026-12-14T03:29:24.343Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 05.1 complete, transitioned to Phase 6
-state_head: d756541f896aecfbedee7f89cbc49f402023fc92
+state_head: b9b0fff7ccc935d5b6e49b9378b8251f8c8eb404
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 108
-  completed_plans: 99
+  completed_plans: 100
   percent: 56
 ---
 
@@ -157,6 +157,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P27 | 60 min | 3 tasks | 15 files |
 | Phase 05.1 P14 | 2026-12-10 to 2026-12-12 | 2 tasks | 7 files |
 | Phase 05.1 P15 | 2026-12-12 | 4 tasks | 16 files |
+| Phase 06 P01 | 15 min | 1 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -317,6 +318,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-15: ADR-254, the flight costs the user accepted on the Fold
 - [Phase 05.1]: 05.1-15: ADR-255, the code names of phase 5.1; ADR-256, the morph's implementation decisions
 - [Phase 05.1]: 05.1-15: ADR-242 Aprobada (review of 05.1-32, 2026-12-09)
+- [Phase 06]: 06-01: Glance 1.2.0 builds with AGP 9.5.3, Kotlin 2.2.10, Compose BOM 2026.02.01 (debug APK); release APK and Fold run pending the device session
+- [Phase 06]: 06-01: AppContainer.ensureStarted starts the repository under its own Mutex only while Loading; the widget reads state and settings inside provideContent
 
 ### Pending Todos
 
@@ -347,6 +350,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T02:19:28.193Z
-Stopped at: Phase 6 planned (9 plans, 6 waves)
-Resume file: .planning/phases/06-widget/06-01-PLAN.md
+Last session: 2026-12-14T03:29:23.132Z
+Stopped at: 06-01 Task 1 done (commits 17d86ed, 29761e7); Task 2 device check pending the device session
+Resume file: None
