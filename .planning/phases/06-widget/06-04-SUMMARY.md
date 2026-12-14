@@ -244,3 +244,8 @@ None - no external service configuration required.
 ---
 *Phase: 06-widget*
 *Completed: 2026-12-14*
+
+## Self-Check: PASSED
+- Files found: ui/lists/RowHighlight.kt, ui/WidgetHighlightTest.kt, 06-04-SUMMARY.md
+- Commits on HEAD: b34710e, 841f8f7, 6abbd80, 391c3c8, dc4bed7 (plus docs 253eafe and 90db5d6)
+- Acceptance greps re-run: all pass. Gate: 2486 tests, 0 failures.
