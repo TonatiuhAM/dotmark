@@ -8,6 +8,7 @@ import dev.tonatiuham.dotmark.data.FileRepository
 import dev.tonatiuham.dotmark.data.NioFileOps
 import dev.tonatiuham.dotmark.data.PermissionChecker
 import dev.tonatiuham.dotmark.data.PreferencesStore
+import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.EntryUseCases
 import dev.tonatiuham.dotmark.domain.SystemClock
@@ -16,6 +17,8 @@ import dev.tonatiuham.dotmark.domain.UndoStack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 
 /**
@@ -34,8 +37,17 @@ class AppContainer(
     val taskUseCases = TaskUseCases(repository, undoStack, clock)
     val entryUseCases = EntryUseCases(repository, undoStack, clock)
 
-    /** Stub: signature only. */
+    private val startMutex = Mutex()
+
+    /**
+     * Starts the repository when nothing has started it yet in this process (research Pitfall 3): a process the launcher
+     * creates for the widget has a repository still Loading, since the app's own start runs in its ViewModel. It starts it
+     * once, also when called concurrently, and does nothing once the repository has left Loading. It only reads.
+     */
     suspend fun ensureStarted() {
+        startMutex.withLock {
+            if (repository.state.value == RepositoryState.Loading) repository.start()
+        }
     }
 
     companion object {
