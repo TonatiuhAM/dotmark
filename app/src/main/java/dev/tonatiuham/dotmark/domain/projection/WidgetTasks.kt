@@ -1,5 +1,7 @@
 package dev.tonatiuham.dotmark.domain.projection
 
+import dev.tonatiuham.dotmark.core.model.JournalModel
+import dev.tonatiuham.dotmark.core.model.LineKind
 import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.data.RepositoryState
 
@@ -27,7 +29,8 @@ data class WidgetRow(val key: String, val text: String, val tags: List<String>, 
 /**
  * The widget's projection (D-05, ADR-258): the rows of the home's own Pendientes block, never a second sort or filter, so
  * a later change of the home order carries over. Only open `[ ]` first-level tasks count: a done task with pending subtasks,
- * a `[?]` task, a `[>]` original and a note are not rows, and subtasks never are. The first [MAX_ROWS], future days included.
+ * a `[?]` task, a `[>]` original and a note are not rows, and subtasks never are. The first [MAX_ROWS], future days included;
+ * the overflow is how many more there are (D-06). Uppercasing the tags is the widget's drawing, not this function's.
  * The projection uses the stored "show notes" setting, as the app does, because the row keys count notes too (research
  * Pitfall 6). Pure Kotlin (domainIsPure).
  */
@@ -42,12 +45,20 @@ object WidgetTasks {
         is RepositoryState.ReadFailed -> WidgetSnapshot.Message(WidgetMessage.READ_FAILED)
         is RepositoryState.ReadOnly -> WidgetSnapshot.Message(WidgetMessage.READ_ONLY)
         is RepositoryState.Loaded -> {
-            val pending = homeBlocks(Projections.pendientes(state.model, ListOptions(showNotes = showNotes))).pending
-            val rows = pending.rows
-                .filter { it.depth == 0 && it.kind == RowKind.Task(TaskState.PENDING) && !it.isContext }
-                .take(MAX_ROWS)
-                .map { WidgetRow(it.key, it.text, tags = emptyList(), pendingSubtasks = 0) }
-            WidgetSnapshot.Tasks(rows, overflow = 0)
+            val model = state.model
+            val pending = homeBlocks(Projections.pendientes(model, ListOptions(showNotes = showNotes))).pending
+            val open = pending.rows.filter { it.depth == 0 && it.kind == RowKind.Task(TaskState.PENDING) && !it.isContext }
+            val rows = open.take(MAX_ROWS).map {
+                WidgetRow(it.key, it.text, tags = it.tags, pendingSubtasks = pendingSubtasksOf(model, it.index))
+            }
+            WidgetSnapshot.Tasks(rows, overflow = (open.size - MAX_ROWS).coerceAtLeast(0))
         }
     }
+
+    /**
+     * The open `[ ]` subtasks of the task at [index]: its direct children only, because subtasks are one level deep from
+     * the app (ADR-037). Notes, other states and malformed children are not counted (D-04).
+     */
+    private fun pendingSubtasksOf(model: JournalModel, index: Int): Int =
+        model.childrenOf(index).count { (model.kindAt(it) as? LineKind.Task)?.state == TaskState.PENDING }
 }
