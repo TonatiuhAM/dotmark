@@ -4,16 +4,16 @@ current_phase: 6
 current_phase_name: Widget
 current_plan: Not started
 status: planning
-stopped_at: 06-01 Task 1 done (commits 17d86ed, 29761e7); Task 2 device check pending the device session
-last_updated: "2026-12-14T03:29:24.343Z"
+stopped_at: Completed 06-03-PLAN.md (commits 0b9ec89..991f84f, gate 2450/0)
+last_updated: "2026-12-14T04:07:56.252Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 05.1 complete, transitioned to Phase 6
-state_head: b9b0fff7ccc935d5b6e49b9378b8251f8c8eb404
+state_head: 55b6556808175a5b26f55d91ea0983be31add045
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 108
-  completed_plans: 100
+  completed_plans: 101
   percent: 56
 ---
 
@@ -158,6 +158,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P14 | 2026-12-10 to 2026-12-12 | 2 tasks | 7 files |
 | Phase 05.1 P15 | 2026-12-12 | 4 tasks | 16 files |
 | Phase 06 P01 | 15 min | 1 tasks | 14 files |
+| Phase 06 P03 | 35min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -320,6 +321,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-15: ADR-242 Aprobada (review of 05.1-32, 2026-12-09)
 - [Phase 06]: 06-01: Glance 1.2.0 builds with AGP 9.5.3, Kotlin 2.2.10, Compose BOM 2026.02.01 (debug APK); release APK and Fold run pending the device session
 - [Phase 06]: 06-01: AppContainer.ensureStarted starts the repository under its own Mutex only while Loading; the widget reads state and settings inside provideContent
+- [Phase 06]: 06-03: widget requests only navigate: WidgetRequest intent (explicit MainActivity, fixed action, kind and row key as extras, CLEAR_TOP|SINGLE_TOP), handed over once (fresh launch or onNewIntent), acted on only once the repository is Loaded
+- [Phase 06]: 06-03: a widget task clears the Pendientes filter only when that filter hides its row (filteredBy, context rows count as shown); group-by-tag stays; a stale key or Pending leaves scrollTarget null
 
 ### Pending Todos
 
@@ -350,6 +353,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T03:29:23.132Z
-Stopped at: 06-01 Task 1 done (commits 17d86ed, 29761e7); Task 2 device check pending the device session
+Last session: 2026-12-14T04:07:54.969Z
+Stopped at: Completed 06-03-PLAN.md (commits 0b9ec89..991f84f, gate 2450/0)
 Resume file: None
