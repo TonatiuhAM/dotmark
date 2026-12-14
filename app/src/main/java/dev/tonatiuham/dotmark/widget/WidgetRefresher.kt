@@ -24,6 +24,20 @@ fun interface WidgetUpdater {
 }
 
 /**
+ * [WidgetUpdater.refresh] with a failure dropped: nothing about it is shown to the user, and the next change, or the next
+ * return to the app, pushes again. Cancellation still propagates.
+ */
+suspend fun WidgetUpdater.refreshOrSkip() {
+    try {
+        refresh()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        // dropped on purpose (see above)
+    }
+}
+
+/**
  * Keeps the widget following the file while the process lives (WID-03, spec 12 §3 "Actualización", spec 04 §3.7,
  * research Pattern 4). Every write (the app's, the widget's, later the tile's and «Compartir»'s), every external reload,
  * every switch of the active file and every change of access goes through [state], so one collector covers them all. It
@@ -50,16 +64,6 @@ class WidgetRefresher(
         val display = settings.map { Display(it.themeMode, it.accent, it.showNotes) }.distinctUntilChanged()
         combine(state, display) { state, shown -> Shown(WidgetTasks.contentOf(state, shown.showNotes), shown) }
             .distinctUntilChanged()
-            .collect { push() }
-    }
-
-    private suspend fun push() {
-        try {
-            updater.refresh()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            // Nothing to show the user from here: the next change, or the next return to the app, pushes again.
-        }
+            .collect { updater.refreshOrSkip() }
     }
 }

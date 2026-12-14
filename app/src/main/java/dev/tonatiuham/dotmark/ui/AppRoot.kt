@@ -143,12 +143,16 @@ private val LoadingBarHeight = 2.dp
  * no-permission, not-found and read/write-error glass cards (no capsule, no circles, no "+"), and, for a file that is not UTF-8, the shell with its permanent read-only banner, no
  * rows and the "+" disabled (ADR-148). While the file loads, the previous content stays on screen under a 2 dp accent
  * progress bar. The storage permission is read again on every resume, so granting or revoking it in the system screen
- * changes the first-use screen without a restart; the repository re-reads the file on every start.
+ * changes the first-use screen without a restart; the repository re-reads the file on every start. Every resume also
+ * refreshes the home-screen widget (spec 04 §3.7).
  */
 @Composable
 fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout()) {
     RepositoryLifecycleEffect(viewModel.repository, viewModel::ensureRepositoryStarted)
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshPermission() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshPermission()
+        viewModel.refreshWidget()
+    }
     CompositionLocalProvider(
         LocalHaptics provides rememberViewHaptics(),
         LocalReduceMotion provides rememberSystemReduceMotion(),

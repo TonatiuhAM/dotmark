@@ -49,6 +49,7 @@ import dev.tonatiuham.dotmark.ui.settings.applyPickedFile
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
 import dev.tonatiuham.dotmark.ui.sheets.SheetDrafts
 import dev.tonatiuham.dotmark.widget.WidgetRequest
+import dev.tonatiuham.dotmark.widget.refreshOrSkip
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -105,8 +106,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _storageGranted.value = container.permission.hasAllFilesAccess()
     }
 
-    /** Signature only (RED): it does not refresh the widget yet. */
-    fun refreshWidget() {}
+    /**
+     * Pushes the home-screen widget's content again (spec 04 §3.7 and §7, spec 12 §3): the root calls it on every resume,
+     * so opening or returning to the app refreshes the widget even when nothing changed, which also mends a widget an
+     * earlier update failed to reach. The repository re-reads the file on its own at the same moment.
+     */
+    fun refreshWidget() {
+        viewModelScope.launch { container.widgetUpdater.refreshOrSkip() }
+    }
 
     /** "Reintentar": reads the active file again. It only reads; nothing is written, so repeating it is harmless. */
     fun retry() {
