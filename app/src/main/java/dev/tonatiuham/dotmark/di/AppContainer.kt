@@ -1,6 +1,7 @@
 package dev.tonatiuham.dotmark.di
 
 import android.app.Application
+import androidx.glance.appwidget.updateAll
 import dev.tonatiuham.dotmark.data.AndroidFileWatcher
 import dev.tonatiuham.dotmark.data.AndroidPermissionChecker
 import dev.tonatiuham.dotmark.data.DataStorePreferencesStore
@@ -14,6 +15,9 @@ import dev.tonatiuham.dotmark.domain.EntryUseCases
 import dev.tonatiuham.dotmark.domain.SystemClock
 import dev.tonatiuham.dotmark.domain.TaskUseCases
 import dev.tonatiuham.dotmark.domain.UndoStack
+import dev.tonatiuham.dotmark.widget.TasksWidget
+import dev.tonatiuham.dotmark.widget.WidgetRefresher
+import dev.tonatiuham.dotmark.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,13 +28,16 @@ import java.io.File
 /**
  * The single wiring point (ARCH-02): the repository, the preferences, the permission checker, the clock and the use
  * cases. ViewModels reach them only through this class. [create] is the only place a [FileRepository] is built in
- * production code; the Android entry that owns the container is the application class (plan 04-22).
+ * production code; the Android entry that owns the container is the application class (plan 04-22). [widgetUpdater]
+ * pushes the home-screen widget's content: [create] gives it the real widget and starts the [WidgetRefresher] on it
+ * (WID-03); by default it does nothing.
  */
 class AppContainer(
     val repository: FileRepository,
     val preferences: PreferencesStore,
     val permission: PermissionChecker,
     val clock: Clock,
+    val widgetUpdater: WidgetUpdater = WidgetUpdater {},
 ) {
     /** The undo stack lives with the process (D-10, ADR-141): it survives fold, screen and configuration changes. */
     val undoStack = UndoStack()
@@ -66,7 +73,11 @@ class AppContainer(
                 ioDispatcher = Dispatchers.IO,
                 scope = scope,
             )
-            return AppContainer(repository, preferences, permission, SystemClock)
+            val widget = WidgetUpdater { TasksWidget().updateAll(app) }
+            val container = AppContainer(repository, preferences, permission, SystemClock, widget)
+            // The widget follows every change of the file and of its display settings while the process lives (ADR-062).
+            WidgetRefresher(repository.state, preferences.settings(), container.widgetUpdater).start(scope)
+            return container
         }
     }
 }
