@@ -196,12 +196,21 @@ class WidgetRequestUiTest {
 
     private fun onUi(action: () -> Unit) = rule.runOnUiThread { action() }
 
+    /**
+     * Pendientes takes its scroll target as soon as it shows the row, then clears it (plan 06-04). The cases that read the
+     * target a request sets hold the composition still from then on, with the main clock paused; the view model runs as ever.
+     */
+    private fun holdTheList() {
+        rule.mainClock.autoAdvance = false
+    }
+
     private val tagged = arrayOf("- [ ] uno", "- [ ] \$CASA: dos", "- [x] hecha", "- [ ] tres")
 
     @Test
     fun aTaskFromTheSettingsADayAndTerminadasShowsPendientesWithItsRowAsTheTarget() {
         loaded(*tagged)
         val key = keyOf("dos")
+        holdTheList()
 
         for (from in listOf(Screen.Settings, Screen.Day(day), Screen.Entries(ListScreen.TERMINADAS))) {
             onUi {
@@ -226,6 +235,7 @@ class WidgetRequestUiTest {
             viewModel.applyView(TagFilter(included = setOf("CASA")), grouped = true)
             viewModel.navigate(Screen.Settings)
         }
+        holdTheList()
 
         request(WidgetRequest.Task(key))
 
@@ -246,6 +256,7 @@ class WidgetRequestUiTest {
             viewModel.applyView(filter, grouped = false)
             viewModel.navigate(Screen.Settings)
         }
+        holdTheList()
 
         request(WidgetRequest.Task(key))
 
@@ -292,6 +303,7 @@ class WidgetRequestUiTest {
     @Test
     fun pendingClearsTheTargetATaskLeft() {
         loaded(*tagged)
+        holdTheList()
         request(WidgetRequest.Task(keyOf("uno")))
         waitFor("the target") { viewModel.scrollTarget.value != null }
         onUi { viewModel.navigate(Screen.Settings) }
@@ -306,6 +318,7 @@ class WidgetRequestUiTest {
     @Test
     fun scrollTargetHandledClearsTheTarget() {
         loaded(*tagged)
+        holdTheList()
         request(WidgetRequest.Task(keyOf("tres")))
         waitFor("the target") { viewModel.scrollTarget.value != null }
 
