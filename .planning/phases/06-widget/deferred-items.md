@@ -1,0 +1,5 @@
+## Deferred Items
+
+- Flaky under load: paused-clock morph cases failed in 06-03's first full gate and in a rerun of the two classes alone, a different case each time
+  status: open
+  **What:** first gate of 06-03 (2450 tests): `MorphFullScreenTest#inAReadOnlyFileTheRowOfTheRitualOnlyClosesTheMenu` ("could not find any node ... moreEntry ... Ritual de migración") and `MorphMatrixTest#recreatedAsItOpensItIsOpen[15 the composer of a subtask, one pane]` ("it is always there"). Rerun of the two classes alone: both of those passed, and `MorphMatrixTest#withItsOriginGoneItFadesWithTheShortScale[3 the settings out of the gear, two panes]` failed ("in frame 0 it is 1.5 as wide"). These tests build `AppViewModel` over a `ComponentActivity` (`MorphApp`), never `MainActivity`, and send no widget request, so none of 06-03's code runs in them. The pattern matches the paused-clock race of the test rule that 05.1 resolved for `ListSlideTest` (`effectContext = StandardTestDispatcher()`), which its note says some 20 other classes could share. Not fixed here (out of 06-03's scope). The full gate rerun right after (no code change) was 2450 tests, 0 failures.
