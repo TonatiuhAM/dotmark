@@ -10,7 +10,9 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
@@ -94,8 +96,8 @@ private val CounterTop = 4.dp
  * más» when there are more (D-06); with no open task, the empty state; while the file is first read, the strip alone
  * (P-13). Without a file to show, the message of its state and «Abrir dotmark», with no "+", the whole panel opening the
  * app (P-12, R-5). The layout follows the size (D-07): Compact is one line per task, Regular up to two lines with the tag
- * pills and the counter. Every tap that opens the app is a [WidgetRequest] intent. Glance composables only (research
- * Pitfall 1).
+ * pills and the counter. Every tap that opens the app is a [WidgetRequest] intent; the circle of a row ticks it, and the
+ * rows whose key is in [ticking] show the done glyph (D-08). Glance composables only (research Pitfall 1).
  */
 @Composable
 fun WidgetContent(snapshot: WidgetSnapshot, palette: WidgetPalette, ticking: Set<String> = emptySet()) {
@@ -116,7 +118,9 @@ fun WidgetContent(snapshot: WidgetSnapshot, palette: WidgetPalette, ticking: Set
                 EmptyState(compact, palette)
             } else {
                 LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    items(snapshot.rows, itemId = { stableId(it.key) }) { row -> TaskRow(context, row, compact, palette) }
+                    items(snapshot.rows, itemId = { stableId(it.key) }) { row ->
+                        TaskRow(context, row, row.key in ticking, compact, palette)
+                    }
                     if (snapshot.overflow > 0) item(itemId = OVERFLOW_ITEM_ID) { MoreRow(context, snapshot.overflow, palette) }
                 }
             }
@@ -219,12 +223,12 @@ private fun TopStrip(context: Context, palette: WidgetPalette) {
 }
 
 /**
- * One task (UI-SPEC "Task row"): the 48 dp circle target with the app's ring, then the text column, which is the target
- * that opens the task (outside the circle, spec 12 §3). The ring has no action yet: the tick is plan 06-07. TalkBack
- * reads the row as «{texto}, Pendiente» and, in Regular, its tags and counter (spec 01 §7.1).
+ * One task (UI-SPEC "Task row"): the 48 dp circle target, then the text column, which is the target that opens the task
+ * (outside the circle, spec 12 §3). The circle ticks the task ([Circle]); while it is [ticking] only the circle changes
+ * (UI-SPEC R-2). TalkBack reads the row as «{texto}, Pendiente» and, in Regular, its tags and counter (spec 01 §7.1).
  */
 @Composable
-private fun TaskRow(context: Context, row: WidgetRow, compact: Boolean, palette: WidgetPalette) {
+private fun TaskRow(context: Context, row: WidgetRow, ticking: Boolean, compact: Boolean, palette: WidgetPalette) {
     val parts = buildList {
         add(row.text)
         add(TaskState.PENDING.stateName())
@@ -239,7 +243,7 @@ private fun TaskRow(context: Context, row: WidgetRow, compact: Boolean, palette:
     val text = TextStyle(color = palette.textPrimary, fontSize = 16.sp)
     if (compact) {
         Row(modifier = GlanceModifier.fillMaxWidth().height(Target), verticalAlignment = Alignment.CenterVertically) {
-            Ring(palette)
+            Circle(row, ticking, palette)
             Column(
                 modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(end = TextInset).then(open),
                 verticalAlignment = Alignment.CenterVertically,
@@ -249,7 +253,7 @@ private fun TaskRow(context: Context, row: WidgetRow, compact: Boolean, palette:
         }
     } else {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Ring(palette)
+            Circle(row, ticking, palette)
             // The target is at least 48 dp high through the spacer, never by filling the row: a wrap-height row gives a
             // filling child the height of its tallest other child, the ring target, and would cut the pills and counter.
             Box(modifier = GlanceModifier.defaultWeight().then(open)) {
@@ -271,19 +275,40 @@ private fun TaskRow(context: Context, row: WidgetRow, compact: Boolean, palette:
     }
 }
 
-/** The 48 dp circle target with the 24 dp ring tinted overlay (D-03; no system check box, ADR-258). */
+/**
+ * The 48 dp circle target (D-03; no system check box, ADR-258). Pending: the 24 dp ring tinted overlay, whose tap runs
+ * [TickCallback] with the row's reference (D-08). While the row is [ticking]: the done glyph, the stateDone disc with the
+ * onAccent check, untinted, read as «Hecha», and no action, so a second tap does nothing (UI-SPEC P-7, P-15). No haptic
+ * (UI-SPEC R-1).
+ */
 @Composable
-private fun Ring(palette: WidgetPalette) {
-    Box(
-        modifier = GlanceModifier.size(Target).semantics { contentDescription = DESCRIPTION_MARK_DONE },
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            provider = ImageProvider(R.drawable.widget_circle_outline),
-            contentDescription = null,
-            modifier = GlanceModifier.size(RingGlyph),
-            colorFilter = ColorFilter.tint(palette.overlay),
-        )
+private fun Circle(row: WidgetRow, ticking: Boolean, palette: WidgetPalette) {
+    val target = GlanceModifier.size(Target)
+    if (ticking) {
+        Box(
+            modifier = target.semantics { contentDescription = TaskState.DONE.stateName() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                provider = ImageProvider(R.drawable.widget_circle_done),
+                contentDescription = null,
+                modifier = GlanceModifier.size(RingGlyph),
+            )
+        }
+    } else {
+        Box(
+            modifier = target
+                .clickable(actionRunCallback<TickCallback>(actionParametersOf(TickCallback.RefKey to row.ref.encode())))
+                .semantics { contentDescription = DESCRIPTION_MARK_DONE },
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                provider = ImageProvider(R.drawable.widget_circle_outline),
+                contentDescription = null,
+                modifier = GlanceModifier.size(RingGlyph),
+                colorFilter = ColorFilter.tint(palette.overlay),
+            )
+        }
     }
 }
 

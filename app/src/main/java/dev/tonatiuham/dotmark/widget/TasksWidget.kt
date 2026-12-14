@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.first
  * The home-screen widget (spec 12, ADR-002). A second view of the app's one repository (ARCH-01, ARCH-02): it takes the
  * process's [dev.tonatiuham.dotmark.di.AppContainer], starts the repository when the launcher created the process for it
  * (cold start, research Pitfall 3), and reads the state and the settings inside the composition, never before it, so a
- * live session follows them (research Pattern 5). It never touches the file and never writes.
+ * live session follows them (research Pattern 5), with the keys of the rows being ticked (D-08). Drawing never touches
+ * the file; the only write is the tick of a row's circle ([TickCallback], [WidgetTick]).
  */
 class TasksWidget : GlanceAppWidget() {
     /** Compact at 2x2 and Regular at any larger size (D-07); the content reads the bucket from `LocalSize`. */
@@ -31,7 +32,8 @@ class TasksWidget : GlanceAppWidget() {
             val state by container.repository.state.collectAsState()
             val settingsFlow = remember { container.preferences.settings() }
             val settings by settingsFlow.collectAsState(initial = firstSettings)
-            WidgetContent(WidgetTasks.contentOf(state, settings.showNotes), WidgetPalette.of(settings))
+            val ticking by container.widgetTicks.keys.collectAsState()
+            WidgetContent(WidgetTasks.contentOf(state, settings.showNotes), WidgetPalette.of(settings), ticking)
         }
     }
 }
