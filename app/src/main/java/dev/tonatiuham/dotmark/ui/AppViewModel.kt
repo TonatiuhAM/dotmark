@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -1064,7 +1065,39 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _menuOpen.value = false
     }
 
-    fun onWidgetRequest(request: WidgetRequest) = Unit
+    /** The widget request still waiting for the file, if any: a newer one replaces it. */
+    private var widgetRequest: Job? = null
+
+    /**
+     * A tap on the widget that opened the app (spec 12 §3, §4 and §6; research Pattern 3). It waits for the first state of
+     * the repository that is not Loading (a cold start reads the file first) and acts only on a loaded file: every other
+     * state already shows its own screen, so the request is dropped. "+" closes every open panel, shows Pendientes and opens
+     * the composer by the same path as the app's "+", on Tarea with the keyboard (D-09, ADR-094). A request only navigates:
+     * nothing here writes, because any app can send one to the exported activity (T-06-11).
+     */
+    fun onWidgetRequest(request: WidgetRequest) {
+        widgetRequest?.cancel()
+        widgetRequest = viewModelScope.launch {
+            val state = container.repository.state.first { it != RepositoryState.Loading }
+            if (state !is RepositoryState.Loaded) return@launch
+            when (request) {
+                WidgetRequest.Create -> {
+                    closePanels()
+                    navigate(Screen.Home)
+                    openComposer()
+                }
+                is WidgetRequest.Task, WidgetRequest.Pending, WidgetRequest.Open -> Unit
+            }
+        }
+    }
+
+    /** Closes every panel over the screens, the ones that write ([closeSheets]) and the others; none can be put back. */
+    private fun closePanels() {
+        closeSheets()
+        _filterSheet.value = null
+        _formatListOpen.value = false
+        _discardOpen.value = false
+    }
 
     /** "Ritual de migración" of the "Más" popover and of the sidebar's "Pantallas" (spec 17 §3.2, §3.3). */
     fun openRitual() = navigate(Screen.Ritual)
