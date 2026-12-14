@@ -10,10 +10,13 @@ import androidx.glance.appwidget.GlanceRemoteViews
 import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.glance.AndroidResourceImageProvider
 import androidx.glance.Emittable
+import androidx.glance.EmittableImage
 import androidx.glance.action.Action
 import androidx.glance.action.ActionModifier
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.RunCallbackAction
 import androidx.glance.appwidget.action.StartActivityIntentAction
 import androidx.glance.appwidget.testing.unit.GlanceAppWidgetUnitTest
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
@@ -24,12 +27,15 @@ import androidx.glance.testing.unit.hasContentDescriptionEqualTo
 import androidx.glance.testing.unit.hasText
 import androidx.glance.testing.unit.hasTextEqualTo
 import androidx.glance.testing.unit.assertHasNoClickAction
+import dev.tonatiuham.dotmark.R
 import dev.tonatiuham.dotmark.domain.UseCaseFixture
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.WidgetMessage
 import dev.tonatiuham.dotmark.domain.projection.WidgetSnapshot
+import dev.tonatiuham.dotmark.domain.projection.WidgetTaskRef
 import dev.tonatiuham.dotmark.domain.projection.WidgetTasks
 import dev.tonatiuham.dotmark.domain.settings.AppSettings
+import dev.tonatiuham.dotmark.ui.components.DESCRIPTION_MARK_DONE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -77,13 +83,17 @@ class TasksWidgetContentTest {
             "- [ ] sola",
         )
 
-    private fun render(size: DpSize, snapshot: WidgetSnapshot, block: GlanceAppWidgetUnitTest.() -> Unit) =
-        runGlanceAppWidgetUnitTest {
-            setContext(RuntimeEnvironment.getApplication())
-            setAppWidgetSize(size)
-            provideComposable { WidgetContent(snapshot, WidgetPalette.of(AppSettings())) }
-            block()
-        }
+    private fun render(
+        size: DpSize,
+        snapshot: WidgetSnapshot,
+        ticking: Set<String> = emptySet(),
+        block: GlanceAppWidgetUnitTest.() -> Unit,
+    ) = runGlanceAppWidgetUnitTest {
+        setContext(RuntimeEnvironment.getApplication())
+        setAppWidgetSize(size)
+        provideComposable { WidgetContent(snapshot, WidgetPalette.of(AppSettings()), ticking) }
+        block()
+    }
 
     /** The request a node's start-activity action carries, or null when it has none. */
     private fun requestOf(emittable: Emittable): WidgetRequest? {
@@ -95,6 +105,24 @@ class TasksWidgetContentTest {
         GlanceNodeMatcher<MappedNode>("opens $request") { requestOf(it.value.emittable) == request }
 
     private val opensSomething = GlanceNodeMatcher<MappedNode>("opens a request") { requestOf(it.value.emittable) != null }
+
+    /** The reference a node's run-callback action hands to [TickCallback], or null when it has no such action. */
+    private fun tickOf(emittable: Emittable): WidgetTaskRef? {
+        val action = emittable.modifier.foldIn<Action?>(null) { found, element -> found ?: (element as? ActionModifier)?.action }
+        val run = action as? RunCallbackAction ?: return null
+        if (run.callbackClass != TickCallback::class.java) return null
+        return run.parameters[TickCallback.RefKey]?.let(WidgetTaskRef::decode)
+    }
+
+    private fun ticks(ref: WidgetTaskRef) = GlanceNodeMatcher<MappedNode>("ticks ${ref.key}") { tickOf(it.value.emittable) == ref }
+
+    private val ticksSomething = GlanceNodeMatcher<MappedNode>("ticks a task") { tickOf(it.value.emittable) != null }
+
+    /** An image of the drawable [res], with [tinted] saying whether it has a colour filter. */
+    private fun image(res: Int, tinted: Boolean) = GlanceNodeMatcher<MappedNode>("image $res, tinted $tinted") {
+        val image = it.value.emittable as? EmittableImage
+        (image?.provider as? AndroidResourceImageProvider)?.resId == res && (image.colorFilterParams != null) == tinted
+    }
 
     @Test
     fun theContentOfALoadedModelShowsEveryWidgetRowAndNoSubtaskOrDoneTask() {
@@ -245,6 +273,51 @@ class TasksWidgetContentTest {
                 .assert(opening(WidgetRequest.Open))
                 .assert(hasAnyDescendant(hasTextEqualTo(message)))
             onAllNodes(opensSomething).assertCountEquals(1)
+        }
+    }
+
+    // ---- the tick (WID-02, D-08, UI-SPEC "Tap the circle", P-7, P-15) ----
+
+    @Test
+    fun eachRingTicksItsOwnRow() {
+        val snapshot = withSubtasks
+        for (size in listOf(regular, compact)) render(size, snapshot) {
+            snapshot.rows.forEach { row ->
+                onNode(hasContentDescriptionEqualTo(DESCRIPTION_MARK_DONE).and(ticks(row.ref))).assertExists()
+                onAllNodes(ticks(row.ref)).assertCountEquals(1)
+            }
+            onAllNodes(ticksSomething).assertCountEquals(snapshot.rows.size)
+            onAllNodes(ticksSomething.and(opensSomething)).assertCountEquals(0)
+        }
+    }
+
+    @Test
+    fun twoRowsCarryTheirOwnReferences() {
+        val snapshot = snapshotOf(d(2), "- [ ] igual", "- [ ] igual")
+        val (first, second) = snapshot.rows
+        assertTrue("two identical lines, two references", first.ref != second.ref)
+        render(regular, snapshot) {
+            onAllNodes(ticks(first.ref)).assertCountEquals(1)
+            onAllNodes(ticks(second.ref)).assertCountEquals(1)
+        }
+    }
+
+    @Test
+    fun aRowBeingTickedShowsTheDoneGlyphAndItsCircleTakesNoTap() {
+        val snapshot = withSubtasks
+        val ticked = snapshot.rows.first()
+        for (size in listOf(regular, compact)) render(size, snapshot, ticking = setOf(ticked.key)) {
+            onNode(hasContentDescriptionEqualTo("Hecha")).assertExists().assertHasNoClickAction()
+            onNode(hasContentDescriptionEqualTo("Hecha").and(hasAnyDescendant(image(R.drawable.widget_circle_done, tinted = false))))
+                .assertExists()
+            onAllNodes(image(R.drawable.widget_circle_done, tinted = false)).assertCountEquals(1)
+            onAllNodes(image(R.drawable.widget_circle_outline, tinted = true)).assertCountEquals(snapshot.rows.size - 1)
+            onAllNodes(ticks(ticked.ref)).assertCountEquals(0)
+            onAllNodes(ticksSomething).assertCountEquals(snapshot.rows.size - 1)
+            onAllNodes(hasContentDescriptionEqualTo(DESCRIPTION_MARK_DONE)).assertCountEquals(snapshot.rows.size - 1)
+            // Its row still opens the task, and reads as before: only the circle changes (UI-SPEC R-2).
+            val description = if (size == compact) "${ticked.text}, Pendiente" else "llamar a Ana, Pendiente, TRABAJO, 2 subtareas"
+            onNode(hasContentDescriptionEqualTo(description)).assertExists().assert(opening(WidgetRequest.Task(ticked.key)))
         }
     }
 

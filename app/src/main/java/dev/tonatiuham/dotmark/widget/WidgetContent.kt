@@ -98,7 +98,7 @@ private val CounterTop = 4.dp
  * Pitfall 1).
  */
 @Composable
-fun WidgetContent(snapshot: WidgetSnapshot, palette: WidgetPalette) {
+fun WidgetContent(snapshot: WidgetSnapshot, palette: WidgetPalette, ticking: Set<String> = emptySet()) {
     val context = LocalContext.current
     val compact = WidgetSizes.isCompact(LocalSize.current)
     val panel = GlanceModifier

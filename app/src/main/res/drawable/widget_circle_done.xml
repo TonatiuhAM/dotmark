@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The done glyph while a widget tick runs (UI-SPEC "Color", State): the stateDone disc (Mocha Green) with the onAccent
+     check (Mocha Base) in the shape StateIndicators draws (drawCheck: 0.28,0.52 to 0.44,0.67 to 0.74,0.35 of the box,
+     2 dp, round caps and joins). The same in both themes, so the widget does not tint it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,0A12,12 0,1 1,12 24A12,12 0,1 1,12 0Z"
+        android:fillColor="#FFA6E3A1" />
+    <path
+        android:pathData="M6.72,12.48L10.56,16.08L17.76,8.4"
+        android:strokeWidth="2"
+        android:strokeColor="#FF1E1E2E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+</vector>
