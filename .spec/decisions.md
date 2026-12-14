@@ -1318,3 +1318,16 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
   - El deslizamiento del resaltado del archivo reciente: «Se desliza bien».
 - **Descartadas:** dejar los hallazgos para otra fase.
 - **Motivo:** la verificación de la fase (05.1-VERIFICATION.md) encontró estos hallazgos sin arreglar ni decidir.
+
+### ADR-258 — Aspecto y contenido del widget (modifica ADR-022 para el widget, ADR-061 y ADR-095)
+- **Estado:** Aprobada por el usuario el 2026-12-13, al discutir la fase 6.
+- **Decisión** ([12](12-widget.md) §2, §4):
+  - **Fondo sólido** del color del panel de la app, con esquinas redondeadas (antes translúcido sin blur).
+  - **Sin encabezado:** solo un círculo de acento con «+» arriba, que abre el panel «Crear» en modo Tarea con el teclado abierto.
+  - **Cada tarea:** el círculo de la app, el texto y sus tags, sin fecha; con subtareas pendientes, un contador pequeño («2 subtareas»).
+  - **Qué tareas:** las del bloque Pendientes del inicio, en su orden, futuras incluidas; las 5 primeras de primer nivel. Con más de 5, una línea «+N más» que abre Pendientes.
+  - **Tamaños:** en 2x2, una línea por tarea con «…», sin tags ni contador; en mayores, hasta 2 líneas con tags y contador.
+  - **Al marcar:** el círculo se rellena con el check al instante y la tarea se quita enseguida.
+- **Descartadas:** fondo translúcido; encabezado «Pendientes · N»; botón al pie a lo ancho; mostrar la fecha; solo tareas hasta hoy; texto completo; quitar la tarea sin el check.
+- **Motivo:** decisiones del usuario sobre el aspecto, el contenido y el tamaño pequeño.
+

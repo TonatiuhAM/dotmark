@@ -8,9 +8,11 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 - Widget con Jetpack Glance (ADR-002). **Tamaño mínimo 2x2, redimensionable** a tamaños mayores (ADR-061).
 - Lista de **tareas pendientes de primer nivel** (sin subtareas), las más recientes primero, **como máximo 5**, con **scroll** cuando no caben en el tamaño del widget (ADR-095).
 - **Checkbox interactivo:** al marcar, la tarea **desaparece al momento**.
-- **Botón** para crear una entrada rápida.
+- **Botón** para crear una entrada rápida: un círculo relleno del color de acento con «+», arriba, sin título (ADR-258).
+- Cada tarea: el **círculo** de la app para marcar, el texto y sus **tags**, sin fecha. Si tiene subtareas pendientes, un **contador pequeño** («2 subtareas») bajo el texto (ADR-258).
+- Si hay más de 5 pendientes, una línea final **«+N más»** que abre Pendientes (ADR-258).
 - Tocar una tarea abre Pendientes con esa tarea resaltada.
-- Fondo **translúcido sin blur** (ADR-022).
+- Fondo **sólido** del color del panel de la app, con esquinas redondeadas (ADR-258; antes translúcido sin blur, ADR-022).
 - Actualización tras las escrituras propias y **al abrir la app** (ADR-062).
 
 ### No incluye
@@ -37,8 +39,12 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 - Con la app cerrada no se vigila el archivo: el widget puede mostrar datos atrasados hasta que se abra la app.
 
 ## 4. UI e interacción
-- Tokens de [01-design.md](01-design.md); fondo translúcido sin blur, esquinas redondeadas, tema claro u oscuro según la configuración de la app.
-- El layout se adapta al tamaño (desde 2x2).
+- Tokens de [01-design.md](01-design.md); fondo sólido del color del panel, esquinas redondeadas, tema claro u oscuro según la configuración de la app (ADR-258).
+- Sin encabezado: solo el «+» de acento arriba (ADR-258).
+- Las tareas son las mismas y en el mismo orden que el bloque Pendientes del inicio ([05](05-views.md) §3.1.1), futuras incluidas; se muestran las 5 primeras de primer nivel (ADR-258).
+- El layout se adapta al tamaño (desde 2x2). En 2x2, cada tarea en **una línea** cortada con «…», sin tags ni contador; en tamaños mayores, el texto en **hasta 2 líneas**, con tags y contador (ADR-258).
+- Al marcar, el círculo se rellena con el check al instante y la tarea se quita enseguida (ADR-258).
+- El «+» abre la app con el panel «Crear» ([07](07-create-entries.md) §4.1) en modo Tarea y con el teclado abierto (ADR-258).
 
 ## 5. Datos y dependencias
 - Modelo de [03](03-markdown-format.md) vía el repositorio de [04](04-file-sync.md).
@@ -58,7 +64,9 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 - [ ] El checkbox marca sin abrir la app y la tarea desaparece al momento.
 - [ ] Botón de entrada rápida que abre el compositor.
 - [ ] Tocar una tarea abre Pendientes con esa tarea resaltada.
-- [ ] Fondo translúcido sin blur con los colores del tema.
+- [ ] Fondo sólido del color del panel con los colores del tema (ADR-258).
+- [ ] Cada tarea con círculo, texto y tags; contador de subtareas pendientes; «+N más» con más de 5 (ADR-258).
+- [ ] En 2x2, una línea por tarea sin tags ni contador; en mayores, hasta 2 líneas (ADR-258).
 - [ ] Se actualiza tras las escrituras y al abrir la app.
 
 ## 8. Preguntas abiertas
@@ -66,4 +74,4 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-01
+- **Última actualización:** 2026-12-13 (ADR-258, decisiones del usuario al discutir la fase)
