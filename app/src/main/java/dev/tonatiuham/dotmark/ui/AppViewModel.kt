@@ -105,6 +105,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _storageGranted.value = container.permission.hasAllFilesAccess()
     }
 
+    /** Signature only (RED): it does not refresh the widget yet. */
+    fun refreshWidget() {}
+
     /** "Reintentar": reads the active file again. It only reads; nothing is written, so repeating it is harmless. */
     fun retry() {
         viewModelScope.launch { container.repository.refresh() }

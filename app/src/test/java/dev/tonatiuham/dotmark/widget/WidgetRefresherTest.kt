@@ -1,5 +1,7 @@
 package dev.tonatiuham.dotmark.widget
 
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import dev.tonatiuham.dotmark.data.FakeFileWatcher
 import dev.tonatiuham.dotmark.data.FileRepository
 import dev.tonatiuham.dotmark.data.InMemoryPreferencesStore
@@ -7,6 +9,7 @@ import dev.tonatiuham.dotmark.data.PermissionChecker
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.data.hasStarted
 import dev.tonatiuham.dotmark.data.testRepository
+import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.EntryUseCases
 import dev.tonatiuham.dotmark.domain.TaskUseCases
@@ -15,6 +18,10 @@ import dev.tonatiuham.dotmark.domain.UseCaseResult
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.settings.Accent
 import dev.tonatiuham.dotmark.domain.settings.ThemeMode
+import dev.tonatiuham.dotmark.ui.AllFilesAccessEnvironment
+import dev.tonatiuham.dotmark.ui.AppRoot
+import dev.tonatiuham.dotmark.ui.AppViewModel
+import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -30,6 +37,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
@@ -39,10 +49,14 @@ import java.util.concurrent.atomic.AtomicInteger
  * pushes one widget update for each change of what the widget shows (its content, theme, accent and "mostrar notas"), and
  * none for a change it does not show (research Pattern 4, Pitfall 8). A real [FileRepository] over a synthetic journal in a
  * temp folder; the refresher runs on a test dispatcher the test drives, so "no update" is checked after the collector has
- * seen the change, never by waiting.
+ * seen the change, never by waiting. Opening or returning to the app pushes one more update even when nothing changed
+ * (spec 04 §3.7 and §7), through [AppViewModel.refreshWidget], which the root calls on every resume.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp", shadows = [AllFilesAccessEnvironment::class])
 class WidgetRefresherTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     @get:Rule val folder = TemporaryFolder()
 
     private val yesterday = LocalDate.of(2026, 12, 1)
@@ -231,5 +245,21 @@ class WidgetRefresherTest {
         assertTrue("the collector ended", job.isCancelled)
         assertEquals(0, updatesBy { runBlocking { preferences.setThemeMode(ThemeMode.DARK) } })
         assertArrayEquals("the refresher never writes", bytes, journal.readBytes())
+    }
+
+    @Test
+    fun theAppOpenedRefreshesTheWidgetAndEachRefreshWidgetRefreshesItAgain() {
+        val repository = testRepository(prefs = preferences, watcher = watcher)
+        val viewModel = AppViewModel(AppContainer(repository, preferences, PermissionChecker { true }, Clock { today }, updater))
+
+        rule.setContent { AppRoot(viewModel, paneLayout = PaneLayout.ONE) }
+        rule.waitForIdle()
+
+        assertEquals("the activity resumed", 1, updater.count.get())
+
+        rule.runOnUiThread { viewModel.refreshWidget() }
+        rule.waitForIdle()
+
+        assertEquals("nothing changed, and it still refreshes", 2, updater.count.get())
     }
 }

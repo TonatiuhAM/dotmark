@@ -16,6 +16,7 @@ class ArchitectureGuardTest {
     private val dataDir = "dev/tonatiuham/dotmark/data/"
     private val domainDir = "dev/tonatiuham/dotmark/domain/"
     private val uiDir = "dev/tonatiuham/dotmark/ui/"
+    private val widgetDir = "dev/tonatiuham/dotmark/widget/"
 
     private class Source(val relativePath: String, val code: String)
 
@@ -110,12 +111,25 @@ class ArchitectureGuardTest {
         assertNone("separate-window APIs in ui/ (they break the native glass)", offenders(ui, tokens))
     }
 
+    /** The widget's sources draw and hand over journal text too (research V7, T-06-14), so they are scanned with ui/ and domain/. */
     @Test
     fun noLoggingInUiOrDomain() {
-        val sources = scan(appMain).filter { it.relativePath.startsWith(uiDir) || it.relativePath.startsWith(domainDir) }
+        val sources = scan(appMain).filter {
+            it.relativePath.startsWith(uiDir) || it.relativePath.startsWith(domainDir) || it.relativePath.startsWith(widgetDir)
+        }
         assertTrue("no ui/ or domain/ source scanned", sources.isNotEmpty())
+        assertTrue("no widget/ source scanned", sources.any { it.relativePath.startsWith(widgetDir) })
         val tokens = listOf("android.util.Log", "Log.d(", "Log.i(", "Log.w(", "Log.e(", "Log.v(", "println(")
-        assertNone("logging in ui/ or domain/ (entry text must never be emitted)", offenders(sources, tokens))
+        assertNone("logging in ui/, domain/ or widget/ (entry text must never be emitted)", offenders(sources, tokens))
+    }
+
+    /** Glance has its own composables; Compose UI components do not draw in a widget (research Pitfall 1). */
+    @Test
+    fun widgetUsesNoComposeUiComponents() {
+        val widget = scan(appMain).filter { it.relativePath.startsWith(widgetDir) }
+        assertTrue("no widget/ source scanned", widget.isNotEmpty())
+        val tokens = listOf("import androidx.compose.foundation", "import androidx.compose.material3", "import androidx.compose.material.")
+        assertNone("Compose UI components in widget/ (Glance only)", offenders(widget, tokens))
     }
 
     /** The animations of one file: how many times it calls each, and what it moves. */
