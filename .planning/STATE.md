@@ -4,16 +4,16 @@ current_phase: 6
 current_phase_name: Widget
 current_plan: Not started
 status: planning
-stopped_at: Completed 06-02-PLAN.md (commits bdfb16b..f19159f, gate 2474/0)
-last_updated: "2026-12-14T04:19:15.178Z"
+stopped_at: Completed 06-04-PLAN.md (commits b34710e..dc4bed7, gate 2486/0)
+last_updated: "2026-12-14T04:47:24.830Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 05.1 complete, transitioned to Phase 6
-state_head: 3f096cd1967252160f504a1d0ac5e9c816712a5d
+state_head: 253eafefcdf5dd6b6ec52c176a31d311b000b535
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 108
-  completed_plans: 102
+  completed_plans: 103
   percent: 56
 ---
 
@@ -160,6 +160,7 @@ Progress: [██████░░░░] 56%
 | Phase 06 P01 | 15 min | 1 tasks | 14 files |
 | Phase 06 P03 | 35min | 2 tasks | 6 files |
 | Phase 06 P02 | 8 min | 2 tasks | 4 files |
+| Phase 06 P04 | 26min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -326,6 +327,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-03: a widget task clears the Pendientes filter only when that filter hides its row (filteredBy, context rows count as shown); group-by-tag stays; a stale key or Pending leaves scrollTarget null
 - [Phase 06]: 06-02: widget rows carry tags (projection's), the count of direct [ ] subtasks only (ADR-037 reading, for the closeout ADR) and the overflow; order and keys stay homeBlocks over Projections.pendientes
 - [Phase 06]: 06-02: a widget tap carries WidgetTaskRef (render-time LineAnchor with descendants + row key) as one versioned length-prefixed string; decode is null or the exact reference and never throws; matching is Anchors.find
+- [Phase 06]: 06-04: in group-by-tag mode a task opened from the widget is reached and flashed at its first list item only (reading for the device review 06-08 and the closeout ADR 06-09)
+- [Phase 06]: 06-04: the widget target is used only when Pendientes shows the loaded model's rows made with the current view (ScreenContent.view), so a just-cleared filter is not read as 'row gone'
 
 ### Pending Todos
 
@@ -356,6 +359,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T04:19:05.447Z
-Stopped at: Completed 06-02-PLAN.md (commits bdfb16b..f19159f, gate 2474/0)
+Last session: 2026-12-14T04:47:23.980Z
+Stopped at: Completed 06-04-PLAN.md (commits b34710e..dc4bed7, gate 2486/0)
 Resume file: None
