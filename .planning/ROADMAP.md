@@ -330,8 +330,30 @@ Plans:
   2. Ticking a task's checkbox marks it done without opening the app and the task disappears immediately; if the write is discarded by the verified pipeline the task reappears.
   3. The widget's add button opens the app on the composer; tapping a task opens Pendientes scrolled to that task with a brief highlight; with no permission or file the widget says so and opens initial setup; with no pending tasks it shows an empty state with the add button.
   4. The widget refreshes after any write, when the app opens or returns, when the active file is switched and on external changes detected while the app is open; with the app closed it may show the last known state.
-**Plans**: TBD
+**Plans**: 9 plans (06-01 and 06-08 are not autonomous: they need the Z Fold over adb and a person, on the journal copy only; 06-01 is the Glance spike and the phase's tracer; 06-09 closes the specs after the device review)
 **UI hint**: yes
+
+Plans:
+**Wave 1**
+- [ ] 06-01-PLAN.md — Tracer and Glance spike: the journal's first-level pending tasks in a home-screen widget from a cold process; placed on the Fold, debug and release (needs the user) (wave 1)
+- [ ] 06-03-PLAN.md — The app side of the widget's taps: WidgetRequest intents, MainActivity hand-off once, "+" opens the composer, tasks and «+N más» open Pendientes (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 06-02-PLAN.md — Pure widget content: overflow, tags, pending subtasks, the app's keys, and the render-time tap reference with its codec (wave 2)
+- [ ] 06-04-PLAN.md — Pendientes scrolls to a task opened from the widget and flashes it once (fade 180 ms, hold 600 ms) (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 06-05-PLAN.md — The widget's look and states: rows, "+", «+N más», Compact and Regular, empty, loading and messages, palette in three themes, TalkBack (wave 3)
+- [ ] 06-06-PLAN.md — Refresh: one in-process collector on the repository state and settings, the refresh on resume, widget/ under the no-logging guard (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 06-07-PLAN.md — The tick: done glyph, fresh re-find of the drawn line, the app's use case on its own undo stack, byte-for-byte and stale-file tests (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 06-08-PLAN.md — Device review on the Z Fold: sizes, themes, ticks, taps, highlight, readings and proposed values (needs the user) (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 06-09-PLAN.md — Spec close-out: spec 12 Implementado, widget criteria of specs 05, 04 and testing.md, ADR-259 and ADR-260, requirements, stale translucent text (wave 6)
 
 ### Phase 7: Quick Entry, Notifications and DeX
 **Goal**: With the app already functional, the user can capture from anywhere (Quick Settings tile, "Compartir"), get the three daily reminders, and use the app fully with mouse, keyboard and several windows in Samsung DeX.
