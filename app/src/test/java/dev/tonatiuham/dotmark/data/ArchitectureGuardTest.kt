@@ -149,6 +149,7 @@ class ArchitectureGuardTest {
         "sheets/TagField.kt" to Motion("the pills as they change order", "animateItem" to 1),
         "lists/EntryList.kt" to Motion("the rows as they change place", "animateItem" to 2),
         "lists/HomeBlocks.kt" to Motion("the headers of the home blocks as the rows change place", "animateItem" to 3),
+        "lists/RowHighlight.kt" to Motion("the highlight of a task opened from the widget", "Animatable" to 1),
         "nav/SectionCapsule.kt" to Motion("a drag on the capsule", "animateFloatAsState" to 1),
         "nav/SectionIndicatorState.kt" to Motion("the pill of the section", "Animatable" to 2),
         "nav/SectionName.kt" to Motion(
