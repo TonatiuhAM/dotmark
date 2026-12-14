@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -101,6 +102,8 @@ private const val DONE_HEADER_KEY = "home-block|done"
  * The home in its blocks (spec 05 section 3.1.1): the Pendientes header and its cards, then the notes card, a header and the
  * notes under it in one glass card with the amber tint. A block with no rows is not emitted, header included. The rows are
  * the same items as in any list (gestures, edit morph, animations), keyed by their row keys; the callbacks get the row.
+ * [fill] gives a row its fill: the highlight of a task opened from the widget ([RowHighlight]); a note it leaves
+ * [Color.Unspecified] keeps the fill of the notes card.
  */
 fun LazyListScope.homeBlockRows(
     blocks: HomeBlocks,
@@ -112,6 +115,7 @@ fun LazyListScope.homeBlockRows(
     inset: ListInset = ListInset.None,
     opens: Boolean = true,
     onLongPress: ((EntryRow) -> Unit)? = null,
+    fill: (EntryRow) -> Color = { Color.Unspecified },
 ) {
     val pending = blocks.pending
     if (pending.rows.isNotEmpty()) {
@@ -124,7 +128,7 @@ fun LazyListScope.homeBlockRows(
                 modifier = Modifier.animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy)).listInset(inset),
             )
         }
-        entryRows(pending, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens, onLongPress)
+        entryRows(pending, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens, onLongPress, fill)
     }
     val notes = blocks.notes.rows
     if (notes.isEmpty()) return
@@ -138,6 +142,7 @@ fun LazyListScope.homeBlockRows(
     }
     // One card: the header is its top, the last note its bottom, and no gap between the notes in it.
     itemsIndexed(notes, key = { _, row -> row.key }) { at, row ->
+        val highlight = fill(row)
         EntryItem(
             row = row,
             dateLabel = dateLabel,
@@ -149,7 +154,8 @@ fun LazyListScope.homeBlockRows(
             opens = opens,
             part = CardPart(first = false, last = at == notes.lastIndex),
             gapAbove = false,
-            fill = notesCardFill(LocalDotmarkColors.current),
+            fill = if (highlight.isSpecified) highlight else notesCardFill(LocalDotmarkColors.current),
+            highlighted = highlight.isSpecified,
             onLongPress = onLongPress,
         )
     }

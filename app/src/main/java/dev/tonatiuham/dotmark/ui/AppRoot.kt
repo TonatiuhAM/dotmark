@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ProblemKind
+import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.HomeBlocks
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.homeBlocks
@@ -60,6 +61,7 @@ import dev.tonatiuham.dotmark.ui.filter.TagFilterSheet
 import dev.tonatiuham.dotmark.ui.layout.AdaptiveRoot
 import dev.tonatiuham.dotmark.ui.layout.AddButtonSize
 import dev.tonatiuham.dotmark.ui.layout.ListFrame
+import dev.tonatiuham.dotmark.ui.layout.ListScrollRequest
 import dev.tonatiuham.dotmark.ui.layout.NavPaneHost
 import dev.tonatiuham.dotmark.ui.layout.NoMotion
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
@@ -76,6 +78,7 @@ import dev.tonatiuham.dotmark.ui.lists.isItemOf
 import dev.tonatiuham.dotmark.ui.lists.listInset
 import dev.tonatiuham.dotmark.ui.lists.listInsetFor
 import dev.tonatiuham.dotmark.ui.lists.homeBlockRows
+import dev.tonatiuham.dotmark.ui.lists.rememberRowHighlight
 import dev.tonatiuham.dotmark.ui.lists.recentDoneBlock
 import dev.tonatiuham.dotmark.ui.morph.LocalMorphHost
 import dev.tonatiuham.dotmark.ui.morph.LocalPanelTopRoom
@@ -532,6 +535,13 @@ internal fun EntriesScreen(
     // The controls inset of every list item but the title: 76 dp on the thumb side on one pane, none on two (spec 17 §3.6,
     // ADR-232 (b), ADR-233). It follows the form and the hand only, never the scroll (ADR-230 R-5).
     val inset = listInsetFor(form, thumbSide)
+    // A task opened from the widget (spec 12 §3, D-10): once Pendientes shows the rows of the loaded file with its current
+    // view, its item is scrolled into view and flashes; the target is used once, so neither a recreation nor a return to
+    // Pendientes does it again.
+    val highlight = rememberRowHighlight()
+    val scrollRequest = rememberWidgetScrollRequest(viewModel, screen, section)
+    val colors = LocalDotmarkColors.current
+    val highlightFill = { row: EntryRow -> highlight.fillOf(row.key, colors) }
     // While the panel a discard kept open is open, its notice is over that panel's scrim, not under it (ADR-257 (c2)).
     val overKeptPanel = discardOver != null && (editTarget?.id == discardOver || composer?.id == discardOver)
     // How much of the top of the window that notice takes: a panel ends below it (a short window, a tall panel).
@@ -554,6 +564,11 @@ internal fun EntriesScreen(
         showRail = form == NavForm.ONE_PANE,
         grown = grown,
         below = home.takeIf { screen is Screen.Day },
+        scrollRequest = scrollRequest,
+        onScrolled = { scrolled ->
+            viewModel.scrollTargetHandled()
+            highlight.start(scrolled.key)
+        },
         backgroundHidden = sheetOpen || menuOpen || discardOpen,
         menuOpen = menuOpen,
         onMenuDismiss = viewModel::closeMenu,
@@ -602,6 +617,8 @@ internal fun EntriesScreen(
             }
             val shownSections = shown.sections
             val shownScreen = shown.screen
+            // Only Pendientes as it is shown takes the highlight; a list that is leaving does not.
+            val fill = if (shownScreen == screen && screen == Screen.Home) highlightFill else NoFill
             if (shown.filteredEmpty) {
                 filterEmptyStateItem(onClear = viewModel::clearFilter, inset = inset)
             } else if (shownList.rows.isEmpty()) {
@@ -618,6 +635,7 @@ internal fun EntriesScreen(
                     inset = inset,
                     opens = shownScreen == screen,
                     onLongPress = { row -> viewModel.openOptions(shownList, row) },
+                    fill = fill,
                 )
             } else if (shownScreen == Screen.Home) {
                 // The home in its blocks (spec 05 section 3.1.1, ADR-248); the gestures act on the whole list they come from.
@@ -631,6 +649,7 @@ internal fun EntriesScreen(
                     inset = inset,
                     opens = shownScreen == screen,
                     onLongPress = { row -> viewModel.openOptions(shownList, row) },
+                    fill = fill,
                 )
             } else {
                 entryRows(
@@ -643,6 +662,7 @@ internal fun EntriesScreen(
                     inset = inset,
                     opens = shownScreen == screen,
                     onLongPress = { row -> viewModel.openOptions(shownList, row) },
+                    fill = fill,
                 )
             }
             val shownRecentDone = shown.recentDone
@@ -694,6 +714,54 @@ internal fun EntriesScreen(
             WhatHappened(viewModel)
         },
     )
+}
+
+/** The fill of a list that takes no highlight. */
+private val NoFill: (EntryRow) -> Color = { Color.Unspecified }
+
+/**
+ * Where the list goes for the task the widget opened ([AppViewModel.scrollTarget], spec 12 §3, D-10), or null. Only once
+ * Pendientes is shown and [section] has the rows of the loaded file with the view it has now (a filter the request cleared
+ * may still be on the rows for a few frames): then the item of the task is looked up in the items the list emits, and when
+ * it is not there (the file changed meanwhile) the target is used with no scroll and no flash.
+ */
+@Composable
+private fun rememberWidgetScrollRequest(viewModel: AppViewModel, screen: Screen.Listing, section: EntriesSection): ListScrollRequest? {
+    val target by viewModel.scrollTarget.collectAsStateWithLifecycle()
+    val content by viewModel.content.collectAsStateWithLifecycle()
+    val state by viewModel.repositoryState.collectAsStateWithLifecycle()
+    val key = target ?: return null
+    val current = content
+    val model = (state as? RepositoryState.Loaded)?.model
+    val settled = screen == Screen.Home && section.screen == Screen.Home && current != null && current.screen == Screen.Home &&
+        current.list === section.list && current.view == section.view && model != null && current.list.model === model
+    if (!settled) return null
+    val request = remember(section, key) { widgetScrollRequest(section, key) }
+    if (request == null) LaunchedEffect(section, key) { viewModel.scrollTargetHandled() }
+    return request
+}
+
+/**
+ * The item of the row [key] among the items the list of [section] emits, in their order: the title, the chip row of an
+ * active filter, then the home's blocks (each header, then its rows) or the flat rows. Null when the list has no such item.
+ */
+internal fun widgetScrollRequest(section: EntriesSection, key: String): ListScrollRequest? {
+    val list = section.list
+    if (section.filteredEmpty || list.rows.none { it.key == key }) return null
+    var index = 1 // the screen title
+    if (section.view.filter.isActive) index++ // the chip row of the filter
+    if (section.sections != null) return null
+    if (section.screen == Screen.Home) {
+        for (block in listOf(section.blocks.pending.rows, section.blocks.notes.rows)) {
+            if (block.isEmpty()) continue
+            index++ // the block's header
+            val at = block.indexOfFirst { it.key == key }
+            if (at >= 0) return ListScrollRequest(index + at, key)
+            index += block.size
+        }
+        return null
+    }
+    return ListScrollRequest(index + list.rows.indexOfFirst { it.key == key }, key)
 }
 
 /**

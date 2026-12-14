@@ -13,6 +13,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
@@ -57,7 +59,8 @@ internal val RowCardGap = Spacing.xs
  * [TaskRow]; task rows are wrapped in a `SwipeRow` (D-06) that calls [onSwipe]. Every row takes [inset], the controls
  * inset of the one-pane list (spec 17 §3.6), inside its background and its swipe. With [opens] the card of the row tapped
  * becomes its edit panel (spec 18 §3.3); a list that is leaving the screen does not. With [onLongPress], holding the card of
- * a pending task opens its menu (spec 06 §3.4.4).
+ * a pending task opens its menu (spec 06 §3.4.4). [fill] gives a row its fill: the highlight of a task opened from the widget
+ * ([RowHighlight]); [Color.Unspecified], the default, leaves the row as it is.
  */
 fun LazyListScope.entryRows(
     list: ProjectedList,
@@ -69,10 +72,15 @@ fun LazyListScope.entryRows(
     inset: ListInset = ListInset.None,
     opens: Boolean = true,
     onLongPress: ((EntryRow) -> Unit)? = null,
+    fill: (EntryRow) -> Color = { Color.Unspecified },
 ) {
     val parts = cardParts(list.rows)
     itemsIndexed(list.rows, key = { _, row -> row.key }) { at, row ->
-        EntryItem(row, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens, parts[at], gapAbove = at > 0, onLongPress = onLongPress)
+        val highlight = fill(row)
+        EntryItem(
+            row, dateLabel, tagColor, onCircleTap, onSwipe, onBodyClick, inset, opens, parts[at], gapAbove = at > 0,
+            fill = highlight, highlighted = highlight.isSpecified, onLongPress = onLongPress,
+        )
     }
 }
 
@@ -99,7 +107,8 @@ private const val FILTER_EMPTY_KEY = "filter-empty-state"
  * color, or "sin tag" in `textSecondary`) followed by the rows of the section, keyed by the section-prefixed keys of
  * `groupByTag` so an entry that is in several sections is one distinct item in each. The callbacks receive the row
  * with the key it has in the projection (the section prefix removed), because the optimistic overrides of a gesture
- * are looked up by that key. Every header and every row take [inset] (spec 17 §3.6).
+ * are looked up by that key. Every header and every row take [inset] (spec 17 §3.6). [fill] gets the row with its
+ * section-prefixed key, the key of its list item, so a highlight is on one item of one section only.
  */
 fun LazyListScope.groupedRows(
     sections: List<TagSection>,
@@ -111,6 +120,7 @@ fun LazyListScope.groupedRows(
     inset: ListInset = ListInset.None,
     opens: Boolean = true,
     onLongPress: ((EntryRow) -> Unit)? = null,
+    fill: (EntryRow) -> Color = { Color.Unspecified },
 ) {
     for (section in sections) {
         item(key = HEADER_KEY_PREFIX + (section.tag ?: NO_TAG_KEY), contentType = "section-header") {
@@ -122,6 +132,7 @@ fun LazyListScope.groupedRows(
         }
         val parts = cardParts(section.rows)
         itemsIndexed(section.rows, key = { _, row -> row.key }) { at, row ->
+            val highlight = fill(row)
             EntryItem(
                 row = row,
                 dateLabel = dateLabel,
@@ -133,6 +144,8 @@ fun LazyListScope.groupedRows(
                 opens = opens,
                 part = parts[at],
                 gapAbove = at > 0,
+                fill = highlight,
+                highlighted = highlight.isSpecified,
                 onLongPress = onLongPress?.let { hold -> { hold(it.withoutSection()) } },
             )
         }
@@ -199,6 +212,7 @@ internal fun LazyItemScope.EntryItem(
     part: CardPart,
     gapAbove: Boolean,
     fill: Color = Color.Unspecified,
+    highlighted: Boolean = false,
     onLongPress: ((EntryRow) -> Unit)? = null,
 ) {
     // The item is the card part and, above the first row of every card but the list's first, the gap (ADR-248). The gap is
@@ -229,7 +243,9 @@ internal fun LazyItemScope.EntryItem(
             .animateItem(placementSpec = motionSpring<IntOffset>(Springs.bouncy))
             .then(gap)
             .longPressOptions(canHold, hold)
-            .then(if (held.value) Modifier.morphLift(MorphKey.Options(row.key), part.shape) else Modifier),
+            .then(if (held.value) Modifier.morphLift(MorphKey.Options(row.key), part.shape) else Modifier)
+            // The item that flashes says so to the tests (its [fill] is the flash, RowHighlight).
+            .then(if (highlighted) Modifier.semantics { highlightedRow = row.key } else Modifier),
     ) {
         if (row.kind is RowKind.Note) {
             NoteRow(

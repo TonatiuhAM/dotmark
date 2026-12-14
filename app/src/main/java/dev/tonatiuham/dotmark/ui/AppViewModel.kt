@@ -1516,14 +1516,16 @@ data class ScreenView(val filter: TagFilter = TagFilter(), val grouped: Boolean 
 /**
  * What an entry screen shows once its [ScreenView] is applied: [list] is the projection after the filter, [sections] are
  * its groups when the group mode is on (otherwise null) and [filteredEmpty] tells that the screen has entries but none
- * meets the filter. [screen] is the one it is of. A class, not a data class: equality is identity, so comparing contents
- * never walks the rows.
+ * meets the filter. [screen] is the one it is of and [view] the one it was made with (null for one that was not made from a
+ * view), so a screen can tell its rows already follow a view that has just changed. A class, not a data class: equality is
+ * identity, so comparing contents never walks the rows.
  */
 class ScreenContent(
     val list: ProjectedList,
     val sections: List<TagSection>?,
     val filteredEmpty: Boolean,
     val screen: Screen.Listing? = null,
+    val view: ScreenView? = null,
 )
 
 /** The days of the "Fechas" calendar ([months], newest first) and the [path] of the file they were computed from. */
@@ -1534,13 +1536,13 @@ data class FilterSheetState(val id: Long, val key: ViewKey)
 
 /** Applies [view] to [unfiltered], the rows of [screen]: the filter, pruned to the tags of the file, then the grouping when it is on. */
 internal fun screenContent(unfiltered: ProjectedList, view: ScreenView, screen: Screen.Listing): ScreenContent {
-    if (!view.filter.isActive && !view.grouped) return ScreenContent(unfiltered, null, filteredEmpty = false, screen)
+    if (!view.filter.isActive && !view.grouped) return ScreenContent(unfiltered, null, filteredEmpty = false, screen, view)
     val available = availableTags(unfiltered.model)
     val filter = view.filter.prunedTo(available.toSet())
     val filtered = applyFilter(unfiltered, filter)
     val sections = if (view.grouped) groupByTag(filtered, available) else null
     val filteredEmpty = filter.isActive && unfiltered.rows.isNotEmpty() && filtered.rows.isEmpty()
-    return ScreenContent(filtered, sections, filteredEmpty, screen)
+    return ScreenContent(filtered, sections, filteredEmpty, screen, view)
 }
 
 /** [list] with only the rows that meet [filter] (pruned to the tags of the file); an inactive filter returns [list]. */

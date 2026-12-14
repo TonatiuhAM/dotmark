@@ -47,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -82,6 +83,7 @@ import dev.tonatiuham.dotmark.ui.nav.NavForm
 import dev.tonatiuham.dotmark.ui.nav.SectionCapsule
 import dev.tonatiuham.dotmark.ui.nav.SectionIndicatorState
 import dev.tonatiuham.dotmark.ui.nav.SectionMotion
+import dev.tonatiuham.dotmark.ui.nav.TITLE_BLOCK_DP
 import dev.tonatiuham.dotmark.ui.nav.controlsPlacement
 import dev.tonatiuham.dotmark.ui.nav.sectionMotion
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
@@ -157,6 +159,11 @@ internal const val SHELL_LIST_TAG = "entryList"
  * With [grown] the [section] is a day that came out of its cell of the calendar (spec 18 section 3.4 row 13): its list is a
  * full screen over the lists and under the controls, and the one it came out over stays there until it is covered. Then
  * [below] is under it, the section back leads to.
+ *
+ * With a [scrollRequest] the list of the shown section brings that item into view (spec 12 §3, UI-SPEC P-11) and then calls
+ * [onScrolled] with it: an item that is already wholly in view does not move; any other one is placed at once, not animated,
+ * with its top one title block and `space.sm` (60 dp) below the top of the list's content, clear of the circles at the
+ * title's height. A list that is leaving, or a day over the lists, never takes it.
  */
 @Composable
 fun <T> ListFrame(
@@ -184,6 +191,8 @@ fun <T> ListFrame(
     showRail: Boolean = true,
     grown: GrownDay? = null,
     below: T? = null,
+    scrollRequest: ListScrollRequest? = null,
+    onScrolled: (ListScrollRequest) -> Unit = {},
 ) {
     val colors = LocalDotmarkColors.current
     // While a sheet, the "Más" popover or the "Ver qué pasó" panel is open, the list, the banners, the capsule and the "+" are
@@ -238,6 +247,8 @@ fun <T> ListFrame(
     var frameHeightPx by remember { mutableIntStateOf(0) }
     val frameHeight = with(LocalDensity.current) { frameHeightPx.toDp() }
     val placement = if (showRail) controlsPlacement(frameHeight.value, listTop.value, navigationBarBottom.value) else ControlsPlacement.HIDDEN
+    val scrolled by rememberUpdatedState(onScrolled)
+    val requestTopPx = with(LocalDensity.current) { (TITLE_BLOCK_DP.dp + Spacing.sm).roundToPx() }
     // One list, whatever it is in: the ones that slide or the view of a day.
     val entryList: @Composable (Screen) -> Unit = { listScreen ->
         // The shown section reads the current snapshot; a list that is leaving keeps the last one it showed.
@@ -245,6 +256,14 @@ fun <T> ListFrame(
         // Each list owns its scroll state: a new section starts at the top, a configuration change keeps it.
         val listState = rememberLazyListState()
         if (listScreen == shownScreen) SideEffect { activeList.state = listState }
+        if (listScreen == shownScreen && scrollRequest != null) {
+            LaunchedEffect(scrollRequest, listState) {
+                // The next frame, so the layout read is the one of the items this composition asked for.
+                withFrameNanos { }
+                listState.bringIntoView(scrollRequest, requestTopPx)
+                scrolled(scrollRequest)
+            }
+        }
         ProvideRubberBandOverscroll {
             LazyColumn(
                 state = listState,
@@ -399,6 +418,20 @@ fun <T> ListFrame(
             }
         },
     )
+}
+
+/** An item of the shown list to bring into view: its [index] among the list's items and its [key] (spec 12 §3). */
+data class ListScrollRequest(val index: Int, val key: String)
+
+/**
+ * Brings the item of [request] into view: nothing moves when it is wholly between the top of the list's content and the
+ * bottom of the list; otherwise it is placed at once with its top [topPx] below the top of the content (UI-SPEC P-11).
+ */
+private suspend fun LazyListState.bringIntoView(request: ListScrollRequest, topPx: Int) {
+    val layout = layoutInfo
+    val item = layout.visibleItemsInfo.firstOrNull { it.index == request.index && it.key == request.key }
+    val whole = item != null && item.offset >= 0 && item.offset + item.size <= layout.viewportEndOffset
+    if (!whole) scrollToItem(request.index, -topPx)
 }
 
 /** The scroll state of the list the frame shows now; the outgoing list of a change never replaces it. */
