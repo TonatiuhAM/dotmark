@@ -10,6 +10,7 @@ import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.projection.WidgetMessage
 import dev.tonatiuham.dotmark.domain.projection.WidgetRow
 import dev.tonatiuham.dotmark.domain.projection.WidgetSnapshot
+import dev.tonatiuham.dotmark.domain.projection.WidgetTaskRef
 import dev.tonatiuham.dotmark.domain.projection.WidgetTasks
 import dev.tonatiuham.dotmark.domain.projection.homeBlocks
 import org.junit.Assert.assertEquals
@@ -225,5 +226,24 @@ class WidgetTasksTest {
             assertEquals("showNotes=$showNotes", 3, rows.size)
             assertEquals("showNotes=$showNotes", keys, rows.map { it.key })
         }
+    }
+
+    @Test
+    fun everyRowCarriesTheReferenceOfItsLineWithItsKey() {
+        val model = journal(d(1), "- [ ] igual", d(2), "- [ ] igual", "\t- [ ] sub", "- [ ] igual", "- [ ] otra")
+
+        val rows = tasks(WidgetTasks.contentOf(loaded(model), showNotes = true)).rows
+        val byKey = Projections.pendientes(model, ListOptions(showNotes = true)).rows.associateBy { it.key }
+
+        assertEquals(4, rows.size)
+        for (row in rows) {
+            val line = byKey.getValue(row.key)
+            assertEquals(row.key, line.index, row.ref.index)
+            assertEquals(row.key, model.document.lines[line.index].text, row.ref.block.first())
+            assertEquals(row.key, row.key, row.ref.key)
+            assertEquals(row.key, WidgetTaskRef.of(model, line), row.ref)
+        }
+        val withSub = rows.single { it.ref.block.size > 1 }
+        assertEquals(listOf("- [ ] igual", "\t- [ ] sub"), withSub.ref.block)
     }
 }

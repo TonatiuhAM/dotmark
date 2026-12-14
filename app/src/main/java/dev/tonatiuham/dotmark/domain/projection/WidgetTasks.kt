@@ -22,9 +22,15 @@ enum class WidgetMessage { NO_FILE, NO_PERMISSION, NOT_FOUND, READ_FAILED, READ_
 
 /**
  * One task of the widget: the row key of the home's projection (D-10 needs it to find the row), its text, its tags as the
- * projection has them, and how many of its subtasks are open (D-04).
+ * projection has them, how many of its subtasks are open (D-04), and the reference a tap on it carries ([WidgetTaskRef]).
  */
-data class WidgetRow(val key: String, val text: String, val tags: List<String>, val pendingSubtasks: Int)
+data class WidgetRow(
+    val key: String,
+    val text: String,
+    val tags: List<String>,
+    val pendingSubtasks: Int,
+    val ref: WidgetTaskRef,
+)
 
 /**
  * The widget's projection (D-05, ADR-258): the rows of the home's own Pendientes block, never a second sort or filter, so
@@ -49,7 +55,13 @@ object WidgetTasks {
             val pending = homeBlocks(Projections.pendientes(model, ListOptions(showNotes = showNotes))).pending
             val open = pending.rows.filter { it.depth == 0 && it.kind == RowKind.Task(TaskState.PENDING) && !it.isContext }
             val rows = open.take(MAX_ROWS).map {
-                WidgetRow(it.key, it.text, tags = it.tags, pendingSubtasks = pendingSubtasksOf(model, it.index))
+                WidgetRow(
+                    it.key,
+                    it.text,
+                    tags = it.tags,
+                    pendingSubtasks = pendingSubtasksOf(model, it.index),
+                    ref = WidgetTaskRef.of(model, it),
+                )
             }
             WidgetSnapshot.Tasks(rows, overflow = (open.size - MAX_ROWS).coerceAtLeast(0))
         }
