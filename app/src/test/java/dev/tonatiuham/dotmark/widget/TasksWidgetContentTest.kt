@@ -2,12 +2,27 @@ package dev.tonatiuham.dotmark.widget
 
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.glance.Emittable
+import androidx.glance.action.Action
+import androidx.glance.action.ActionModifier
+import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.StartActivityIntentAction
+import androidx.glance.appwidget.testing.unit.GlanceAppWidgetUnitTest
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
+import androidx.glance.testing.GlanceNodeMatcher
+import androidx.glance.testing.unit.MappedNode
+import androidx.glance.testing.unit.hasAnyDescendant
+import androidx.glance.testing.unit.hasContentDescriptionEqualTo
+import androidx.glance.testing.unit.hasText
 import androidx.glance.testing.unit.hasTextEqualTo
 import dev.tonatiuham.dotmark.domain.UseCaseFixture
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.WidgetSnapshot
 import dev.tonatiuham.dotmark.domain.projection.WidgetTasks
 import dev.tonatiuham.dotmark.domain.settings.AppSettings
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -18,15 +33,57 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 
 /**
- * The widget's Glance content over a real repository's Loaded model (spec 12 §2, ADR-258): the text of every widget row
- * is shown, and no subtask, no done task and no note. Synthetic journal in a temp folder only.
+ * The widget's Glance content (spec 12 §2 to §4, ADR-258, UI-SPEC "Screens and Layout Contract", "Copywriting Contract"
+ * and its TalkBack table): the rows over a real repository's Loaded model, the Compact and Regular layouts, the "+",
+ * «+N más» and the taps, each of which must open the app through a [WidgetRequest] intent. Synthetic journal in a temp
+ * folder only.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class TasksWidgetContentTest {
     @get:Rule val folder = TemporaryFolder()
 
+    private val regular = DpSize(180.dp, 110.dp)
+    private val compact = DpSize(110.dp, 110.dp)
+    private val tall = DpSize(110.dp, 180.dp)
+
     private fun d(day: Int): String = dayHeading(LocalDate.of(2026, 12, day))
+
+    private fun snapshotOf(vararg lines: String): WidgetSnapshot.Tasks =
+        WidgetTasks.contentOf(UseCaseFixture(folder, listOf("# 2026", "") + lines).repository.state.value, showNotes = true)
+            as WidgetSnapshot.Tasks
+
+    /** A day of [count] first-level open tasks named t1, t2, …, with nothing else. */
+    private fun tasks(count: Int): WidgetSnapshot.Tasks =
+        snapshotOf(d(2), *Array(count) { "- [ ] t${it + 1}" })
+
+    /** Three rows: two open subtasks and a tag, one open subtask, nothing. */
+    private val withSubtasks
+        get() = snapshotOf(
+            d(2),
+            "- [ ] \$trabajo: llamar a Ana", "\t- [ ] a", "\t- [x] hecha", "\t- [ ] b",
+            "- [ ] una sub", "\t- [ ] c",
+            "- [ ] sola",
+        )
+
+    private fun render(size: DpSize, snapshot: WidgetSnapshot, block: GlanceAppWidgetUnitTest.() -> Unit) =
+        runGlanceAppWidgetUnitTest {
+            setContext(RuntimeEnvironment.getApplication())
+            setAppWidgetSize(size)
+            provideComposable { WidgetContent(snapshot, AppSettings()) }
+            block()
+        }
+
+    /** The request a node's start-activity action carries, or null when it has none. */
+    private fun requestOf(emittable: Emittable): WidgetRequest? {
+        val action = emittable.modifier.foldIn<Action?>(null) { found, element -> found ?: (element as? ActionModifier)?.action }
+        return (action as? StartActivityIntentAction)?.intent?.toWidgetRequest()
+    }
+
+    private fun opening(request: WidgetRequest) =
+        GlanceNodeMatcher<MappedNode>("opens $request") { requestOf(it.value.emittable) == request }
+
+    private val opensSomething = GlanceNodeMatcher<MappedNode>("opens a request") { requestOf(it.value.emittable) != null }
 
     @Test
     fun theContentOfALoadedModelShowsEveryWidgetRowAndNoSubtaskOrDoneTask() {
@@ -50,5 +107,89 @@ class TasksWidgetContentTest {
                 onNode(hasTextEqualTo(text)).assertDoesNotExist()
             }
         }
+    }
+
+    @Test
+    fun inRegularARowShowsItsTextItsTagsAndItsOpenSubtaskCounter() = render(regular, withSubtasks) {
+        for (text in listOf("llamar a Ana", "TRABAJO", "2 subtareas", "una sub", "1 subtarea", "sola")) {
+            onNode(hasTextEqualTo(text)).assertExists()
+        }
+        // Two counters only: a row with no open subtask has none.
+        onAllNodes(hasText("subtarea")).assertCountEquals(2)
+        onNode(hasContentDescriptionEqualTo("llamar a Ana, Pendiente, TRABAJO, 2 subtareas")).assertExists()
+        onNode(hasContentDescriptionEqualTo("una sub, Pendiente, 1 subtarea")).assertExists()
+        onNode(hasContentDescriptionEqualTo("sola, Pendiente")).assertExists()
+    }
+
+    @Test
+    fun inCompactARowShowsItsTextOnly() = render(compact, withSubtasks) {
+        for (text in listOf("llamar a Ana", "una sub", "sola")) onNode(hasTextEqualTo(text)).assertExists()
+        onNode(hasTextEqualTo("TRABAJO")).assertDoesNotExist()
+        onAllNodes(hasText("subtarea")).assertCountEquals(0)
+        onNode(hasContentDescriptionEqualTo("llamar a Ana, Pendiente")).assertExists()
+        onNode(hasContentDescriptionEqualTo("una sub, Pendiente")).assertExists()
+        onNode(hasContentDescriptionEqualTo("llamar a Ana, Pendiente, TRABAJO, 2 subtareas")).assertDoesNotExist()
+    }
+
+    @Test
+    fun aTallWidgetHasTheRegularLayout() = render(tall, withSubtasks) {
+        onNode(hasTextEqualTo("TRABAJO")).assertExists()
+        onNode(hasTextEqualTo("2 subtareas")).assertExists()
+        onNode(hasContentDescriptionEqualTo("llamar a Ana, Pendiente, TRABAJO, 2 subtareas")).assertExists()
+    }
+
+    @Test
+    fun withEightTasksFiveRowsShowAndThenPlusThreeMore() = render(regular, tasks(8)) {
+        onAllNodes(hasContentDescriptionEqualTo("Marcar como hecha")).assertCountEquals(5)
+        for (n in 1..5) onNode(hasTextEqualTo("t$n")).assertExists()
+        for (n in 6..8) onNode(hasTextEqualTo("t$n")).assertDoesNotExist()
+        onNode(hasTextEqualTo("+3 más")).assertExists()
+        onNode(hasContentDescriptionEqualTo("Ver 3 pendientes más")).assertExists()
+            .assert(opening(WidgetRequest.Pending))
+    }
+
+    @Test
+    fun withSixTasksTheLastLineIsPlusOneMore() = render(compact, tasks(6)) {
+        onNode(hasTextEqualTo("+1 más")).assertExists()
+        onNode(hasContentDescriptionEqualTo("Ver 1 pendiente más")).assertExists().assert(opening(WidgetRequest.Pending))
+    }
+
+    @Test
+    fun withFiveTasksThereIsNoMoreLine() = render(regular, tasks(5)) {
+        onAllNodes(hasContentDescriptionEqualTo("Marcar como hecha")).assertCountEquals(5)
+        onAllNodes(hasText("más")).assertCountEquals(0)
+        onAllNodes(opening(WidgetRequest.Pending)).assertCountEquals(0)
+    }
+
+    @Test
+    fun thePlusOpensCreateEachRowOpensItsTaskAndTheRingOpensNothing() {
+        val snapshot = withSubtasks
+        val regularDescriptions = listOf("llamar a Ana, Pendiente, TRABAJO, 2 subtareas", "una sub, Pendiente, 1 subtarea", "sola, Pendiente")
+        for (size in listOf(regular, compact)) render(size, snapshot) {
+            onNode(hasContentDescriptionEqualTo("Agregar")).assertExists().assert(opening(WidgetRequest.Create))
+            snapshot.rows.forEachIndexed { i, row ->
+                val description = if (size == compact) "${row.text}, Pendiente" else regularDescriptions[i]
+                onNode(hasContentDescriptionEqualTo(description)).assertExists().assert(opening(WidgetRequest.Task(row.key)))
+                // The row's target is outside the circle target.
+                onNode(opening(WidgetRequest.Task(row.key)).and(hasAnyDescendant(hasContentDescriptionEqualTo("Marcar como hecha"))))
+                    .assertDoesNotExist()
+            }
+            onAllNodes(opening(WidgetRequest.Task(snapshot.rows.first().key))).assertCountEquals(1)
+            val rings = onAllNodes(hasContentDescriptionEqualTo("Marcar como hecha"))
+            rings.assertCountEquals(snapshot.rows.size)
+            onAllNodes(hasContentDescriptionEqualTo("Marcar como hecha").and(opensSomething)).assertCountEquals(0)
+        }
+    }
+
+    @Test
+    fun compactIsTwoByTwoAndAnyLargerSizeIsRegular() {
+        assertTrue(WidgetSizes.isCompact(DpSize(110.dp, 110.dp)))
+        for (size in listOf(DpSize(180.dp, 110.dp), DpSize(110.dp, 180.dp), DpSize(250.dp, 250.dp), DpSize(400.dp, 110.dp), DpSize(110.dp, 400.dp))) {
+            assertFalse("$size", WidgetSizes.isCompact(size))
+        }
+        assertEquals(
+            setOf(WidgetSizes.Compact, WidgetSizes.RegularWide, WidgetSizes.RegularTall),
+            (TasksWidget().sizeMode as? SizeMode.Responsive)?.sizes,
+        )
     }
 }
