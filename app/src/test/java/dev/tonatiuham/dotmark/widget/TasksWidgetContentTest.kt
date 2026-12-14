@@ -72,7 +72,7 @@ class TasksWidgetContentTest {
         runGlanceAppWidgetUnitTest {
             setContext(RuntimeEnvironment.getApplication())
             setAppWidgetSize(size)
-            provideComposable { WidgetContent(snapshot, AppSettings()) }
+            provideComposable { WidgetContent(snapshot, WidgetPalette.of(AppSettings())) }
             block()
         }
 
@@ -102,7 +102,7 @@ class TasksWidgetContentTest {
         runGlanceAppWidgetUnitTest {
             setContext(RuntimeEnvironment.getApplication())
             setAppWidgetSize(DpSize(180.dp, 110.dp))
-            provideComposable { WidgetContent(snapshot, AppSettings()) }
+            provideComposable { WidgetContent(snapshot, WidgetPalette.of(AppSettings())) }
 
             for (text in listOf("segunda", "primera")) onNode(hasTextEqualTo(text)).assertExists()
             for (text in listOf("subtarea de la segunda", "terminada", "sub de la terminada", "nota del día")) {

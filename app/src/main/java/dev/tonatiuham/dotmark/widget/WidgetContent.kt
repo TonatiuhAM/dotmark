@@ -1,7 +1,6 @@
 package dev.tonatiuham.dotmark.widget
 
 import android.content.Context
-import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,19 +34,21 @@ import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import dev.tonatiuham.dotmark.R
 import dev.tonatiuham.dotmark.core.model.TaskState
+import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.projection.WidgetMessage
 import dev.tonatiuham.dotmark.domain.projection.WidgetRow
 import dev.tonatiuham.dotmark.domain.projection.WidgetSnapshot
-import dev.tonatiuham.dotmark.domain.settings.AppSettings
-import dev.tonatiuham.dotmark.domain.settings.ThemeMode
 import dev.tonatiuham.dotmark.domain.tags.tagAccent
 import dev.tonatiuham.dotmark.ui.components.DESCRIPTION_MARK_DONE
 import dev.tonatiuham.dotmark.ui.components.stateName
 import dev.tonatiuham.dotmark.ui.layout.DESCRIPTION_ADD
+import dev.tonatiuham.dotmark.ui.lists.emptyBody
+import dev.tonatiuham.dotmark.ui.lists.emptyHeading
+import dev.tonatiuham.dotmark.ui.states.NOT_FOUND_HEADING
+import dev.tonatiuham.dotmark.ui.states.NO_PERMISSION_HEADING
 import dev.tonatiuham.dotmark.ui.theme.color
-import dev.tonatiuham.dotmark.ui.theme.dotmarkColors
 import java.util.Locale
 
 // The approved copy of the widget (UI-SPEC "Copywriting Contract" and its TalkBack table, ADR-258).
@@ -87,62 +88,109 @@ private val PillCorner = 8.dp
 private val CounterTop = 4.dp
 
 /**
- * The widget's Glance content (spec 12 §2 to §4, ADR-258, UI-SPEC "Screens and Layout Contract"): a full-size panel in the
- * app's panel colour ([dev.tonatiuham.dotmark.ui.theme.DotmarkColors.glassUnderlay], solid, D-01) with the system widget
- * corner radius; a top strip holding only the accent "+" at the end (D-02, not mirrored, ADR-258); then the rows, flat on
- * the panel (P-14), and «+N más» when there are more (D-06). The layout follows the size (D-07): Compact is one line per
- * task, Regular up to two lines with the tag pills and the counter. Every tap that opens the app is a [WidgetRequest]
- * intent. Glance composables only (research Pitfall 1). The theme is the stored one; AUTOMATIC reads the context's night
- * mode for now.
+ * The widget's Glance content (spec 12 §2 to §4 and §6, ADR-258, UI-SPEC "Screens and Layout Contract" and "States"): a
+ * full-size panel in the app's panel colour (solid, D-01) with the system widget corner radius. With a file, a top strip
+ * holding only the accent "+" at the end (D-02, not mirrored, ADR-258), then the rows, flat on the panel (P-14), and «+N
+ * más» when there are more (D-06); with no open task, the empty state; while the file is first read, the strip alone
+ * (P-13). Without a file to show, the message of its state and «Abrir dotmark», with no "+", the whole panel opening the
+ * app (P-12, R-5). The layout follows the size (D-07): Compact is one line per task, Regular up to two lines with the tag
+ * pills and the counter. Every tap that opens the app is a [WidgetRequest] intent. Glance composables only (research
+ * Pitfall 1).
  */
 @Composable
-fun WidgetContent(snapshot: WidgetSnapshot, settings: AppSettings) {
+fun WidgetContent(snapshot: WidgetSnapshot, palette: WidgetPalette) {
     val context = LocalContext.current
     val compact = WidgetSizes.isCompact(LocalSize.current)
-    val dark = when (settings.themeMode) {
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-        ThemeMode.AUTOMATIC ->
-            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    }
-    val colors = dotmarkColors(dark, settings.accent)
-    val palette = Palette(
-        accent = ColorProvider(colors.accent),
-        onAccent = ColorProvider(colors.onAccent),
-        overlay = ColorProvider(colors.overlay),
-        textPrimary = ColorProvider(colors.textPrimary),
-        textSecondary = ColorProvider(colors.textSecondary),
-    )
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .appWidgetBackground()
-            .background(colors.glassUnderlay)
-            .cornerRadius(android.R.dimen.system_app_widget_background_radius)
-            .padding(PanelPadding),
-    ) {
-        if (snapshot is WidgetSnapshot.Tasks) {
+    val panel = GlanceModifier
+        .fillMaxSize()
+        .appWidgetBackground()
+        .background(palette.panel)
+        .cornerRadius(android.R.dimen.system_app_widget_background_radius)
+        .padding(PanelPadding)
+    when (snapshot) {
+        is WidgetSnapshot.Message -> MessagePanel(context, messageOf(snapshot.kind), compact, palette, panel)
+        WidgetSnapshot.Loading -> Column(modifier = panel) { TopStrip(context, palette) }
+        is WidgetSnapshot.Tasks -> Column(modifier = panel) {
             TopStrip(context, palette)
-            LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                items(snapshot.rows, itemId = { stableId(it.key) }) { row -> TaskRow(context, row, compact, palette) }
-                if (snapshot.overflow > 0) item(itemId = OVERFLOW_ITEM_ID) { MoreRow(context, snapshot.overflow, palette) }
+            if (snapshot.rows.isEmpty()) {
+                EmptyState(compact, palette)
+            } else {
+                LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+                    items(snapshot.rows, itemId = { stableId(it.key) }) { row -> TaskRow(context, row, compact, palette) }
+                    if (snapshot.overflow > 0) item(itemId = OVERFLOW_ITEM_ID) { MoreRow(context, snapshot.overflow, palette) }
+                }
             }
         }
     }
 }
 
-/** The colours the widget draws with. */
-private class Palette(
-    val accent: ColorProvider,
-    val onAccent: ColorProvider,
-    val overlay: ColorProvider,
-    val textPrimary: ColorProvider,
-    val textSecondary: ColorProvider,
-)
+/** The text of each message (spec 12 §6, ADR-258): the app's own headings where it has one, the approved copy otherwise. */
+internal fun messageOf(kind: WidgetMessage): String = when (kind) {
+    WidgetMessage.NO_FILE -> NO_FILE_MESSAGE
+    WidgetMessage.NO_PERMISSION -> NO_PERMISSION_HEADING
+    WidgetMessage.NOT_FOUND -> NOT_FOUND_HEADING
+    WidgetMessage.READ_FAILED -> READ_FAILED_MESSAGE
+    WidgetMessage.READ_ONLY -> READ_ONLY_MESSAGE
+}
+
+internal const val NO_FILE_MESSAGE = "Elige tu archivo .md para ver tus pendientes"
+internal const val READ_FAILED_MESSAGE = "No se pudo leer el archivo"
+internal const val READ_ONLY_MESSAGE = "El archivo solo se puede leer"
+
+/** The action under every message; the whole widget is its target. */
+internal const val OPEN_APP_ACTION = "Abrir dotmark"
+
+/** Empty and message texts: two lines in Compact, three in Regular, cut with «…» (UI-SPEC "Typography"). */
+private fun stateLines(compact: Boolean): Int = if (compact) 2 else 3
+
+/**
+ * A message (P-12): no strip and no "+", because the composer cannot write without a file. The message and, 4 dp below,
+ * «Abrir dotmark», start-aligned and centred in the panel, which is one target that opens the app on its own state screen.
+ */
+@Composable
+private fun MessagePanel(context: Context, message: String, compact: Boolean, palette: WidgetPalette, panel: GlanceModifier) {
+    Column(
+        modifier = panel
+            .clickable(actionStartActivity(WidgetRequest.Open.toIntent(context)))
+            .semantics { contentDescription = "$message. $OPEN_APP_ACTION" },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.Start,
+    ) {
+        Column(modifier = GlanceModifier.fillMaxWidth().padding(horizontal = TextInset)) {
+            Text(text = message, style = TextStyle(color = palette.textPrimary, fontSize = 16.sp), maxLines = stateLines(compact))
+            Text(
+                text = OPEN_APP_ACTION,
+                style = TextStyle(color = palette.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                modifier = GlanceModifier.padding(top = CounterTop),
+            )
+        }
+    }
+}
+
+/** No open task (spec 12 §6): the app's empty heading and body under the "+", not a target themselves. */
+@Composable
+private fun EmptyState(compact: Boolean, palette: WidgetPalette) {
+    Column(modifier = GlanceModifier.fillMaxWidth().padding(horizontal = TextInset)) {
+        Text(
+            text = emptyHeading(ListScreen.PENDIENTES),
+            style = TextStyle(color = palette.textPrimary, fontSize = 16.sp),
+            maxLines = stateLines(compact),
+        )
+        emptyBody(ListScreen.PENDIENTES)?.let {
+            Text(
+                text = it,
+                style = TextStyle(color = palette.textSecondary, fontSize = 16.sp),
+                maxLines = stateLines(compact),
+                modifier = GlanceModifier.padding(top = CounterTop),
+            )
+        }
+    }
+}
 
 /** The 48 dp strip with the "+" at its end: a 40 dp accent disc with the glyph in onAccent, in a 48 dp target (P-3, P-4). */
 @Composable
-private fun TopStrip(context: Context, palette: Palette) {
+private fun TopStrip(context: Context, palette: WidgetPalette) {
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(Target),
         horizontalAlignment = Alignment.End,
@@ -176,7 +224,7 @@ private fun TopStrip(context: Context, palette: Palette) {
  * reads the row as «{texto}, Pendiente» and, in Regular, its tags and counter (spec 01 §7.1).
  */
 @Composable
-private fun TaskRow(context: Context, row: WidgetRow, compact: Boolean, palette: Palette) {
+private fun TaskRow(context: Context, row: WidgetRow, compact: Boolean, palette: WidgetPalette) {
     val parts = buildList {
         add(row.text)
         add(TaskState.PENDING.stateName())
@@ -223,7 +271,7 @@ private fun TaskRow(context: Context, row: WidgetRow, compact: Boolean, palette:
 
 /** The 48 dp circle target with the 24 dp ring tinted overlay (D-03; no system check box, ADR-258). */
 @Composable
-private fun Ring(palette: Palette) {
+private fun Ring(palette: WidgetPalette) {
     Box(
         modifier = GlanceModifier.size(Target).semantics { contentDescription = DESCRIPTION_MARK_DONE },
         contentAlignment = Alignment.Center,
@@ -239,7 +287,7 @@ private fun Ring(palette: Palette) {
 
 /** The tag pills in one row that does not wrap; what does not fit is cut at the end (P-8). Pills only, never the accent. */
 @Composable
-private fun Pills(tags: List<String>, palette: Palette) {
+private fun Pills(tags: List<String>, palette: WidgetPalette) {
     Row(modifier = GlanceModifier.padding(top = PillsTop)) {
         tags.forEachIndexed { i, tag ->
             if (i > 0) Spacer(GlanceModifier.width(PillGap))
@@ -258,7 +306,7 @@ private fun Pills(tags: List<String>, palette: Palette) {
 
 /** «+N más» (D-06, P-16): a 48 dp row whose text starts with the task text, opening Pendientes. */
 @Composable
-private fun MoreRow(context: Context, count: Int, palette: Palette) {
+private fun MoreRow(context: Context, count: Int, palette: WidgetPalette) {
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()

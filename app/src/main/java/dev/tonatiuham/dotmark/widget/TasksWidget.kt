@@ -31,7 +31,7 @@ class TasksWidget : GlanceAppWidget() {
             val state by container.repository.state.collectAsState()
             val settingsFlow = remember { container.preferences.settings() }
             val settings by settingsFlow.collectAsState(initial = firstSettings)
-            WidgetContent(WidgetTasks.contentOf(state, settings.showNotes), settings)
+            WidgetContent(WidgetTasks.contentOf(state, settings.showNotes), WidgetPalette.of(settings))
         }
     }
 }
