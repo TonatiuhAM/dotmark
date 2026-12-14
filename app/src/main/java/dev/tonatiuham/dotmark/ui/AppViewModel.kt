@@ -48,6 +48,7 @@ import dev.tonatiuham.dotmark.ui.settings.activePathOf
 import dev.tonatiuham.dotmark.ui.settings.applyPickedFile
 import dev.tonatiuham.dotmark.ui.sheets.ComposerMode
 import dev.tonatiuham.dotmark.ui.sheets.SheetDrafts
+import dev.tonatiuham.dotmark.widget.WidgetRequest
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1062,6 +1063,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _screen.value = screen
         _menuOpen.value = false
     }
+
+    fun onWidgetRequest(request: WidgetRequest) = Unit
 
     /** "Ritual de migración" of the "Más" popover and of the sidebar's "Pantallas" (spec 17 §3.2, §3.3). */
     fun openRitual() = navigate(Screen.Ritual)
