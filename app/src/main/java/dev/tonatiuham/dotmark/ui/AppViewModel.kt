@@ -1065,6 +1065,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _menuOpen.value = false
     }
 
+    val scrollTarget: StateFlow<String?> = MutableStateFlow(null)
+
+    fun scrollTargetHandled() = Unit
+
     /** The widget request still waiting for the file, if any: a newer one replaces it. */
     private var widgetRequest: Job? = null
 
