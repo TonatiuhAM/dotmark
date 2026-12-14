@@ -120,4 +120,4 @@ Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se v
 
 ## 9. Estado
 - **Estado:** Implementado, salvo un criterio de §7: «Los cambios de notificaciones las reprograman», que llega con las notificaciones (fase 6 del [roadmap](roadmap.md); Phase 7 de la planificación) (ADR-257). El deslizamiento del resaltado del archivo reciente se vio en el Fold el 2026-12-13. (El rediseño de §4.1 se aprobó e implementó el 2026-12-11 y se vio en el Fold ese día, ADR-249.)
-- **Última actualización:** 2026-12-12
+- **Última actualización:** 2026-12-13
