@@ -330,7 +330,7 @@ Plans:
   2. Ticking a task's checkbox marks it done without opening the app and the task disappears immediately; if the write is discarded by the verified pipeline the task reappears.
   3. The widget's add button opens the app on the composer; tapping a task opens Pendientes scrolled to that task with a brief highlight; with no permission or file the widget says so and opens initial setup; with no pending tasks it shows an empty state with the add button.
   4. The widget refreshes after any write, when the app opens or returns, when the active file is switched and on external changes detected while the app is open; with the app closed it may show the last known state.
-**Plans**: 6/9 plans executed (06-01 and 06-08 are not autonomous: they need the Z Fold over adb and a person, on the journal copy only; 06-01 is the Glance spike and the phase's tracer; 06-09 closes the specs after the device review)
+**Plans**: 7/9 plans executed (06-01 and 06-08 are not autonomous: they need the Z Fold over adb and a person, on the journal copy only; 06-01 is the Glance spike and the phase's tracer; 06-09 closes the specs after the device review)
 **UI hint**: yes
 
 Plans:
@@ -347,7 +347,7 @@ Plans:
 - [x] 06-06-PLAN.md — Refresh: one in-process collector on the repository state and settings, the refresh on resume, widget/ under the no-logging guard (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 06-07-PLAN.md — The tick: done glyph, fresh re-find of the drawn line, the app's use case on its own undo stack, byte-for-byte and stale-file tests (wave 4)
+- [x] 06-07-PLAN.md — The tick: done glyph, fresh re-find of the drawn line, the app's use case on its own undo stack, byte-for-byte and stale-file tests (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 06-08-PLAN.md — Device review on the Z Fold: sizes, themes, ticks, taps, highlight, readings and proposed values (needs the user) (wave 5)
@@ -394,6 +394,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 | 3. Insertion and Atomic File I/O | 12/12 | Complete    | 2026-12-04 |
 | 4. Outer-Screen App | 22/22 | Complete    | 2026-12-05 |
 | 5. Inner Screen | 17/17 | Complete    | 2026-12-08 |
-| 6. Widget | 6/9 | In Progress | - |
+| 6. Widget | 7/9 | In Progress | - |
 | 7. Quick Entry, Notifications and DeX | 0/TBD | Not started | - |
 | 8. Frosted Glass and Visual Polish | 0/TBD | Not started | - |

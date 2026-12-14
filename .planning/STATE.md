@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 6
 current_phase_name: Widget
-current_plan: 7
+current_plan: 8
 status: executing
-stopped_at: Completed 06-06-PLAN.md (commits 9bd65be..fdd9127, gate 2515/1 flaky morph, rerun 340/0)
-last_updated: "2026-12-14T05:21:15.448Z"
+stopped_at: Completed 06-07-PLAN.md (commits 28708bf..12b7e16, gate 2537/0)
+last_updated: "2026-12-14T05:34:51.835Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 05.1 complete, transitioned to Phase 6
-state_head: cc6ae548a9cbc5c9d5a61408ca5f4260294b93d2
+state_head: b16d0232ac3a84bb9bccc7caeac406e4fe541037
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 108
-  completed_plans: 105
+  completed_plans: 106
   percent: 56
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 6 — Widget
-Current Plan: 7
+Current Plan: 8
 Total Plans in Phase: 9
 Status: Ready to execute
 Last activity: 2026-12-13 — Phase 05.1 complete, transitioned to Phase 6
@@ -163,6 +163,7 @@ Progress: [██████░░░░] 56%
 | Phase 06 P04 | 26min | 2 tasks | 9 files |
 | Phase 06 P05 | 17 min | 2 tasks | 8 files |
 | Phase 06 P06 | 11 min | 2 tasks | 6 files |
+| Phase 06 P07 | 11 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -335,6 +336,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-05: «+N más» is the last item of the widget's LazyColumn; at exactly 110x110 dp only one full row fits under the strip (P-4/P-6 to judge on the Fold in 06-08)
 - [Phase 06]: 06-06: the widget refresher is one in-process collector on repository.state and the settings (distinct on widget content, theme, accent, showNotes), plus a refresh on every resume; reading A14 of ADR-062 (no service, alarm or periodic work) to record in the 06-09 closeout ADR
 - [Phase 06]: 06-06: a failed widget update is dropped (WidgetUpdater.refreshOrSkip, cancellation rethrown) in the refresher and on resume; the next change or resume pushes again
+- [Phase 06]: 06-07: a widget tick re-finds the drawn anchor on a fresh read and writes only a pending task found there, through widgetTaskUseCases (the app's use case on its own UndoStack, research A9); a Found line that is not pending is MISSING, so the widget never un-ticks
+- [Phase 06]: 06-07: the done glyph stays at least 250 ms for every tick outcome (not only on a write); WidgetTick.run rethrows after its finally render, and Glance's goAsync logs a throwing ActionCallback without crashing
 
 ### Pending Todos
 
@@ -365,6 +368,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T05:21:06.183Z
-Stopped at: Completed 06-06-PLAN.md (commits 9bd65be..fdd9127, gate 2515/1 flaky morph, rerun 340/0)
+Last session: 2026-12-14T05:34:50.967Z
+Stopped at: Completed 06-07-PLAN.md (commits 28708bf..12b7e16, gate 2537/0)
 Resume file: None
