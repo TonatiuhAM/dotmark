@@ -378,8 +378,11 @@ class WidgetRequestUiTest {
     @Test
     fun mainActivityHandlesAPendingRequestThatArrivesWhileItIsOpen() {
         activeJournal("- [ ] uno")
-        ActivityScenario.launch<MainActivity>(launcher()).let { scenario ->
+        // Opened from the widget's message, so the intent the activity keeps still matches the scenario's (ActivityScenario
+        // tracks its activity by Intent.filterEquals, and a launcher intent would not match the widget's action).
+        ActivityScenario.launch<MainActivity>(WidgetRequest.Open.toIntent(app)).let { scenario ->
             val opened = scenario.loadedViewModel()
+            assertEquals("a message only opens the app", Screen.Home, opened.screen.value)
             onUi { opened.navigate(Screen.Settings) }
             rule.waitForIdle()
 
