@@ -34,6 +34,10 @@ class AppContainer(
     val taskUseCases = TaskUseCases(repository, undoStack, clock)
     val entryUseCases = EntryUseCases(repository, undoStack, clock)
 
+    /** Stub: signature only. */
+    suspend fun ensureStarted() {
+    }
+
     companion object {
         fun create(app: Application): AppContainer {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
