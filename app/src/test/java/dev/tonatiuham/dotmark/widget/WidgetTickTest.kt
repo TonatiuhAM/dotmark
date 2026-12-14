@@ -14,6 +14,9 @@ import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.projection.WidgetSnapshot
 import dev.tonatiuham.dotmark.domain.projection.WidgetTaskRef
 import dev.tonatiuham.dotmark.domain.projection.WidgetTasks
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -23,6 +26,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.nio.file.Path
 import java.time.LocalDate
 
 /**
@@ -77,13 +81,25 @@ class WidgetTickTest {
     private class Renders(private val container: AppContainer) {
         val seen = ArrayList<Set<String>>()
 
+        /** When each render came, from the monotonic clock. */
+        val at = ArrayList<Long>()
+
         fun render() {
+            at += System.nanoTime()
             seen += container.widgetTicks.keys.value
         }
     }
 
-    private fun tick(container: AppContainer, ref: WidgetTaskRef, renders: Renders = Renders(container)): WidgetTickOutcome =
-        runBlocking { WidgetTick.run(container, ref, render = { renders.render() }, glyphMillis = 0) }
+    private fun tick(
+        container: AppContainer,
+        ref: WidgetTaskRef,
+        renders: Renders = Renders(container),
+        glyphMillis: Long = 0,
+    ): WidgetTickOutcome = runBlocking { WidgetTick.run(container, ref, render = { renders.render() }, glyphMillis = glyphMillis) }
+
+    /** Syncthing rewrites the journal while the app is closed: nothing tells the repository, the widget keeps its picture. */
+    private fun rewrittenOutside(file: File, lines: List<String>): ByteArray =
+        bytesOf(lines).also { file.writeBytes(it) }
 
     /** Only line [line] of the file differs, in place. */
     private fun assertOnlyLineChanged(before: ByteArray, after: ByteArray, vararg line: Int) {
@@ -228,6 +244,140 @@ class WidgetTickTest {
         assertEquals(WidgetTickOutcome.NOT_LOADED, outcome)
         assertEquals(RepositoryState.NoPermission, container.repository.state.value)
         assertArrayEquals(before, file.readBytes())
+    }
+
+    // ---- a widget drawn before the file changed (research Pitfall 2, T-06-24, T-06-06) ----
+
+    @Test
+    fun withLinesAddedAboveTheDrawnTaskIsStillTheOneTicked() {
+        val file = newJournal(bytesOf(journal("- [ ] a", "- [ ] b")))
+        val container = opened(file)
+        val ref = drawn(container, "b")
+        val stale = rewrittenOutside(file, journal("- [ ] nueva", "- [ ] otra", "- [ ] a", "- [ ] b"))
+
+        assertEquals(WidgetTickOutcome.WRITTEN, tick(container, ref))
+
+        assertArrayEquals(bytesOf(journal("- [ ] nueva", "- [ ] otra", "- [ ] a", "- [x] b")), file.readBytes())
+        assertOnlyLineChanged(stale, file.readBytes(), 6)
+    }
+
+    /** Drawn from [drawnLines], the [text] row is ticked after the file became [nowLines]: nothing is written. */
+    private fun assertLeftAsItIs(drawnLines: List<String>, text: String, nowLines: List<String>, nth: Int = 0) {
+        val file = newJournal(bytesOf(drawnLines))
+        val container = opened(file)
+        val ref = drawn(container, text, nth)
+        val stale = rewrittenOutside(file, nowLines)
+        val renders = Renders(container)
+
+        val outcome = tick(container, ref, renders)
+
+        assertEquals(nowLines.toString(), WidgetTickOutcome.MISSING, outcome)
+        assertArrayEquals(nowLines.toString(), stale, file.readBytes())
+        assertEquals(emptySet<String>(), container.widgetTicks.keys.value)
+        assertEquals(listOf(setOf(ref.key), emptySet()), renders.seen)
+    }
+
+    @Test
+    fun anEditedTaskIsLeftAsItIs() {
+        assertLeftAsItIs(journal("- [ ] a", "- [ ] b"), "b", journal("- [ ] a", "- [ ] b editada"))
+    }
+
+    @Test
+    fun aDeletedTaskIsLeftAsItIs() {
+        assertLeftAsItIs(journal("- [ ] a", "- [ ] b", "- [ ] c"), "b", journal("- [ ] a", "- [ ] c"))
+    }
+
+    @Test
+    fun aThirdIdenticalLineTheSameDayLeavesBothAsTheyAre() {
+        val drawnLines = journal("- [ ] igual", "- [ ] otra", "- [ ] igual")
+        val now = journal("- [ ] igual", "- [ ] otra", "- [ ] igual", "- [ ] igual")
+        assertLeftAsItIs(drawnLines, "igual", now, nth = 0)
+        assertLeftAsItIs(drawnLines, "igual", now, nth = 1)
+    }
+
+    @Test
+    fun aSubtaskAddedRemovedOrTickedLeavesTheParentAsItIs() {
+        val drawnLines = journal("- [ ] p", "\t- [ ] uno", "\t- [ ] dos", "- [ ] siguiente")
+        assertLeftAsItIs(drawnLines, "p", journal("- [ ] p", "\t- [ ] uno", "\t- [ ] dos", "\t- [ ] tres", "- [ ] siguiente"))
+        assertLeftAsItIs(drawnLines, "p", journal("- [ ] p", "\t- [ ] uno", "- [ ] siguiente"))
+        assertLeftAsItIs(drawnLines, "p", journal("- [ ] p", "\t- [x] uno", "\t- [ ] dos", "- [ ] siguiente"))
+    }
+
+    @Test
+    fun aTaskAlreadyTickedInTheEditorIsNotUnticked() {
+        assertLeftAsItIs(journal("- [ ] a", "- [ ] b"), "b", journal("- [ ] a", "- [x] b"))
+    }
+
+    // ---- the ticking set, the renders and the glyph (D-08, UI-SPEC P-7) ----
+
+    @Test
+    fun theKeyIsTickingAtTheFirstRenderAndGoneAtTheFinalOne() {
+        val file = newJournal(bytesOf(journal("- [ ] a")))
+        val container = opened(file)
+        val ref = drawn(container, "a")
+        val renders = Renders(container)
+
+        tick(container, ref, renders)
+
+        assertEquals(listOf(setOf(ref.key), emptySet()), renders.seen)
+        assertEquals(emptySet<String>(), container.widgetTicks.keys.value)
+    }
+
+    /** A disk that fails in a way the pipeline does not expect: the write throws, nothing reaches the file. */
+    private class ThrowingWrites(private val real: FileOps = NioFileOps()) : FileOps by real {
+        override fun writeNew(path: Path, bytes: ByteArray): Unit = throw IllegalStateException("the disk went away")
+    }
+
+    @Test
+    fun whenTheUseCaseThrowsTheTaskStillComesBack() {
+        val before = bytesOf(journal("- [ ] a"))
+        val file = newJournal(before)
+        val prefs = InMemoryPreferencesStore()
+        val ref = drawn(opened(file, prefs), "a")
+        val container = process(prefs, ops = ThrowingWrites())
+        val renders = Renders(container)
+
+        val thrown = runCatching { tick(container, ref, renders) }.exceptionOrNull()
+
+        assertTrue("expected the failure to reach the caller, got $thrown", thrown is IllegalStateException)
+        assertEquals(listOf(setOf(ref.key), emptySet()), renders.seen)
+        assertEquals(emptySet<String>(), container.widgetTicks.keys.value)
+        assertArrayEquals(before, file.readBytes())
+    }
+
+    @Test
+    fun theDoneGlyphShowsAtLeastItsMinimumTime() {
+        val file = newJournal(bytesOf(journal("- [ ] a")))
+        val container = opened(file)
+        val renders = Renders(container)
+
+        tick(container, drawn(container, "a"), renders, glyphMillis = WidgetTick.DONE_GLYPH_MIN_MS)
+
+        assertEquals(2, renders.at.size)
+        val shownMillis = (renders.at[1] - renders.at[0]) / 1_000_000
+        assertTrue("the glyph showed $shownMillis ms", shownMillis >= 250)
+    }
+
+    // ---- a widget tick and an app tap at once (T-06-08) ----
+
+    @Test
+    fun aWidgetTickAndAnAppTapTogetherBothWrite() {
+        repeat(10) { round ->
+            val file = newJournal(bytesOf(journal("- [ ] a", "- [ ] b", "- [ ] c")))
+            val container = opened(file)
+            val ref = drawn(container, "a")
+            val rendered = loadedModel(container)
+            val b = indexOf(container, "- [ ] b")
+
+            runBlocking {
+                coroutineScope {
+                    launch(Dispatchers.Default) { WidgetTick.run(container, ref, render = {}, glyphMillis = 0) }
+                    launch(Dispatchers.Default) { container.taskUseCases.toggleDone(rendered, b) }
+                }
+            }
+
+            assertArrayEquals("round $round", bytesOf(journal("- [x] a", "- [x] b", "- [ ] c")), file.readBytes())
+        }
     }
 
     private companion object {
