@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import dev.tonatiuham.dotmark.DotmarkApp
 import dev.tonatiuham.dotmark.domain.projection.WidgetTasks
@@ -18,6 +19,9 @@ import kotlinx.coroutines.flow.first
  * live session follows them (research Pattern 5). It never touches the file and never writes.
  */
 class TasksWidget : GlanceAppWidget() {
+    /** Compact at 2x2 and Regular at any larger size (D-07); the content reads the bucket from `LocalSize`. */
+    override val sizeMode: SizeMode = WidgetSizes.Responsive
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val container = (context.applicationContext as DotmarkApp).container
         container.ensureStarted()
