@@ -18,8 +18,11 @@ sealed interface WidgetSnapshot {
 /** One message per repository state without a model (spec 12 §6, ADR-258). */
 enum class WidgetMessage { NO_FILE, NO_PERMISSION, NOT_FOUND, READ_FAILED, READ_ONLY }
 
-/** One task of the widget: the row key of the home's projection (D-10 needs it to find the row) and its text. */
-data class WidgetRow(val key: String, val text: String)
+/**
+ * One task of the widget: the row key of the home's projection (D-10 needs it to find the row), its text, its tags as the
+ * projection has them, and how many of its subtasks are open (D-04).
+ */
+data class WidgetRow(val key: String, val text: String, val tags: List<String>, val pendingSubtasks: Int)
 
 /**
  * The widget's projection (D-05, ADR-258): the rows of the home's own Pendientes block, never a second sort or filter, so
@@ -43,7 +46,7 @@ object WidgetTasks {
             val rows = pending.rows
                 .filter { it.depth == 0 && it.kind == RowKind.Task(TaskState.PENDING) && !it.isContext }
                 .take(MAX_ROWS)
-                .map { WidgetRow(it.key, it.text) }
+                .map { WidgetRow(it.key, it.text, tags = emptyList(), pendingSubtasks = 0) }
             WidgetSnapshot.Tasks(rows, overflow = 0)
         }
     }
