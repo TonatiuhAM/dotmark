@@ -4,16 +4,16 @@ current_phase: 6
 current_phase_name: Widget
 current_plan: Not started
 status: planning
-stopped_at: Completed 06-03-PLAN.md (commits 0b9ec89..991f84f, gate 2450/0)
-last_updated: "2026-12-14T04:07:56.252Z"
+stopped_at: Completed 06-02-PLAN.md (commits bdfb16b..f19159f, gate 2474/0)
+last_updated: "2026-12-14T04:19:15.178Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 05.1 complete, transitioned to Phase 6
-state_head: 55b6556808175a5b26f55d91ea0983be31add045
+state_head: 3f096cd1967252160f504a1d0ac5e9c816712a5d
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 108
-  completed_plans: 101
+  completed_plans: 102
   percent: 56
 ---
 
@@ -159,6 +159,7 @@ Progress: [██████░░░░] 56%
 | Phase 05.1 P15 | 2026-12-12 | 4 tasks | 16 files |
 | Phase 06 P01 | 15 min | 1 tasks | 14 files |
 | Phase 06 P03 | 35min | 2 tasks | 6 files |
+| Phase 06 P02 | 8 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -323,6 +324,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-01: AppContainer.ensureStarted starts the repository under its own Mutex only while Loading; the widget reads state and settings inside provideContent
 - [Phase 06]: 06-03: widget requests only navigate: WidgetRequest intent (explicit MainActivity, fixed action, kind and row key as extras, CLEAR_TOP|SINGLE_TOP), handed over once (fresh launch or onNewIntent), acted on only once the repository is Loaded
 - [Phase 06]: 06-03: a widget task clears the Pendientes filter only when that filter hides its row (filteredBy, context rows count as shown); group-by-tag stays; a stale key or Pending leaves scrollTarget null
+- [Phase 06]: 06-02: widget rows carry tags (projection's), the count of direct [ ] subtasks only (ADR-037 reading, for the closeout ADR) and the overflow; order and keys stay homeBlocks over Projections.pendientes
+- [Phase 06]: 06-02: a widget tap carries WidgetTaskRef (render-time LineAnchor with descendants + row key) as one versioned length-prefixed string; decode is null or the exact reference and never throws; matching is Anchors.find
 
 ### Pending Todos
 
@@ -353,6 +356,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T04:07:54.969Z
-Stopped at: Completed 06-03-PLAN.md (commits 0b9ec89..991f84f, gate 2450/0)
+Last session: 2026-12-14T04:19:05.447Z
+Stopped at: Completed 06-02-PLAN.md (commits bdfb16b..f19159f, gate 2474/0)
 Resume file: None

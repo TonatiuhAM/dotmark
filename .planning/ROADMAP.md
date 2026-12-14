@@ -330,7 +330,7 @@ Plans:
   2. Ticking a task's checkbox marks it done without opening the app and the task disappears immediately; if the write is discarded by the verified pipeline the task reappears.
   3. The widget's add button opens the app on the composer; tapping a task opens Pendientes scrolled to that task with a brief highlight; with no permission or file the widget says so and opens initial setup; with no pending tasks it shows an empty state with the add button.
   4. The widget refreshes after any write, when the app opens or returns, when the active file is switched and on external changes detected while the app is open; with the app closed it may show the last known state.
-**Plans**: 2/9 plans executed (06-01 and 06-08 are not autonomous: they need the Z Fold over adb and a person, on the journal copy only; 06-01 is the Glance spike and the phase's tracer; 06-09 closes the specs after the device review)
+**Plans**: 3/9 plans executed (06-01 and 06-08 are not autonomous: they need the Z Fold over adb and a person, on the journal copy only; 06-01 is the Glance spike and the phase's tracer; 06-09 closes the specs after the device review)
 **UI hint**: yes
 
 Plans:
@@ -339,7 +339,7 @@ Plans:
 - [x] 06-03-PLAN.md — The app side of the widget's taps: WidgetRequest intents, MainActivity hand-off once, "+" opens the composer, tasks and «+N más» open Pendientes (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 06-02-PLAN.md — Pure widget content: overflow, tags, pending subtasks, the app's keys, and the render-time tap reference with its codec (wave 2)
+- [x] 06-02-PLAN.md — Pure widget content: overflow, tags, pending subtasks, the app's keys, and the render-time tap reference with its codec (wave 2)
 - [ ] 06-04-PLAN.md — Pendientes scrolls to a task opened from the widget and flashes it once (fade 180 ms, hold 600 ms) (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -394,6 +394,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 | 3. Insertion and Atomic File I/O | 12/12 | Complete    | 2026-12-04 |
 | 4. Outer-Screen App | 22/22 | Complete    | 2026-12-05 |
 | 5. Inner Screen | 17/17 | Complete    | 2026-12-08 |
-| 6. Widget | 2/9 | In Progress | - |
+| 6. Widget | 3/9 | In Progress | - |
 | 7. Quick Entry, Notifications and DeX | 0/TBD | Not started | - |
 | 8. Frosted Glass and Visual Polish | 0/TBD | Not started | - |
