@@ -55,6 +55,7 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 | Caso | Comportamiento esperado |
 |---|---|
 | Sin permiso o archivo | Mensaje; al tocarlo, abre la configuración inicial. |
+| Archivo no encontrado, error de lectura o archivo que no es UTF-8 | Su mensaje (los textos de la app); al tocarlo, abre la app (ADR-258). |
 | Sin pendientes | Estado vacío con el botón de agregar. |
 | Checkbox con el archivo modificado por fuera | Pipeline verificado ([04](04-file-sync.md) §3.5); si se descarta, la tarea reaparece. |
 | El archivo cambió con la app cerrada | El widget muestra lo último conocido hasta abrir la app (o hasta que el widget escriba y relea). |
