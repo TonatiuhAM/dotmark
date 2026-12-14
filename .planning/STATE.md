@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 6
 current_phase_name: Widget
-current_plan: Not started
-status: planning
-stopped_at: Completed 06-04-PLAN.md (commits b34710e..dc4bed7, gate 2486/0)
-last_updated: "2026-12-14T04:47:24.830Z"
+current_plan: 6
+status: executing
+stopped_at: Completed 06-05-PLAN.md (commits 7662197..b161c2b, gate 2503/0)
+last_updated: "2026-12-14T05:08:08.309Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 05.1 complete, transitioned to Phase 6
-state_head: 253eafefcdf5dd6b6ec52c176a31d311b000b535
+state_head: 7fbe5fdc79f61d3d78427b8e039615182c0a4e9d
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 108
-  completed_plans: 103
+  completed_plans: 104
   percent: 56
 ---
 
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 6 — Widget
-Current Plan: 5
+Current Plan: 6
 Total Plans in Phase: 9
-Status: Ready to plan
+Status: Ready to execute
 Last activity: 2026-12-13 — Phase 05.1 complete, transitioned to Phase 6
 
 Progress: [██████░░░░] 56%
@@ -161,6 +161,7 @@ Progress: [██████░░░░] 56%
 | Phase 06 P03 | 35min | 2 tasks | 6 files |
 | Phase 06 P02 | 8 min | 2 tasks | 4 files |
 | Phase 06 P04 | 26min | 2 tasks | 9 files |
+| Phase 06 P05 | 17 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -329,6 +330,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-02: a widget tap carries WidgetTaskRef (render-time LineAnchor with descendants + row key) as one versioned length-prefixed string; decode is null or the exact reference and never throws; matching is Anchors.find
 - [Phase 06]: 06-04: in group-by-tag mode a task opened from the widget is reached and flashed at its first list item only (reading for the device review 06-08 and the closeout ADR 06-09)
 - [Phase 06]: 06-04: the widget target is used only when Pendientes shows the loaded model's rows made with the current view (ScreenContent.view), so a just-cleared filter is not read as 'row gone'
+- [Phase 06]: 06-05: the widget's open-task target is the text column only; the ring target opens nothing until 06-07 gives it the tick, and carries «Marcar como hecha»
+- [Phase 06]: 06-05: «+N más» is the last item of the widget's LazyColumn; at exactly 110x110 dp only one full row fits under the strip (P-4/P-6 to judge on the Fold in 06-08)
 
 ### Pending Todos
 
@@ -359,6 +362,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T04:47:23.980Z
-Stopped at: Completed 06-04-PLAN.md (commits b34710e..dc4bed7, gate 2486/0)
+Last session: 2026-12-14T05:08:07.434Z
+Stopped at: Completed 06-05-PLAN.md (commits 7662197..b161c2b, gate 2503/0)
 Resume file: None

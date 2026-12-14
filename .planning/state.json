@@ -31,7 +31,7 @@
     {
       "number": "6",
       "name": "Widget",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "7",
@@ -46,8 +46,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step (plan phase 6)",
-    "reason": "Phase 7 of 9 — needs a plan"
+    "label": "Advance to the next step",
+    "reason": "Phase 7 of 9 · 56% · executing"
   },
-  "updated_at": "2026-12-14T00:47:57.057Z"
+  "updated_at": "2026-12-14T05:07:59.529Z"
 }
