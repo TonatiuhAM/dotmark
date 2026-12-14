@@ -45,7 +45,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Insertion and Atomic File I/O** - Entries land under the right date; every write goes through one atomic, conflict-aware repository (Fase 2) (completed 2026-12-04)
 - [x] **Phase 4: Outer-Screen App** - The full daily workflow on the closed Z Fold: views, actions, creation, notes, tags, ritual, settings (Fase 3) (completed 2026-12-05)
 - [x] **Phase 5: Inner Screen** - Two-panel layout, fold/unfold continuity and left-handed mode (Fase 4) (completed 2026-12-08)
-- [ ] **Phase 05.1: Liquid Glass Navigation**
+- [x] **Phase 05.1: Liquid Glass Navigation** (completed 2026-12-13)
 - [ ] **Phase 6: Widget** - Interactive Glance widget with pending tasks and quick entry (Fase 5)
 - [ ] **Phase 7: Quick Entry, Notifications and DeX** - Quick Settings tile, "Compartir", daily notifications, DeX mouse, keyboard and multi-window (Fase 6)
 - [ ] **Phase 8: Frosted Glass and Visual Polish** - Real blur behind `GlassBackend`, color roles, animation catalogue and design acceptance (Fase 7)
@@ -284,7 +284,7 @@ Plans:
   5. Any discarded fix from the "Problemas de formato" list ("Corregir todo", a heading fix, "Pasar a nivel superior" or "Hacer subtarea de la anterior") closes the list so "Ver qué pasó" is visible (ADR-221, extended by ADR-232), with a test.
   6. Everything that opens is born from the control that opened it and shrinks back into it, as one glass surface and with one mechanism (spec 18): menus, panels and full screens, with the back gesture under the finger, reversible half way, a short fade with reduce motion; section changes keep the slide, no logic changes and nothing is written.
   7. The create and edit panel follows the user's mockup (spec 06 §3.4): the tags are one scrolling row of coloured pills that can be assigned, removed, searched and created, the actions are buttons in two columns, a pending task can become a note (and a note a task) with "Deshacer" and only its own line changed, and "Borrar" asks for confirmation in a panel born from the button.
-**Plans:** 32/32 plans executed
+**Plans:** 32/32 plans complete
 
 Plans:
 - [x] 05.1-01-PLAN.md — Tracer: ListFrame with the vertical section slide (SectionSlots, one list slot, non-section cross-fade)
