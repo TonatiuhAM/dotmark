@@ -15,8 +15,10 @@ import androidx.glance.testing.unit.hasAnyDescendant
 import androidx.glance.testing.unit.hasContentDescriptionEqualTo
 import androidx.glance.testing.unit.hasText
 import androidx.glance.testing.unit.hasTextEqualTo
+import androidx.glance.testing.unit.assertHasNoClickAction
 import dev.tonatiuham.dotmark.domain.UseCaseFixture
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.WidgetMessage
 import dev.tonatiuham.dotmark.domain.projection.WidgetSnapshot
 import dev.tonatiuham.dotmark.domain.projection.WidgetTasks
 import dev.tonatiuham.dotmark.domain.settings.AppSettings
@@ -191,5 +193,49 @@ class TasksWidgetContentTest {
             setOf(WidgetSizes.Compact, WidgetSizes.RegularWide, WidgetSizes.RegularTall),
             (TasksWidget().sizeMode as? SizeMode.Responsive)?.sizes,
         )
+    }
+
+    @Test
+    fun loadingShowsThePlusAndNoText() {
+        for (size in listOf(regular, compact)) render(size, WidgetSnapshot.Loading) {
+            onNode(hasContentDescriptionEqualTo("Agregar")).assertExists().assert(opening(WidgetRequest.Create))
+            onAllNodes(hasText("")).assertCountEquals(0)
+            onAllNodes(hasContentDescriptionEqualTo("Marcar como hecha")).assertCountEquals(0)
+        }
+    }
+
+    @Test
+    fun withNoOpenTaskThePlusAndTheEmptyStateShow() {
+        val empty = snapshotOf(d(2), "- [x] hecha", "- nota", "- [x] \$trabajo: hecha con sub", "\t- [ ] sub")
+        assertEquals(0, empty.rows.size)
+        for (size in listOf(regular, compact)) render(size, empty) {
+            onNode(hasContentDescriptionEqualTo("Agregar")).assertExists().assert(opening(WidgetRequest.Create))
+            onNode(hasTextEqualTo("No tienes tareas pendientes")).assertExists().assertHasNoClickAction()
+            onNode(hasTextEqualTo("Toca + para agregar una.")).assertExists().assertHasNoClickAction()
+            onAllNodes(hasText("")).assertCountEquals(2)
+            onAllNodes(opensSomething).assertCountEquals(1)
+        }
+    }
+
+    @Test
+    fun eachMessageShowsItsTextAndAbrirDotmarkWithNoPlusAndTheWholeWidgetOpensTheApp() {
+        val messages = mapOf(
+            WidgetMessage.NO_FILE to "Elige tu archivo .md para ver tus pendientes",
+            WidgetMessage.NO_PERMISSION to "Falta el acceso a los archivos",
+            WidgetMessage.NOT_FOUND to "No se encontró el archivo",
+            WidgetMessage.READ_FAILED to "No se pudo leer el archivo",
+            WidgetMessage.READ_ONLY to "El archivo solo se puede leer",
+        )
+        assertEquals(WidgetMessage.entries.toSet(), messages.keys)
+        for ((kind, message) in messages) for (size in listOf(regular, compact)) render(size, WidgetSnapshot.Message(kind)) {
+            onNode(hasTextEqualTo(message)).assertExists()
+            onNode(hasTextEqualTo("Abrir dotmark")).assertExists()
+            onAllNodes(hasText("")).assertCountEquals(2)
+            onNode(hasContentDescriptionEqualTo("Agregar")).assertDoesNotExist()
+            onNode(hasContentDescriptionEqualTo("$message. Abrir dotmark")).assertExists()
+                .assert(opening(WidgetRequest.Open))
+                .assert(hasAnyDescendant(hasTextEqualTo(message)))
+            onAllNodes(opensSomething).assertCountEquals(1)
+        }
     }
 }
