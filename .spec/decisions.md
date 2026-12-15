@@ -1343,3 +1343,13 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
   - **Sin cambios:** en tamaños mayores el «+» sigue en su franja de 48 dp arriba de la lista (el usuario aprobó esos tamaños como están); en 2x2, mientras se lee el archivo y sin pendientes, el «+» va arriba del estado vacío como antes; los mensajes no tienen «+».
 - **Descartadas:** la franja propia del «+» en 2x2.
 - **Motivo:** en el Fold, un widget 2x2 mostraba una sola tarea, cortada a pocas letras, porque la franja del «+» ocupaba una fila entera.
+
+### ADR-260 — El widget sin pendientes abre Pendientes al tocarlo (modifica ADR-258)
+- **Estado:** Aprobada por el usuario el 2026-12-14, al revisar el widget en el Fold (plan 06-08).
+- **Petición del usuario:** «Solo que me gustaria que si no tiene ninguna tarea la app al presionar sobre el widget que no tieen ninguna tarea se abra la app en Pendientes»
+- **Decisión** ([12](12-widget.md) §6; 06-UI-SPEC "States"):
+  - **Sin pendientes**, tocar el widget en cualquier parte fuera del «+» abre la app en Pendientes, sin resaltar nada (como «+N más»).
+  - El «+» sigue encima, con su propia acción: abre «Crear» en modo Tarea con el teclado (ADR-258).
+  - **Sin cambios:** los textos del estado vacío («No tienes tareas pendientes» / «Toca + para agregar una.»), su lugar y su lectura con TalkBack; los mensajes siguen abriendo la app en su propia pantalla; mientras se lee el archivo solo el «+» es objetivo.
+- **Descartadas:** que el texto del estado vacío no sea objetivo (lo que había).
+- **Motivo:** en el Fold, tocar el widget vacío no hacía nada fuera del «+»; el usuario quiere llegar a Pendientes desde ahí.

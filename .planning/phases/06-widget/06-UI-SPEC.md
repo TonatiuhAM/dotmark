@@ -234,7 +234,7 @@ Compact (2x2) with tasks (ADR-259): no top strip; the "+" floats at the top end,
 | State (`RepositoryState`, content) | What renders | Tap targets |
 |---|---|---|
 | `Loading` (cold process, first read) | Panel and top strip with the "+" only; no text, no spinner **[PROPOSED P-13]** (the read takes about 100 ms) | "+" |
-| `Loaded`, 0 widget tasks | Top strip with "+"; empty heading (16 sp `textPrimary`) and body (16 sp `textSecondary`, top 4 dp) | "+" only; the text is not a target |
+| `Loaded`, 0 widget tasks | Top strip with "+"; empty heading (16 sp `textPrimary`) and body (16 sp `textSecondary`, top 4 dp) | "+" (on top, its own target, opens «Crear»); the panel, anywhere outside the "+", opens Pendientes with no highlight (ADR-260) |
 | `Loaded`, 1 to 5 tasks | Regular: top strip, then one row per task, in the Pendientes-block order. Compact: no strip; the rows, with the "+" floating at the top end over the list and a 48 dp end inset on the first row only (ADR-259) | "+", each circle, each row |
 | `Loaded`, more than 5 | As above with the first 5, then the "+N más" row | Also "+N más" |
 | `NoFile`, `NoPermission`, `NotFound`, `ReadFailed`, `ReadOnly` | No top strip, no "+" (the composer cannot work without a file); message (16 sp `textPrimary`) and, 4 dp below, «Abrir dotmark» (14 sp 500 `textPrimary`), both start-aligned and vertically centred in the panel **[PROPOSED P-12]** | The whole widget opens the app, which shows its own first-use or state screen (spec 12 §6) |
@@ -280,6 +280,7 @@ Which tasks (locked, D-05/ADR-258): only open `[ ]` first-level tasks, the same 
 | Tap the row (anywhere outside the 48 dp circle target) | Opens the app on Pendientes, scrolled to that task, with the highlight (below) |
 | Tap "+" | Opens the app on the "Crear" panel in Tarea mode with the keyboard open (D-09, spec 07 §4.1), by the same path as the app's "+" (`openComposer()`, so the panel opens with its morph from the app's "+", or the fade with reduce motion) once the file is loaded |
 | Tap "+N más" | Opens the app on Pendientes, no highlight |
+| Tap the empty state (anywhere outside the "+") | Opens the app on Pendientes, no highlight, as "+N más" (ADR-260); the "+" keeps its own action |
 | Tap anywhere on a message | Opens the app, which shows its first-use or state screen |
 | Scroll the list | Glance `LazyColumn` scroll, only when the rows do not fit |
 | Long press | Launcher behaviour only (move, resize, remove); nothing from the app |
@@ -297,7 +298,7 @@ Which tasks (locked, D-05/ADR-258): only open `[ ]` first-level tasks, the same 
 
 ## Accessibility
 
-- Touch targets: the circle, the row, the "+", "+N más" and the message are each at least 48 dp tall (spec 01 §6). The "+" target is 48 x 48 dp even though its disc is 40 dp.
+- Touch targets: the circle, the row, the "+", "+N más", the message and the empty-state panel are each at least 48 dp tall (spec 01 §6). The "+" target is 48 x 48 dp even though its disc is 40 dp.
 - TalkBack order follows the layout: "+" first, then for each row the circle («Marcar como hecha») and the row («{texto}, Pendiente, …»), then "+N más".
 - Contrast: see Color. Text never uses the accent colour.
 - System font scale applies (sp); at large font scales the rows grow and the list scrolls; no text is clipped mid-line, only ellipsized.
@@ -344,7 +345,7 @@ Applicable state considerations resolved: 14 covered, 4 backstop, 1 unresolved.
 
 | Category | Element(s) | Status | Resolution / Reason |
 |----------|------------|--------|---------------------|
-| empty | task list | ✅ covered | With no first-level `[ ]` task the widget shows the "+" and the empty heading and body of the Copywriting Contract |
+| empty | task list | ✅ covered | With no first-level `[ ]` task the widget shows the "+" and the empty heading and body of the Copywriting Contract; a tap outside the "+" opens Pendientes (ADR-260) |
 | loading | whole widget | ✅ covered | `Loading` renders the panel and the "+" only (P-13) |
 | error | whole widget | ✅ covered | `NoFile`, `NoPermission`, `NotFound`, `ReadFailed`, `ReadOnly` render their message and «Abrir dotmark», with no "+"; a tap opens the app |
 | error | tick | ✅ covered | A discarded, failed or stale tick writes nothing and the task reappears with the ring |
