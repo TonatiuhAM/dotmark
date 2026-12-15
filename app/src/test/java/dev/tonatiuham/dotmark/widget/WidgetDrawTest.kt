@@ -61,10 +61,15 @@ class WidgetDrawTest {
         return app.container.also { runBlocking { it.repository.setActiveFile(journal.absolutePath) } }
     }
 
-    /** A widget on the home screen, bound to the app's receiver as a launcher binds it. */
+    /**
+     * A widget on the home screen, bound to the app's receiver as a launcher binds it. Every update is applied to fresh
+     * views: Robolectric applies an update in place by calling `RemoteViews.reapply` itself, and that leaves the list's
+     * old items in its adapter (checked: same adapter, old count), where a launcher's host gives the list the new ones.
+     */
     private fun placed(): Int {
-        val info = AppWidgetProviderInfo().apply { provider = ComponentName(app, TasksWidgetReceiver::class.java) }
-        shadowOf(AppWidgetManager.getInstance(app)).addBoundWidget(WIDGET, info)
+        val launcher = shadowOf(AppWidgetManager.getInstance(app))
+        launcher.addBoundWidget(WIDGET, AppWidgetProviderInfo().apply { provider = ComponentName(app, TasksWidgetReceiver::class.java) })
+        launcher.setAlwaysRecreateViewsDuringUpdate(true)
         return WIDGET
     }
 

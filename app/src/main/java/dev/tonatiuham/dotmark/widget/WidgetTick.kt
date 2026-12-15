@@ -29,14 +29,16 @@ object WidgetTick {
     const val DONE_GLYPH_MIN_MS = 250L
 
     /**
-     * 1. The row's key joins the ticking set and the widget is drawn: its circle shows the done glyph (D-08).
+     * 1. The row's key joins the ticking set and the widget is drawn: its circle shows the done glyph (D-08). [render]
+     *    returns once the widget is drawn ([WidgetDraw]), so the glyph is on the screen before anything is written.
      * 2. The repository is started if the launcher created this process for the tap (Pitfall 3), then re-read, so the
      *    model is the file as it is now.
      * 3. With no loaded file, nothing is written.
      * 4. The drawn anchor (its region, text, ordinal, identical count and subtasks, ADR-126) is re-found on that model; a
      *    line found that is still a pending task is ticked with the widget's [AppContainer.widgetTaskUseCases], whose
      *    undo stack is not the app's (research A9). The repository verifies it once more under its lock.
-     * 5. The glyph stays at least [glyphMillis] since the first render.
+     * 5. The glyph stays at least [glyphMillis] since the first render has drawn it (a first render in a process the tap
+     *    created also starts the repository, so it can take longer than that).
      * 6. Always, also on an exception, the key leaves the set and the widget is drawn again: the task is gone when it
      *    was written, and back with its ring otherwise (spec 12 §6).
      *
@@ -48,10 +50,10 @@ object WidgetTick {
         render: suspend () -> Unit,
         glyphMillis: Long = DONE_GLYPH_MIN_MS,
     ): WidgetTickOutcome {
-        val shown = TimeSource.Monotonic.markNow()
         container.widgetTicks.add(ref.key)
         try {
             render()
+            val shown = TimeSource.Monotonic.markNow()
             val outcome = tick(container, ref)
             val left = glyphMillis - shown.elapsedNow().inWholeMilliseconds
             if (left > 0) delay(left)

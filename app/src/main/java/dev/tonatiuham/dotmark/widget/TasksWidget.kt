@@ -17,7 +17,8 @@ import kotlinx.coroutines.flow.first
  * process's [dev.tonatiuham.dotmark.di.AppContainer], starts the repository when the launcher created the process for it
  * (cold start, research Pitfall 3), and reads the state and the settings inside the composition, never before it, so a
  * live session follows them (research Pattern 5), with the keys of the rows being ticked (D-08). Drawing never touches
- * the file; the only write is the tick of a row's circle ([TickCallback], [WidgetTick]).
+ * the file; the only write is the tick of a row's circle ([TickCallback], [WidgetTick]). The app draws it itself, through
+ * [WidgetDraw], so a draw does not wait on a Glance session.
  */
 class TasksWidget : GlanceAppWidget() {
     /** Compact at 2x2 and Regular at any larger size (D-07); the content reads the bucket from `LocalSize`. */

@@ -18,8 +18,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Pushes the widget's current content to the launcher. In the app it is `TasksWidget().updateAll(context)`
- * ([dev.tonatiuham.dotmark.di.AppContainer.create]); the widget reads the state itself when it is drawn.
+ * Pushes the widget's current content to the launcher. In the app it is [WidgetDraw], which returns once the launcher has
+ * the views ([dev.tonatiuham.dotmark.di.AppContainer.create]); the widget reads the state itself when it is drawn.
  */
 fun interface WidgetUpdater {
     suspend fun refresh()
@@ -50,12 +50,16 @@ suspend fun WidgetUpdater.refreshOrSkip() {
  * It only reacts inside the running process to changes that already happen: no service, no alarm, no periodic work, and
  * nothing at all once the process is gone (ADR-062, research A14). It never starts or re-reads the repository, so a render
  * cannot loop back into it. An update that fails is dropped and the next change pushes again; cancelling the scope ends it.
+ *
+ * While a widget row is being ticked ([ticking] is not empty), a change is left to the tick's final render, which always
+ * runs once the row leaves the set and draws the file as it is then ([WidgetTick]). Pushed here, the tick's own write would
+ * take the done glyph off the screen before its 250 ms (UI-SPEC P-7).
  */
 class WidgetRefresher(
     private val state: Flow<RepositoryState>,
     private val settings: Flow<AppSettings>,
     private val updater: WidgetUpdater,
-    @Suppress("unused") private val ticking: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
+    private val ticking: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
 ) {
     /** What the widget is drawn from: its content, and the settings it shows. */
     private data class Shown(val content: WidgetSnapshot, val display: Display)
@@ -67,6 +71,6 @@ class WidgetRefresher(
         val display = settings.map { Display(it.themeMode, it.accent, it.showNotes) }.distinctUntilChanged()
         combine(state, display) { state, shown -> Shown(WidgetTasks.contentOf(state, shown.showNotes), shown) }
             .distinctUntilChanged()
-            .collect { updater.refreshOrSkip() }
+            .collect { if (ticking.value.isEmpty()) updater.refreshOrSkip() }
     }
 }
