@@ -17,7 +17,7 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.items
+import androidx.glance.appwidget.lazy.itemsIndexed
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -91,13 +91,14 @@ private val CounterTop = 4.dp
 
 /**
  * The widget's Glance content (spec 12 §2 to §4 and §6, ADR-258, UI-SPEC "Screens and Layout Contract" and "States"): a
- * full-size panel in the app's panel colour (solid, D-01) with the system widget corner radius. With a file, a top strip
- * holding only the accent "+" at the end (D-02, not mirrored, ADR-258), then the rows, flat on the panel (P-14), and «+N
- * más» when there are more (D-06); with no open task, the empty state; while the file is first read, the strip alone
- * (P-13). Without a file to show, the message of its state and «Abrir dotmark», with no "+", the whole panel opening the
- * app (P-12, R-5). The layout follows the size (D-07): Compact is one line per task, Regular up to two lines with the tag
- * pills and the counter. Every tap that opens the app is a [WidgetRequest] intent; the circle of a row ticks it, and the
- * rows whose key is in [ticking] show the done glyph (D-08). Glance composables only (research Pitfall 1).
+ * full-size panel in the app's panel colour (solid, D-01) with the system widget corner radius. With a file, a top
+ * strip holding only the accent "+" at the end (D-02, not mirrored, ADR-258), then the rows, flat on the panel (P-14),
+ * and «+N más» when there are more (D-06); in Compact with tasks there is no strip and the "+" floats at the top end
+ * over the list (ADR-259); with no open task, the empty state; while the file is first read, the strip alone (P-13).
+ * Without a file to show, the message of its state and «Abrir dotmark», with no "+", the whole panel opening the app
+ * (P-12, R-5). The layout follows the size (D-07): Compact is one line per task, Regular up to two lines with the tag
+ * pills and the counter. Every tap that opens the app is a [WidgetRequest] intent; the circle of a row ticks it, and
+ * the rows whose key is in [ticking] show the done glyph (D-08). Glance composables only (research Pitfall 1).
  */
 @Composable
 fun WidgetContent(snapshot: WidgetSnapshot, palette: WidgetPalette, ticking: Set<String> = emptySet()) {
@@ -112,19 +113,40 @@ fun WidgetContent(snapshot: WidgetSnapshot, palette: WidgetPalette, ticking: Set
     when (snapshot) {
         is WidgetSnapshot.Message -> MessagePanel(context, messageOf(snapshot.kind), compact, palette, panel)
         WidgetSnapshot.Loading -> Column(modifier = panel) { TopStrip(context, palette) }
-        is WidgetSnapshot.Tasks -> Column(modifier = panel) {
-            TopStrip(context, palette)
-            if (snapshot.rows.isEmpty()) {
+        is WidgetSnapshot.Tasks -> when {
+            snapshot.rows.isEmpty() -> Column(modifier = panel) {
+                TopStrip(context, palette)
                 EmptyState(compact, palette)
-            } else {
-                LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    items(snapshot.rows, itemId = { stableId(it.key) }) { row ->
-                        TaskRow(context, row, row.key in ticking, compact, palette)
-                    }
-                    if (snapshot.overflow > 0) item(itemId = OVERFLOW_ITEM_ID) { MoreRow(context, snapshot.overflow, palette) }
-                }
+            }
+            // 2x2 (ADR-259, UI-SPEC P-3): no strip; the "+" floats at the top end over the list, drawn after it so it is on
+            // top and takes its own taps, and the first row leaves that corner free.
+            compact -> Box(modifier = panel, contentAlignment = Alignment.TopEnd) {
+                TaskList(context, snapshot, ticking, compact = true, palette, GlanceModifier.fillMaxSize())
+                PlusButton(context, palette)
+            }
+            else -> Column(modifier = panel) {
+                TopStrip(context, palette)
+                TaskList(context, snapshot, ticking, compact = false, palette, GlanceModifier.fillMaxWidth().defaultWeight())
             }
         }
+    }
+}
+
+/** The rows, flat on the panel (P-14), then «+N más» when there are more (D-06); in Compact the first leaves the "+" corner free. */
+@Composable
+private fun TaskList(
+    context: Context,
+    snapshot: WidgetSnapshot.Tasks,
+    ticking: Set<String>,
+    compact: Boolean,
+    palette: WidgetPalette,
+    modifier: GlanceModifier,
+) {
+    LazyColumn(modifier = modifier) {
+        itemsIndexed(snapshot.rows, itemId = { _, row -> stableId(row.key) }) { i, row ->
+            TaskRow(context, row, row.key in ticking, compact, palette, underPlus = compact && i == 0)
+        }
+        if (snapshot.overflow > 0) item(itemId = OVERFLOW_ITEM_ID) { MoreRow(context, snapshot.overflow, palette) }
     }
 }
 
@@ -192,7 +214,7 @@ private fun EmptyState(compact: Boolean, palette: WidgetPalette) {
     }
 }
 
-/** The 48 dp strip with the "+" at its end: a 40 dp accent disc with the glyph in onAccent, in a 48 dp target (P-3, P-4). */
+/** The 48 dp strip with the "+" at its end (P-3): Regular, and Compact while loading or empty. */
 @Composable
 private fun TopStrip(context: Context, palette: WidgetPalette) {
     Row(
@@ -200,24 +222,33 @@ private fun TopStrip(context: Context, palette: WidgetPalette) {
         horizontalAlignment = Alignment.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        PlusButton(context, palette)
+    }
+}
+
+/**
+ * The "+": a 40 dp accent disc with the glyph in onAccent, in a 48 dp target that opens «Crear» (P-4). At the end, never
+ * mirrored by the left-handed setting (ADR-258).
+ */
+@Composable
+private fun PlusButton(context: Context, palette: WidgetPalette) {
+    Box(
+        modifier = GlanceModifier
+            .size(Target)
+            .clickable(actionStartActivity(WidgetRequest.Create.toIntent(context)))
+            .semantics { contentDescription = DESCRIPTION_ADD },
+        contentAlignment = Alignment.Center,
+    ) {
         Box(
-            modifier = GlanceModifier
-                .size(Target)
-                .clickable(actionStartActivity(WidgetRequest.Create.toIntent(context)))
-                .semantics { contentDescription = DESCRIPTION_ADD },
+            modifier = GlanceModifier.size(PlusDisc).background(palette.accent).cornerRadius(PlusDisc / 2),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = GlanceModifier.size(PlusDisc).background(palette.accent).cornerRadius(PlusDisc / 2),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    provider = ImageProvider(R.drawable.widget_plus),
-                    contentDescription = null,
-                    modifier = GlanceModifier.size(PlusGlyph),
-                    colorFilter = ColorFilter.tint(palette.onAccent),
-                )
-            }
+            Image(
+                provider = ImageProvider(R.drawable.widget_plus),
+                contentDescription = null,
+                modifier = GlanceModifier.size(PlusGlyph),
+                colorFilter = ColorFilter.tint(palette.onAccent),
+            )
         }
     }
 }
@@ -225,10 +256,19 @@ private fun TopStrip(context: Context, palette: WidgetPalette) {
 /**
  * One task (UI-SPEC "Task row"): the 48 dp circle target, then the text column, which is the target that opens the task
  * (outside the circle, spec 12 §3). The circle ticks the task ([Circle]); while it is [ticking] only the circle changes
- * (UI-SPEC R-2). TalkBack reads the row as «{texto}, Pendiente» and, in Regular, its tags and counter (spec 01 §7.1).
+ * (UI-SPEC R-2). TalkBack reads the row as «{texto}, Pendiente» and, in Regular, its tags and counter (spec 01 §7.1). A
+ * Compact row [underPlus] (the first) ends 48 dp from the end, the floating "+" target's width, in place of the text's 12 dp
+ * inset, so its circle and text never sit under the "+" (ADR-259, UI-SPEC R-6).
  */
 @Composable
-private fun TaskRow(context: Context, row: WidgetRow, ticking: Boolean, compact: Boolean, palette: WidgetPalette) {
+private fun TaskRow(
+    context: Context,
+    row: WidgetRow,
+    ticking: Boolean,
+    compact: Boolean,
+    palette: WidgetPalette,
+    underPlus: Boolean = false,
+) {
     val parts = buildList {
         add(row.text)
         add(TaskState.PENDING.stateName())
@@ -242,10 +282,13 @@ private fun TaskRow(context: Context, row: WidgetRow, ticking: Boolean, compact:
         .semantics { contentDescription = parts.joinToString(", ") }
     val text = TextStyle(color = palette.textPrimary, fontSize = 16.sp)
     if (compact) {
-        Row(modifier = GlanceModifier.fillMaxWidth().height(Target), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = GlanceModifier.fillMaxWidth().height(Target).padding(end = if (underPlus) Target else 0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Circle(row, ticking, palette)
             Column(
-                modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(end = TextInset).then(open),
+                modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(end = if (underPlus) 0.dp else TextInset).then(open),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text = row.text, style = text, maxLines = 1)
