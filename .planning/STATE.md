@@ -344,7 +344,7 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-08: the app draws the widget through WidgetDraw (compose + updateAppWidget) instead of updateAll; the 250 ms glyph counts from the first drawn render
 - [Phase 06]: 06-08: ADR-259 floating + at 2x2 and ADR-260 empty widget opens Pendientes, both the user's on the Fold
 - [Phase 06]: 06-09: the phase's ADRs are ADR-261 (implementation, code names, readings, release fixes, WidgetDraw) and ADR-262 (values on the Fold)
-- [Phase 06]: 06-09: spec 12 Implementado salvo its row-content criterion (tags, counter, +N más not seen on the Fold); WID-02 and WID-03 complete, WID-01 Pending
+- [Phase 06]: 06-09: spec 12 Implementado salvo its row-content criterion (tags, counter, +N más not seen on the Fold); WID-02 and WID-03 complete, WID-01 Pending; then the user accepted the row-content criterion on the JVM tests («Darlo por bueno»): spec 12 Implementado, WID-01 complete (ADR-262)
 - [Phase 06]: 06-09: spec 02 §10 packageScope question stays open; the same IllegalAccessError was seen again on the Fold
 
 ### Pending Todos

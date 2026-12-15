@@ -54,7 +54,7 @@ key-decisions:
   - "06-09: WID-01 stays Pending because that criterion is its row content; WID-02 and WID-03 complete (their spec 12 criteria confirmed on the Fold)"
   - "06-09: spec 02 §10's packageScope question stays open, with a note that the same IllegalAccessError was seen again (kotlin.sequences, Glance's SessionWorker)"
 
-requirements-completed: [WID-02, WID-03]  # WID-01 is in the plan's list but stays Pending: spec 12's row-content criterion was not confirmed on the Fold
+requirements-completed: [WID-01, WID-02, WID-03]  # WID-01 completed after the summary: the user accepted the row-content criterion on the JVM tests (ADR-262)
 
 coverage:
   - id: D1
@@ -220,3 +220,8 @@ None (documentation only).
 
 ## Self-Check: PASSED
 - Commits 63c16c3 and 8bd0021 are ancestors of HEAD; every modified file exists; the acceptance greps give the values in the table above; the gate is 2546/0.
+
+
+## Update after the summary (2026-12-14)
+
+The user was asked whether to look at the tags, the subtask counter and «+N más» on the Fold or accept the JVM tests, and answered «Darlo por bueno». The criterion is ticked, spec 12 is Implementado (no «salvo»), the acceptance is recorded in ADR-262, and WID-01 is complete.

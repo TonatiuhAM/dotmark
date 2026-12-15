@@ -1378,6 +1378,7 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 
 ### ADR-262 — Valores del widget vistos en el Fold (aplica ADR-258 y 06-UI-SPEC)
 - **Estado:** Aprobada por el usuario el 2026-12-14, al revisar el widget en el Z Fold (plan 06-08), en debug y en release, con la copia del diario activa.
+- **Criterio no visto en el Fold, aceptado por el usuario:** los tags, el contador de subtareas y «+N más» (spec 12 §7) no se miraron en el teléfono. A la pregunta «Solo falta ver en el Fold las tags, el contador de subtareas y el «+N más» del widget (las pruebas automáticas ya los cubren). Tu copia ya no tiene pendientes. ¿Qué hago?» el usuario respondió «Darlo por bueno»: el criterio queda cumplido con las pruebas de JVM (`TasksWidgetContentTest`, `WidgetTasksTest`) y WID-01 se completa.
 - **Respuestas del usuario:**
   - Sobre el aspecto y el tamaño: «La verdad es que se ve bastante bien, aunque a mi gusto el texto es demasiado pequeño, pero comprendo porque es tan pequeño para que pueda verse un poco más ded texto, por lo que considero que asi esta bien dejarlo, en cuanto a la redimenación y todo lo demás funciona de maravilla, conforme se redimenciona los textos se alargan o se ocntraen sin quedarse atorados y la animación es bastante smooth. El color del widget y todo en general me encanta».
   - Sobre el «+» y el resaltado: «Toca el mas si abre el creador de tarea diectamente lo cual es excelemte y al presionar saobre una tarea se abre la app y me resalta durante unos segundos la misma».

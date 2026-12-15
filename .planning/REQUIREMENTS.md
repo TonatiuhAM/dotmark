@@ -207,7 +207,7 @@ One requirement per acceptance criterion of `.spec/18-morph-transitions.md` §7,
 
 ### Widget
 
-- [ ] **WID-01**: A Jetpack Glance widget, minimum 2x2 and resizable to larger sizes, lists the first-level pending tasks (no subtasks), most recent first, at most 5, with scroll if they do not fit. Solid background in the app's panel colour (ADR-258; formerly translucent without blur), rounded corners, light or dark theme per the app setting; layout adapts to size from 2x2; no widget configuration for now. — `.spec/12-widget.md` §2, §3, §4, §7; ADR-002, ADR-022, ADR-061, ADR-095. Left Pending at the Phase 6 close-out (2026-12-14): spec 12 §7's row-content criterion (circle, text and tags; the subtask counter; «+N más», ADR-258) is built and covered by the JVM tests but was not looked at on the Fold (ADR-262); every other criterion of this requirement was confirmed there
+- [x] **WID-01**: A Jetpack Glance widget, minimum 2x2 and resizable to larger sizes, lists the first-level pending tasks (no subtasks), most recent first, at most 5, with scroll if they do not fit. Solid background in the app's panel colour (ADR-258; formerly translucent without blur), rounded corners, light or dark theme per the app setting; layout adapts to size from 2x2; no widget configuration for now. — `.spec/12-widget.md` §2, §3, §4, §7; ADR-002, ADR-022, ADR-061, ADR-095. Complete (2026-12-14): spec 12 §7's row-content criterion (tags, the subtask counter, «+N más») was not looked at on the Fold; the user accepted it on the JVM tests (ADR-262).
 - [x] **WID-02**: The widget's checkbox marks the task done without opening the app (same use case as tap on the circle) and the task disappears immediately; if the verified pipeline discards the write the task reappears. A button creates a quick entry by opening the app on the composer. Tapping a task (outside the checkbox) opens Pendientes scrolled to it with a brief highlight. With no permission or file the widget shows a message and tapping opens initial setup; with no pending tasks it shows an empty state with the add button. — `.spec/12-widget.md` §3 "marcar / entrada rápida / abrir una tarea", §6, §7; `.spec/01-design.md` §8 (highlight); ADR-061, ADR-095
 - [x] **WID-03**: The widget updates after any write by the app, widget, tile or "Compartir", on opening or returning to the app, on switching the active file, and on external changes detected while the app is open; with the app closed the file is not watched and the widget may show the last known state. — `.spec/12-widget.md` §3 "Actualización", §7; `.spec/04-file-sync.md` §3.7; ADR-062
 
@@ -392,7 +392,7 @@ Which phase delivers each requirement. Every requirement maps to exactly one pha
 | PANEL-08 | Phase 05.1 | Complete |
 | PANEL-09 | Phase 05.1 | Complete |
 | PANEL-10 | Phase 05.1 | Complete |
-| WID-01 | Phase 6 | Pending |
+| WID-01 | Phase 6 | Complete |
 | WID-02 | Phase 6 | Complete |
 | WID-03 | Phase 6 | Complete |
 | QE-01 | Phase 7 | Pending |
@@ -463,4 +463,4 @@ Every requirement ID of `.planning/intel/requirements.md` (39) and the Notes scr
 
 ---
 *Requirements defined: 2026-12-01*
-*Last updated: 2026-12-14 — WID-02 and WID-03 complete (plan 06-09, the widget reviewed on the Fold, ADR-261 and ADR-262); WID-01 stays Pending until spec 12's row-content criterion is seen on the Fold. Before, 2026-12-12 — NAV-01..NAV-28, MORPH-01..MORPH-28 and PANEL-01..PANEL-10 complete (plan 05.1-15); the notes on NAV-01, NAV-23, NAV-28, MORPH-20, PANEL-01 and PANEL-05 cite the later ADRs that changed them. Before, 2026-12-09: NAV-28 (ADR-234) and MORPH-01..MORPH-28 (spec 18 §7, ADR-235, ADR-236) added for Phase 05.1; then PANEL-01..PANEL-10 (ADR-239 to ADR-241, ADR-243)*
+*Last updated: 2026-12-14 — WID-01 complete (the row-content criterion accepted by the user on the JVM tests, ADR-262). Before, WID-02 and WID-03 complete (plan 06-09, the widget reviewed on the Fold, ADR-261 and ADR-262); WID-01 stays Pending until spec 12's row-content criterion is seen on the Fold. Before, 2026-12-12 — NAV-01..NAV-28, MORPH-01..MORPH-28 and PANEL-01..PANEL-10 complete (plan 05.1-15); the notes on NAV-01, NAV-23, NAV-28, MORPH-20, PANEL-01 and PANEL-05 cite the later ADRs that changed them. Before, 2026-12-09: NAV-28 (ADR-234) and MORPH-01..MORPH-28 (spec 18 §7, ADR-235, ADR-236) added for Phase 05.1; then PANEL-01..PANEL-10 (ADR-239 to ADR-241, ADR-243)*
