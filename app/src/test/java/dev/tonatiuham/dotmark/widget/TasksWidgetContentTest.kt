@@ -273,20 +273,25 @@ class TasksWidgetContentTest {
         }
     }
 
+    /** The target a laid-out view is in: itself or its nearest ancestor with a click action. */
+    private fun View.target(size: DpSize): View {
+        var v: View = this
+        while (!v.hasOnClickListeners()) v = v.parent as? View ?: error("$size: $this is in no target")
+        return v
+    }
+
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun withNoOpenTaskThePendientesTargetFillsTheWidgetAndThePlusSitsOnItWithItsOwnTarget() {
         for (size in listOf(regular, compact)) {
             val host = laidOut(size, empty)
             val widget = Rect(0, 0, host.width, host.height)
-            val heading = host.textViews().single { it.text.toString() == "No tienes tareas pendientes" }
-            // The target the heading is in: its nearest ancestor with a click action.
-            var panel: View = heading
-            while (!panel.hasOnClickListeners()) panel = panel.parent as? View ?: error("$size: the empty text is in no target")
+            val panel = host.textViews().single { it.text.toString() == "No tienes tareas pendientes" }.target(size)
             val bounds = panel.boundsIn(host)
             assertEquals("$size: the empty state's target $bounds is the whole widget $widget", widget, bounds)
-            val plus = host.withDescription("Agregar").single()
-            assertTrue("$size: the + has its own target", plus.hasOnClickListeners())
+            // Glance puts the click on a frame around the "+"'s view, which carries the description.
+            val plus = host.withDescription("Agregar").single().target(size)
+            assertTrue("$size: the + has its own target, not the panel's", plus !== panel)
             assertTrue("$size: the + ${plus.boundsIn(host)} is on the panel $bounds", bounds.contains(plus.boundsIn(host)))
         }
     }

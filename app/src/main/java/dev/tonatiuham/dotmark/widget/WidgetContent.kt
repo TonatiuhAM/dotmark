@@ -94,7 +94,8 @@ private val CounterTop = 4.dp
  * full-size panel in the app's panel colour (solid, D-01) with the system widget corner radius. With a file, a top
  * strip holding only the accent "+" at the end (D-02, not mirrored, ADR-258), then the rows, flat on the panel (P-14),
  * and «+N más» when there are more (D-06); in Compact with tasks there is no strip and the "+" floats at the top end
- * over the list (ADR-259); with no open task, the empty state; while the file is first read, the strip alone (P-13).
+ * over the list (ADR-259); with no open task, the empty state under the "+", the rest of the panel opening Pendientes
+ * (ADR-260); while the file is first read, the strip alone (P-13).
  * Without a file to show, the message of its state and «Abrir dotmark», with no "+", the whole panel opening the app
  * (P-12, R-5). The layout follows the size (D-07): Compact is one line per task, Regular up to two lines with the tag
  * pills and the counter. Every tap that opens the app is a [WidgetRequest] intent; the circle of a row ticks it, and
@@ -114,9 +115,17 @@ fun WidgetContent(snapshot: WidgetSnapshot, palette: WidgetPalette, ticking: Set
         is WidgetSnapshot.Message -> MessagePanel(context, messageOf(snapshot.kind), compact, palette, panel)
         WidgetSnapshot.Loading -> Column(modifier = panel) { TopStrip(context, palette) }
         is WidgetSnapshot.Tasks -> when {
-            snapshot.rows.isEmpty() -> Column(modifier = panel) {
-                TopStrip(context, palette)
-                EmptyState(compact, palette)
+            // No open task (ADR-260): the whole panel opens Pendientes; the "+", drawn after the text, is on top of it in
+            // the strip's place and takes its own taps.
+            snapshot.rows.isEmpty() -> Box(
+                modifier = panel.clickable(actionStartActivity(WidgetRequest.Pending.toIntent(context))),
+                contentAlignment = Alignment.TopEnd,
+            ) {
+                Column(modifier = GlanceModifier.fillMaxSize()) {
+                    Spacer(GlanceModifier.height(Target))
+                    EmptyState(compact, palette)
+                }
+                PlusButton(context, palette)
             }
             // 2x2 (ADR-259, UI-SPEC P-3): no strip; the "+" floats at the top end over the list, drawn after it so it is on
             // top and takes its own taps, and the first row leaves that corner free.
@@ -194,7 +203,7 @@ private fun MessagePanel(context: Context, message: String, compact: Boolean, pa
     }
 }
 
-/** No open task (spec 12 §6): the app's empty heading and body under the "+", not a target themselves. */
+/** No open task (spec 12 §6): the app's empty heading and body under the "+", inside the panel's Pendientes target (ADR-260). */
 @Composable
 private fun EmptyState(compact: Boolean, palette: WidgetPalette) {
     Column(modifier = GlanceModifier.fillMaxWidth().padding(horizontal = TextInset)) {
@@ -214,7 +223,7 @@ private fun EmptyState(compact: Boolean, palette: WidgetPalette) {
     }
 }
 
-/** The 48 dp strip with the "+" at its end (P-3): Regular, and Compact while loading or empty. */
+/** The 48 dp strip with the "+" at its end (P-3): Regular, and Compact while loading. */
 @Composable
 private fun TopStrip(context: Context, palette: WidgetPalette) {
     Row(
