@@ -347,3 +347,9 @@ None new. The keep rule widens what R8 keeps (ActionCallback constructors only).
 - Created files exist: WidgetDraw.kt, WidgetDrawTest.kt, .planning/debug/resolved/widget-redraw-after-tick.md, .planning/debug/knowledge-base.md.
 - Commits d2fcbf1, 9d21f25, 5f9f418, 0a916d5, 0fd5c9f, 424183f, e32688a, 6ec4737, da2412d, 3ecae8b and 6172e7b are ancestors of HEAD.
 - `grep -c work-runtime gradle/libs.versions.toml` = 1 (the user's A2 answer); the gate is green (2546/0).
+
+## User close-out (2026-12-15)
+
+With the splash fix (ADR-263) installed as the release build and the journal copy active, the user was asked for a short start check and answered: «Ya no quiero mas pruebas, ya porbe todo y funciona PERFECTO, ya cierra la fase»
+
+This is the user's acceptance of the phase. The device checks listed above as not run or not asked are accepted on that answer and the JVM tests; they were not observed one by one, and no further device check is to be requested for this phase.
