@@ -46,7 +46,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: Outer-Screen App** - The full daily workflow on the closed Z Fold: views, actions, creation, notes, tags, ritual, settings (Fase 3) (completed 2026-12-05)
 - [x] **Phase 5: Inner Screen** - Two-panel layout, fold/unfold continuity and left-handed mode (Fase 4) (completed 2026-12-08)
 - [x] **Phase 05.1: Liquid Glass Navigation** (completed 2026-12-13)
-- [ ] **Phase 6: Widget** - Interactive Glance widget with pending tasks and quick entry (Fase 5)
+- [x] **Phase 6: Widget** - Interactive Glance widget with pending tasks and quick entry (Fase 5) (completed 2026-12-15)
 - [ ] **Phase 7: Quick Entry, Notifications and DeX** - Quick Settings tile, "Compartir", daily notifications, DeX mouse, keyboard and multi-window (Fase 6)
 - [ ] **Phase 8: Frosted Glass and Visual Polish** - Real blur behind `GlassBackend`, color roles, animation catalogue and design acceptance (Fase 7)
 
@@ -330,7 +330,7 @@ Plans:
   2. Ticking a task's checkbox marks it done without opening the app and the task disappears immediately; if the write is discarded by the verified pipeline the task reappears.
   3. The widget's add button opens the app on the composer; tapping a task opens Pendientes scrolled to that task with a brief highlight; with no permission or file the widget says so and opens initial setup; with no pending tasks it shows an empty state with the add button.
   4. The widget refreshes after any write, when the app opens or returns, when the active file is switched and on external changes detected while the app is open; with the app closed it may show the last known state.
-**Plans**: 9/9 plans executed (06-01 and 06-08 are not autonomous: they need the Z Fold over adb and a person, on the journal copy only; 06-01 is the Glance spike and the phase's tracer; 06-09 closes the specs after the device review)
+**Plans**: 9/9 plans complete (06-01 and 06-08 are not autonomous: they need the Z Fold over adb and a person, on the journal copy only; 06-01 is the Glance spike and the phase's tracer; 06-09 closes the specs after the device review)
 **UI hint**: yes
 
 Plans:
@@ -394,6 +394,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 | 3. Insertion and Atomic File I/O | 12/12 | Complete    | 2026-12-04 |
 | 4. Outer-Screen App | 22/22 | Complete    | 2026-12-05 |
 | 5. Inner Screen | 17/17 | Complete    | 2026-12-08 |
-| 6. Widget | 9/9 | In Progress | - |
+| 6. Widget | 9/9 | Complete    | 2026-12-15 |
 | 7. Quick Entry, Notifications and DeX | 0/TBD | Not started | - |
 | 8. Frosted Glass and Visual Polish | 0/TBD | Not started | - |
