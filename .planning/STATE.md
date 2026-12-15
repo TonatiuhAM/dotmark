@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 6
 current_phase_name: Widget
-current_plan: 8
+current_plan: 9
 status: executing
-stopped_at: Completed 06-07-PLAN.md (commits 28708bf..12b7e16, gate 2537/0)
-last_updated: "2026-12-14T05:34:51.835Z"
+stopped_at: Completed 06-08-PLAN.md (device review, gate 2546/0)
+last_updated: "2026-12-15T03:17:40.259Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 05.1 complete, transitioned to Phase 6
-state_head: b16d0232ac3a84bb9bccc7caeac406e4fe541037
+state_head: cc1cd54424452fea3e4d1ad5804c41760253cae1
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 108
-  completed_plans: 106
+  completed_plans: 107
   percent: 56
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 6 — Widget
-Current Plan: 8
+Current Plan: 9
 Total Plans in Phase: 9
 Status: Ready to execute
 Last activity: 2026-12-13 — Phase 05.1 complete, transitioned to Phase 6
@@ -164,6 +164,7 @@ Progress: [██████░░░░] 56%
 | Phase 06 P05 | 17 min | 2 tasks | 8 files |
 | Phase 06 P06 | 11 min | 2 tasks | 6 files |
 | Phase 06 P07 | 11 min | 3 tasks | 9 files |
+| Phase 06 P08 | device session | 3 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -338,6 +339,9 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-06: a failed widget update is dropped (WidgetUpdater.refreshOrSkip, cancellation rethrown) in the refresher and on resume; the next change or resume pushes again
 - [Phase 06]: 06-07: a widget tick re-finds the drawn anchor on a fresh read and writes only a pending task found there, through widgetTaskUseCases (the app's use case on its own UndoStack, research A9); a Found line that is not pending is MISSING, so the widget never un-ticks
 - [Phase 06]: 06-07: the done glyph stays at least 250 ms for every tick outcome (not only on a write); WidgetTick.run rethrows after its finally render, and Glance's goAsync logs a throwing ActionCallback without crashing
+- [Phase 06]: 06-08: WorkManager pinned to 2.11.2 (A2, the user's choice) and a keep rule for ActionCallback constructors; the release build starts and ticks
+- [Phase 06]: 06-08: the app draws the widget through WidgetDraw (compose + updateAppWidget) instead of updateAll; the 250 ms glyph counts from the first drawn render
+- [Phase 06]: 06-08: ADR-259 floating + at 2x2 and ADR-260 empty widget opens Pendientes, both the user's on the Fold
 
 ### Pending Todos
 
@@ -368,6 +372,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T05:34:50.967Z
-Stopped at: Completed 06-07-PLAN.md (commits 28708bf..12b7e16, gate 2537/0)
+Last session: 2026-12-15T03:17:39.454Z
+Stopped at: Completed 06-08-PLAN.md (device review, gate 2546/0)
 Resume file: None
