@@ -27,6 +27,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -104,7 +106,7 @@ class WidgetRefresherTest {
     private val firstJournal = arrayOf(dayHeading(yesterday), "- una nota de ayer", dayHeading(today), "- [ ] uno", "- [ ] dos")
 
     /** The repository loaded on the first journal and the refresher started on it, settled: one update so far. */
-    private fun started(): Job {
+    private fun started(ticking: StateFlow<Set<String>> = MutableStateFlow(emptySet())): Job {
         journal = File(folder.newFolder(), "bujo.md")
         write(journal, *firstJournal)
         repository = testRepository(prefs = preferences, permission = PermissionChecker { granted }, watcher = watcher, debounceMillis = 10)
@@ -112,7 +114,7 @@ class WidgetRefresherTest {
         tasks = TaskUseCases(repository, undo, Clock { today })
         entries = EntryUseCases(repository, undo, Clock { today })
         runBlocking { repository.setActiveFile(journal.absolutePath) }
-        val job = WidgetRefresher(repository.state, preferences.settings(), updater).start(scope)
+        val job = WidgetRefresher(repository.state, preferences.settings(), updater, ticking).start(scope)
         settle()
         return job
     }
@@ -149,6 +151,27 @@ class WidgetRefresherTest {
         }
 
         assertEquals(1, pushed)
+    }
+
+    /**
+     * While a widget row is being ticked, its own write must not take the done glyph off the screen before the tick's final
+     * render (UI-SPEC P-7): the change is left to that render, which always runs and draws the file as it is then. Once no
+     * row is ticking, a write pushes again.
+     */
+    @Test
+    fun aWriteWhileAWidgetRowIsTickingIsLeftToTheTicksFinalRender() {
+        val ticks = WidgetTicks()
+        started(ticks.keys)
+
+        ticks.add("uno")
+        val whileTicking = updatesBy {
+            val result = runBlocking { tasks.toggleDone(model(), index("- [ ] uno")) }
+            assertTrue("the tick was written: $result", result is UseCaseResult.Done)
+        }
+        ticks.remove("uno")
+
+        assertEquals(0, whileTicking)
+        assertEquals(1, updatesBy { runBlocking { tasks.toggleDone(model(), index("- [ ] dos")) } })
     }
 
     @Test

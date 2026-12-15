@@ -10,6 +10,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -53,6 +55,7 @@ class WidgetRefresher(
     private val state: Flow<RepositoryState>,
     private val settings: Flow<AppSettings>,
     private val updater: WidgetUpdater,
+    @Suppress("unused") private val ticking: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
 ) {
     /** What the widget is drawn from: its content, and the settings it shows. */
     private data class Shown(val content: WidgetSnapshot, val display: Display)

@@ -16,6 +16,7 @@ import dev.tonatiuham.dotmark.domain.projection.WidgetTaskRef
 import dev.tonatiuham.dotmark.domain.projection.WidgetTasks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -356,6 +357,30 @@ class WidgetTickTest {
         assertEquals(2, renders.at.size)
         val shownMillis = (renders.at[1] - renders.at[0]) / 1_000_000
         assertTrue("the glyph showed $shownMillis ms", shownMillis >= 250)
+    }
+
+    /**
+     * A render returns once the widget is drawn, and the first one can be slow (a process the tap created starts the
+     * repository while it draws). The glyph's time counts from when it is on the screen, not from when it was asked for.
+     */
+    @Test
+    fun theDoneGlyphStaysItsMinimumTimeFromWhenTheFirstRenderHasDrawnIt() {
+        val file = newJournal(bytesOf(journal("- [ ] a", "- [ ] b")))
+        val container = opened(file)
+        val starts = ArrayList<Long>()
+        val ends = ArrayList<Long>()
+
+        runBlocking {
+            WidgetTick.run(container, drawn(container, "b"), glyphMillis = WidgetTick.DONE_GLYPH_MIN_MS, render = {
+                starts += System.nanoTime()
+                if (starts.size == 1) delay(400)
+                ends += System.nanoTime()
+            })
+        }
+
+        assertEquals(2, starts.size)
+        val onScreenMillis = (starts[1] - ends[0]) / 1_000_000
+        assertTrue("the glyph was on the screen $onScreenMillis ms", onScreenMillis >= WidgetTick.DONE_GLYPH_MIN_MS)
     }
 
     // ---- a widget tick and an app tap at once (T-06-08) ----
