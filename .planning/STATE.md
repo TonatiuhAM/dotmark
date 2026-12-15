@@ -1,20 +1,20 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 7
-current_phase_name: Quick Entry, Notifications and DeX
+current_phase: "06.1"
+current_phase_name: Day sections and day filter
 current_plan: Not started
 status: planning
-stopped_at: Phase 6 complete, ready to plan Phase 7
+stopped_at: Phase 06.1 inserted, ready to discuss
 last_updated: "2026-12-15T17:04:36.481Z"
 last_activity: 2026-12-15
 last_activity_desc: Phase 6 complete, transitioned to Phase 7
 state_head: cfb61311f1551878575b80630d5e79d040ed27f2
 progress:
-  total_phases: 9
+  total_phases: 10
   completed_phases: 6
   total_plans: 108
   completed_plans: 108
-  percent: 67
+  percent: 60
 ---
 
 # Project State
@@ -24,17 +24,17 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** The user's markdown file is never corrupted and never altered outside the lines of each action.
-**Current focus:** Phase 7 — Quick Entry, Notifications and DeX
+**Current focus:** Phase 06.1 — Day sections and day filter
 
 ## Current Position
 
-Phase: 7 — Quick Entry, Notifications and DeX
+Phase: 06.1 — Day sections and day filter
 Current Plan: Not started
-Total Plans in Phase: 9
-Status: Ready to plan
+Total Plans in Phase: 0
+Status: Ready to discuss
 Last activity: 2026-12-15 — Phase 6 complete, transitioned to Phase 7
 
-Progress: [███████░░░] 67%
+Progress: [██████░░░░] 60%
 
 ## Performance Metrics
 
@@ -368,6 +368,7 @@ None yet.
 ### Roadmap Evolution
 
 - Phase 05.1 inserted after Phase 5: Liquid Glass Navigation: user redesign of the floating controls (2026-12-08); carries G-05-1 and ADR-221 (URGENT)
+- Phase 06.1 inserted after Phase 6: Day sections and day filter: user request (2026-12-15), to be done before Phase 7
 
 ## Deferred Items
 

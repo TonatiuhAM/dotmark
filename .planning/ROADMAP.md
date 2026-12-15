@@ -47,6 +47,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 5: Inner Screen** - Two-panel layout, fold/unfold continuity and left-handed mode (Fase 4) (completed 2026-12-08)
 - [x] **Phase 05.1: Liquid Glass Navigation** (completed 2026-12-13)
 - [x] **Phase 6: Widget** - Interactive Glance widget with pending tasks and quick entry (Fase 5) (completed 2026-12-15)
+- [ ] **Phase 06.1: Day sections and day filter** - Only today's notes in Pendientes, the other lists in sections by day, and a filter by day that combines with tags (INSERTED)
 - [ ] **Phase 7: Quick Entry, Notifications and DeX** - Quick Settings tile, "Compartir", daily notifications, DeX mouse, keyboard and multi-window (Fase 6)
 - [ ] **Phase 8: Frosted Glass and Visual Polish** - Real blur behind `GlassBackend`, color roles, animation catalogue and design acceptance (Fase 7)
 
@@ -354,6 +355,22 @@ Plans:
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [x] 06-09-PLAN.md — Spec close-out: spec 12 Implementado, widget criteria of specs 05, 04 and testing.md, ADR-261 and ADR-262 (ADR-259 and ADR-260 went to the Fold review's own decisions), requirements, stale translucent text (wave 6)
+
+### Phase 06.1: Day sections and day filter (INSERTED)
+
+**Goal**: Pendientes shows every pending task but only today's notes, the other lists are read day by day, and any list can be narrowed by day and by tag at once.
+**Depends on:** Phase 6
+**Spec phase**: request and user answers A to F in `.planning/phases/06.1-day-sections-and-day-filter/06.1-REQUEST.md`; amends `.spec/05-views.md`, `.spec/08-notes.md`, `.spec/09-tags.md` and `.spec/14-foldable-layout.md` (new ADRs, spec first and user-approved before code).
+**Requirements**: TBD
+**Success Criteria** (what must be TRUE):
+  1. Pendientes shows the pending tasks of every day and only today's first-level notes, also when today has no task; a note that hangs from a task stays under it.
+  2. Notas, Terminadas, Migradas and Canceladas are split into sections with one heading per day, newest first, and their entries no longer repeat the date.
+  3. The filter offers «Hoy», «Ayer», «Últimos 7 días» and a calendar for one day or a range, and combines with the tag filter; the tag filter itself does not change.
+  4. Nothing is written to the file by these changes and the file-integrity tests stay green.
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 06.1 to break down)
 
 ### Phase 7: Quick Entry, Notifications and DeX
 **Goal**: With the app already functional, the user can capture from anywhere (Quick Settings tile, "Compartir"), get the three daily reminders, and use the app fully with mouse, keyboard and several windows in Samsung DeX.
