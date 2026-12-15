@@ -369,10 +369,38 @@ Plans:
   4. A migrated task appears once in Pendientes, as its pending copy; the `[>]` original is seen only in Migradas, and what migrating writes to the file does not change.
   5. Terminadas, Migradas and Canceladas show only tasks, with the notes that hang from them; the renamed notes setting only turns today's notes in Pendientes on or off.
   6. Nothing is written to the file by these changes and the file-integrity tests stay green.
-**Plans:** 0 plans
+**Plans:** 10 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 06.1 to break down)
+**Wave 1**
+- [ ] 06.1-01-PLAN.md — Spec text of the phase: ADR-264 and the amended specs, as a draft, then the user's approval before any code (needs the user) (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 06.1-02-PLAN.md — Tracer: «Ayer» from the popover narrows Terminadas to its day section; day headings in the four lists (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 06.1-03-PLAN.md — "Today" follows the date: on every return to the app and at midnight (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 06.1-04-PLAN.md — What each list holds: today's notes only and no migrated original in Pendientes, only tasks in the state lists, recent done by day (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 06.1-05-PLAN.md — The calendar for one day or a range in the popover, and «Quitar día» (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 06.1-06-PLAN.md — «Notas de hoy» without dates, the message when no task is left, and the new name of the setting (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 06.1-07-PLAN.md — The day filter in the sidebar, applied at once; none in the view of a day (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 06.1-08-PLAN.md — The day filter per screen, with the sidebar's tags, the fold and the widget's taps; proof that nothing is written (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 06.1-09-PLAN.md — Review on the Z Fold, closed and open, and the values the user changes (needs the user) (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 06.1-10-PLAN.md — Spec close-out: the specs Implementado, ADR-265, the validation map (wave 10)
 
 ### Phase 7: Quick Entry, Notifications and DeX
 **Goal**: With the app already functional, the user can capture from anywhere (Quick Settings tile, "Compartir"), get the three daily reminders, and use the app fully with mouse, keyboard and several windows in Samsung DeX.
