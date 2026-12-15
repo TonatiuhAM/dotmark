@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Dotmark" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- The splash screen and the window have the app's background (ADR-263). This one follows the system's mode. -->
+    <style name="Theme.Dotmark" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/app_background</item>
+        <item name="android:windowSplashScreenBackground">@color/app_background</item>
+    </style>
+
+    <!-- The splash screen of the Claro and Oscuro settings, whatever the system's mode. Android keeps these two names
+         across updates: do not rename them. -->
+    <style name="Theme.Dotmark.Light">
+        <item name="android:windowBackground">@color/app_background_light</item>
+        <item name="android:windowSplashScreenBackground">@color/app_background_light</item>
+    </style>
+
+    <style name="Theme.Dotmark.Dark">
+        <item name="android:windowBackground">@color/app_background_dark</item>
+        <item name="android:windowSplashScreenBackground">@color/app_background_dark</item>
+    </style>
 </resources>
