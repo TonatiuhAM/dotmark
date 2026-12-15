@@ -242,16 +242,52 @@ class TasksWidgetContentTest {
         }
     }
 
+    /** No first-level open task: a done one, a note, and a done task whose subtask is still open. */
+    private val empty
+        get() = snapshotOf(d(2), "- [x] hecha", "- nota", "- [x] \$trabajo: hecha con sub", "\t- [ ] sub")
+
     @Test
     fun withNoOpenTaskThePlusAndTheEmptyStateShow() {
-        val empty = snapshotOf(d(2), "- [x] hecha", "- nota", "- [x] \$trabajo: hecha con sub", "\t- [ ] sub")
-        assertEquals(0, empty.rows.size)
-        for (size in listOf(regular, compact)) render(size, empty) {
+        val snapshot = empty
+        assertEquals(0, snapshot.rows.size)
+        for (size in listOf(regular, compact)) render(size, snapshot) {
             onNode(hasContentDescriptionEqualTo("Agregar")).assertExists().assert(opening(WidgetRequest.Create))
             onNode(hasTextEqualTo("No tienes tareas pendientes")).assertExists().assertHasNoClickAction()
             onNode(hasTextEqualTo("Toca + para agregar una.")).assertExists().assertHasNoClickAction()
             onAllNodes(hasText("")).assertCountEquals(2)
-            onAllNodes(opensSomething).assertCountEquals(1)
+        }
+    }
+
+    @Test
+    fun withNoOpenTaskAClickOnThePanelOpensPendientesAndThePlusStillOpensCreate() {
+        // ADR-260: the panel, anywhere outside the "+", opens Pendientes with no highlight; the "+" keeps its own action.
+        for (size in listOf(regular, compact)) render(size, empty) {
+            onNode(opening(WidgetRequest.Pending)).assertExists()
+                .assert(hasAnyDescendant(hasTextEqualTo("No tienes tareas pendientes")))
+                .assert(hasAnyDescendant(hasTextEqualTo("Toca + para agregar una.")))
+            onAllNodes(opening(WidgetRequest.Pending)).assertCountEquals(1)
+            onNode(hasContentDescriptionEqualTo("Agregar")).assertExists().assert(opening(WidgetRequest.Create))
+            onAllNodes(opening(WidgetRequest.Create)).assertCountEquals(1)
+            onAllNodes(opening(WidgetRequest.Open)).assertCountEquals(0)
+            onAllNodes(opensSomething).assertCountEquals(2)
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun withNoOpenTaskThePendientesTargetFillsTheWidgetAndThePlusSitsOnItWithItsOwnTarget() {
+        for (size in listOf(regular, compact)) {
+            val host = laidOut(size, empty)
+            val widget = Rect(0, 0, host.width, host.height)
+            val heading = host.textViews().single { it.text.toString() == "No tienes tareas pendientes" }
+            // The target the heading is in: its nearest ancestor with a click action.
+            var panel: View = heading
+            while (!panel.hasOnClickListeners()) panel = panel.parent as? View ?: error("$size: the empty text is in no target")
+            val bounds = panel.boundsIn(host)
+            assertEquals("$size: the empty state's target $bounds is the whole widget $widget", widget, bounds)
+            val plus = host.withDescription("Agregar").single()
+            assertTrue("$size: the + has its own target", plus.hasOnClickListeners())
+            assertTrue("$size: the + ${plus.boundsIn(host)} is on the panel $bounds", bounds.contains(plus.boundsIn(host)))
         }
     }
 
