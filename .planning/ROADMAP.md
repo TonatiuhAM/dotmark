@@ -367,7 +367,8 @@ Plans:
   2. Notas, Terminadas, Migradas and Canceladas are split into sections with one heading per day, newest first, and their entries no longer repeat the date.
   3. The filter offers «Hoy», «Ayer», «Últimos 7 días» and a calendar for one day or a range, and combines with the tag filter; the tag filter itself does not change.
   4. A migrated task appears once in Pendientes, as its pending copy; the `[>]` original is seen only in Migradas, and what migrating writes to the file does not change.
-  5. Nothing is written to the file by these changes and the file-integrity tests stay green.
+  5. Terminadas, Migradas and Canceladas show only tasks, with the notes that hang from them; the renamed notes setting only turns today's notes in Pendientes on or off.
+  6. Nothing is written to the file by these changes and the file-integrity tests stay green.
 **Plans:** 0 plans
 
 Plans:
