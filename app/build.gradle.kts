@@ -24,6 +24,7 @@ android {
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                keepRules { files.add(file("proguard-rules.pro")) }
             }
         }
     }
@@ -54,6 +55,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.window)
     implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.haze)
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
