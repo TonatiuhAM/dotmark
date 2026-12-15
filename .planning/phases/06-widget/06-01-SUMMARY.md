@@ -55,6 +55,7 @@ key-decisions:
   - "ensureStarted uses its own Mutex in AppContainer and checks repository.state == Loading before start(); AppViewModel's start path is unchanged"
   - "TasksWidget keeps Glance's default SizeMode (Single) in this plan; the Responsive buckets are plan 06-05"
   - "WID-01 is not marked complete here (orchestrator rule: WID-01..03 flip only at plan 06-09)"
+  - "Task 2 (2026-12-14, device session with the user): A2 answered «Fijar WorkManager 2.11.2 (Recomendado)» after the release build crashed at start; WorkManager pinned to 2.11.2 in d2fcbf1 (plan 06-08's commit)"
 
 patterns-established:
   - "RED with signature-only stubs so the Kotlin test source set compiles and every new test fails on its assertion (05.1 precedent)"
@@ -106,9 +107,12 @@ coverage:
   - id: D6
     description: "Task 2: the widget in the launcher picker, placed and resized on both Fold displays from a cold process, in debug and release, reading the journal copy only (A1 runtime, A2, A5, A6, A16, Pitfall 9)"
     requirement: WID-01
-    verification: []
+    verification:
+      - kind: manual_procedural
+        ref: "Device session of 2026-12-14 on the Z Fold: the user's verbatim answers to checks a-c (debug) and d (release, after the WorkManager pin), under 'Task 2: device session' below"
+        status: pass
     human_judgment: true
-    rationale: "Pending: deferred to the orchestrator's device session with the user. The picker, the launcher's cells, Glance's session worker, the cold process and R8 on the release APK only show on the device"
+    rationale: "The picker, the launcher's cells, Glance's session worker, the cold process and R8 on the release APK only show on the device; one answer covers checks a-c, without naming each"
 
 # Metrics
 duration: 15min
@@ -118,14 +122,14 @@ status: complete
 
 # Phase 6 Plan 01: Glance Spike and Widget Tracer Summary
 
-**Glance 1.2.0 in the build and a home-screen widget that renders the journal's first-level open `[ ]` tasks (the home's Pendientes block, at most 5) through AppContainer's one repository, started once from a cold process by ensureStarted; Task 2 (the Z Fold run, debug and release) is pending, deferred to the user's device session.**
+**Glance 1.2.0 in the build and a home-screen widget that renders the journal's first-level open `[ ]` tasks (the home's Pendientes block, at most 5) through AppContainer's one repository, started once from a cold process by ensureStarted; on the Z Fold (Task 2, 2026-12-14) the user placed and resized it in debug and release, the release build after WorkManager was pinned to 2.11.2 at the user's choice (A2).**
 
 ## Performance
 
 - **Duration:** about 15 min (Task 1 only)
 - **Started:** 2026-12-14T03:13:48Z
 - **Completed:** 2026-12-14T03:28:00Z
-- **Tasks:** 1 of 2 done; Task 2 pending (device session)
+- **Tasks:** 2 of 2 done (Task 2 in the device session of 2026-12-14, with plan 06-08)
 - **Files modified:** 14 (9 created, 5 modified)
 
 ## Accomplishments
@@ -141,7 +145,7 @@ status: complete
    - `17d86ed` test (RED: the four test classes plus Glance in the build and signature-only stubs)
    - `29761e7` feat (GREEN)
    - Tracer feedback gate (interactive, `end-of-phase`, `<verify>` automated only): verify re-run after the commit, green.
-2. **Task 2: The widget is placed on the Z Fold, debug and release, with the journal copy only** - **PENDING.** Not run by this executor: deferred to the orchestrator's device session with the user (see "Task 2: pending device steps" below).
+2. **Task 2: The widget is placed on the Z Fold, debug and release, with the journal copy only** - run by the orchestrator in the device session of 2026-12-14, together with plan 06-08 (see "Task 2: device session" below). Its one code change, the WorkManager pin the user chose (A2), is `d2fcbf1`, committed under plan 06-08.
 
 **Plan metadata:** see the docs commit after this SUMMARY.
 
@@ -184,7 +188,10 @@ status: complete
 
 ## Deviations from Plan
 
-None in the code: Task 1 was executed as written. Task 2 was not executed by design (the orchestrator runs all device work in one later session with the user), so the plan's device report, the release build verify and the A2 answer are still open.
+Task 1 was executed as written. Task 2 ran in the device session of 2026-12-14 (with plan 06-08), with three differences from the plan:
+- **A2 applied, with the user's answer:** the release build crashed at start, the user chose «Fijar WorkManager 2.11.2 (Recomendado)», and the pin changed `gradle/libs.versions.toml` and `app/build.gradle.kts` (`d2fcbf1`, under plan 06-08). So this plan's guard `git diff --quiet HEAD -- app gradle` no longer describes Task 2: the change was the user's A2 answer, which the plan allowed.
+- **Not recorded in the session log:** the `dumpsys appwidget` provider lines (sizes and cells per display, A5, A16) and the copy's modification time; the copy's size and hash were recorded before any test (28995 bytes, sha256 starting `d9a44072779c99a1`). In this session the copy changed only by ticks and entries the user made on purpose (plan 06-08), so "size and mtime equal before and after" was not checked as such.
+- **Build left installed:** the final release build (release-widget5, then kept as release-final.apk) stays on the phone, not the debug build.
 
 ## Known Stubs
 Intentional, each owned by a later plan of this phase:
@@ -192,21 +199,15 @@ Intentional, each owned by a later plan of this phase:
 - `WidgetContent.kt`: the `Loading` and `Message` snapshots render the empty panel only (no text, no "+"); the empty, loading and message states, the circle, tags, counter, "+" and sizes are plan 06-05; clicks are plans 06-03 and 06-07.
 - No `WidgetRefresher` yet: a live session follows `repository.state`, but nothing pushes an update after a write in another session; refresh triggers are plan 06-06.
 
-## Task 2: pending device steps (for the orchestrator's device session)
-Not run here. Safety (T-06-03): never rotate, fold or unlock by adb; never uninstall; install only with `adb install -r`; only the journal copy `/storage/emulated/0/Documents/bullet-journal.md` may be active, checked read-only first; never the live journal.
-1. Precondition: `/home/tona/Android/Sdk/platform-tools/adb devices` lists exactly one device in state `device` (the Z Fold, unlocked by the user, USB debugging authorized); the user is present; `/home/tona/.config/claude/jobs/89ef0cbb/tmp/no-package-scope.init.gradle` exists (it does, checked read-only).
-2. Build and install debug: `JAVA_HOME=/usr/local/android-studio/jbr ANDROID_HOME=/home/tona/Android/Sdk ./gradlew :app:assembleDebug`, then `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
-3. Active-file check (read-only; stop everything on any other value): `adb exec-out run-as dev.tonatiuham.dotmark cat files/datastore/dotmark.preferences_pb | strings -n 3 | grep -A1 -m1 '^active_file' | tail -1` must print exactly `/storage/emulated/0/Documents/bullet-journal.md`.
-4. Record `adb shell stat -c '%s %Y' /storage/emulated/0/Documents/bullet-journal.md`.
-5. User checks on debug (answers verbatim into this SUMMARY):
-   a. Outer display: long-press home, Widgets, find dotmark. Expected: one widget «Pendientes», description «Marca tus pendientes y crea tareas desde la pantalla de inicio.» (A6).
-   b. Swipe dotmark away from Recents first. Place it at default size on the outer display; unfold and place a second on the inner display. Expected: rounded panel in the app's panel colour, the copy's first-level open tasks in the Pendientes order, at most 5, scrolls when they do not fit; no crash dialog, no blank widget (A1, A2).
-   c. Resize each: wider, taller, 3x3, and try below 2x2. Expected: resizes both ways, never below 2x2, content readable (A5, A16).
-6. Release: `JAVA_HOME=/usr/local/android-studio/jbr ANDROID_HOME=/home/tona/Android/Sdk ./gradlew -I /home/tona/.config/claude/jobs/89ef0cbb/tmp/no-package-scope.init.gradle :app:assembleRelease -Pandroid.injected.signing.store.file=$HOME/.android/debug.keystore -Pandroid.injected.signing.store.password=android -Pandroid.injected.signing.key.alias=androiddebugkey -Pandroid.injected.signing.key.password=android`, then `adb install -r app/build/outputs/apk/release/app-release.apk`.
-   d. User check on release: look at both widgets and resize one. Expected: same as debug, no crash (Pitfall 9).
-7. `adb shell dumpsys appwidget`: copy only the lines of provider `dev.tonatiuham.dotmark/.widget.TasksWidgetReceiver` (sizes and cells per display, A5, A16). `adb logcat -d -b crash` and the `WM-` tags since the install: tags and exception class names only, never message text.
-8. A2: if the widget stays blank or WorkManager reports session-worker failures, pinning `androidx.work:work-runtime-ktx` 2.11.2 is a dependency choice for the user; do not apply it unasked.
-9. Finish: `adb install -r app/build/outputs/apk/debug/app-debug.apk`; read the copy's size and mtime again (must equal step 4); leave the widget on the home screen for plan 06-08; `git diff --quiet HEAD -- app gradle` must exit 0.
+## Task 2: device session (2026-12-14)
+Run by the orchestrator with the user on the Z Fold, in the same session as plan 06-08 (its SUMMARY has the full log). Safety (T-06-03): the active file was read read-only before any check and was the journal copy (`/storage/emulated/0/Documents/bullet-journal.md`), size 28995, sha256 starting `d9a44072779c99a1`, posture CLOSED; nothing was rotated, folded or unlocked by adb and nothing was uninstalled.
+
+- **Checks a-c (debug), the user verbatim:** «La verdad es que se ve bastante bien, aunque a mi gusto el texto es demasiado pequeño, pero comprendo porque es tan pequeño para que pueda verse un poco más ded texto, por lo que considero que asi esta bien dejarlo, en cuanto a la redimenación y todo lo demás funciona de maravilla, conforme se redimenciona los textos se alargan o se ocntraen sin quedarse atorados y la animación es bastante smooth. El color del widget y todo en general me encanta»
+- **Release, first build (R8, with the init script):** crashed at start. Crash buffer: `FATAL` `RuntimeException` ("Unable to get provider androidx.startup.InitializationProvider"), caused by a failure to create `androidx.work.impl.WorkDatabase` (WorkManager 2.7.1 and Room 2.2.5, which Glance 1.2.0 brings). A2 was put to the user, who chose «Fijar WorkManager 2.11.2 (Recomendado)». Pinned: work-runtime 2.7.1 to 2.11.2 (Room 2.7.0 with it), `d2fcbf1`. The debug build was reinstalled meanwhile.
+- **Safety incident during that outage:** the active file became the live journal (the synced vault). It was detected by the read-only check; everything stopped, nothing was installed or written; the user switched back («listo») and the re-check read the copy again, with the same hash `d9a44072779c99a1`.
+- **Check d (release, after the pin):** no `FATAL` in the crash buffer. The user verbatim: «Abre bien y lso widgets funcionan de maravilla como te mencione» (check d, and the widget on the inner display).
+- **Release built from the repo's own config (`packageScope`):** crashed at start with `IllegalAccessError` (a `kotlin.sequences` subclass), the same failure as spec 02 §10 and ADR-218. Not used; the working release is the full-R8 build with the out-of-repo init script.
+- **Not recorded:** the `dumpsys appwidget` provider lines and the copy's modification time (see Deviations).
 
 ## Issues Encountered
 - First RED compile failed on a misplaced parenthesis in `WidgetTasksTest` (test-only typo), fixed before the RED run.
@@ -216,11 +217,11 @@ None - no external service configuration required.
 
 ## Next Phase Readiness
 - Ready for plan 06-02 (pure content: overflow, tags, subtask count, tap reference), which builds on `WidgetTasks`/`WidgetSnapshot`.
-- Open until the device session: Glance at run time on the Fold (A1 runtime half), A2 (WorkManager), A5/A16 (cells), A6 (picker with `exported="false"`), and R8 on the release APK (Pitfall 9).
+- Device session of 2026-12-14: Glance runs on the Fold in debug and release (A1 runtime half); A2 answered (WorkManager 2.11.2); R8 on the release APK works with the pin and plan 06-08's keep rule (Pitfall 9). The launcher's cells per display (A5, A16) were not recorded.
 
 ---
 *Phase: 06-widget*
-*Completed: 2026-12-14 (Task 1; Task 2 pending)*
+*Completed: 2026-12-14 (Task 1; Task 2 in the device session of the same day)*
 
 ## Self-Check: PASSED
 - All 9 created files exist on disk; commits `17d86ed` and `29761e7` are ancestors of HEAD; `git rev-list --count 1358b79..HEAD` = 2.
