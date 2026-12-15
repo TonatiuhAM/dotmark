@@ -1409,3 +1409,20 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
     - P-15, el círculo sin acción mientras se marca, tampoco se miró aparte.
 - **Descartadas:** agrandar el texto (el usuario lo deja como está).
 - **Motivo:** 06-UI-SPEC dejó estos valores para verlos en el Fold. Las respuestas son de la revisión del 2026-12-14 (`.planning/phases/06-widget/06-08-SUMMARY.md`).
+
+### ADR-263 — La pantalla de arranque, del color de la app según el tema elegido
+- **Estado:** Aprobada por el usuario el 2026-12-15, en la segunda revisión del widget en el Fold.
+- **Pregunta:** «El destello blanco es la pantalla de arranque de Android al abrir dotmark (desde el «+» o una tarea). Marcar un círculo no la muestra. Sale blanca aunque uses el tema oscuro. ¿La arreglo?»
+- **Respuesta del usuario:** «Del color de la app (Recomendado)». El texto de esa opción: «La pantalla de arranque toma el fondo de dotmark según el tema elegido en Configuración: oscura con el tema oscuro, clara con el claro. Android la sigue mostrando, pero sin el golpe blanco. Se anota en el spec.»
+- **Decisión** ([01](01-design.md) §4.3):
+  - El fondo de la pantalla de arranque y el de la ventana de la app son el `background` de cada tema: Base de Mocha (`#1e1e2e`) en el oscuro y Base de Latte (`#eff1f5`) en el claro.
+  - **Automático:** el tema del manifiesto, que sigue al sistema (`values` y `values-night`).
+  - **Claro y Oscuro:** un tema de arranque propio (`Theme.Dotmark.Light` y `Theme.Dotmark.Dark`), igual en los dos modos del sistema, que la app le da a Android con `SplashScreen.setSplashScreenTheme`. Con Automático le da `Resources.ID_NULL`, que vuelve al del manifiesto.
+  - La app se lo dice a Android cada vez que pasa a primer plano y cada vez que cambia el tema, con el tema guardado. Android guarda el **nombre** del tema, también al actualizar la app: esos dos nombres no se cambian.
+  - Sin cambios: el icono, la duración y la ausencia de animación propia.
+- **Límites de Android** (leídos en el código de AOSP 12 y 16; no comprobados en el Fold). Solo se notan con Claro u Oscuro mientras el sistema está en el otro modo:
+  - El primer arranque después de actualizar a esta versión usa todavía el tema del manifiesto, que sigue al sistema: Android no conoce el tema elegido hasta que la app se abre una vez. También puede pasar tras reiniciar el teléfono, porque Android no guarda ese dato en el acto.
+  - Android solo aplica el tema elegido cuando el arranque crea la pantalla de la app de nuevo. Si vuelve a una dotmark que sigue en Recientes y muestra la pantalla de arranque en vez de la última imagen, usa el tema del manifiesto.
+  - El primer fotograma de la app puede verse en Automático hasta que se lee lo guardado ([15](15-settings.md) §3); esta decisión no lo cambia.
+- **Descartadas:** dejarla blanca; `UiModeManager.setApplicationNightMode`, que Android guarda para la app y que probablemente cubriría los límites de arriba (no probado), pero cambia el modo de toda la app y vuelve a crear la pantalla al cambiar de tema (descartada por el agente; no se le preguntó al usuario).
+- **Motivo:** `Theme.Dotmark` heredaba el fondo blanco de `android:Theme.Material.Light`, así que cada apertura desde fuera de la app daba un golpe blanco también con el tema oscuro.

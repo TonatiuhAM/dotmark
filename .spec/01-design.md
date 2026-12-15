@@ -92,6 +92,7 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 - Contraste: los acentos de Mocha son pastel. En el tema claro se usan como **relleno** (chips, fondos de iconos, botón "+") con el contenido encima en color oscuro, nunca como color de texto fino sobre fondo claro (aprobado en la ronda 2).
   - **Excepción (ADR-251 (e)):** el contador de la tarjeta de notas del inicio va en un ámbar más oscuro que se lee sobre su fondo claro ([05](05-views.md) §3.1.1).
 - El tema se elige en configuración: claro, oscuro o automático ([15](15-settings.md)).
+- **Pantalla de arranque** (ADR-263): la que Android muestra al abrir dotmark lleva de fondo el `background` del tema elegido en configuración: oscuro con Oscuro y claro con Claro, aunque el sistema esté en el otro modo, y el del sistema con Automático (límites de Android, en ADR-263). Conserva el icono y la duración de Android, sin animación propia.
 
 ## 5. Tipografía
 - **Tipografía del sistema** (ADR-023).
@@ -317,5 +318,5 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - **«Borrar» en el tema claro** (ADR-242, 2026-12-09): fondo `error` sólido con texto e icono oscuros; en el oscuro, como la petición. Aprobado en la misma revisión.
 
 ## 13. Estado
-- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229; el valor de `glass.shadow` en ADR-253; la espera de 600 ms del resaltado desde el widget en ADR-262)
-- **Última actualización:** 2026-12-14
+- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229; el valor de `glass.shadow` en ADR-253; la espera de 600 ms del resaltado desde el widget en ADR-262; la pantalla de arranque en ADR-263)
+- **Última actualización:** 2026-12-15
