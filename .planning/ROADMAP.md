@@ -330,7 +330,7 @@ Plans:
   2. Ticking a task's checkbox marks it done without opening the app and the task disappears immediately; if the write is discarded by the verified pipeline the task reappears.
   3. The widget's add button opens the app on the composer; tapping a task opens Pendientes scrolled to that task with a brief highlight; with no permission or file the widget says so and opens initial setup; with no pending tasks it shows an empty state with the add button.
   4. The widget refreshes after any write, when the app opens or returns, when the active file is switched and on external changes detected while the app is open; with the app closed it may show the last known state.
-**Plans**: 8/9 plans executed (06-01 and 06-08 are not autonomous: they need the Z Fold over adb and a person, on the journal copy only; 06-01 is the Glance spike and the phase's tracer; 06-09 closes the specs after the device review)
+**Plans**: 9/9 plans executed (06-01 and 06-08 are not autonomous: they need the Z Fold over adb and a person, on the journal copy only; 06-01 is the Glance spike and the phase's tracer; 06-09 closes the specs after the device review)
 **UI hint**: yes
 
 Plans:
@@ -353,7 +353,7 @@ Plans:
 - [x] 06-08-PLAN.md — Device review on the Z Fold: sizes, themes, ticks, taps, highlight, readings and proposed values (needs the user) (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 06-09-PLAN.md — Spec close-out: spec 12 Implementado, widget criteria of specs 05, 04 and testing.md, ADR-261 and ADR-262 (ADR-259 and ADR-260 went to the Fold review's own decisions), requirements, stale translucent text (wave 6)
+- [x] 06-09-PLAN.md — Spec close-out: spec 12 Implementado, widget criteria of specs 05, 04 and testing.md, ADR-261 and ADR-262 (ADR-259 and ADR-260 went to the Fold review's own decisions), requirements, stale translucent text (wave 6)
 
 ### Phase 7: Quick Entry, Notifications and DeX
 **Goal**: With the app already functional, the user can capture from anywhere (Quick Settings tile, "Compartir"), get the three daily reminders, and use the app fully with mouse, keyboard and several windows in Samsung DeX.
@@ -394,6 +394,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 (Ph
 | 3. Insertion and Atomic File I/O | 12/12 | Complete    | 2026-12-04 |
 | 4. Outer-Screen App | 22/22 | Complete    | 2026-12-05 |
 | 5. Inner Screen | 17/17 | Complete    | 2026-12-08 |
-| 6. Widget | 8/9 | In Progress | - |
+| 6. Widget | 9/9 | In Progress | - |
 | 7. Quick Entry, Notifications and DeX | 0/TBD | Not started | - |
 | 8. Frosted Glass and Visual Polish | 0/TBD | Not started | - |

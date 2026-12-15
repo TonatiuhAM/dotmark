@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 current_phase: 6
 current_phase_name: Widget
 current_plan: 9
-status: executing
-stopped_at: Completed 06-08-PLAN.md (device review, gate 2546/0)
-last_updated: "2026-12-15T03:17:40.259Z"
+status: verifying
+stopped_at: Completed 06-09-PLAN.md (spec close-out; gate 2546/0; WID-01 pending on one device look)
+last_updated: "2026-12-15T03:22:18.902Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 05.1 complete, transitioned to Phase 6
-state_head: cc1cd54424452fea3e4d1ad5804c41760253cae1
+state_head: 578705776a3257c8d7517c398f54a7e8714677dd
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 108
-  completed_plans: 107
+  completed_plans: 108
   percent: 56
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 Phase: 6 — Widget
 Current Plan: 9
 Total Plans in Phase: 9
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-13 — Phase 05.1 complete, transitioned to Phase 6
 
 Progress: [██████░░░░] 56%
@@ -165,6 +165,7 @@ Progress: [██████░░░░] 56%
 | Phase 06 P06 | 11 min | 2 tasks | 6 files |
 | Phase 06 P07 | 11 min | 3 tasks | 9 files |
 | Phase 06 P08 | device session | 3 tasks | 16 files |
+| Phase 06 P09 | 10 min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -342,6 +343,9 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-08: WorkManager pinned to 2.11.2 (A2, the user's choice) and a keep rule for ActionCallback constructors; the release build starts and ticks
 - [Phase 06]: 06-08: the app draws the widget through WidgetDraw (compose + updateAppWidget) instead of updateAll; the 250 ms glyph counts from the first drawn render
 - [Phase 06]: 06-08: ADR-259 floating + at 2x2 and ADR-260 empty widget opens Pendientes, both the user's on the Fold
+- [Phase 06]: 06-09: the phase's ADRs are ADR-261 (implementation, code names, readings, release fixes, WidgetDraw) and ADR-262 (values on the Fold)
+- [Phase 06]: 06-09: spec 12 Implementado salvo its row-content criterion (tags, counter, +N más not seen on the Fold); WID-02 and WID-03 complete, WID-01 Pending
+- [Phase 06]: 06-09: spec 02 §10 packageScope question stays open; the same IllegalAccessError was seen again on the Fold
 
 ### Pending Todos
 
@@ -372,6 +376,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-15T03:17:39.454Z
-Stopped at: Completed 06-08-PLAN.md (device review, gate 2546/0)
+Last session: 2026-12-15T03:22:18.072Z
+Stopped at: Completed 06-09-PLAN.md (spec close-out; gate 2546/0; WID-01 pending on one device look)
 Resume file: None
