@@ -14,14 +14,14 @@ Hoy los menús, hojas, paneles y pantallas aparecen deslizándose desde abajo o 
 - El velo atenuado, el material durante el vuelo, el atrás predictivo, la interrupción, reducir movimiento y la accesibilidad (§4).
 - **Un solo sistema reutilizable** para todas estas transiciones (§4.1).
 
-### No incluye
+### No incluye [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
 - **Menú contextual de pulsación larga:** lo crea [06](06-task-actions.md) §3.4.4 (ADR-250): la tarjeta se eleva y el menú nace de ella, como un menú anclado.
 - El `ContextMenu` de clic derecho de [16](16-dex-keyboard.md): aún no está implementado; si nace de la fila lo decidirá ese spec (ADR-236). Lo mismo las aperturas por teclado de [16](16-dex-keyboard.md).
 - **Cambios de sección:** la cápsula, las filas de «Pantallas», Migradas y Canceladas desde «Más» y «Ver todas» **conservan el deslizamiento vertical** de [17](17-navigation.md) §4.3 (decisión 4). La píldora tampoco cambia.
 - **Selectores del sistema** (selector de archivos y ajustes del sistema): son otra ventana, fuera de la app.
 - **Plegar o desplegar:** el cambio de forma sigue instantáneo (ADR-232 (e)); la transformación de la cápsula en la barra lateral sigue descartada (ADR-228).
 - Elementos que no abren nada (inventario, «Sin cambio»): el círculo ✓, los swipes, los chips de tag, los archivos recientes, «Quitar filtro», el aviso de deshacer, los banners y el cambio de tarjeta del ritual.
-- Cambios de lógica: crear ([07](07-create-entries.md)), editar ([06](06-task-actions.md), [08](08-notes.md)), corregir ([03](03-markdown-format.md) §3.9), filtrar ([09](09-tags.md)), configurar ([15](15-settings.md)) y la escritura del archivo ([04](04-file-sync.md)). El contenido de cada superficie, sus botones y sus títulos hablados no cambian.
+- Cambios de lógica: crear ([07](07-create-entries.md)), editar ([06](06-task-actions.md), [08](08-notes.md)), corregir ([03](03-markdown-format.md) §3.9), filtrar ([09](09-tags.md); la fase 06.1 añade al filtro la parte del día, ADR-264, que cambia el contenido y el número de opciones de la superficie, no cómo nace), configurar ([15](15-settings.md)) y la escritura del archivo ([04](04-file-sync.md)). El contenido de cada superficie, sus botones y sus títulos hablados no cambian.
 
 ## 3. Comportamiento detallado y flujos de usuario
 ### 3.1 Regla general
@@ -46,13 +46,13 @@ Hoy los menús, hojas, paneles y pantallas aparecen deslizándose desde abajo o 
 6. Si al cerrar la tarjeta **ya no está visible** (la lista se movió) o el cambio la **saca de la sección** (por ejemplo, se marcó como hecha), el panel cierra con un **fundido y una escala corta**, y después se anima la salida de la fila de la lista (la animación de salida de [01](01-design.md) §8).
 7. Tocar el **círculo** de la tarjeta **no** abre el panel: sigue marcando o desmarcando como hoy ([06](06-task-actions.md)).
 
-### 3.4 Superficies por origen
+### 3.4 Superficies por origen [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
 El tipo y el destino vienen del inventario del 2026-12-09 y de las decisiones del usuario. «Sin cambio» = el destino y su contenido son los de hoy; solo cambia cómo nace y cómo se va.
 
 | # | Origen | Abre | Tipo | Un panel: origen y destino | Dos paneles: origen y destino |
 |---|---|---|---|---|---|
 | 1 | «+» (`AddButton`) | Compositor (`EntryComposer`) | Panel | Del «+» flotante al panel acoplado abajo. El icono «+» **rota unos 45° y se desvanece** durante la expansión; al cerrar el panel vuelve a ser el «+». | Del «+» abajo del panel de contenido (ADR-224 (d)) al panel sobre el panel derecho, a su ancho (ADR-194); el mismo giro del icono. |
-| 2 | Círculo Filtros | Filtro (contenido de `TagFilterSheet`, con «Aplicar filtro») | Anclado | **Popover anclado** que crece desde el círculo **hacia abajo y hacia el lado del contenido** (a la izquierda en modo diestro, a la derecha en modo zurdo) (decisión 3), de 320 dp de ancho como máximo y con desplazamiento interior si no cabe en el alto disponible. Cada fila o bloque es una opción del escalonado. | No hay círculo: ver fila 14. |
+| 2 | Círculo Filtros | Filtro (contenido de `TagFilterSheet`, con «Aplicar filtro») | Anclado | **Popover anclado** que crece desde el círculo **hacia abajo y hacia el lado del contenido** (a la izquierda en modo diestro, a la derecha en modo zurdo) (decisión 3), de 320 dp de ancho como máximo y con desplazamiento interior si no cabe en el alto disponible. Cada fila o bloque es una opción del escalonado: con la parte del día (todas las pantallas de entradas) son **cinco opciones**, el día, «Incluir», Y/O, «Excluir» y el interruptor de agrupar, y después su botón «Aplicar filtro»; sin ella (vista de un día abierta, [09](09-tags.md) §3.3.1), **cuatro** y su botón (ADR-264). El calendario del filtro se despliega **en línea** dentro del popover, sin morph ni velo. | No hay círculo: ver fila 14. |
 | 3 | Círculo Configuración / engrane del encabezado de la barra lateral | Configuración (`SettingsScreen`) | Pantalla completa | Del círculo a toda la pantalla. | Del engrane al panel de contenido, donde se abre hoy (ADR-193): lo llena entero y la barra lateral sigue a la vista. |
 | 4 | «Más» (toque, o soltar un arrastre sobre él; el origen es el **segmento** en los dos casos) | Menú «Más» (`MorePopover`) | Anclado | Del segmento «Más» hacia el lado del contenido y hacia donde hay espacio; opciones escalonadas. | No existe (ADR-224). |
 | 5 | «Ritual de migración» | Ritual (`RitualScreen`) | Pantalla completa | De la opción «Ritual de migración» del menú «Más» a toda la pantalla; como el menú se cierra al abrirlo, **vuelve al segmento «Más»**. | **Sin morph:** la fila del ritual de «Pantallas» conserva el deslizamiento, como las demás (decisión 4). |
@@ -64,7 +64,7 @@ El tipo y el destino vienen del inventario del 2026-12-09 y de las decisiones de
 | 11 | «Ver qué pasó» | Panel «Ver qué pasó» (`DiscardPanel`) | Panel | Del **botón** «Ver qué pasó», no del banner entero. Pierde su aparición sin animación (ADR-178 punto 38). | Igual, sobre el panel derecho. |
 | 12 | Botón de hora de una notificación (Configuración) | Selector de hora (`TimePickerSheet`) | Panel | Del botón de hora al panel acoplado abajo. | Igual, dentro del panel de contenido. |
 | 13 | Día del calendario de «Fechas» | Vista de un día | Pantalla completa | La vista de un día no se abre desde un panel (no hay calendario); ver §6. | Del día tocado al panel de contenido, que llena entero; la barra lateral sigue a la vista (decisión 4). |
-| 14 | «Filtros» de la barra lateral | Opciones del filtro en línea | Expansión en línea | No existe. | Sigue siendo **expansión en línea** encima de los chips ([17](17-navigation.md) §3.3), con una **animación corta de desplegar y plegar**; no es un morph ni lleva velo (decisión 3). |
+| 14 | «Filtros» de la barra lateral | Opciones del filtro en línea | Expansión en línea | No existe. | Sigue siendo **expansión en línea** encima de los chips ([17](17-navigation.md) §3.3), con una **animación corta de desplegar y plegar**; no es un morph ni lleva velo (decisión 3). Con la parte del día, el bloque «Día» va el primero y su calendario se despliega también en línea (ADR-264). |
 | 15 | «Añadir subtarea» y «Añadir subnota» del panel de edición (fuera del inventario, ADR-236) | Compositor de hijas | Panel | Del botón al panel. El panel de edición se cierra al abrirlo, así que **se cierra con el fundido y la escala corta** (§3.5). | Igual, sobre el panel derecho. |
 | 16 | «Borrar» del panel de edición (ADR-241) | Confirmación de borrado | Panel | Del botón «Borrar» al panel acoplado abajo; queda encima del de edición (§3.6). | Igual, sobre el panel derecho. |
 
@@ -107,14 +107,14 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - Mientras algo está abierto, el fondo lleva un **velo atenuado, sin desenfoque** (ADR-238), que se va junto con el cierre (con el mismo avance, también en el atrás predictivo). La atenuación es la de hoy (negro con alfa 0,32, ADR-167, ADR-223). Su alcance (qué cubre) es el de hoy para cada superficie, y sigue siendo un botón «Cerrar» (ADR-180).
 - La expansión en línea de «Filtros» (fila 14) no lleva velo.
 
-### 4.3 Movimiento
+### 4.3 Movimiento [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
 - **Spring en todo**, sin curvas lineales.
 - **Abrir:** unos 350–450 ms con un **rebote ligero**. **Cerrar:** algo más rápido, unos 250–300 ms. Tokens `spring.morph.open` y `spring.morph.close` de [01](01-design.md) §8 (ADR-236). Un vuelo se da por asentado cuando todos los fotogramas siguientes quedan a menos del 1 % del recorrido (ADR-256 (a)).
-- **Anclado:** opciones escalonadas 25 ms; pivote en el centro del origen.
+- **Anclado:** opciones escalonadas 25 ms; pivote en el centro del origen. El popover de Filtros tiene cinco opciones y después su botón cuando muestra la parte del día, cuatro y el botón cuando no (ADR-264).
 - **Panel:** el contenido empieza a aparecer, con un fundido, al 50 % de la expansión.
 - **Pantalla completa:** las esquinas pasan de las del origen a las de la pantalla (o del panel de contenido en dos paneles).
 - **«+»:** el icono rota unos 45° y se desvanece al abrir; vuelve al cerrar.
-- **«Filtros» en línea:** animación corta de desplegar y plegar con `spring.snappy`, el de la píldora de la cápsula.
+- **«Filtros» en línea:** animación corta de desplegar y plegar con `spring.snappy`, el de la píldora de la cápsula. El calendario del filtro por día se despliega igual, en línea y sin morph ni velo; con «reducir movimiento», solo un fundido (ADR-264).
 - **Reducir movimiento:** con la preferencia del sistema activa, toda apertura y cierre de este spec es un **fundido corto** `motion.fade.reduced` (150 ms), sin cambio de posición, tamaño ni radio, sin viaje de elementos compartidos y sin escalonado. El gesto atrás, en §3.5.
 
 ### 4.4 Accesibilidad
@@ -158,12 +158,12 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 | Ventana de menos de unos 470 dp (círculos ocultos, ADR-232) | No hay círculos que tocar; el filtro y la configuración no se abren desde ahí; si ya estaban abiertos, al cerrarlos usan el fundido y la escala corta (§3.5). |
 | Atajo de teclado o DeX que abre algo ([16](16-dex-keyboard.md)) | Fuera de este spec: lo fija 16, aún sin implementar. |
 
-## 7. Criterios de aceptación
+## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
 - [x] 1. Cada uno de los puntos 1 a 13 de §3.4 abre su destino con el morph de su tipo (el 14, en línea: criterio 17); ninguno conserva el deslizamiento desde abajo ni la aparición sin animación de hoy. (MorphMatrixTest.itComesOutOfItsOriginAndGoesBackToIt, una fila por cada punto de §3.4; ArchitectureGuardTest.openingsOnlyThroughMorph)
 - [x] 2. Al abrir, el origen y el destino son una sola superficie: no se ve el origen en su sitio mientras el destino está abierto, y nada a su alrededor se mueve. (MorphHostTest.theSourceIsNotDrawnWhileItsSurfaceIsOpen y theSlotOfTheSourceKeepsItsBoundsInEveryFrame; MorphMatrixTest.itsOriginIsNotDrawnWhileItIsOpen)
 - [x] 3. Al cerrar, el destino se encoge hasta el origen en su posición actual. (MorphHostTest.theSurfaceOpensFromItsSourceAndClosesOnIt; MorphComposerTest.thePlusBecomesTheComposerAndComesBackOnOnePane; MorphEditTest.theCardOfATaskBecomesThePanelAndComesBack; MorphInterruptTest.aSurfaceThatGrewClosesFromItsCurrentBounds)
-- [x] 4. Anclado: el menú «Más» y el popover de Filtros crecen desde su origen, con el pivote en el centro del origen, hacia donde hay espacio; sus opciones aparecen escalonadas 25 ms. (MorphAnchoredTest.masIsItsSegmentGrown, theFilterIsItsCircleGrown, theRowsAppearOneAfterAnother25MillisecondsApart y theBlocksOfTheFilterAppearOneAfterAnother25MillisecondsApart)
-- [x] 5. Filtros en un panel es un popover anclado al círculo que crece hacia abajo y hacia el lado del contenido, en espejo en modo zurdo, de 320 dp de ancho como máximo y desplazable por dentro; el filtro resultante es el mismo que daba la hoja. (MorphAnchoredTest.theFilterIsItsCircleGrown, theFilterIsItsCircleGrownLeftHanded, overTheCapsuleTheFilterGrowsUp y aFilterThatDoesNotFitScrollsInside; FilterUiTest)
+- [ ] 4. Anclado: el menú «Más» y el popover de Filtros crecen desde su origen, con el pivote en el centro del origen, hacia donde hay espacio; sus opciones aparecen escalonadas 25 ms: cinco opciones y el botón en el popover con la parte del día, cuatro y el botón sin ella (ADR-264; fase 06.1). (Las pruebas de la fase 5.1 `MorphAnchoredTest.masIsItsSegmentGrown`, `theFilterIsItsCircleGrown`, `theRowsAppearOneAfterAnother25MillisecondsApart` y `theBlocksOfTheFilterAppearOneAfterAnother25MillisecondsApart` se actualizan.)
+- [ ] 5. Filtros en un panel es un popover anclado al círculo que crece hacia abajo y hacia el lado del contenido, en espejo en modo zurdo, de 320 dp de ancho como máximo y desplazable por dentro; el filtro resultante es el mismo que daba la hoja, ahora con la parte del día (ADR-264; fase 06.1). (MorphAnchoredTest.theFilterIsItsCircleGrown, theFilterIsItsCircleGrownLeftHanded, overTheCapsuleTheFilterGrowsUp y aFilterThatDoesNotFitScrollsInside; FilterUiTest)
 - [x] 6. Panel: el contenido del panel aparece con un fundido que empieza al 50 % de la expansión, no al inicio. (MorphComposerTest.theContentAppearsFromHalfTheExpansion y theComposersContentIsNotDrawnUnderHalfWay)
 - [x] 7. «+»: el botón se expande hasta el compositor y su icono rota unos 45° y se desvanece; al cerrar vuelve a ser el «+». (MorphComposerTest.thePlusBecomesTheComposerAndComesBackOnOnePane y theIconTurnsAndFadesInsideTheSurfaceAndTheButtonIsBackAfter)
 - [x] 8. Pantalla completa: la configuración, la vista de un día y, en un panel, el ritual se expanden desde su origen hasta ocupar la pantalla (o el panel de contenido en dos paneles, con la barra lateral a la vista) y sus esquinas pasan a las de la pantalla; al volver se encogen hasta el origen (el ritual, hasta el segmento «Más»). En dos paneles el ritual conserva el deslizamiento. (MorphFullScreenTest.theSettingsAreTheirCircleGrownToTheWholeWindow, onTwoPanesTheSettingsAreTheGearGrownToTheContentPane y theRitualIsItsRowGrownAndBackTakesItToMas; MorphDayTest.aDayIsItsCellGrownToTheContentPane; MorphInvariantsFileTest.theSectionsOfTheSidebarSlide)
@@ -175,7 +175,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - [x] 14. Tocar el círculo de una tarjeta marca o desmarca y no abre el panel. (MorphEditTest.theCircleAndTheSwipeOpenNothing)
 - [x] 15. Las correcciones y la confirmación de «Corregir todo» nacen del botón que las abre dentro de la lista de formato; «atrás» cierra primero la de arriba. (MorphStackTest.aFixIsBornFromItsButtonOverTheList, theBackGestureMovesOnlyTheFixAndClosesItBeforeTheList y theListOfProblemsIsBornFromRevisar; FormatFixAllTest)
 - [x] 16. Las secciones (cápsula, «Pantallas», Migradas y Canceladas desde «Más», «Ver todas») siguen cambiando con el deslizamiento vertical de [17](17-navigation.md) §4.3. (ListSlideTest; MorphInvariantsFileTest.theSectionsOfOnePaneSlide y theSectionsOfTheSidebarSlide; MorphAnchoredTest.choosingMigradasShrinksTheMenuWhileTheListSlides)
-- [x] 17. «Filtros» de la barra lateral sigue desplegándose en línea, con una animación corta al desplegar y plegar, sin velo. (InlineFilterTest.theOptionsUnfoldAndFoldLittleByLittleAndWhatIsBelowFollows)
+- [ ] 17. «Filtros» de la barra lateral sigue desplegándose en línea, con una animación corta al desplegar y plegar, sin velo; el calendario del filtro por día se despliega en línea, sin morph ni velo (ADR-264; fase 06.1). (InlineFilterTest.theOptionsUnfoldAndFoldLittleByLittleAndWhatIsBelowFollows)
 - [x] 18. Todas las transiciones usan springs, sin curvas lineales: `spring.morph.open` al abrir (unos 350–450 ms, rebote ligero) y `spring.morph.close` al cerrar (unos 250–300 ms). (MorphHostTest.theOpeningSettlesInItsRange y theClosingSettlesInItsRange (asentado, ADR-256 (a)); MotionTokensTest.theMorphSpringsEqualSpecSection8AndGiveWayToReduceMotion)
 - [x] 19. Mientras algo está abierto hay un velo atenuado, sin desenfoque (ADR-238), que se va junto con el cierre. (MorphScrimTest.theScrimDimsTheAppAndBlursNothing y theValuesTheUserChoseOnTheFold; MorphComposerTest.theScrimDarkensWithTheOpeningAndClearsWithTheClose; MorphMatrixTest.whatItCoversIsDimmedAndNothingElse; visto en el Fold en el plan 05.1-21 (ADR-238))
 - [x] 20. La superficie conserva el vidrio durante todo el vuelo (a pantalla completa, sin desenfoque, ADR-244), y el panel de edición termina en vidrio (§4.2). (MorphComposerTest.theSurfaceIsSheetGlassInEveryFrame; MorphFullScreenTest.theSettingsFlyAsGlass; MorphDayTest.aDayFliesAsGlassWithNothingBehind; visto en el Fold en el plan 05.1-14 (ADR-244))
@@ -199,5 +199,5 @@ Respondidas por el usuario el 2026-12-09 (ADR-236), ya integradas arriba: elemen
 Los valores que se elegían en el Fold los fijó el usuario el 2026-12-09 (ADR-238): el velo no lleva desenfoque (§4.2) y la escala corta es 0,92 (§3.5).
 
 ## 9. Estado
-- **Estado:** Implementado (fase 5.1, 2026-12-12)
-- **Última actualización:** 2026-12-13
+- **Estado:** Implementado (fase 5.1, 2026-12-12); los cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe
+- **Última actualización:** 2026-12-15

@@ -38,7 +38,7 @@ dotmark es una app Android nativa que lee un archivo markdown elegido por el usu
 ## 3. Comportamiento general
 1. **Primer uso:** acceso total al almacenamiento y elegir el `.md` ([04](04-file-sync.md)).
 2. **Lectura:** parseo por líneas: años, días, tareas, notas, jerarquía y tags; detección de formato incorrecto ([03](03-markdown-format.md)).
-3. **Home (Pendientes):** todas las pendientes (más nuevas arriba, con su fecha en pequeño), las migradas con su icono, las notas de cada día junto a las tareas visibles de ese día (ADR-090) y, al final, las terminadas recientes ([05](05-views.md)).
+3. **Home (Pendientes):** todas las pendientes de todos los días (más nuevas arriba, con su fecha en pequeño; una tarea migrada se ve una sola vez, como su copia pendiente), las notas de hoy en su bloque «Notas de hoy» y, al final, las terminadas recientes; Notas, Terminadas, Migradas y Canceladas se leen por días, y cualquier lista se puede recortar por día y por tag a la vez ([05](05-views.md), [09](09-tags.md); ADR-264, cambios de la fase 06.1, en Borrador hasta que el usuario los apruebe).
 4. **Acciones:** círculo = hecha; texto = editar; swipe a la derecha = migrar; swipe a la izquierda = cancelar; deshacer ([06](06-task-actions.md)).
 5. **Escritura:** solo las líneas afectadas; atómica; con política de conflictos ([04](04-file-sync.md)).
 6. **Cambios externos:** con la app abierta, `FileObserver`; al abrirla, recarga (también del widget).
@@ -67,5 +67,5 @@ Todos los specs dependen de este. Orden de construcción: [roadmap.md](roadmap.m
 - Ninguna por ahora. Las dos rondas de preguntas (`../PREGUNTAS.md` y `../PREGUNTAS-2.md`) están integradas.
 
 ## 8. Estado
-- **Estado:** Aprobado
-- **Última actualización:** 2026-12-08
+- **Estado:** Aprobado; los cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe
+- **Última actualización:** 2026-12-15

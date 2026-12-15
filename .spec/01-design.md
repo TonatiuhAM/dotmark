@@ -74,7 +74,7 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `textPrimary` (texto de la entrada) | Text | Body copy |
 | `textSecondary` (fecha original: pequeña y menos viva) | Subtext0 | Sub-headlines, labels |
 | `textDim` (terminadas recientes, tachadas) | Overlay1 | Subtle |
-| `accent` (por defecto; "+", selección activa, interruptores) | **Mauve**, configurable ([15](15-settings.md)) | — (elección del agente) |
+| `accent` (por defecto; "+", selección activa, interruptores, y el círculo de los días con entradas de los calendarios: «Fechas» y el filtro por día, ADR-264 Q-5 b) | **Mauve**, configurable ([15](15-settings.md)) | — (elección del agente) |
 | `onAccent` (texto o icono sobre el acento) | Base | On accent |
 | `stateDone` | Green | Success |
 | `stateMigrated` (icono de migrada) | Blue | — (elección del agente) |
@@ -111,9 +111,9 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `type.tag` | `labelMedium` 12/16 sp, peso 500, en mayúsculas | Chip de tag | Propuesta del agente; chip en mayúsculas. [research](research/glass-motion.md) §8.3 |
 | `type.label` | `labelLarge` 14/20 sp, peso 500 | Botones y avisos | Propuesta del agente; etiquetas de control. [research](research/glass-motion.md) §8.3 |
 
-## 6. Espaciado y forma
+## 6. Espaciado y forma [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
 - Esquinas redondeadas en superficies, chips, filas, botones y hojas.
-- Objetivos táctiles de al menos 48dp. Excepción: las celdas del calendario de «Fechas», cuadradas y tan anchas como permite el panel de navegación (unos 29 dp en vertical y unos 39 dp en horizontal, con el margen de 8 dp de la barra lateral flotante); la celda entera de un día resaltado es su área táctil (ADR-208).
+- Objetivos táctiles de al menos 48dp. Excepción: las celdas del calendario de «Fechas», cuadradas y tan anchas como permite el panel de navegación (unos 29 dp en vertical y unos 39 dp en horizontal, con el margen de 8 dp de la barra lateral flotante); la celda entera de un día resaltado es su área táctil (ADR-208). **El calendario del filtro por día comparte esta excepción** (celdas cuadradas de unos 29 a 41 dp según el ancho que tenga: la hoja del filtro o la barra lateral; la celda entera es su área táctil), y solo ese calendario (ADR-264, Q-5 a).
 - Escala de espaciado y radios: tabla «Tokens de espaciado y radios» de abajo, salida de la investigación de §8.1. Es la misma escala en las dos pantallas; la interior gana espacio con los dos paneles.
 
 **Tokens de espaciado y radios**
@@ -134,27 +134,30 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `radius.sheet` | 28 dp | Hojas | Elegido por el usuario frente a 24 dp. [research](research/glass-motion.md) §7, §8.2 |
 | `radius.pill` | La mitad de la altura (o del ancho) del control | Cápsula de secciones, círculos de Filtros y Configuración y "+"; píldoras de tag, botones de acción y pie del panel de crear y editar (ADR-239) | Propuesta del agente; forma de píldora. [research](research/glass-motion.md) §8.2 |
 
-## 7. Componentes
+## 7. Componentes [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
 | Componente | Descripción | Usado en |
 |---|---|---|
-| `TaskRow` | **Círculo** de estado (tap = marcar) + texto (tap = editar) + chips de tag + fecha original debajo. Indentación para hijos. Admite swipe. | [05](05-views.md), [06](06-task-actions.md) |
+| `TaskRow` | **Círculo** de estado (tap = marcar) + texto (tap = editar) + chips de tag + fecha original debajo (salvo en las listas por día, donde la fecha es el encabezado, y en las notas de hoy, ADR-264). Indentación para hijos. Admite swipe. | [05](05-views.md), [06](06-task-actions.md) |
 | `DoneTaskRow` | Variante atenuada (`textDim`) y tachada. | [05](05-views.md) |
-| `MigratedIndicator` | El círculo se reemplaza por una **flecha hacia la derecha** (`→`, Material Symbols "arrow_forward") en `stateMigrated` (ADR-049). Solo en las `[>]` cuya copia sigue pendiente. | [05](05-views.md) |
+| `MigratedIndicator` | El círculo se reemplaza por una **flecha hacia la derecha** (`→`, Material Symbols "arrow_forward") en `stateMigrated` (ADR-049). En las `[>]` de Migradas y en las filas de contexto de Pendientes (un padre `[>]` de un hijo pendiente); la `[>]` original ya no se muestra en Pendientes (D-06, ADR-264). | [05](05-views.md) |
 | `CancelledIndicator` | Círculo con una raya horizontal (`stateCancelled`, ADR-165) y texto tachado. | [05](05-views.md) |
 | `UnknownStateIcon` | Icono genérico (círculo con "?") en `stateUnknown`; admite las mismas acciones que el círculo de una pendiente. | [05](05-views.md) |
 | `MalformedBadge` | Aviso "formato incorrecto" en `warning`, con acción **Corregir**. | [03](03-markdown-format.md), [05](05-views.md) |
 | `NoteRow` | Texto de nota, sin círculo, con tags e hijas. | [05](05-views.md), [08](08-notes.md) |
 | `TagChip` | Tag en MAYÚSCULAS con su color de `tagColors`. | [09](09-tags.md) |
-| `TagFilterSheet` | Contenido del filtro booleano de tags: en un panel, un popover anclado que crece desde el círculo de Filtros ([18](18-morph-transitions.md) §3.4, fila 2); con dos paneles, sus opciones se despliegan en línea (`InlineFilter`). | [09](09-tags.md), [17](17-navigation.md) |
+| `TagFilterSheet` | Contenido del filtro de la lista, el día (`DayFilterBlock`, primero) y el booleano de tags: en un panel, un popover anclado que crece desde el círculo de Filtros ([18](18-morph-transitions.md) §3.4, fila 2); con dos paneles, sus opciones se despliegan en línea (`InlineFilter`). | [09](09-tags.md), [17](17-navigation.md) |
 | `SectionHeader` | Encabezado de grupo en el modo agrupar por tag. | [09](09-tags.md) |
+| `DayHeading` | **Encabezado de día** de Notas, Terminadas, Migradas y Canceladas (ADR-264): `type.label` (14 sp, peso 500) en `textSecondary`, con solo «Hoy» o «Ayer» en `textPrimary`; 16 dp arriba y 8 dp abajo, como `SectionHeader`; no se queda fijo; semántica de encabezado. **El día se oye solo desde el encabezado con TalkBack, ya no en cada entrada (C-3).** | [05](05-views.md) §3.5 |
+| `DayFilterBlock` | Bloque «Día» del filtro, el primero: rótulo «Día» con «Quitar día», los tres accesos (`DayChoiceChip`, chips neutros con relleno `selection` al estar elegidos y borde de 1 dp `overlay`), la fila «Otro día o rango» (con un icono de calendario sin marca) y el calendario (`DayRangeCalendar`); en la hoja y en el filtro en línea, y no en la vista de un día (ADR-264). | [09](09-tags.md) §3.3.1 |
+| `DayRangeCalendar` | Calendario de mes del filtro por día: cualquier día se toca; los días con entradas llevan el círculo de acento de «Fechas»; hoy, un contorno de 1 dp; el rango, una banda `selection` con las puntas redondeadas. Comparte con `DatesCalendar` la excepción a los 48 dp (§6). | [09](09-tags.md) §3.3.1 |
 | `AddButton` | Botón "+" de vidrio con acento, **separado** del riel. | [07](07-create-entries.md), [14](14-foldable-layout.md) |
 | `SectionCapsule` | Cápsula de secciones de vidrio de la pantalla exterior, con Pendientes, Notas, Terminadas y «Más»; sustituye a `ActionRail`. | [17](17-navigation.md) |
 | `LiquidPill` | Píldora de vidrio neutro que se desliza hasta la sección activa, compartida por la cápsula y la fila activa de «Pantallas» (y por el selector del tema, [15](15-settings.md) §4.1). | [17](17-navigation.md) |
 | `GlassCircleButton` | Círculo de vidrio de Filtros y Configuración; el «+» usa la misma familia visual. | [17](17-navigation.md) |
 | `MorePopover` | Menú emergente de «Más»: Migradas, Canceladas y el ritual; sustituye a `ScreensMenu`. | [17](17-navigation.md) |
-| `InlineFilter` | «Filtros» en línea en el bloque de Tags de la barra lateral: despliega ahí mismo las opciones del filtro. | [17](17-navigation.md) |
+| `InlineFilter` | «Filtros» en línea en el bloque de Tags de la barra lateral: despliega ahí mismo las opciones del filtro, con el día primero (ADR-264). | [17](17-navigation.md) |
 | `NavPane` | Barra lateral de la pantalla interior: pantallas, tags, fechas (un calendario de mes, ADR-208) y archivos recientes (por nombre, ADR-209) sobre vidrio `glass.blur.sheet`, flotante, con el engrane en su encabezado y Filtros en línea ([17](17-navigation.md) §3.3); la fila seleccionada lleva el marcador de acento (ADR-203). | [14](14-foldable-layout.md), [17](17-navigation.md) |
-| `DatesCalendar` (nombre propuesto) | Calendario de mes de «Fechas»: días atenuados, brillo de acento alrededor del número de los días con entradas, fondo `selection` en el día mostrado y flechas solo entre meses con entradas (ADR-208). | [14](14-foldable-layout.md), este spec |
+| `DatesCalendar` (nombre propuesto) | Calendario de mes de «Fechas» (abre el día entero; no es el filtro por día, D-20): días atenuados, brillo de acento alrededor del número de los días con entradas, fondo `selection` en el día mostrado y flechas solo entre meses con entradas (ADR-208). | [14](14-foldable-layout.md), este spec |
 | `FixAllConfirm` (nombre propuesto) | Confirmación de «Corregir todo»: la lista de cambios, «Corregir todo» y «Dejar como está» (ADR-210). | [03](03-markdown-format.md), [04](04-file-sync.md) |
 | `SwipeBackground` | Fondo que se revela al deslizar: derecha = migrar (`stateMigrated`), izquierda = cancelar (`stateCancelled`). | [06](06-task-actions.md) |
 | `EditSheet` | Panel de edición, que nace de la tarjeta con el morph ([18](18-morph-transitions.md) §3.3): texto, tags en una fila de píldoras, acciones en dos columnas (añadir hija, convertir), corregir y pie con **Borrar** y «Guardar cambios» (ADR-239, §7.2). | [06](06-task-actions.md), [08](08-notes.md) |
@@ -174,7 +177,7 @@ Una fila con la fecha o el texto vacíos no dibuja esa línea ni pone texto de r
 ### 7.1 Accesibilidad: títulos hablados y estados (ADR-180)
 - Cada hoja, el menú de pantallas y el panel «Ver qué pasó» llevan un título hablado, que es su nombre visible: hoja de creación, «Agregar tarea» o «Agregar nota» (como su botón de confirmar); hoja de edición, «Guardar cambios» («Corregir» si la entrada está mal formada); hoja de correcciones, «Corregir»; confirmación de encabezado, «Corregir encabezado»; confirmación de «Corregir todo», «Corregir todo» (ADR-210); lista de formato, «Problemas de formato»; hoja del filtro, «Aplicar filtro»; selector de hora, «Guardar hora»; menú de pantallas, «Pantallas»; panel, «Ver qué pasó».
 - Los velos de esas superficies son botones con la etiqueta «Cerrar».
-- Las flechas del calendario de «Fechas» se leen «Mes anterior» y «Mes siguiente» (ADR-208).
+- Las flechas del calendario de «Fechas» se leen «Mes anterior» y «Mes siguiente» (ADR-208); también las del calendario del filtro por día. El chip del día se lee «Filtro por día: Hoy» y las celdas del calendario, su fecha con sus estados ([09](09-tags.md) §3.3.1, ADR-264).
 - Una fila de tarea lee su estado junto al texto con los nombres de [03](03-markdown-format.md) §3.2: Pendiente, Hecha, Migrada, Cancelada y Desconocido.
 
 ### 7.2 Panel de crear y editar (ADR-239)
@@ -270,13 +273,13 @@ Springs por momento:
 4. **Hápticos:** constantes de Android (`HapticFeedbackConstants`) adecuadas para cada momento de la tabla y sus alternativas según la versión de API.
 5. **Tokens resultantes:** espaciado, radios, escala tipográfica, opacidades y springs, que se escriben en este spec (§3.1, §5, §6, §8) para que el usuario los apruebe.
 
-## 9. Estados vacío, carga y error
+## 9. Estados vacío, carga y error [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
 | Estado | Cuándo | Contenido mínimo |
 |---|---|---|
 | Primer uso | Sin permiso o sin archivo | Explicación y botón para conceder o elegir ([04](04-file-sync.md)). |
 | Carga | Leyendo o parseando | Indicador discreto; se mantiene la versión anterior si la hay. |
 | Vacío | Pantalla sin entradas | Mensaje propio de cada pantalla; en Pendientes, acceso al "+". |
-| Vacío por filtro | El filtro no tiene resultados | Mensaje y acción para quitar el filtro. |
+| Vacío por filtro | El filtro (de día, de tags o de los dos) no tiene resultados | Mensaje y acción para quitar el filtro. **Una sección de día nunca está vacía**: un día sin entradas en la lista no tiene encabezado (ADR-264). |
 | Sin permiso | Permiso revocado | Botón para concederlo. |
 | Archivo no encontrado | Movido o borrado | Elegir otro o un reciente. |
 | Error de lectura o escritura | Fallo de E/S | Mensaje y reintento. |
@@ -285,6 +288,7 @@ Springs por momento:
 | `.sync-conflict` detectado | Existe un archivo de conflicto | `Banner` con el nombre ([04](04-file-sync.md) §3.8). |
 | Formato incorrecto | Hay entradas o headings mal formados | `MalformedBadge` en la fila o `Banner` de problemas ([03](03-markdown-format.md) §3.9). |
 
+- **Pendientes con solo notas de hoy:** sin tareas pendientes pero con notas de hoy, el mensaje de vacío de Pendientes («No tienes tareas pendientes» / «Toca + para agregar una.») se ve encima del bloque «Notas de hoy»; con un filtro que oculta todas las tareas pendientes, «Ninguna tarea cumple el filtro» con «Quitar filtro» (Q-1, P-14, ADR-264; [05](05-views.md) §3.1.1).
 - **Carga:** el indicador sale solo en la primera lectura; una recarga posterior conserva las filas sin indicador y sin parpadeo (§8; ADR-171).
 - **Solo lectura:** la lista vacía no lleva texto de vacío, solo el título (ADR-177, precisa ADR-148). El riel se conserva y qué ofrece cada parte del shell está en [14](14-foldable-layout.md) §6.
 - **Tarjetas de estado:** los botones de cada tarjeta, el aviso de una selección rechazada y el tamaño de la tarjeta están en ADR-177; el detalle de primer uso y de los estados de acceso, en [04](04-file-sync.md) §3.1.
@@ -296,19 +300,20 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - **Transición** sin saltos entre ambas.
 - **DeX:** hover, foco en `focus` (Lavender) y menú contextual ([16](16-dex-keyboard.md)).
 
-## 11. Criterios de aceptación
+## 11. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
 - [ ] Blur real en la app detrás de `GlassBackend` intercambiable (Haze o nativo); fondo sólido en el widget (ADR-258).
 - [ ] Temas claro, oscuro y automático, elegibles en configuración; acento configurable (Mauve por defecto).
 - [ ] Roles de color según la tabla de §4.2.
 - [ ] Tipografía del sistema.
-- [ ] La fecha original va en Subtext0 y más pequeña; las terminadas recientes en Overlay1 y tachadas.
-- [ ] Las migradas muestran la flecha; las desconocidas, el icono genérico.
+- [ ] La fecha original, donde se muestra (Pendientes, terminadas recientes y modo agrupar por tag), va en Subtext0 y más pequeña; las terminadas recientes en Overlay1 y tachadas; en Notas, Terminadas, Migradas y Canceladas el día va en el encabezado (ADR-264).
+- [ ] Las migradas muestran la flecha (en Migradas y como fila de contexto en Pendientes); las desconocidas, el icono genérico.
 - [x] Sin barra inferior; "+" y riel flotantes en la zona del pulgar, que se ocultan al hacer scroll con spring bouncy.
-- [ ] Objetivos táctiles de al menos 48dp, salvo las celdas del calendario de «Fechas» (ADR-208).
+- [ ] Objetivos táctiles de al menos 48dp, salvo las celdas del calendario de «Fechas» (ADR-208) y las del calendario del filtro por día (ADR-264, Q-5 a).
 - [ ] Animaciones y hápticos de la tabla de §8; se respeta la preferencia de reducir movimiento.
 - [x] El panel de crear y editar sigue §7.2 en los dos temas: píldoras legibles, botones de acción tonales y pie con «Borrar» y «Guardar cambios» (ADR-239). (`ActionPillTest` y `TagRowTest`, `theValuesTheUserChoseOnTheFold`; visto en el Fold en la revisión del plan 05.1-32, 2026-12-09.)
 - [x] Existe `.spec/research/glass-motion.md` y sus tokens están aprobados.
 - [ ] Existen todos los estados de §9.
+- [ ] El encabezado de día (`DayHeading`) tiene el aspecto y los tamaños de §7, y el círculo de acento marca los días con entradas de los dos calendarios (ADR-264; fase 06.1).
 
 ## 12. Preguntas abiertas
 - Ninguna por ahora.
@@ -318,5 +323,5 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - **«Borrar» en el tema claro** (ADR-242, 2026-12-09): fondo `error` sólido con texto e icono oscuros; en el oscuro, como la petición. Aprobado en la misma revisión.
 
 ## 13. Estado
-- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229; el valor de `glass.shadow` en ADR-253; la espera de 600 ms del resaltado desde el widget en ADR-262; la pantalla de arranque en ADR-263)
+- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229; el valor de `glass.shadow` en ADR-253; la espera de 600 ms del resaltado desde el widget en ADR-262; la pantalla de arranque en ADR-263); los cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe (§4.2, §6, §7, §9 y §11)
 - **Última actualización:** 2026-12-15
