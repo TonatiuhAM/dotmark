@@ -74,7 +74,7 @@ covered_files:
   - "app/src/test/java/dev/tonatiuham/dotmark/widget/WidgetStartTest.kt"
   - "app/src/test/java/dev/tonatiuham/dotmark/widget/WidgetTickTest.kt"
   - "gradle/libs.versions.toml"
-covered_digest: "v4:sha256:0bda64a64b5e1333c938ceb9f2b3656e4d891185c25341cf43f1b40fc04d41ef"
+covered_digest: "v4:sha256:16f73b952ada2f048d10ab52ad3c19a2b301be4535f5618b1524cc5109297131"
 behavior_unverified: 0
 overrides_applied: 5
 overrides:

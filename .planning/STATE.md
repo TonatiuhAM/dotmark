@@ -347,7 +347,7 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-09: spec 12 Implementado salvo its row-content criterion (tags, counter, +N más not seen on the Fold); WID-02 and WID-03 complete, WID-01 Pending; then the user accepted the row-content criterion on the JVM tests («Darlo por bueno»): spec 12 Implementado, WID-01 complete (ADR-262)
 - [Phase 06]: 06-09: spec 02 §10 packageScope question stays open; the same IllegalAccessError was seen again on the Fold
 - [Phase 06]: second Fold session (2026-12-15): the counter, «+2», one Recents entry, the double tap, the accent, Automático with the app closed and the cleared filter seen (06-08-SUMMARY, Session 2); tags still accepted on the JVM tests, not seen (ADR-262)
-- [Phase 06]: ADR-263: the splash screen and the window take the app's background by the chosen theme (the user's choice); Claro and Oscuro through SplashScreen.setSplashScreenTheme, Automático through values-night; not yet seen on the Fold
+- [Phase 06]: ADR-263: the splash screen and the window take the app's background by the chosen theme (the user's choice); Claro and Oscuro through SplashScreen.setSplashScreenTheme, Automático through values-night; installed on the Fold and accepted in the user's close-out (2026-12-15)
 
 ### Pending Todos
 

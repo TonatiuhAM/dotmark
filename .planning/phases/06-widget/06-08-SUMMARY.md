@@ -162,7 +162,7 @@ status: complete
 - Before any test: the active file was the copy, `/storage/emulated/0/Documents/bullet-journal.md`, read read-only; size 28995, sha256 starting `d9a44072779c99a1`; posture CLOSED. Its modification time was not recorded.
 - Nothing was rotated, folded or unlocked by adb, and nothing was uninstalled; the user did every fold and resize by hand.
 - **Incident:** while the release build was crashing (see below), the active file became the live journal (the synced vault). The read-only check caught it. Everything stopped and nothing was installed or written. The user switched back («listo»), and the re-check read the copy with the same hash, `d9a44072779c99a1`.
-- The session log holds no journal text: the diffs were recorded only as line numbers and `[ ]`/`[x]` states. The tick incident's comparison files are on the phone (`/data/local/tmp/before2.md`, `/data/local/tmp/after-incident.md`); where the final run's before5 copy was kept is not recorded.
+- The session log holds no journal text: the diffs were recorded only as line numbers and `[ ]`/`[x]` states. The comparison copies kept in `/data/local/tmp` during the review were deleted from the phone at the end of each session.
 
 ## Task 1: sizes, themes, messages and refresh
 
@@ -337,7 +337,7 @@ None new. The keep rule widens what R8 keeps (ActionCallback constructors only).
 
 ## Next Phase Readiness
 - Ready for plan 06-09 (spec close-out). Spec 12 criteria confirmed here: size and resizing; the list and its scroll (the 06-01 answer); the tick; the "+"; the task tap with the highlight; the solid panel in the theme's colours; line counts by size; refresh after writes and on return. The counter and «+N más» were seen in session 2; the tags stay accepted on the JVM tests (ADR-262).
-- Follow-up for a later device session: the comparison files `/data/local/tmp/before2.md` and `/data/local/tmp/after-incident.md` (copies of the journal copy) are still on the phone, and maybe before5 as well (where it was kept is not recorded). The orchestrator can remove them.
+- The comparison copies in `/data/local/tmp` were deleted from the phone by the orchestrator (the folder was listed afterwards: no `.md` left after session 1; before6.md removed after session 2).
 
 ---
 *Phase: 06-widget*
