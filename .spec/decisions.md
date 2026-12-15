@@ -1353,3 +1353,58 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
   - **Sin cambios:** los textos del estado vacío («No tienes tareas pendientes» / «Toca + para agregar una.»), su lugar y su lectura con TalkBack; los mensajes siguen abriendo la app en su propia pantalla; mientras se lee el archivo solo el «+» es objetivo.
 - **Descartadas:** que el texto del estado vacío no sea objetivo (lo que había).
 - **Motivo:** en el Fold, tocar el widget vacío no hacía nada fuera del «+»; el usuario quiere llegar a Pendientes desde ahí.
+
+### ADR-261 — Decisiones de implementación del widget, sus nombres de código y sus lecturas (amplía ADR-258; lectura de ADR-062)
+- **Estado:** Aprobada el 2026-12-14, al cerrar la fase 6 de la planificación. Son decisiones del agente al construir el widget (planes 06-01 a 06-08). El usuario confirmó en el Fold, el 2026-12-14, las que llevan su respuesta citada, y eligió él WorkManager 2.11.2; las demás no se le preguntaron una por una.
+- **Decisión:**
+  - (a) **Nombres de código** (como ADR-213 y ADR-255, quedan como se implementaron). En `widget/`: `TasksWidget` (el `GlanceAppWidget`), `TasksWidgetReceiver` (su receptor, no exportado; el lanzador guarda este nombre, así que cambiarlo quita el widget de todas las pantallas), `WidgetContent` (el contenido, solo con componentes de Glance), `WidgetPalette` (los colores en los tres temas), `WidgetSizes` (los tamaños Compact y Regular), `TickCallback` (la acción del círculo), `WidgetTick` (la marca), `WidgetTicks` (las filas que se están marcando), `WidgetRequest` (lo que el widget pide a la app), `WidgetRefresher` y `WidgetUpdater` (la actualización) y `WidgetDraw` (el dibujo). En `domain/projection/`, puro: `WidgetTasks`, `WidgetSnapshot`, `WidgetRow` y `WidgetMessage` (qué muestra el widget) y `WidgetTaskRef` (la referencia de una fila tomada al dibujarla). En `ui/lists/`: `RowHighlight` (el resaltado al abrir una tarea).
+  - (b) **Sin deshacer en el widget:** la marca usa el mismo caso de uso que el círculo de la app (`toggleDone`, por la tubería verificada de [04](04-file-sync.md) §3.5), pero con su propia pila de deshacer. El widget no ofrece deshacer, y el «Deshacer» de la app nunca deshace una marca hecha en el widget.
+  - (c) **La marca vuelve a buscar la línea que se dibujó:** cada fila lleva una `WidgetTaskRef` con el anclaje de su línea al dibujarse. Al tocar el círculo se relee el archivo y se busca ese anclaje. Si la línea ya no está, cambió o ya no es una tarea pendiente, no se escribe nada y la tarea reaparece (spec 12 §6). La marca nunca desmarca.
+  - (d) **Lo que el widget pide a la app** (`WidgetRequest`: Crear, una tarea, Pendientes o abrir la app): una acción propia de la app, solo con extras (el tipo y, para una tarea, la clave de la fila), con `FLAG_ACTIVITY_NEW_TASK`, `CLEAR_TOP` y `SINGLE_TOP`. La app la atiende una sola vez (borra los extras al usarla), y una petición nunca escribe en el archivo.
+  - (e) **Lectura de ADR-062:** la app actualiza el widget con un recolector dentro de su propio proceso, sobre el estado del repositorio y la configuración, y al volver a la app. No añade servicio, alarma, trabajo periódico ni `updatePeriodMillis`, y no hace nada cuando el proceso ya no existe. Eso cuenta como «tras las escrituras» de ADR-062, no como vigilancia con la app cerrada. Solo empuja un dibujo cuando cambia algo que el widget muestra.
+  - (f) **El widget lo dibuja la app** (`WidgetDraw`): para cada widget colocado, `GlanceAppWidget.compose` con su id real y después `AppWidgetManager.updateAppWidget`, uno a la vez, volviendo cuando el lanzador ya tiene las vistas. Así se dibujan la actualización, la vuelta a la app y los dos dibujos de la marca. Ya no se usa `updateAll` de Glance, que solo dibuja a través de una sesión de Glance y vuelve antes de dibujar. En el Fold, con la sesión detenida por el sistema y su trabajo de WorkManager en espera, una marca escribía pero el widget seguía mostrando la tarea hasta 28 s, y el check no se veía nunca. La causa y su comprobación están en `.planning/debug/resolved/widget-redraw-after-tick.md`. Mientras una fila se está marcando, el recolector deja los cambios al dibujo final de la marca, que siempre se hace.
+  - (g) **Los 250 ms del check** (06-UI-SPEC P-7) se cuentan desde que el primer dibujo de la marca ya está en pantalla, no desde antes de dibujarlo.
+  - (h) **Compilación `release`:**
+    - Glance 1.2.0 trae WorkManager 2.7.1 (con Room 2.2.5), y con R8 la app se cerraba al arrancar (no podía crear `WorkDatabase`). Se fija WorkManager 2.11.2 (con Room 2.7.0). Lo eligió el usuario: «Fijar WorkManager 2.11.2 (Recomendado)». El comentario de `gradle/libs.versions.toml` la cita como ADR-259, el número que el plan reservaba a esta decisión; es esta.
+    - Glance crea cada `ActionCallback` por reflexión, y R8 completo quitaba el constructor sin argumentos de `TickCallback`, de modo que una marca no hacía nada. `app/proguard-rules.pro` lo conserva para toda implementación de `ActionCallback`.
+    - La pregunta de `packageScope` de [02](02-architecture.md) §10 sigue abierta (ver su nota del 2026-12-14).
+  - (i) **Lecturas del widget:**
+    - El contador cuenta solo las subtareas `[ ]` directas de la tarea (ADR-037: un nivel desde la app). El usuario, en el Fold: «Sí, solo directas (Recomendado)».
+    - Con «Agrupar por tag», una tarea abierta desde el widget se busca y se resalta solo en su primer elemento de la lista. El usuario, en el Fold: «me parece bien que solo la primer task salga remarcada ya que esa fue la que se toco en el widget (no se muestran las subtasks)».
+    - **R-6 de 06-UI-SPEC:** en 2x2 con tareas (ADR-259), el margen final de 48 dp de la primera fila sustituye al margen de 12 dp de su texto, no se suma a él. Así la primera tarea conserva todo el texto que el «+» permite, y el texto acaba en el borde del objetivo del «+», a 4 dp del disco. El usuario lo vio en el Fold sin pedir cambios.
+  - (j) **El texto de las tareas en la pantalla de inicio** es así por diseño. El widget es solo de pantalla de inicio (`widgetCategory="home_screen"`), no de pantalla de bloqueo.
+- **Descartadas:** deshacer desde el widget; `updateAll` y las sesiones de Glance como forma de dibujar; contar también las subtareas de las subtareas; resaltar la tarea en todas sus secciones al agrupar por tag; sumar los 48 dp a los 12 dp en la primera fila de 2x2.
+- **Motivo:** decisiones registradas en `.planning/phases/06-widget/06-01-SUMMARY.md` a `06-08-SUMMARY.md` y en la sesión de depuración del redibujado, comprobadas en el código.
+
+### ADR-262 — Valores del widget vistos en el Fold (aplica ADR-258 y 06-UI-SPEC)
+- **Estado:** Aprobada por el usuario el 2026-12-14, al revisar el widget en el Z Fold (plan 06-08), en debug y en release, con la copia del diario activa.
+- **Respuestas del usuario:**
+  - Sobre el aspecto y el tamaño: «La verdad es que se ve bastante bien, aunque a mi gusto el texto es demasiado pequeño, pero comprendo porque es tan pequeño para que pueda verse un poco más ded texto, por lo que considero que asi esta bien dejarlo, en cuanto a la redimenación y todo lo demás funciona de maravilla, conforme se redimenciona los textos se alargan o se ocntraen sin quedarse atorados y la animación es bastante smooth. El color del widget y todo en general me encanta».
+  - Sobre el «+» y el resaltado: «Toca el mas si abre el creador de tarea diectamente lo cual es excelemte y al presionar saobre una tarea se abre la app y me resalta durante unos segundos la misma».
+  - Sobre el tema y la posición del resaltado: «Al cambiar el tema se cambia tambien en el widget. Sobre el highlight si se ve hasta arriba de la pantalla, funcioan igual unfolded».
+  - Sobre la marca, en la release final: «Ahora si todo funciono bastante mejor, nada se retraso, se muestra la tarea unos segundos marcada y luego desparece. El redimensionamiento, fold unfold nada causo problemas».
+- **Decisión** (los valores propuestos de 06-UI-SPEC, tal como quedan):
+  - **Vistos y sin cambios:**
+    - P-1: el panel en el color `glassUnderlay` del tema, sólido.
+    - P-2: las esquinas con el radio de widget del sistema (su valor real en el Fold no se leyó).
+    - P-3: en tamaños mayores, la franja de 48 dp con solo el «+».
+    - P-4: el disco del «+» de 40 dp en un objetivo de 48 dp.
+    - P-5: el margen interior de 4 dp.
+    - P-14: filas planas, sin tarjeta ni divisor.
+    - El tamaño del texto: el usuario lo ve pequeño, pero lo deja así.
+  - **P-6, los tamaños de Glance** (Compact 110 × 110 dp; Regular 180 × 110 y 110 × 180 dp): sin cambios; el usuario aprobó el cambio de forma al redimensionar en las dos pantallas. Los tamaños que informa el lanzador (`dumpsys appwidget`) no se anotaron.
+  - **P-7, el check:** al menos **250 ms** en pantalla, contados desde el primer dibujo (ADR-261 (g)). Visto en la release final: la tarea se ve marcada y luego desaparece.
+  - **P-10, la espera del resaltado:** **600 ms** entre dos `motion.fade`, una sola vez. Visto, sin cambios ([01](01-design.md) §8).
+  - **P-11, el desplazamiento:** solo si la fila no está entera a la vista, al instante, dejando la fila **60 dp** bajo el borde de arriba de la lista. El usuario lo confirmó en las dos pantallas.
+  - **Cambiados en el Fold:**
+    - P-3 en 2x2: de la franja propia del «+» (cabía una tarea) al «+» flotando sobre la lista (caben dos), por ADR-259.
+    - El estado vacío: de solo el «+» como objetivo a todo el panel abriendo Pendientes, por ADR-260.
+  - **Sin ver en el Fold** (construidos y probados en JVM; quedan como propuestos):
+    - P-8: los tags en una fila cortada al final.
+    - P-9: el contador bajo los tags.
+    - P-12: los mensajes sin «+» y centrados.
+    - P-13: mientras se lee el archivo, solo el panel y el «+».
+    - P-16: la línea «+N más».
+    - P-15, el círculo sin acción mientras se marca, tampoco se miró aparte.
+- **Descartadas:** agrandar el texto (el usuario lo deja como está).
+- **Motivo:** 06-UI-SPEC dejó estos valores para verlos en el Fold. Las respuestas son de la revisión del 2026-12-14 (`.planning/phases/06-widget/06-08-SUMMARY.md`).

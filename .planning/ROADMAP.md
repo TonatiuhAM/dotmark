@@ -353,7 +353,7 @@ Plans:
 - [x] 06-08-PLAN.md — Device review on the Z Fold: sizes, themes, ticks, taps, highlight, readings and proposed values (needs the user) (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 06-09-PLAN.md — Spec close-out: spec 12 Implementado, widget criteria of specs 05, 04 and testing.md, ADR-259 and ADR-260, requirements, stale translucent text (wave 6)
+- [ ] 06-09-PLAN.md — Spec close-out: spec 12 Implementado, widget criteria of specs 05, 04 and testing.md, ADR-261 and ADR-262 (ADR-259 and ADR-260 went to the Fold review's own decisions), requirements, stale translucent text (wave 6)
 
 ### Phase 7: Quick Entry, Notifications and DeX
 **Goal**: With the app already functional, the user can capture from anywhere (Quick Settings tile, "Compartir"), get the three daily reminders, and use the app fully with mouse, keyboard and several windows in Samsung DeX.
@@ -375,7 +375,7 @@ Plans:
 **Spec phase**: Fase 7 — `.spec/01-design.md`. Spec done-when: design acceptance criteria (§11) met.
 **Requirements**: DSGN-01, DSGN-02, DSGN-03, DSGN-04
 **Success Criteria** (what must be TRUE):
-  1. The rail, "+", screens menu, sheets (composer, edit, filter), context menus, notices and the inner screen's left panel show real blur behind a translucent tint with a subtle border and rounded corners, legible over scrolling content, and switching between the Haze and native `GlassBackend` implementations changes a single point in the code; the widget stays translucent without blur.
+  1. The rail, "+", screens menu, sheets (composer, edit, filter), context menus, notices and the inner screen's left panel show real blur behind a translucent tint with a subtle border and rounded corners, legible over scrolling content, and switching between the Haze and native `GlassBackend` implementations changes a single point in the code; the widget keeps its solid panel-colour background with rounded corners and no glass (ADR-258).
   2. Light, dark and automatic themes follow the color-role tables of `.spec/01-design.md` §4.2–§4.3 (light uses Mocha accents as fills with dark content), the accent is configurable with Mauve as default, text uses system typography at the approved scale, original dates are smaller in Subtext0, recent done tasks are Overlay1 and struck through, migrated tasks show the arrow, unknown ones the generic icon, and every touch target is at least 48dp.
   3. Animations and haptics follow the `.spec/01-design.md` §8 table with the approved spring tokens — marking, swipe thresholds, migrate, new entry, sheets and menus from their origin, the bouncy rail, screen transitions, fold/unfold without jumps, animated external reload without flicker, ritual cards, highlight flash and undo — and the system's reduce-animations preference is respected.
   4. Every acceptance criterion of `.spec/01-design.md` §11 is met and the implemented tokens are the ones approved in Phase 1.
