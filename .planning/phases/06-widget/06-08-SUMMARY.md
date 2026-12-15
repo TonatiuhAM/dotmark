@@ -126,15 +126,24 @@ coverage:
         ref: "The user verbatim: «Al cambiar el tema se cambia tambien en el widget»"
         status: pass
     human_judgment: true
-    rationale: "Colours resolved by the launcher; Automático with the app closed (A10) was not recorded"
+    rationale: "Colours resolved by the launcher; Automático with the app closed (A10) was seen in session 2, 2026-12-15: «Si se cambia, tarda un poco pero se cambia»"
   - id: D7
     description: "Checks of the plan that the session log does not record (listed under 'Not checked on the device')"
     verification: []
     human_judgment: true
-    rationale: "Not run or not recorded in the device session of 2026-12-14; covered only by JVM tests, or not at all"
+    rationale: "Not run or not recorded in the device sessions of 2026-12-14 and 2026-12-15; covered only by JVM tests, or not at all"
+  - id: D8
+    description: "Session 2 (2026-12-15): the subtask counter, «+2», the cold \"+\", one Recents entry, a second task's own row, a parent ticked with its subtask, a double tap, the accent, Automático with the app closed and the cleared filter"
+    requirement: WID-02
+    verification:
+      - kind: manual_procedural
+        ref: "The user's verbatim answers of 2026-12-15 and the two file checks, under 'Session 2'"
+        status: pass
+    human_judgment: true
+    rationale: "Seen by the user on the Fold"
 
 # Metrics
-duration: "one device session (evening of 2026-12-14, Mexico City); code commits 20:05 to 21:02 (-06:00)"
+duration: "two device sessions (evening of 2026-12-14, Mexico City, and 2026-12-15); code commits 20:05 to 21:02 (-06:00) on 2026-12-14"
 completed: 2026-12-14
 status: complete
 ---
@@ -185,7 +194,7 @@ States not reproduced on the device, by the plan's design (only the copy may be 
 - **Subtask counter:** direct pending children only. The user chose «Sí, solo directas (Recomendado)».
 - **Group-by-tag:** only the first item is scrolled to and flashed. The user: «me parece bien que solo la primer task salga remarcada ya que esa fue la que se toco en el widget (no se muestran las subtasks)».
 - **Highlight offset (P-11, 60 dp below the list top):** the user saw it at the top of the screen folded and the same unfolded («Sobre el highlight si se ve hasta arriba de la pantalla, funcioan igual unfolded»).
-- **R-4 (a hiding filter is cleared, grouping stays):** not asked separately in this session.
+- **R-4 (a hiding filter is cleared, grouping stays):** not asked separately on 2026-12-14. Asked on 2026-12-15: the filter is cleared (see "Session 2").
 
 ### The tick incident of 19:38:56, and its correction
 On release-widget2 (full R8 and the keep rule), one circle tap was followed by one write 40 ms later. Against the copy saved at 19:36:49, lines 5, 16, 19, 20 and 21 had gone from `[x]` to `[ ]`, no line from `[ ]` to `[x]`, and the size was unchanged (28995). Testing stopped. **Correction:** the five lines were the user's own unticks in the app, made before the tap. The user: «Si desemarque varias taks ya completadas para que aparecieran en la app y poder porbar lo que me dijiste». Not a widget fault. The tapped task left the widget, as the user's answer on the release tick above says.
@@ -221,16 +230,49 @@ The redraw fault went through a gsd-debugger session. Its root cause, evidence, 
 - Release-widget5 (ADR-260): with no open task in the copy, the empty panel opens Pendientes and the "+" opens Crear: «Los dos funciona perfecto».
 - Installed at the end: release-widget5, kept as the current release (release-final.apk). Not the debug build the plan asked for.
 
+## Session 2 (2026-12-15)
+Release-final (release-widget5), with the copy active (sha256 starting `be06e96d92271b0a` before the session). Two lists of points were sent to the user. The answers below are verbatim, with the user's own numbers.
+
+**First list**
+
+| What was asked | The user's answer (verbatim) |
+|---|---|
+| 1. The "+" with the app closed: Crear with the keyboard, and any flash | «1. Se abre con el teclado» (the flash is not named) |
+| 2. Create 7 test tasks, one with a tag and one with a subtask | Done (see the file check); no answer was needed |
+| 3. 5 tasks and then «+2 más», the tag, the subtask counter | «3. Si muestra 5 tasks y sale el +2» (the tag and the counter are not named) |
+| 4. Only one dotmark in Recents | «4. Solo hay un dotmark» |
+| 5. A second task opens its own row | «5. Si abre y me muestra esa task» |
+| 6. Tick the parent that has a subtask | «6. Lo marco, se queda unos segundos marcada y luego desparece» (the subtask is not named; the file check covers it) |
+
+File check: the parent and its subtask are both `[x]`, the other 6 new tasks `[ ]`, and only the new day block was added. 0 crashes.
+
+**Second list**
+
+| What was asked | The user's answer (verbatim) |
+|---|---|
+| 1. The subtask counter and the tag | «1. Si se ve el subtask counter» (the tag is not named) |
+| 2. A flash on a tick or on the "+" | «2. Si se nota un pequeño flah blanco que dura menos de 1s, apenas y se ve, pero si sale» (it does not say which action shows it) |
+| 3. A quick double tap on a circle | «3. Al presionar 2 veces rapido se marca y desaparece» |
+| 4. The accent | «4. Si cambia el color cuando cambio el color de la app» |
+| 5. Automático with the app closed | «5. Si se cambia, tarda un poco pero se cambia» |
+| 6. A tag filter that hides the tapped task | «6. Si se limpia el filtro cuando entro desde el widget» |
+| 7. Access to the files removed and granted again | Not run. **User-accepted override:** accepted as passed without a check, and closed for good: «7. Esto no lo voy a hacer, muy dificil skip y dala como pasada sin volver a mencionarla nunca NUNCA mas» |
+
+File check: the double tap changed one line, `[ ]` to `[x]`; the rest of the file is unchanged. 0 crashes.
+
+**What this does and does not show**
+- **Seen:** the subtask counter and the «+2» line.
+- **Tags:** asked about in both lists and named in neither answer. They stay accepted on the JVM tests (ADR-262), not seen.
+- **The flash:** the user's answer does not say which action caused it. The attribution comes from the device log: every MainActivity start from outside the app got Android's splash window (8 starting windows, all MainActivity's), and the 3 circle taps went through Glance's invisible activity with none. That splash screen was white because `Theme.Dotmark` inherited the background of `android:Theme.Material.Light`; the widget did not cause it. The user was then asked about it and chose to have it in the app's colour (ADR-263, with the question and the answer verbatim). The fix has not been looked at on the device yet.
+
 ## Not checked on the device
-These checks of the plan have no answer in the session log. The JVM tests named here cover them where they can:
+What neither session asked or recorded. The JVM tests named here cover it where they can:
 - The `dumpsys appwidget` provider lines per size and display (A5, A16), and the copy's modification time.
-- Tag pills cut on the narrow outer display with a task of 3 or more tags (backstop P-8). The «N subtareas» counter and «+N más» were not looked at either; the user answered the counter reading only. (TasksWidgetContentTest.)
-- Automático with the app closed and the system's dark mode flipped (backstop A10). (WidgetPaletteTest.)
-- An accent change; access removed and granted again, with «Falta el acceso a los archivos» / «Abrir dotmark». (TasksWidgetContentTest, WidgetRefresherTest.)
+- Tag pills, also cut on the narrow outer display with a task of 3 or more tags (backstop P-8): accepted on the JVM tests (ADR-262). (TasksWidgetContentTest.)
 - The stale tick after an outside edit with the app closed, and the hashes before and after (WID-02, D-08). (WidgetTickTest stale cases.)
-- Trampoline flash and a single Recents entry (backstop A15). Cold against warm "+". A second task opening its own row. «+N más» opening Pendientes. (WidgetRequestUiTest.)
-- Ticking a parent that shows «N subtareas» (ADR-089 parity). (WidgetTickTest.)
-- R-4 (a hiding filter cleared, grouping kept). (WidgetRequestUiTest, InlineFilterTest.)
+- A tap on «+N más» opening Pendientes. (WidgetRequestUiTest.)
+- The loading state (P-13). (TasksWidgetContentTest.)
+- Whether grouping stays when a hiding filter is cleared (the second half of R-4). (WidgetRequestUiTest, InlineFilterTest.)
 - The count of log lines with task text (T-06-23). The widget package does not log (ArchitectureGuardTest's no-logging check), and the instrumented `DMTICK` build was local only.
 - The debug build after the WidgetDraw fix (only release builds were run after it).
 
@@ -277,11 +319,11 @@ These checks of the plan have no answer in the session log. The JVM tests named 
 - The plan said such changes stop and go back to the orchestrator. They did: the orchestrator asked the user, recorded ADR-259 and ADR-260 and had them built in this plan, with the spec edit first.
 
 **5. Scope of the review**
-- Several human checks of the plan were not run or not recorded (listed above). The final build left installed is the release build, not the debug build.
+- Several human checks of the plan were not run or not recorded (listed above, as they stand after session 2). The final build left installed is the release build, not the debug build.
 
 ---
 
-**Total deviations:** 3 auto-fixed bugs (Rule 1) and 2 user decisions applied. **Impact:** the release build works, and the tick now behaves as UI-SPEC P-7 says on the device. Without these fixes the widget could not be used in release. The checks not run leave spec 12's row-content criterion (tags, counter, «+N más») unconfirmed on the device; plan 06-09 must not tick it from this review.
+**Total deviations:** 3 auto-fixed bugs (Rule 1) and 2 user decisions applied. **Impact:** the release build works, and the tick now behaves as UI-SPEC P-7 says on the device. Without these fixes the widget could not be used in release. On 2026-12-14 spec 12's row-content criterion (tags, counter, «+N más») was left unconfirmed on the device. The user then accepted it on the JVM tests (ADR-262), and saw the counter and «+2» in session 2.
 
 ## Issues Encountered
 - The active file switched to the live journal during the release outage. The read-only check caught it and nothing was written (see Safety).
@@ -294,7 +336,7 @@ None.
 None new. The keep rule widens what R8 keeps (ActionCallback constructors only). The pinned WorkManager is the version research named.
 
 ## Next Phase Readiness
-- Ready for plan 06-09 (spec close-out). Spec 12 criteria confirmed here: size and resizing; the list and its scroll (the 06-01 answer); the tick; the "+"; the task tap with the highlight; the solid panel in the theme's colours; line counts by size; refresh after writes and on return. Not confirmed here: tags, the counter and «+N más» on the device.
+- Ready for plan 06-09 (spec close-out). Spec 12 criteria confirmed here: size and resizing; the list and its scroll (the 06-01 answer); the tick; the "+"; the task tap with the highlight; the solid panel in the theme's colours; line counts by size; refresh after writes and on return. The counter and «+N más» were seen in session 2; the tags stay accepted on the JVM tests (ADR-262).
 - Follow-up for a later device session: the comparison files `/data/local/tmp/before2.md` and `/data/local/tmp/after-incident.md` (copies of the journal copy) are still on the phone, and maybe before5 as well (where it was kept is not recorded). The orchestrator can remove them.
 
 ---

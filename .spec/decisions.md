@@ -1365,7 +1365,7 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
   - (f) **El widget lo dibuja la app** (`WidgetDraw`): para cada widget colocado, `GlanceAppWidget.compose` con su id real y después `AppWidgetManager.updateAppWidget`, uno a la vez, volviendo cuando el lanzador ya tiene las vistas. Así se dibujan la actualización, la vuelta a la app y los dos dibujos de la marca. Ya no se usa `updateAll` de Glance, que solo dibuja a través de una sesión de Glance y vuelve antes de dibujar. En el Fold, con la sesión detenida por el sistema y su trabajo de WorkManager en espera, una marca escribía pero el widget seguía mostrando la tarea hasta 28 s, y el check no se veía nunca. La causa y su comprobación están en `.planning/debug/resolved/widget-redraw-after-tick.md`. Mientras una fila se está marcando, el recolector deja los cambios al dibujo final de la marca, que siempre se hace.
   - (g) **Los 250 ms del check** (06-UI-SPEC P-7) se cuentan desde que el primer dibujo de la marca ya está en pantalla, no desde antes de dibujarlo.
   - (h) **Compilación `release`:**
-    - Glance 1.2.0 trae WorkManager 2.7.1 (con Room 2.2.5), y con R8 la app se cerraba al arrancar (no podía crear `WorkDatabase`). Se fija WorkManager 2.11.2 (con Room 2.7.0). Lo eligió el usuario: «Fijar WorkManager 2.11.2 (Recomendado)». El comentario de `gradle/libs.versions.toml` la cita como ADR-259, el número que el plan reservaba a esta decisión; es esta.
+    - Glance 1.2.0 trae WorkManager 2.7.1 (con Room 2.2.5), y con R8 la app se cerraba al arrancar (no podía crear `WorkDatabase`). Se fija WorkManager 2.11.2 (con Room 2.7.0). Lo eligió el usuario: «Fijar WorkManager 2.11.2 (Recomendado)». El comentario de `gradle/libs.versions.toml` cita esta ADR.
     - Glance crea cada `ActionCallback` por reflexión, y R8 completo quitaba el constructor sin argumentos de `TickCallback`, de modo que una marca no hacía nada. `app/proguard-rules.pro` lo conserva para toda implementación de `ActionCallback`.
     - La pregunta de `packageScope` de [02](02-architecture.md) §10 sigue abierta (ver su nota del 2026-12-14).
   - (i) **Lecturas del widget:**
@@ -1378,7 +1378,8 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 
 ### ADR-262 — Valores del widget vistos en el Fold (aplica ADR-258 y 06-UI-SPEC)
 - **Estado:** Aprobada por el usuario el 2026-12-14, al revisar el widget en el Z Fold (plan 06-08), en debug y en release, con la copia del diario activa.
-- **Criterio no visto en el Fold, aceptado por el usuario:** los tags, el contador de subtareas y «+N más» (spec 12 §7) no se miraron en el teléfono. A la pregunta «Solo falta ver en el Fold las tags, el contador de subtareas y el «+N más» del widget (las pruebas automáticas ya los cubren). Tu copia ya no tiene pendientes. ¿Qué hago?» el usuario respondió «Darlo por bueno»: el criterio queda cumplido con las pruebas de JVM (`TasksWidgetContentTest`, `WidgetTasksTest`) y WID-01 se completa.
+- **Criterio aceptado por el usuario sin verlo en el Fold:** en la revisión del 2026-12-14, los tags, el contador de subtareas y «+N más» (spec 12 §7) no se miraron en el teléfono. A la pregunta «Solo falta ver en el Fold las tags, el contador de subtareas y el «+N más» del widget (las pruebas automáticas ya los cubren). Tu copia ya no tiene pendientes. ¿Qué hago?» el usuario respondió «Darlo por bueno»: el criterio queda cumplido con las pruebas de JVM (`TasksWidgetContentTest`, `WidgetTasksTest`) y WID-01 se completa.
+  - **Actualización del 2026-12-15** (segunda revisión en el Fold): el usuario vio el contador («Si se ve el subtask counter») y la línea «+N más» («Si muestra 5 tasks y sale el +2»). Por los tags se le preguntó dos veces y no los nombró en ninguna respuesta: siguen aceptados con las pruebas de JVM, no vistos.
 - **Respuestas del usuario:**
   - Sobre el aspecto y el tamaño: «La verdad es que se ve bastante bien, aunque a mi gusto el texto es demasiado pequeño, pero comprendo porque es tan pequeño para que pueda verse un poco más ded texto, por lo que considero que asi esta bien dejarlo, en cuanto a la redimenación y todo lo demás funciona de maravilla, conforme se redimenciona los textos se alargan o se ocntraen sin quedarse atorados y la animación es bastante smooth. El color del widget y todo en general me encanta».
   - Sobre el «+» y el resaltado: «Toca el mas si abre el creador de tarea diectamente lo cual es excelemte y al presionar saobre una tarea se abre la app y me resalta durante unos segundos la misma».
@@ -1400,15 +1401,16 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
   - **Cambiados en el Fold:**
     - P-3 en 2x2: de la franja propia del «+» (cabía una tarea) al «+» flotando sobre la lista (caben dos), por ADR-259.
     - El estado vacío: de solo el «+» como objetivo a todo el panel abriendo Pendientes, por ADR-260.
+  - **Vistos el 2026-12-15, sin cambios:**
+    - P-9: el contador (el usuario no habló de su lugar, bajo los tags).
+    - P-15: el círculo sin acción mientras se marca. Con dos toques rápidos: «Al presionar 2 veces rapido se marca y desaparece»; en el archivo cambió una sola línea.
+    - P-16: la línea «+N más».
   - **Sin ver en el Fold** (construidos y probados en JVM; quedan como propuestos):
     - P-8: los tags en una fila cortada al final.
-    - P-9: el contador bajo los tags.
     - P-12: los mensajes sin «+» y centrados.
     - P-13: mientras se lee el archivo, solo el panel y el «+».
-    - P-16: la línea «+N más».
-    - P-15, el círculo sin acción mientras se marca, tampoco se miró aparte.
 - **Descartadas:** agrandar el texto (el usuario lo deja como está).
-- **Motivo:** 06-UI-SPEC dejó estos valores para verlos en el Fold. Las respuestas son de la revisión del 2026-12-14 (`.planning/phases/06-widget/06-08-SUMMARY.md`).
+- **Motivo:** 06-UI-SPEC dejó estos valores para verlos en el Fold. Las respuestas son de las revisiones del 2026-12-14 y del 2026-12-15 (`.planning/phases/06-widget/06-08-SUMMARY.md`).
 
 ### ADR-263 — La pantalla de arranque, del color de la app según el tema elegido
 - **Estado:** Aprobada por el usuario el 2026-12-15, en la segunda revisión del widget en el Fold.

@@ -54,7 +54,7 @@ Todos los specs están en **Aprobado** (2026-12-01, ADR-102).
 
 [18-morph-transitions.md](18-morph-transitions.md) está en **Implementado** (2026-12-12, fase 5.1), con sus ADR-235 a ADR-238, ADR-244 y ADR-256.
 
-[12-widget.md](12-widget.md) está en **Implementado** (2026-12-14, fase 6 de la planificación; aprobado el 2026-12-13), con sus ADR-258 a ADR-262, salvo un criterio de §7: los tags, el contador de subtareas y «+N más» están construidos y probados en JVM, pero no se vieron en el Fold.
+[12-widget.md](12-widget.md) está en **Implementado** (2026-12-14, fase 6 de la planificación; aprobado el 2026-12-13), con sus ADR-258 a ADR-262. Los tags de las tareas no se vieron en el Fold: el usuario los dio por buenos con las pruebas de JVM (ADR-262).
 
 El **rediseño de la configuración en tarjetas de vidrio** (2026-12-11, fase 5.1) está implementado según [15](15-settings.md) §4.1, con ADR-245 y ADR-246, y el usuario lo vio en el Fold ese día (ADR-249).
 

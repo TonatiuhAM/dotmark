@@ -90,7 +90,7 @@ status: complete
 
 # Phase 6 Plan 09: The widget's spec close-out Summary
 
-**Spec 12 is closed as «Implementado, salvo» one criterion: the tags, the subtask counter and «+N más» are built and JVM-tested but were not looked at on the Fold. The other 8 criteria are ticked from the user's Fold review. The widget criteria of specs 05, 04 and testing.md are ticked, and spec 01 §8 states the highlight's 600 ms hold and 60 dp offset. The phase's decisions are ADR-261 (implementation, code names, readings, the release fixes, WidgetDraw) and ADR-262 (values seen on the Fold). WID-02 and WID-03 are complete; WID-01 stays Pending for the unseen row content.**
+**Spec 12 is closed as «Implementado, salvo» one criterion: the tags, the subtask counter and «+N más» are built and JVM-tested but were not looked at on the Fold. The other 8 criteria are ticked from the user's Fold review. The widget criteria of specs 05, 04 and testing.md are ticked, and spec 01 §8 states the highlight's 600 ms hold and 60 dp offset. The phase's decisions are ADR-261 (implementation, code names, readings, the release fixes, WidgetDraw) and ADR-262 (values seen on the Fold). WID-02 and WID-03 are complete; WID-01 stayed Pending for the unseen row content until the user accepted it the same day (see "Update after the summary").**
 
 ## Performance
 
@@ -121,7 +121,7 @@ status: complete
   - The counter and grouped-mode readings, with the user's verbatim answers.
   - R-6, and home_screen only.
 - **ADR-262:** each proposed value seen, changed or not seen on the Fold; the 60 dp offset confirmed on both displays.
-- **REQUIREMENTS:** WID-02 and WID-03 complete; WID-01 Pending, with a note on why.
+- **REQUIREMENTS:** WID-02 and WID-03 complete; WID-01 Pending, with a note on why (complete since the update at the end).
 - **Stale wording:** the ROADMAP's Phase 8 criterion 1 and PROJECT.md line 138 no longer call the widget translucent.
 - **06-VALIDATION:**
   - Every Status filled in, and every manual Result.

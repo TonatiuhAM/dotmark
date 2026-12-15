@@ -81,7 +81,7 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 - [x] Botón de entrada rápida que abre el compositor.
 - [x] Tocar una tarea abre Pendientes con esa tarea resaltada.
 - [x] Fondo sólido del color del panel con los colores del tema (ADR-258).
-- [x] Cada tarea con círculo, texto y tags; contador de subtareas pendientes; «+N más» con más de 5 (ADR-258). (Cubierto por las pruebas de JVM, `TasksWidgetContentTest` y `WidgetTasksTest`; no se miró en el Fold y el usuario lo dio por bueno con esas pruebas el 2026-12-14, ADR-262.)
+- [x] Cada tarea con círculo, texto y tags; contador de subtareas pendientes; «+N más» con más de 5 (ADR-258). (Cubierto por las pruebas de JVM, `TasksWidgetContentTest` y `WidgetTasksTest`; el usuario lo dio por bueno con esas pruebas el 2026-12-14, ADR-262, y vio el contador y «+N más» en el Fold el 2026-12-15; los tags no se vieron.)
 - [x] En 2x2, una línea por tarea sin tags ni contador; en mayores, hasta 2 líneas (ADR-258).
 - [x] Se actualiza tras las escrituras y al abrir la app.
 
@@ -89,5 +89,5 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Implementado. El criterio de §7 «Cada tarea con círculo, texto y tags; contador de subtareas pendientes; «+N más» con más de 5» no se vio en el Fold y el usuario lo dio por bueno con las pruebas de JVM (ADR-262). Los demás criterios los vio el usuario en el Fold el 2026-12-14, en debug y en release, con la copia del diario (ADR-259 a ADR-262).
-- **Última actualización:** 2026-12-14 (cierre de la fase 6 de la planificación; ADR-259 a ADR-262)
+- **Estado:** Implementado. El criterio de §7 «Cada tarea con círculo, texto y tags; contador de subtareas pendientes; «+N más» con más de 5» lo dio por bueno el usuario con las pruebas de JVM (ADR-262); el contador y «+N más» los vio en el Fold el 2026-12-15, los tags no. Los demás criterios los vio el usuario en el Fold el 2026-12-14, en debug y en release, con la copia del diario (ADR-259 a ADR-262).
+- **Última actualización:** 2026-12-15 (el contador y «+N más» vistos en el Fold; antes, el 2026-12-14, cierre de la fase 6 de la planificación, ADR-259 a ADR-262)

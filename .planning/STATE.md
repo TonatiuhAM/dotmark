@@ -4,7 +4,7 @@ current_phase: 6
 current_phase_name: Widget
 current_plan: 9
 status: verifying
-stopped_at: Completed 06-09-PLAN.md (spec close-out; gate 2546/0; WID-01 pending on one device look)
+stopped_at: Splash screen in the app's colour (ADR-263) and second Fold session recorded; gate 2551/0; phase 6 to be verified again
 last_updated: "2026-12-15T03:22:18.902Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 05.1 complete, transitioned to Phase 6
@@ -346,6 +346,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-09: the phase's ADRs are ADR-261 (implementation, code names, readings, release fixes, WidgetDraw) and ADR-262 (values on the Fold)
 - [Phase 06]: 06-09: spec 12 Implementado salvo its row-content criterion (tags, counter, +N más not seen on the Fold); WID-02 and WID-03 complete, WID-01 Pending; then the user accepted the row-content criterion on the JVM tests («Darlo por bueno»): spec 12 Implementado, WID-01 complete (ADR-262)
 - [Phase 06]: 06-09: spec 02 §10 packageScope question stays open; the same IllegalAccessError was seen again on the Fold
+- [Phase 06]: second Fold session (2026-12-15): the counter, «+2», one Recents entry, the double tap, the accent, Automático with the app closed and the cleared filter seen (06-08-SUMMARY, Session 2); tags still accepted on the JVM tests, not seen (ADR-262)
+- [Phase 06]: ADR-263: the splash screen and the window take the app's background by the chosen theme (the user's choice); Claro and Oscuro through SplashScreen.setSplashScreenTheme, Automático through values-night; not yet seen on the Fold
 
 ### Pending Todos
 
@@ -377,5 +379,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-15T03:22:18.072Z
-Stopped at: Completed 06-09-PLAN.md (spec close-out; gate 2546/0; WID-01 pending on one device look)
+Stopped at: Splash screen in the app's colour (ADR-263) and second Fold session recorded; gate 2551/0; phase 6 to be verified again
 Resume file: None
