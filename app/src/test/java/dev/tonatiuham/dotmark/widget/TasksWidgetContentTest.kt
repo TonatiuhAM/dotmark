@@ -1,6 +1,7 @@
 package dev.tonatiuham.dotmark.widget
 
 import android.appwidget.AppWidgetHostView
+import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -360,6 +361,74 @@ class TasksWidgetContentTest {
         for (text in listOf("llamar a Ana", "TRABAJO", "2 subtareas")) {
             val view = texts.single { it.text.toString() == text }
             assertTrue("$text is ${view.height} px high, its line ${view.lineHeight}", view.height >= view.lineHeight)
+        }
+    }
+
+    // ---- the floating "+" in 2x2 (ADR-259, UI-SPEC P-3) ----
+
+    /** Every laid-out view whose content description is [description], the TalkBack text Glance puts on its view. */
+    private fun View.withDescription(description: String): List<View> {
+        val own = if (contentDescription?.toString() == description) listOf(this) else emptyList()
+        return own + ((this as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { g.getChildAt(it).withDescription(description) } }
+            ?: emptyList())
+    }
+
+    /** Where this view is drawn inside [root], in pixels, from its own and its parents' positions and scrolls. */
+    private fun View.boundsIn(root: View): Rect {
+        var x = left
+        var y = top
+        var v: View = this
+        while (v !== root) {
+            val parent = v.parent as View
+            x += parent.left - parent.scrollX
+            y += parent.top - parent.scrollY
+            v = parent
+        }
+        x -= root.left
+        y -= root.top
+        return Rect(x, y, x + width, y + height)
+    }
+
+    private fun overlaps(a: Rect, b: Rect) = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun inCompactTwoRowsFitUnderTheFloatingPlusAndTheFirstLeavesItsCornerFree() {
+        val host = laidOut(compact, tasks(5))
+        val widget = Rect(0, 0, host.width, host.height)
+        val plus = host.withDescription("Agregar").single().boundsIn(host)
+        assertTrue("the + target $plus is in the top end corner", plus.top < plus.height() && widget.right - plus.right < plus.width())
+
+        for (n in 1..2) {
+            val ring = host.withDescription(DESCRIPTION_MARK_DONE).map { it.boundsIn(host) }.sortedBy { it.top }[n - 1]
+            val text = host.withDescription("t$n, Pendiente").single().boundsIn(host)
+            for ((what, bounds) in listOf("ring" to ring, "text" to text)) {
+                assertTrue("row $n: the $what $bounds has a height", bounds.height() > 0)
+                assertTrue("row $n: the $what $bounds is inside the widget $widget", widget.contains(bounds))
+            }
+        }
+        // The first row's circle and text never sit under the "+".
+        val first = host.withDescription("t1, Pendiente").single().boundsIn(host)
+        val firstRing = host.withDescription(DESCRIPTION_MARK_DONE).map { it.boundsIn(host) }.minBy { it.top }
+        assertFalse("the first row's text $first is under the + $plus", overlaps(first, plus))
+        assertFalse("the first row's ring $firstRing is under the + $plus", overlaps(firstRing, plus))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun inRegularThePlusKeepsItsStripAboveTheRows() {
+        for (size in listOf(regular, tall, DpSize(250.dp, 250.dp))) {
+            val host = laidOut(size, tasks(3))
+            val plus = host.withDescription("Agregar").single().boundsIn(host)
+            // The rows the list laid out: the first, and as many more as the size shows (three at 250 x 250).
+            val texts = (1..3).mapNotNull { host.withDescription("t$it, Pendiente").singleOrNull()?.boundsIn(host) }
+            assertTrue("$size: the first row is laid out", host.withDescription("t1, Pendiente").size == 1)
+            if (size == DpSize(250.dp, 250.dp)) assertEquals("$size: rows laid out", 3, texts.size)
+            val rings = host.withDescription(DESCRIPTION_MARK_DONE).map { it.boundsIn(host) }
+            assertTrue("$size: the first row ${texts.first()} is below the + $plus", texts.first().top >= plus.bottom)
+            for (r in rings) assertTrue("$size: the ring $r is below the + $plus", r.top >= plus.bottom)
+            // Every row is as wide as the others: no row leaves room for the "+".
+            assertEquals("$size: the rows' ends", 1, texts.map { it.right }.toSet().size)
         }
     }
 }
