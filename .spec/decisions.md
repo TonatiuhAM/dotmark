@@ -1333,3 +1333,13 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Descartadas:** fondo translúcido; encabezado «Pendientes · N»; la casilla cuadrada del sistema; el «+» según el modo zurdo; mantener el filtro al abrir desde el widget; botón al pie a lo ancho; mostrar la fecha; solo tareas hasta hoy; texto completo; quitar la tarea sin el check.
 - **Motivo:** decisiones del usuario sobre el aspecto, el contenido y el tamaño pequeño.
 
+### ADR-259 — El «+» flota sobre la lista en el widget 2x2 (modifica ADR-258)
+- **Estado:** Aprobada por el usuario el 2026-12-14, al revisar el widget en el Fold (plan 06-08).
+- **Pregunta al usuario:** «En 2x2, el «+» ocupa su propia franja y solo cabe una tarea, cortada a pocas letras. ¿Qué hago?»
+- **Respuesta del usuario:** «"+" flotando sobre la lista (Recomendado)», cuya descripción era «El «+» queda arriba a la derecha encima de la lista; la primera fila deja libre esa esquina. Caben 2 tareas en 2x2.»
+- **Decisión** ([12](12-widget.md) §4; 06-UI-SPEC P-3):
+  - **En 2x2, sin franja arriba:** el «+» (el mismo disco de 40 dp en un objetivo de 48 dp) flota arriba a la derecha encima de la lista; la primera tarea deja libre esa esquina (48 dp al final de la fila), y su círculo y su texto nunca quedan debajo del «+». Al desplazar la lista, las tareas pasan por debajo del «+».
+  - Sigue arriba a la derecha también en modo zurdo (ADR-258).
+  - **Sin cambios:** en tamaños mayores el «+» sigue en su franja de 48 dp arriba de la lista (el usuario aprobó esos tamaños como están); en 2x2, mientras se lee el archivo y sin pendientes, el «+» va arriba del estado vacío como antes; los mensajes no tienen «+».
+- **Descartadas:** la franja propia del «+» en 2x2.
+- **Motivo:** en el Fold, un widget 2x2 mostraba una sola tarea, cortada a pocas letras, porque la franja del «+» ocupaba una fila entera.

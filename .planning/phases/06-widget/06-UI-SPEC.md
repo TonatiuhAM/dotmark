@@ -47,7 +47,7 @@ The table is a **non-exhaustive** list of known-good components, never a closed 
 
 | Component | Import path | Notes |
 |-----------|-------------|-------|
-| `GlanceAppWidget`, `GlanceAppWidgetReceiver`, `SizeMode.Responsive`, `LocalSize`, `provideContent`, `updateAll` | `androidx.glance.appwidget` | The widget, its receiver, the two size buckets, refresh |
+| `GlanceAppWidget`, `GlanceAppWidgetReceiver`, `SizeMode.Responsive`, `LocalSize`, `provideContent`, `compose` | `androidx.glance.appwidget` | The widget, its receiver, the two size buckets. Refresh: the app draws the widget itself through `WidgetDraw` (`GlanceAppWidget.compose` with each widget's id and sizes, then `AppWidgetManager.updateAppWidget`), not `updateAll` |
 | `Box`, `Row`, `Column`, `Spacer`, `padding`, `size`, `fillMaxWidth`, `fillMaxSize`, `defaultWeight` | `androidx.glance.layout` | All layout |
 | `LazyColumn`, `items(itemId = …)` | `androidx.glance.appwidget.lazy` | The task list; stable ids keep the scroll position across updates |
 | `Text`, `TextStyle`, `FontWeight` | `androidx.glance.text` | Task text, pills, counter, "+N más", messages |
@@ -75,7 +75,8 @@ Approved tokens (`.spec/01-design.md` §6, ADR-104), 4 dp grid, unchanged: `spac
 |---------|-------|----------------|
 | Panel inner padding (all four sides) | 4 dp | `space.xs` **[PROPOSED P-5]**. With the 12 dp inset inside each 48 dp target, the circle glyph sits 16 dp (`space.lg`, the app's screen margin) from the start edge and the text ends 16 dp from the end edge |
 | Panel corners | `android.R.dimen.system_app_widget_background_radius` via `cornerRadius(@DimenRes)` | **[PROPOSED P-2]**: matches the other widgets on the home screen; AOSP resolves it to 16 dp (= `radius.surface`) **[ASSUMED, read the real value with the Fold]**. minSdk 31, so no fallback branch |
-| Top strip (holds only the "+") | 48 dp tall, full width, "+" aligned to the end (right) | **[PROPOSED P-3]**: no title, no count, nothing else in it (D-02, ADR-258) |
+| Top strip (holds only the "+"), Regular, and Compact while loading or empty | 48 dp tall, full width, "+" aligned to the end (right) | **[PROPOSED P-3]**: no title, no count, nothing else in it (D-02, ADR-258) |
+| Floating "+", Compact with tasks | No strip: the 48 dp "+" target sits at the top end of the panel content, over the list; the first row has a 48 dp end inset, so its circle and text never sit under it | **P-3 alternative, chosen for Compact by the user (ADR-259)** |
 | "+" touch target | 48 x 48 dp | spec 01 §6 |
 | "+" disc | 40 dp, `cornerRadius(20.dp)` (`radius.pill`), centred in the target | **[PROPOSED P-4]** |
 | "+" glyph | 20 dp vector, 2 dp stroke, round caps | Same shape as `AddButton`'s `drawAddIcon`, scaled |
@@ -96,7 +97,7 @@ Approved tokens (`.spec/01-design.md` §6, ADR-104), 4 dp grid, unchanged: `spac
 
 | Bucket | `DpSize` | Layout |
 |--------|----------|--------|
-| Compact (2x2) | 110 x 110 dp | One line per task, cut with "…"; no tags, no counter |
+| Compact (2x2) | 110 x 110 dp | One line per task, cut with "…"; no tags, no counter; with tasks, no top strip: the "+" floats over the list (ADR-259) |
 | Regular, wide | 180 x 110 dp | Up to 2 lines; tags and counter |
 | Regular, tall | 110 x 180 dp | Up to 2 lines; tags and counter |
 
@@ -203,7 +204,7 @@ Glance supports only `contentDescription` (no `stateDescription`, no roles), so 
 
 ## Screens and Layout Contract (widget)
 
-Order of content, top to bottom, inside the panel (padding 4 dp):
+Order of content, top to bottom, inside the panel (padding 4 dp), Regular:
 
 ```
 +------------------------------------------+
@@ -218,13 +219,23 @@ Order of content, top to bottom, inside the panel (padding 4 dp):
 +------------------------------------------+
 ```
 
+Compact (2x2) with tasks (ADR-259): no top strip; the "+" floats at the top end, over the list, and the first row leaves that corner free:
+
+```
++----------------------+
+|  O  Primera…   ( + ) |  first row, 48 dp, with a 48 dp end inset; "+" 40 dp disc in a 48 dp target over the list
+|  O  Segunda tarea…   |  rows, 48 dp, one line cut with "…"
+|  …  (scrolls under the "+")
++----------------------+
+```
+
 ### States
 
 | State (`RepositoryState`, content) | What renders | Tap targets |
 |---|---|---|
 | `Loading` (cold process, first read) | Panel and top strip with the "+" only; no text, no spinner **[PROPOSED P-13]** (the read takes about 100 ms) | "+" |
 | `Loaded`, 0 widget tasks | Top strip with "+"; empty heading (16 sp `textPrimary`) and body (16 sp `textSecondary`, top 4 dp) | "+" only; the text is not a target |
-| `Loaded`, 1 to 5 tasks | Top strip; one row per task, in the Pendientes-block order | "+", each circle, each row |
+| `Loaded`, 1 to 5 tasks | Regular: top strip, then one row per task, in the Pendientes-block order. Compact: no strip; the rows, with the "+" floating at the top end over the list and a 48 dp end inset on the first row only (ADR-259) | "+", each circle, each row |
 | `Loaded`, more than 5 | As above with the first 5, then the "+N más" row | Also "+N más" |
 | `NoFile`, `NoPermission`, `NotFound`, `ReadFailed`, `ReadOnly` | No top strip, no "+" (the composer cannot work without a file); message (16 sp `textPrimary`) and, 4 dp below, «Abrir dotmark» (14 sp 500 `textPrimary`), both start-aligned and vertically centred in the panel **[PROPOSED P-12]** | The whole widget opens the app, which shows its own first-use or state screen (spec 12 §6) |
 
@@ -233,14 +244,14 @@ Which tasks (locked, D-05/ADR-258): only open `[ ]` first-level tasks, the same 
 ### Task row
 
 - **Regular:** `Row(verticalAlignment = Top)`: circle target (48 dp, glyph centred, so its centre is 24 dp from the row top) and a text column whose first line is centred on the same 24 dp (12 dp top padding + one line of 16 sp text). Text column = text (maxLines 2) → tag pills (only if the task has tags) → counter (only if it has pending subtasks).
-- **Compact:** `Row(verticalAlignment = CenterVertically)`, height 48 dp: circle target and text (maxLines 1). No pills, no counter (D-07).
+- **Compact:** `Row(verticalAlignment = CenterVertically)`, height 48 dp: circle target and text (maxLines 1). No pills, no counter (D-07). The first row's end inset is 48 dp, the "+" target's width, in place of the text's 12 dp, so its circle and text never sit under the floating "+" (ADR-259) **[READING R-6]**.
 - **Tag pills:** one `Row`, no wrapping (Glance has no flow layout). The pills that do not fit are cut at the end edge of the text column **[PROPOSED P-8]**. Pill = `Text` uppercase 12 sp 500 `onAccent` on `tagAccent(name).color()`, padding 8/4 dp, `cornerRadius(8.dp)`. Tags are the row's effective tags (own + inherited), as in the app.
 - **Counter:** below the pills (text → tags → counter, the same slot order as the app's text → tags → original date) **[PROPOSED P-9]**; 12 sp 400 `textSecondary`.
 - **No date** (D-03). **No strike-through or dimming** when ticked: only the circle changes (D-08) **[READING R-2]**.
 
-### "+" (top strip)
+### "+" (top strip; floating in Compact)
 
-- 48 dp target at the end of the strip, 40 dp `accent` disc, 20 dp "+" glyph tinted `onAccent`.
+- 48 dp target at the end of the strip, 40 dp `accent` disc, 20 dp "+" glyph tinted `onAccent`. In Compact with tasks there is no strip: the same target floats at the top end of the panel content, over the list, drawn above the rows, which scroll under it (ADR-259).
 - Always at the **top right**, also with the left-handed setting on (ADR-258: it does not mirror).
 
 ---
@@ -299,7 +310,7 @@ Which tasks (locked, D-05/ADR-258): only open `[ ]` first-level tasks, the same 
 |----|-------|-----|
 | P-1 | Panel colour `glassUnderlay` | See Color: it is the tint colour of every app panel |
 | P-2 | Panel corners = `system_app_widget_background_radius` | Matches the launcher's other widgets; 16 dp in AOSP (= `radius.surface`), to read on the Fold |
-| P-3 | A 48 dp top strip holding only the "+" | Keeps the "+" from covering the first task's text when the list scrolls; alternative: the "+" floating over the first row with a 48 dp end inset on that row only |
+| P-3 | Regular: a 48 dp top strip holding only the "+". Compact with tasks: the alternative, the "+" floating over the first row with a 48 dp end inset on that row only (chosen by the user on the Fold, ADR-259) | The strip keeps the "+" from covering the first task's text when the list scrolls; in Compact it took a whole row, so only one task fit, cut to a few letters |
 | P-4 | "+" disc 40 dp in a 48 dp target, glyph 20 dp | Smaller than the app's 56 dp "+" so a 2x2 widget still shows two rows |
 | P-5 | Panel padding 4 dp | Gives 16 dp edges with the 12 dp target insets |
 | P-6 | Responsive sizes 110x110 (Compact), 180x110 and 110x180 (Regular) | 2 and 3 cells by the 70n−30 rule; tune on the Fold (research A5) |
@@ -323,6 +334,7 @@ Which tasks (locked, D-05/ADR-258): only open `[ ]` first-level tasks, the same 
 | R-3 | The widget ignores the app's tag filter (it always shows the unfiltered Pendientes block) | — (the filter is in memory per screen; the widget has no configuration) |
 | R-4 | Opening a task clears only a hiding tag filter; group-by-tag stays | Also turn off group-by-tag (research Open Question 3) |
 | R-5 | `NotFound`, `ReadFailed` and `ReadOnly` also show a message (spec 12 §6 names only "sin permiso o archivo") | Show the last known tasks for those states |
+| R-6 | In Compact, the first row's 48 dp end inset (ADR-259, P-3) replaces the text's own 12 dp end inset, so the first task keeps as much text as the "+" allows; the text ends at the "+" target's edge, 4 dp from the disc | Add the 48 dp to the 12 dp (the text ends 16 dp from the disc, with 12 dp less text) |
 
 ---
 

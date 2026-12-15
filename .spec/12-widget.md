@@ -42,6 +42,7 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 ## 4. UI e interacción
 - Tokens de [01-design.md](01-design.md); fondo sólido del color del panel, esquinas redondeadas, tema claro u oscuro según la configuración de la app (ADR-258).
 - Sin encabezado: solo el «+» de acento arriba a la derecha, también en modo zurdo (ADR-258).
+- En 2x2 el «+» no tiene una franja propia: **flota arriba a la derecha encima de la lista**, y la primera tarea deja libre esa esquina, para que quepan 2 tareas. Al desplazar la lista, las tareas pasan por debajo del «+». En tamaños mayores el «+» sigue en su franja, arriba de la lista (ADR-259).
 - Las tareas son las mismas y en el mismo orden que el bloque Pendientes del inicio ([05](05-views.md) §3.1.1), futuras incluidas; se muestran las 5 primeras de primer nivel (ADR-258).
 - El layout se adapta al tamaño (desde 2x2). En 2x2, cada tarea en **una línea** cortada con «…», sin tags ni contador; en tamaños mayores, el texto en **hasta 2 líneas**, con tags y contador (ADR-258).
 - Al marcar, el círculo de la app se rellena con el check y la tarea se quita enseguida. Un widget no puede cambiar un dibujo en el mismo instante del toque: el relleno llega una fracción de segundo después, y el usuario lo aceptó (ADR-258).
