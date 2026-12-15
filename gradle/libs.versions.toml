@@ -14,7 +14,7 @@ haze = "1.7.2"
 robolectric = "4.18.1"
 androidxWindow = "1.5.0"
 glance = "1.2.0"
-# Glance 1.2.0 brings WorkManager 2.7.1 (Room 2.2.5), whose release build crashes at start under R8 (ADR-259, 06-01 device check)
+# Glance 1.2.0 brings WorkManager 2.7.1 (Room 2.2.5), whose release build crashes at start under R8 (ADR-261, 06-01 device check)
 work = "2.11.2"
 
 [libraries]
