@@ -4,7 +4,7 @@
 Reunir las opciones de la app, accesibles desde el círculo de Configuración o, con dos paneles, desde el engrane de la barra lateral ([17](17-navigation.md)).
 
 ## 2. Alcance
-### Incluye (ADR-074)
+### Incluye (ADR-074) [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
 | Opción | Valores | Spec relacionado |
 |---|---|---|
 | **Archivo activo** y **recientes** | Ruta actual, cambiar, lista de recientes | [04](04-file-sync.md) |
@@ -12,7 +12,7 @@ Reunir las opciones de la app, accesibles desde el círculo de Configuración o,
 | **Tema** | Claro / Oscuro / Automático (sistema); **por defecto, Automático** | [01](01-design.md) |
 | **Color de acento** | Acentos de Catppuccin Mocha (por defecto, Mauve) | [01](01-design.md) |
 | **Notificaciones** | Activar o desactivar cada una y elegir su hora (por defecto 9:00, 14:00 y 19:00) | [13](13-notifications.md) |
-| **Mostrar notas en las listas** | Sí / No (las notas de cada día junto a sus tareas en las listas) | [05](05-views.md) |
+| **Mostrar las notas de hoy en Pendientes** | Sí / No (activa o desactiva el bloque «Notas de hoy» de Pendientes; no afecta a las demás listas; por defecto, Sí) | [05](05-views.md) |
 | **Terminadas recientes en el home** | Número de **0 a 20** (por defecto, 5); **0 oculta** el bloque y el botón | [05](05-views.md) |
 | **Permiso de almacenamiento** | Estado y acceso para concederlo | [04](04-file-sync.md) |
 
@@ -20,7 +20,7 @@ Reunir las opciones de la app, accesibles desde el círculo de Configuración o,
 - Cuentas, sincronización o backups (ADR-006).
 - Opciones que no estén en esta tabla.
 
-## 3. Comportamiento detallado y flujos de usuario
+## 3. Comportamiento detallado y flujos de usuario [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
 ### Flujo: cambiar de archivo
 1. Configuración → "Archivo".
 2. Se ven la ruta activa y la lista de recientes.
@@ -30,15 +30,15 @@ Reunir las opciones de la app, accesibles desde el círculo de Configuración o,
 6. Cada reciente muestra el nombre del archivo en una línea, con elipsis en el medio solo si es muy largo; si dos recientes se llaman igual, cada uno muestra además su carpeta, y TalkBack y «Quitar» nombran la ruta completa (ADR-209). La línea «Archivo activo» conserva la ruta completa. El archivo activo figura también el primero de los recientes y tocarlo no hace nada (ADR-176).
 
 ### Flujo: otras opciones
-- Cada cambio se aplica **al momento** (tema, acento, zurdo, número de terminadas, mostrar notas) y se guarda en las preferencias locales.
+- Cada cambio se aplica **al momento** (tema, acento, zurdo, número de terminadas, mostrar las notas de hoy) y se guarda en las preferencias locales.
 - Al cambiar la hora o la activación de una notificación, se reprograma ([13](13-notifications.md)).
-- Hasta que el almacén de preferencias emite su primer valor se usan los valores por defecto de la tabla: durante un fotograma el home puede mostrar 5 terminadas y las notas activadas, y la app puede verse en Automático y Mauve, aunque lo guardado sea otra cosa; no se espera al valor guardado (ADR-171, ADR-176).
+- Hasta que el almacén de preferencias emite su primer valor se usan los valores por defecto de la tabla: durante un fotograma el home puede mostrar 5 terminadas y las notas de hoy activadas, y la app puede verse en Automático y Mauve, aunque lo guardado sea otra cosa; no se espera al valor guardado (ADR-171, ADR-176).
 
-## 4. UI e interacción
+## 4. UI e interacción [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
 - Pantalla de vidrio con los componentes de [01-design.md](01-design.md).
 - En la pantalla interior se abre en el panel derecho ([14](14-foldable-layout.md)).
 - Se vuelve con el atrás del sistema, o con la flecha atrás de la barra superior, que hace lo mismo (§4.1, ADR-245, que sustituye esa parte de ADR-176); no hay texto «Cerrar».
-- «Modo zurdo» y «Mostrar notas en las listas» son una fila con interruptor cuya etiqueta es el nombre de la sección; las secciones con varios controles llevan un subtítulo.
+- «Modo zurdo» y «Mostrar las notas de hoy en Pendientes» son una fila con interruptor cuya etiqueta es el nombre de la sección; las secciones con varios controles llevan un subtítulo.
 - Nombres hablados (ADR-180, que sustituye aquí a ADR-176): los botones del selector de terminadas recientes se leen «Reducir terminadas recientes» y «Aumentar terminadas recientes»; los muestrarios del acento se leen con su nombre de Catppuccin en inglés (01 §4.1); el botón de hora de cada notificación se lee «{rótulo del tipo} {hora}», por ejemplo «Revisión de la noche 19:00».
 - La configuración se muestra en cualquier estado del repositorio, también con el archivo ausente o sin permiso, para poder reemplazarlo desde ella (ADR-176).
 
@@ -65,8 +65,8 @@ Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se v
   - Una fila por tipo, con un punto delante como en el mockup («Ritual de migración», «Revisión de la tarde», «Revisión de la noche»), con una píldora con la hora y un interruptor.
   - Tocar la hora abre el selector de hora que nace de la píldora (morph, como hoy desde su botón). Con el interruptor apagado, la píldora se ve atenuada.
   - Con las notificaciones desactivadas en el sistema, la tarjeta muestra un aviso ámbar translúcido con icono de advertencia, «Las notificaciones están desactivadas en el sistema» y un botón píldora «Conceder» que pide el permiso. Con el permiso concedido no aparece.
-- **Tarjeta 5 · Listas:**
-  - «Mostrar notas en las listas» (icono de nota) con interruptor.
+- **Tarjeta 5 · Listas** [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]:
+  - «Mostrar las notas de hoy en Pendientes» (icono de nota) con interruptor; el texto puede ocupar dos líneas y no se corta (D-11, ADR-264).
   - Divisor fino.
   - «Terminadas recientes en el home» con un selector numérico de vidrio: botón circular «−», el número y botón circular «+», de 0 a 20 como hoy. En cada límite su botón se ve desactivado; el número cambia con una animación corta.
 - **Tarjeta 6 · Permiso de almacenamiento** (icono de disco): un chip de estado a la izquierda, «Concedido» en verde con marca o «No concedido» en ámbar con advertencia, y a la derecha «Conceder acceso» si no está concedido o «Administrar» si lo está; los dos abren la misma pantalla del sistema que hoy (sustituye esa parte de ADR-176).
@@ -94,9 +94,9 @@ Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se v
 | Permiso de almacenamiento | «Conceder acceso» sin el permiso y «Administrar» con él; los dos abren la misma pantalla del sistema (§4.1, ADR-245, que sustituye esa parte de ADR-176). |
 | El teléfono no tiene la pantalla de «todos los archivos» por aplicación | No se abre nada y no hay alternativa (ADR-176). |
 
-## 7. Criterios de aceptación
+## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
 - [x] Se accede desde el círculo de Configuración o el engrane ([17](17-navigation.md); antes, el riel).
-- [x] Están todas las opciones de la tabla, con sus valores por defecto.
+- [ ] Están todas las opciones de la tabla, con sus valores por defecto; la opción de notas se llama «Mostrar las notas de hoy en Pendientes» y solo activa o desactiva el bloque «Notas de hoy» de Pendientes; su valor guardado y su valor por defecto no cambian (D-08, D-11; fase 06.1).
 - [x] Los cambios se aplican al momento y persisten entre sesiones.
 - [ ] Los cambios de notificaciones las reprograman.
 - [x] Los recientes muestran el nombre del archivo y, si dos se llaman igual, también su carpeta (ADR-209).
@@ -119,5 +119,5 @@ Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se v
 - Rediseño de §4.1 (2026-12-11, ADR-245): el usuario mandó el mockup y respondió «2.Si pongas , 3.Me gusta tu propuesta , 4.Tu propuesta esta bien , 5.Tu propuesta , 6.Me parece bien»: flecha atrás; recientes no disponibles atenuados con botón de quitar; degradado claro de Latte; «Administrar» con el permiso concedido; una columna de 600 dp como máximo.
 
 ## 9. Estado
-- **Estado:** Implementado, salvo un criterio de §7: «Los cambios de notificaciones las reprograman», que llega con las notificaciones (fase 6 del [roadmap](roadmap.md); Phase 7 de la planificación) (ADR-257). El deslizamiento del resaltado del archivo reciente se vio en el Fold el 2026-12-13. (El rediseño de §4.1 se aprobó e implementó el 2026-12-11 y se vio en el Fold ese día, ADR-249.)
-- **Última actualización:** 2026-12-13
+- **Estado:** Implementado, salvo un criterio de §7: «Los cambios de notificaciones las reprograman», que llega con las notificaciones (fase 6 del [roadmap](roadmap.md); Phase 7 de la planificación) (ADR-257). El deslizamiento del resaltado del archivo reciente se vio en el Fold el 2026-12-13. (El rediseño de §4.1 se aprobó e implementó el 2026-12-11 y se vio en el Fold ese día, ADR-249.) Los cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe: la opción de notas se llama «Mostrar las notas de hoy en Pendientes» y solo gobierna las notas de hoy en Pendientes.
+- **Última actualización:** 2026-12-15
