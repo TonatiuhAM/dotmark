@@ -202,7 +202,7 @@ Principio: **fluidas y elásticas** (springs), en el estilo de Liquid Glass.
 | Abrir o cerrar el plegable | Cambio de layout sin saltos. | — |
 | Recarga por cambio externo | Inserciones, eliminaciones y movimientos animados, sin parpadeo. | — |
 | Ritual: siguiente tarjeta | Transición de tarjeta. | Sí, al decidir |
-| Resaltar una tarea (abierta desde el widget) | Scroll hasta la tarea y destello breve del fondo en `selection`. | — |
+| Resaltar una tarea (abierta desde el widget) | Scroll hasta la tarea (solo si no está entera a la vista; queda 60 dp bajo el borde de arriba de la lista) y un destello: el fondo pasa a `selection` en `motion.fade`, se mantiene **600 ms** y vuelve en `motion.fade`, una sola vez (ADR-262). | — |
 | Deshacer | La fila vuelve a su sitio. | — |
 
 - Se respeta la preferencia del sistema de reducir animaciones.
@@ -317,5 +317,5 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - **«Borrar» en el tema claro** (ADR-242, 2026-12-09): fondo `error` sólido con texto e icono oscuros; en el oscuro, como la petición. Aprobado en la misma revisión.
 
 ## 13. Estado
-- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229; el valor de `glass.shadow` en ADR-253)
-- **Última actualización:** 2026-12-12
+- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229; el valor de `glass.shadow` en ADR-253; la espera de 600 ms del resaltado desde el widget en ADR-262)
+- **Última actualización:** 2026-12-14

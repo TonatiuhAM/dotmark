@@ -109,7 +109,7 @@ Esta tabla es la lista completa de casos límite de las pantallas de tareas; no 
 - [x] Existen Terminadas, Migradas y Canceladas (esta última incluye `[/]`).
 - [x] Las entradas mal formadas se muestran con aviso y corregir; las de estado desconocido, con icono genérico.
 - [x] Se muestra el `Banner` de problemas de formato cuando los hay ([03](03-markdown-format.md) §3.9).
-- [ ] Al abrir desde el widget, la tarea indicada se resalta.
+- [x] Al abrir desde el widget, la tarea indicada se resalta.
 - [x] Bloques del inicio (§3.1.1): Pendientes, Notas y Terminadas recientes, cada uno con icono, título y contador, y sin bloque cuando no tiene nada. (`HomeBlocksUiTest.theHomeShowsItsThreeBlocksInOrderEachWithATitleAndTheCountOfItsFirstLevelEntriesReadAsAHeading`, `eachHeaderHasItsIcon`, `aBlockWithNothingIsNotShown`, `withTheDayNotesOffOrNoRecentDoneTheirBlocksAreNotShown`, `withNothingPendingTheEmptyStateStaysAndOnlyTheRecentDoneBlockIsShown`, `aFilterChangesTheCounts`, `theBlocksAreAlsoOnTwoPanes`; `HomeBlocksTest.theCountsAreTheVisibleFirstLevelEntries`, `aFilterChangesTheCounts`)
 - [x] La tarjeta de notas es de vidrio con tinte ámbar sutil, con el icono y el contador en ámbar y sin chip «Nota». (`HomeBlocksUiTest.theNotesCardIsTheCardGlassWithASubtleAmberTintAndNoNotaChipInTheDarkTheme`, `…InTheLightTheme`, `theNotesCountIsAmberInTheDarkTheme`; en el claro el contador va en el ámbar oscuro de ADR-251 (e): `theNotesCountIsADarkerAmberInTheLightThemeThatReadsOnItsCard`.)
 - [x] El bloque de notas tiene las mismas notas que antes, y una nota hija de una tarea sigue bajo ella. (`HomeBlocksTest.theFirstLevelNotesGoToTheNotesBlockWithTheirChildrenAndTheRestStaysInPendientes`, `theBlocksSplitThePendientesRowsWithoutLosingOrAddingAny`, `withTheDayNotesOffTheNotesBlockIsEmptyAndANoteChildOfATaskStaysUnderIt`)
@@ -124,5 +124,5 @@ Esta tabla es la lista completa de casos límite de las pantallas de tareas; no 
 - **Título de las terminadas recientes** (ADR-249, 2026-12-11): «Quita lo de (ultimas N)»; el encabezado es «Terminadas recientes · N».
 
 ## 9. Estado
-- **Estado:** Implementado, salvo un criterio de §7: «Al abrir desde el widget, la tarea indicada se resalta», que llega con el widget (fase 5 del [roadmap](roadmap.md); Phase 6 de la planificación). (Los bloques de §3.1.1 y las filas en tarjetas, el 2026-12-11; vistos en el Fold, ADR-249, y las preguntas de §8 respondidas, ADR-249 y ADR-251)
-- **Última actualización:** 2026-12-12
+- **Estado:** Implementado (los bloques de §3.1.1 y las filas en tarjetas, el 2026-12-11; vistos en el Fold, ADR-249, y las preguntas de §8 respondidas, ADR-249 y ADR-251; el resaltado de una tarea abierta desde el widget, con el widget, visto por el usuario en el Fold el 2026-12-14, ADR-262)
+- **Última actualización:** 2026-12-14

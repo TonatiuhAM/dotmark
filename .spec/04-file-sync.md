@@ -127,7 +127,7 @@ Si el archivo cambió desde la última lectura:
 - [x] La política de conflictos se aplica según el tipo de acción (§3.5); cuando se descarta, el aviso permite ver qué pasó.
 - [ ] Un archivo de 10.000 líneas se abre y se muestra sin retraso perceptible.
 - [x] Con la app abierta, un cambio externo se refleja sin intervención.
-- [ ] Al abrir o volver a la app, se recarga y se actualiza el widget.
+- [x] Al abrir o volver a la app, se recarga y se actualiza el widget. (`WidgetRefresherTest`; visto en el Fold el 2026-12-14, ADR-262)
 - [x] Se avisa si existen `.sync-conflict` del archivo activo.
 - [x] Un fallo de escritura nunca deja el original truncado o modificado.
 - [x] El parseo no bloquea la UI.
@@ -146,4 +146,4 @@ Si el archivo cambió desde la última lectura:
 
 ## 9. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-12
+- **Última actualización:** 2026-12-14

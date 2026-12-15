@@ -83,7 +83,7 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 - [ ] Swipes, toggles, deshacer y soltar antes del umbral.
 - [x] El estado sobrevive al plegar y desplegar.
 - [x] Modo zurdo; ocultar el riel con scroll.
-- [ ] Widget: el checkbox escribe y la tarea desaparece; se actualiza al abrir la app.
+- [x] Widget: el checkbox escribe y la tarea desaparece; se actualiza al abrir la app. (`WidgetTickTest`, `WidgetDrawTest`, `WidgetRefresherTest`; visto en el Fold el 2026-12-14, ADR-262)
 - [ ] Atajos de teclado y menú contextual.
 
 ## 5. Datos y dependencias
@@ -105,5 +105,5 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Aprobado (§4.1–§4.5 implementados; §4.6 queda para las fases de UI, widget, plegable y DeX)
-- **Última actualización:** 2026-12-09
+- **Estado:** Aprobado (§4.1–§4.5 implementados; de §4.6, el widget hecho en la fase 6 de la planificación, el 2026-12-14; lo que queda de §4.6 sigue para las fases de UI, plegable y DeX)
+- **Última actualización:** 2026-12-14
