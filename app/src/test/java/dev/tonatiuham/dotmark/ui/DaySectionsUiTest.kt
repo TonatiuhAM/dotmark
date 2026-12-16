@@ -377,4 +377,19 @@ class DaySectionsUiTest {
         assertEquals(listOf("nota bajo la tarea", "nota suelta", "hija de la suelta"), section.rows.map { it.text })
         assertEquals(listOf(true to true, true to false, false to true), parts.map { it.first to it.last })
     }
+
+    @Test
+    fun theViewOfADayNeverHoldsADayAndItsFilterSheetOffersNoDay() {
+        launch(*fourLists)
+        rule.runOnUiThread { viewModel.navigate(Screen.Day(LocalDate.of(2026, 12, 14))) }
+        waitFor { count("cancelada de ayer") > 0 }
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Today, grouped = false) }
+
+        assertEquals(null, viewModel.views.value.getValue(ViewKey.OfDay).days)
+        rule.onNodeWithContentDescription("Filtros").performClick()
+        waitFor { countTag(FILTER_APPLY_TAG) > 0 }
+        assertEquals(0, countTag(FILTER_DAY_TAG_PREFIX + "today"))
+        assertEquals(0, count("Día"))
+    }
 }
