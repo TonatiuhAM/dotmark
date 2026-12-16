@@ -31,6 +31,7 @@ import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.projection.applyDayFilter
+import dev.tonatiuham.dotmark.domain.projection.resolve
 import dev.tonatiuham.dotmark.domain.projection.daySections
 import dev.tonatiuham.dotmark.domain.projection.daysWithEntries
 import dev.tonatiuham.dotmark.domain.projection.RowKind
@@ -57,11 +58,13 @@ import dev.tonatiuham.dotmark.widget.refreshOrSkip
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -405,15 +408,25 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     val current: StateFlow<ProjectedList?> = content.map { it?.list }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /**
+     * The days of the day filter of Pendientes, resolved against today, or null with none (ADR-264 D-19). The recent-done
+     * block reads them in its projection stage, before it takes the newest N, and a change of date changes them: «Hoy» of
+     * yesterday is not «Hoy» now (R-3). Only the days of Pendientes count; no other screen has a recent-done block.
+     */
+    private val homeDays: Flow<ClosedRange<LocalDate>?> =
+        combine(_views.map { it.getValue(Screen.Home.viewKey).days }.distinctUntilChanged(), _today) { days, today -> days?.resolve(today) }
+            .distinctUntilChanged()
+
+    /**
      * The recent-done block of Pendientes (ADR-048, ADR-145): the newest `[x]` tasks, as many as the stored "Terminadas
-     * recientes en el home" setting says, with the Pendientes filter applied (spec 09 section 3.3 point 3). Null on every
+     * recientes en el home" setting says, taken from the days of the day filter when there is one (D-19), with the tags of
+     * the Pendientes filter applied after the count (spec 09 section 3.3 point 3). Null on every
      * other screen and while the file is not loaded; an empty list (N = 0, no done task or none meets the filter) shows
      * neither the block nor "Ver todas". A done row marked pending leaves the block at once (optimistic [overrides]).
      */
     val recentDone: StateFlow<ProjectedList?> = combine(
-        combine(container.repository.state, _screen, settings) { state, screen, settings ->
+        combine(container.repository.state, _screen, settings, homeDays) { state, screen, settings, days ->
             if (state is RepositoryState.Loaded && screen == Screen.Home) {
-                Projections.recentDone(state.model, settings.recentDoneCount)
+                Projections.recentDone(state.model, settings.recentDoneCount, days)
             } else {
                 null
             }
@@ -435,10 +448,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * other screen and while the file is not loaded.
      */
     val homeUnderDay: StateFlow<Pair<ScreenContent, ProjectedList>?> = combine(
-        combine(container.repository.state, _screen, settings, _today) { state, screen, settings, today ->
+        combine(container.repository.state, _screen, settings, _today, homeDays) { state, screen, settings, today, days ->
             if (state is RepositoryState.Loaded && screen is Screen.Day) {
                 Projections.forScreen(Screen.Home.list, state.model, ListOptions(showNotes = settings.showNotes, today = today)) to
-                    Projections.recentDone(state.model, settings.recentDoneCount)
+                    Projections.recentDone(state.model, settings.recentDoneCount, days)
             } else {
                 null
             }

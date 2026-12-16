@@ -283,6 +283,20 @@ class HomeBlocksUiTest {
     }
 
     @Test
+    fun theBlockUnderTheViewOfADayIsTheOneOfPendientesWithTheSameFilter() {
+        launchDays()
+        waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes · 3")
+        rule.runOnUiThread { viewModel.applyView(TagFilter(included = setOf("CASA")), DayFilter.Yesterday, grouped = false) }
+        rule.waitUntil(5_000) { viewModel.recentDone.value?.rows?.map { it.text } == listOf("ayer 2") }
+        val onHome = viewModel.recentDone.value!!.rows.map { it.key to it.text }
+
+        rule.runOnUiThread { viewModel.navigate(Screen.Day(yesterday)) }
+        rule.waitUntil(5_000) { viewModel.homeUnderDay.value != null }
+
+        assertEquals(onHome, viewModel.homeUnderDay.value!!.second.rows.map { it.key to it.text })
+    }
+
+    @Test
     fun withNothingDoneInTheChosenDaysThereIsNoBlockAndNoVerTodas() {
         runBlocking { preferences.setRecentDoneCount(3) }
         launch(listOf("- [x] hoy", "", dayHeading(yesterday), "- [ ] pendiente de ayer"))

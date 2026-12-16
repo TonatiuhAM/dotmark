@@ -20,15 +20,19 @@ object Projections {
 
     /**
      * The recent-done block (ADR-048, ADR-145): the [count] first-level `[x]` tasks with the newest heading dates
-     * (file order within a day), each followed by its done children. [count] <= 0 gives an empty list.
+     * (file order within a day), each followed by its done children. [count] <= 0 gives an empty list. With [days] only the
+     * roots whose heading date is in it are looked at, and then the newest [count] of those are taken (ADR-264 D-19): the
+     * block holds what was done on the chosen days, not what is left of the newest ones. The tag filter, if any, comes after.
+     * The block stays a flat list with the date under each task (D-09).
      */
     fun recentDone(model: JournalModel, count: Int, days: ClosedRange<LocalDate>? = null): ProjectedList {
         if (count <= 0) return ProjectedList(model, emptyList())
         val roots = ArrayList<Int>()
         for (i in 0 until model.size) {
             val kind = model.kindAt(i)
-            if (kind is LineKind.Task && kind.state == TaskState.DONE && model.isFirstLevel(i) && model.dateOf(i) != null) {
-                roots += i
+            if (kind is LineKind.Task && kind.state == TaskState.DONE && model.isFirstLevel(i)) {
+                val date = model.dateOf(i) ?: continue
+                if (days == null || date in days) roots += i
             }
         }
         val picked = newestFirst(model, roots).take(count)
