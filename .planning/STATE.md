@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: "06.1"
 current_phase_name: Day sections and day filter
-current_plan: 4
+current_plan: 5
 status: executing
-stopped_at: Completed 06.1-03-PLAN.md
-last_updated: "2026-12-16T00:45:12.902Z"
+stopped_at: Completed 06.1-04-PLAN.md
+last_updated: "2026-12-16T01:05:25.894Z"
 last_activity: 2026-12-15
 last_activity_desc: Phase 06.1 execution started
-state_head: 39ea5b9f900281089de352da03c043f364255855
+state_head: 23b704983a58367bfeba8946e5c1f7a1ad9b1d34
 progress:
   total_phases: 10
   completed_phases: 6
   total_plans: 118
-  completed_plans: 111
+  completed_plans: 112
   percent: 60
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 06.1 (Day sections and day filter) — EXECUTING
-Current Plan: 4
+Current Plan: 5
 Total Plans in Phase: 10
 Status: Ready to execute
 Last activity: 2026-12-15 — Phase 06.1 execution started
@@ -170,6 +170,7 @@ Progress: [██████░░░░] 60%
 | Phase 06.1 P01 | n/a | 4 tasks | 16 files |
 | Phase 06.1 P02 | not measured | 2 tasks | 23 files |
 | Phase 06.1 P03 | not measured | 2 tasks | 4 files |
+| Phase 06.1 P04 | not measured | 3 tasks | 24 files |
 
 ## Accumulated Context
 
@@ -354,6 +355,7 @@ Recent decisions affecting current work:
 - [Phase 06]: ADR-263: the splash screen and the window take the app's background by the chosen theme (the user's choice); Claro and Oscuro through SplashScreen.setSplashScreenTheme, Automático through values-night; installed on the Fold and accepted in the user's close-out (2026-12-15)
 - [Phase 06.1]: ADR-264 approved by the user on 2026-12-15 with the full text and no default changed; UI component keeps the name DayHeading
 - [Phase 06.1]: 06.1-02: the day is a value of its own beside TagFilter (ScreenView.days), narrowed first in screenContent; Terminadas, Migradas, Canceladas and Notas are read by day when grouping is off
+- [Phase 06.1]: 06.1-04: a [>] task never qualifies for Pendientes and the state lists lose their options; the recent-done block gets its days from a flow of its own (homeDays)
 
 ### Pending Todos
 
@@ -385,6 +387,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T00:45:11.918Z
-Stopped at: Completed 06.1-03-PLAN.md
+Last session: 2026-12-16T01:05:24.886Z
+Stopped at: Completed 06.1-04-PLAN.md
 Resume file: None
