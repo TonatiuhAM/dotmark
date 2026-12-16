@@ -345,9 +345,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /**
-     * When the tag of the last panel tap is not in [available] any more, the app shows Pendientes without a filter if the screen
-     * that tag filtered is still the one shown (the group mode stays); either way it is forgotten (Q4, ADR-199). Only
-     * navigation and filters change: nothing is written (T-05-09).
+     * When the tag of the last panel tap is not in [available] any more, the app shows Pendientes without tags if the screen
+     * that tag filtered is still the one shown (the group mode stays); either way it is forgotten (Q4, ADR-199). Only the tags
+     * change: the day filter of Pendientes is kept (ADR-264 reading 9, which reads the "no filter" of ADR-184 and ADR-199 as "no
+     * tag filter"). Only navigation and filters change: nothing is written (T-05-09).
      */
     private fun leaveVanishedPanelTag(available: Set<String>) {
         val (key, tag) = panelTag ?: return
@@ -362,7 +363,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     /**
      * When the day view, or the day remembered as the return screen of the ritual or the settings, is not in [listed], the
-     * app shows Pendientes without a filter (the group mode stays) and nothing is written (D-04, ADR-207 reading c).
+     * app shows Pendientes without tags (the group mode stays) and nothing is written (D-04, ADR-207 reading c). Only the
+     * tags go: the day filter of Pendientes is kept (ADR-264 reading 9), as it is not the day of the screen that left.
      */
     private fun leaveVanishedDay(listed: Set<LocalDate>) {
         val shown = _screen.value
@@ -682,7 +684,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         _views.update { it + (key to it.getValue(key).copy(days = null)) }
     }
 
-    /** "Quitar filtro": removes the day and the tags of the current screen. The group mode is left as it is (D-17). */
+    /**
+     * "Quitar filtro": removes the day and the tags of the current screen, and leaves the group mode as it is (ADR-264 D-17).
+     * Only the current screen's view changes: the day filter of every other list stays (D-16).
+     */
     fun clearFilter() {
         val key = currentViewKey() ?: return
         _views.update { it + (key to it.getValue(key).copy(filter = TagFilter(), days = null)) }
@@ -695,8 +700,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     /**
      * A tap on [tag] in the Tags section of the left panel (D-05, D-06, D-07). On an entry screen or the day view it replaces
-     * that screen's whole filter with "includes this tag" only (any combination and exclusions are dropped, the group mode is
-     * untouched); tapping the only included tag clears the filter. On the ritual or the settings, which have no filter, it
+     * that screen's whole tag filter with "includes this tag" only (any combination and exclusions are dropped, the group mode
+     * is untouched); tapping the only included tag clears the tags. The day filter of that screen is never touched by a tap:
+     * it replaces only the tags and the second tap removes only the tags (ADR-264 D-21, which modifies ADR-185 and ADR-186). On the ritual or the settings, which have no filter, it
      * opens Pendientes filtered by the tag: leaving the ritual disposes its host, which exits it without writing (D-13). Only
      * navigation and in-memory filter state change here; nothing is written (T-05-11).
      */

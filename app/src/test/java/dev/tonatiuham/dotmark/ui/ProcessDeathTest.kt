@@ -8,8 +8,10 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -31,9 +33,13 @@ import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.settings.AppSettings
 import dev.tonatiuham.dotmark.domain.settings.NotificationKind
+import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.filter.ACTIVE_DAY_CHIP_TAG
+import dev.tonatiuham.dotmark.ui.filter.FILTER_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_GROUP_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
@@ -279,6 +285,51 @@ class ProcessDeathTest {
         rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.NOTAS)) }
         openFilter()
         rule.onNodeWithTag(FILTER_GROUP_TAG).assertIsOff()
+    }
+
+    @Test
+    fun theFilterOfAnotherScreenShowsItsOwnDay() {
+        launch("- [ ] \$CASA: uno", "- \$CASA: nota")
+        openFilter()
+        rule.onNodeWithTag(FILTER_DAY_TAG_PREFIX + "yesterday").performScrollTo().performClick()
+        rule.onNodeWithTag(FILTER_DAY_TAG_PREFIX + "yesterday").assertIsSelected()
+
+        die()
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.NOTAS)) }
+        openFilter()
+        rule.onNodeWithTag(FILTER_DAY_TAG_PREFIX + "yesterday").performScrollTo().assertIsNotSelected()
+        rule.onNodeWithTag(FILTER_DAY_TAG_PREFIX + "today").assertIsNotSelected()
+    }
+
+    @Test
+    fun theDayOfTheFilterThatWasOpenIsKeptWithTheSameViewModelsAndTheSameScreen() {
+        launch("- [ ] \$CASA: uno")
+        openFilter()
+        rule.onNodeWithTag(FILTER_DAY_TAG_PREFIX + "today").performScrollTo().performClick()
+
+        val kept = checkNotNull(process)
+        val saved = leave()
+        rule.runOnUiThread { process = Process(kept.viewModel, SaveableStateRegistry(saved) { true }, kept.others) }
+        waitFor { count(FILTER_APPLY_TAG) == 1 }
+        rule.onNodeWithTag(FILTER_DAY_TAG_PREFIX + "today").performScrollTo().assertIsSelected()
+    }
+
+    @Test
+    fun theDayThatWasAppliedIsGoneAfterTheProcessEndsAndNothingIsStored() {
+        launch("- [ ] \$CASA: uno", "- [ ] dos")
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Yesterday, grouped = false) }
+        waitFor { count(ACTIVE_DAY_CHIP_TAG) == 1 }
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.NOTAS)) }
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Today, grouped = false) }
+
+        die()
+
+        assertEquals("a new process has no day on any list", emptyList<DayFilter?>(), viewModel.views.value.values.mapNotNull { it.days })
+        assertEquals(Screen.Home, viewModel.screen.value)
+        assertEquals(0, count(ACTIVE_DAY_CHIP_TAG))
+        assertEquals("nothing is stored", AppSettings(), runBlocking { preferences.settings().first() })
+        openFilter()
+        rule.onNodeWithTag(FILTER_DAY_TAG_PREFIX + "yesterday").performScrollTo().assertIsNotSelected()
     }
 
     /** The settings are not shown when the user comes back, and their saved state waits for them to open. */

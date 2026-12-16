@@ -13,6 +13,7 @@ import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.projection.daysWithEntries
@@ -482,6 +483,135 @@ class LeftPanelSelectionTest {
         waitFor { !viewOf(terminadas()).filter.isActive }
         Thread.sleep(200)
         assertEquals("a sheet filter keeps the spec 09 prune only", Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
+    }
+
+    // ---- The day filter of the list, under the tags of the sidebar (ADR-264 D-21, ADR-264 reading 9) ----
+
+    @Test
+    fun aTagTapOnAListWithADayKeepsTheDayAndReplacesOnlyTheTags() {
+        open(bytesOf(tagged))
+        viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        viewModel.applyView(TagFilter(included = setOf("A", "B"), combiner = Combiner.OR, excluded = setOf("C")), DayFilter.Yesterday, grouped = true)
+
+        viewModel.onTagTap("b")
+
+        val view = viewOf(terminadas())
+        assertEquals("the tags are replaced", TagFilter(included = setOf("B")), view.filter)
+        assertEquals("DayFilter.Yesterday is kept by a tag tap", DayFilter.Yesterday, view.days)
+        assertTrue("the group mode is kept", view.grouped)
+        assertEquals(Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
+    }
+
+    @Test
+    fun theSecondTapOnTheOnlyTagRemovesOnlyTheTagsAndTheDayStays() {
+        open(bytesOf(tagged))
+        viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        viewModel.applyView(TagFilter(), DayFilter.Range(d1, d2), grouped = false)
+
+        viewModel.onTagTap("A")
+        assertEquals(setOf("A"), viewOf(terminadas()).filter.included)
+        assertEquals(DayFilter.Range(d1, d2), viewOf(terminadas()).days)
+
+        viewModel.onTagTap("A")
+
+        assertFalse("the only tag goes", viewOf(terminadas()).filter.isActive)
+        assertEquals("DayFilter.Range stays after the second tap", DayFilter.Range(d1, d2), viewOf(terminadas()).days)
+    }
+
+    @Test
+    fun aTagTapOnAListNeverTouchesTheDayOfAnotherList() {
+        open(bytesOf(tagged))
+        viewModel.applyView(TagFilter(), DayFilter.Today, grouped = false)
+        viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        viewModel.applyView(TagFilter(), DayFilter.Yesterday, grouped = false)
+
+        viewModel.onTagTap("A")
+
+        assertEquals(DayFilter.Yesterday, viewOf(terminadas()).days)
+        assertEquals("Pendientes keeps its own day and no tags", DayFilter.Today, pendientesView().days)
+        assertFalse(pendientesView().filter.isActive)
+    }
+
+    @Test
+    fun aTagTapFromTheRitualOpensPendientesWithTheTagAndTheDayItHad() {
+        open(bytesOf(tagged))
+        val before = file.readBytes()
+        viewModel.applyView(TagFilter(included = setOf("C")), DayFilter.LastSevenDays, grouped = true)
+        viewModel.openRitual()
+
+        viewModel.onTagTap("B")
+
+        assertEquals(Screen.Home, viewModel.screen.value)
+        assertEquals(TagFilter(included = setOf("B")), pendientesView().filter)
+        assertEquals("the day of Pendientes survives the ritual", DayFilter.LastSevenDays, pendientesView().days)
+        assertTrue(pendientesView().grouped)
+        assertArrayEquals(before, file.readBytes())
+    }
+
+    @Test
+    fun aTagTapFromTheSettingsOpensPendientesWithTheTagAndTheDayItHad() {
+        open(bytesOf(tagged))
+        val before = file.readBytes()
+        viewModel.applyView(TagFilter(), DayFilter.Yesterday, grouped = false)
+        viewModel.navigate(Screen.Entries(ListScreen.MIGRADAS))
+        viewModel.navigate(Screen.Settings)
+
+        viewModel.onTagTap("a")
+
+        assertEquals(Screen.Home, viewModel.screen.value)
+        assertEquals(TagFilter(included = setOf("A")), pendientesView().filter)
+        assertEquals("the day of Pendientes survives the settings", DayFilter.Yesterday, pendientesView().days)
+        assertArrayEquals(before, file.readBytes())
+    }
+
+    @Test
+    fun aPanelTagThatVanishesReturnsToPendientesWithNoTagsAndWithItsDay() {
+        open(bytesOf(tagged))
+        viewModel.applyView(TagFilter(included = setOf("A")), DayFilter.Range(d1, d2), grouped = true)
+        viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        viewModel.onTagTap("C")
+        val written = bytesOf(withoutC)
+
+        externalRewrite(written)
+
+        waitFor { viewModel.screen.value == Screen.Home }
+        assertFalse("the tags of Pendientes are cleared", pendientesView().filter.isActive)
+        assertEquals("the day of Pendientes stays", DayFilter.Range(d1, d2), pendientesView().days)
+        assertTrue("the group mode is kept", pendientesView().grouped)
+        assertArrayEquals(written, file.readBytes())
+    }
+
+    @Test
+    fun aShownDayThatVanishesReturnsToPendientesWithNoTagsAndWithItsDay() {
+        open()
+        viewModel.applyView(TagFilter(included = setOf("CASA")), DayFilter.Range(d1, d3), grouped = true)
+        viewModel.navigate(Screen.Day(d2))
+        waitForDayContent(d2)
+        val written = bytesOf(withoutD2)
+
+        externalRewrite(written)
+
+        waitFor { viewModel.screen.value == Screen.Home }
+        assertFalse("the tags of Pendientes are cleared", pendientesView().filter.isActive)
+        assertEquals("the day filter of Pendientes stays", DayFilter.Range(d1, d3), pendientesView().days)
+        assertTrue(pendientesView().grouped)
+        assertArrayEquals(written, file.readBytes())
+    }
+
+    @Test
+    fun aVanishedDayRememberedAsTheReturnOfTheSettingsKeepsTheDayOfPendientes() {
+        open()
+        viewModel.applyView(TagFilter(included = setOf("CASA")), DayFilter.Range(d1, d3), grouped = false)
+        viewModel.navigate(Screen.Day(d2))
+        viewModel.navigate(Screen.Settings)
+        val written = bytesOf(withoutD2)
+
+        externalRewrite(written)
+
+        waitFor { viewModel.previousScreen == Screen.Home }
+        assertFalse(pendientesView().filter.isActive)
+        assertEquals(DayFilter.Range(d1, d3), pendientesView().days)
+        assertArrayEquals(written, file.readBytes())
     }
 
     @Test

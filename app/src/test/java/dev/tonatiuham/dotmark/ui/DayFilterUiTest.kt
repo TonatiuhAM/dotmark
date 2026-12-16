@@ -68,6 +68,7 @@ import dev.tonatiuham.dotmark.ui.filter.INLINE_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.NAV_FILTERS_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
+import dev.tonatiuham.dotmark.ui.layout.NAV_TAG_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import kotlinx.coroutines.runBlocking
@@ -730,6 +731,41 @@ class DayFilterUiTest {
         tapInTheSidebar(13)
         assertEquals(DayFilter.Range(day(13), day(13)), viewOf(ListScreen.TERMINADAS).days)
         assertEquals(DayFilter.Range(day(12), day(12)), viewOf(ListScreen.PENDIENTES).days)
+    }
+
+    /** Done tasks of Terminadas, some tagged CASA, to tell the tags of the sidebar apart from its day. */
+    private val taggedJournal = arrayOf(
+        heading(13), "- [x] hecha 13",
+        heading(12), "- [x] \$CASA: hecha 12",
+        heading(10), "- [x] \$CASA: hecha 10",
+        heading(8), "- [x] hecha 8",
+    )
+
+    @Test
+    @Config(qualifiers = TWO_PANES)
+    fun aTapOnATagChipOfTheTagsBlockKeepsTheDayOfTheListAndTheSecondTapTakesOutOnlyTheTags() {
+        launch(taggedJournal)
+        val before = file.readBytes()
+        unfoldTheSidebarFilter()
+        unfoldTheSidebarCalendar()
+        tapInTheSidebar(8, 12)
+        showsOnly(8, 10, 12)
+        val days = DayFilter.Range(day(8), day(12))
+        assertEquals(days, viewOf(ListScreen.TERMINADAS).days)
+
+        inPanel(NAV_TAG_TAG_PREFIX + "CASA").performClick()
+
+        showsOnly(10, 12)
+        assertEquals("the tag replaces only the tags", setOf("CASA"), viewOf(ListScreen.TERMINADAS).filter.included)
+        assertEquals("DayFilter.Range is kept by the tap on the tag", days, viewOf(ListScreen.TERMINADAS).days)
+        assertTrue("the Filtros row stays lit", stateOfTheRow().contains("Filtro activo"))
+
+        inPanel(NAV_TAG_TAG_PREFIX + "CASA").performClick()
+
+        showsOnly(8, 10, 12)
+        assertFalse("the second tap on the only tag removes the tags", viewOf(ListScreen.TERMINADAS).filter.isActive)
+        assertEquals("and leaves the day", days, viewOf(ListScreen.TERMINADAS).days)
+        assertArrayEquals("nothing here writes to the file", before, file.readBytes())
     }
 
     private fun stateOfTheRow(): String =

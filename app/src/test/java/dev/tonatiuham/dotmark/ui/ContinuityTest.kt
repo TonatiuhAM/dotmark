@@ -59,9 +59,15 @@ import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.filter.ACTIVE_DAY_CHIP_TAG
 import dev.tonatiuham.dotmark.ui.filter.ACTIVE_FILTER_ROW_TAG
+import dev.tonatiuham.dotmark.ui.filter.DAY_CALENDAR_TOGGLE_TAG
+import dev.tonatiuham.dotmark.ui.filter.DAY_RANGE_DAY_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.DAY_RANGE_HINT_TAG
+import dev.tonatiuham.dotmark.ui.filter.FILTER_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_INCLUDE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.CONTENT_PANE_TAG
@@ -92,6 +98,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -786,6 +793,82 @@ class ContinuityTest {
         rule.onNodeWithText("informe").assertIsDisplayed()
         assertEquals(0, countText("limpiar"))
         assertArrayEquals("a layout change writes nothing", before, file.readBytes())
+    }
+
+    private fun views() = viewModel.views.value
+
+    @Test
+    fun theDayOfEachListSurvivesTheFlipWithItsChipAndNothingIsWritten() {
+        layout = PaneLayout.TWO
+        launchLines(journal)
+        val before = file.readBytes()
+        rule.runOnUiThread {
+            viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+            viewModel.applyView(TagFilter(included = setOf("CASA")), DayFilter.Yesterday, grouped = true)
+            viewModel.navigate(Screen.Home)
+            viewModel.applyView(TagFilter(included = setOf("TRABAJO")), DayFilter.LastSevenDays, grouped = false)
+            viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        }
+        waitFor { viewModel.content.value?.sections != null && countText("lavar") > 0 }
+        assertEquals("only the CASA entry of Terminadas", 0, countText("enviar"))
+        rule.onNodeWithTag(ACTIVE_DAY_CHIP_TAG).assertTextContains("Ayer")
+
+        flip(PaneLayout.ONE)
+        assertEquals(DayFilter.Yesterday, views().getValue(ViewKey.OfList(ListScreen.TERMINADAS)).days)
+        assertEquals("the day chip of the list shown", 1, count(ACTIVE_DAY_CHIP_TAG))
+        rule.onNodeWithTag(ACTIVE_DAY_CHIP_TAG).assertTextContains("Ayer")
+        rule.onNodeWithText("lavar").assertIsDisplayed()
+        assertEquals(0, countText("enviar"))
+
+        rule.runOnUiThread { viewModel.navigate(Screen.Home) }
+        waitFor { countText("informe") > 0 }
+        assertEquals("Pendientes has its own day", 1, count(ACTIVE_DAY_CHIP_TAG))
+        rule.onNodeWithTag(ACTIVE_DAY_CHIP_TAG).assertTextContains("Últimos 7 días")
+        assertEquals(0, countText("limpiar"))
+
+        flip(PaneLayout.TWO)
+        assertEquals(DayFilter.LastSevenDays, views().getValue(ViewKey.OfList(ListScreen.PENDIENTES)).days)
+        assertEquals(DayFilter.Yesterday, views().getValue(ViewKey.OfList(ListScreen.TERMINADAS)).days)
+        assertNull("Notas never had one", views().getValue(ViewKey.OfList(ListScreen.NOTAS)).days)
+        rule.onNodeWithTag(ACTIVE_DAY_CHIP_TAG).assertTextContains("Últimos 7 días")
+        rule.onNodeWithText("informe").assertIsDisplayed()
+        assertArrayEquals("a layout change writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun theDayChosenInTheOpenPopoverSurvivesTheFlipBothWaysButNotTheTapThatWasWaiting() {
+        launchLines(journal)
+        val before = file.readBytes()
+        val toggle = FILTER_DAY_TAG_PREFIX + DAY_CALENDAR_TOGGLE_TAG
+        val cell = DAY_RANGE_DAY_TAG_PREFIX + day1
+        rule.onNodeWithContentDescription("Filtros").performClick()
+        waitFor { count(FILTER_APPLY_TAG) > 0 }
+        rule.onNodeWithTag(toggle).performScrollTo().performClick()
+        waitFor { count(cell) > 0 }
+        rule.onNodeWithTag(cell).performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(DAY_RANGE_HINT_TAG).assertTextEquals("Toca otro día para completar el rango.")
+
+        flip(PaneLayout.TWO)
+        assertEquals("the popover is still open", 1, count(FILTER_APPLY_TAG))
+        rule.onNodeWithTag(cell).performScrollTo()
+        assertTrue("the chosen day is still chosen", rule.onNodeWithTag(cell).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single().endsWith("seleccionado"))
+        rule.onNodeWithTag(DAY_RANGE_HINT_TAG).assertTextEquals("Toca un día; toca otro para elegir un rango.")
+
+        // A tap now is a first tap, not the second one of the range that was waiting before the fold.
+        rule.onNodeWithTag(cell).performClick()
+        rule.onNodeWithTag(DAY_RANGE_HINT_TAG).assertTextEquals("Toca otro día para completar el rango.")
+
+        flip(PaneLayout.ONE)
+        assertEquals(1, count(FILTER_APPLY_TAG))
+        assertTrue("still chosen after folding", rule.onNodeWithTag(cell).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single().endsWith("seleccionado"))
+        rule.onNodeWithTag(DAY_RANGE_HINT_TAG).assertTextEquals("Toca un día; toca otro para elegir un rango.")
+        assertNull("the choice is a draft until Aplicar", views().getValue(ViewKey.OfList(ListScreen.PENDIENTES)).days)
+
+        rule.onNodeWithTag(FILTER_APPLY_TAG).performScrollTo().performClick()
+        waitFor { count(FILTER_APPLY_TAG) == 0 }
+        assertEquals(DayFilter.Range(day1, day1), views().getValue(ViewKey.OfList(ListScreen.PENDIENTES)).days)
+        assertArrayEquals(before, file.readBytes())
     }
 
     @Test
