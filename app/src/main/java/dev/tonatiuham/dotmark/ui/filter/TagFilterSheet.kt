@@ -1,9 +1,15 @@
 package dev.tonatiuham.dotmark.ui.filter
 
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -25,6 +31,7 @@ import dev.tonatiuham.dotmark.ui.layout.ThumbSide
 import dev.tonatiuham.dotmark.ui.morph.MorphKey
 import dev.tonatiuham.dotmark.ui.morph.MorphKind
 import dev.tonatiuham.dotmark.ui.morph.MorphSurface
+import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.morph.morphOption
 import dev.tonatiuham.dotmark.ui.morph.rememberMorphAnchor
 import dev.tonatiuham.dotmark.ui.morph.sheetScroll
@@ -71,6 +78,7 @@ private val FilterMaxWidth = 320.dp
  * have any entry, newest month first) are what the calendar of the day part needs, and have no default so that no caller falls
  * back to another clock than the app's.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TagFilterSheet(
     available: List<String>,
@@ -101,6 +109,9 @@ fun TagFilterSheet(
         modifier = modifier.then(anchor.box),
         onReopen = onReopen,
     ) {
+        // With reduce motion the scroll that shows the calendar is immediate, as the unfolding has no size change (ADR-106).
+        val spec = if (LocalReduceMotion.current) ImmediateBringIntoView else LocalBringIntoViewSpec.current
+        CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
         Column(Modifier.sheetScroll(rememberScrollState())) {
             FilterOptions(
                 available = available,
@@ -122,6 +133,7 @@ fun TagFilterSheet(
                                 today = today,
                                 entryDays = entryDays,
                                 tagPrefix = FILTER_DAY_TAG_PREFIX,
+                                bringIntoView = true,
                             )
                         }
                     }
@@ -138,7 +150,14 @@ fun TagFilterSheet(
                 buttonModifier = Modifier.testTag(FILTER_APPLY_TAG),
             )
         }
+        }
     }
+}
+
+/** A scroll to bring something into view that takes no time: what reduce motion asks for. */
+@OptIn(ExperimentalFoundationApi::class)
+private object ImmediateBringIntoView : BringIntoViewSpec {
+    override val scrollAnimationSpec: AnimationSpec<Float> = snap()
 }
 
 /** What is chosen in one opening of the filter, which starts from [start]; a fold keeps it. */

@@ -7,6 +7,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -24,17 +26,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.DAY_LAST_SEVEN_LABEL
@@ -45,11 +53,13 @@ import dev.tonatiuham.dotmark.domain.projection.dayFilterLabel
 import dev.tonatiuham.dotmark.ui.components.drawCalendarIcon
 import dev.tonatiuham.dotmark.ui.layout.IconSize
 import dev.tonatiuham.dotmark.ui.layout.IconStroke
+import dev.tonatiuham.dotmark.ui.layout.RailButtonSize
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Radii
 import dev.tonatiuham.dotmark.ui.theme.Spacing
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** Area label of the day part of the filter (ADR-264 P-2). */
@@ -75,6 +85,11 @@ private val DayShortcuts: List<Triple<DayFilter, String, String>> = listOf(
     Triple(DayFilter.Yesterday, "yesterday", DAY_YESTERDAY_LABEL),
     Triple(DayFilter.LastSevenDays, "last7", DAY_LAST_SEVEN_LABEL),
 )
+
+/** What is brought into view with the row once the calendar has unfolded: its header, its weekday row and two weeks (P-10). */
+private const val DAYS_PER_WEEK = 7
+private const val FIRST_WEEKS_SHOWN = 2
+private val WEEKDAY_ROW_HEIGHT = 16.dp
 
 /** The 48 dp touch box of a chip and the 32 dp the chip itself is drawn with (spec 01 section 6, UI-SPEC "Shortcut chips"). */
 private val Target = 48.dp
@@ -103,8 +118,13 @@ internal fun DayFilterBlock(
     entryDays: List<MonthGroup>,
     tagPrefix: String,
     modifier: Modifier = Modifier,
+    bringIntoView: Boolean = false,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
+    val requester = remember { BringIntoViewRequester() }
+    var rowSize by remember { mutableStateOf(IntSize.Zero) }
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AreaLabel(LABEL_DAY, Modifier.weight(1f))
@@ -128,9 +148,23 @@ internal fun DayFilterBlock(
             open = open,
             valueLine = (days as? DayFilter.Range)?.let { dayFilterLabel(it, today) },
             onToggle = { open = it },
-            modifier = Modifier.padding(top = Spacing.xs).testTag(tagPrefix + DAY_CALENDAR_TOGGLE_TAG),
+            modifier = Modifier
+                .padding(top = Spacing.xs)
+                .onSizeChanged { rowSize = it }
+                .bringIntoViewRequester(requester)
+                .testTag(tagPrefix + DAY_CALENDAR_TOGGLE_TAG),
         )
-        Unfolding(open) {
+        // P-10: once the calendar has finished unfolding, the row and the first weeks under it are brought into view.
+        val whenUnfolded: (() -> Unit)? = if (bringIntoView) {
+            {
+                val cell = rowSize.width / DAYS_PER_WEEK.toFloat()
+                val below = with(density) { (RailButtonSize + WEEKDAY_ROW_HEIGHT).toPx() } + cell * FIRST_WEEKS_SHOWN
+                scope.launch { requester.bringIntoView(Rect(0f, 0f, rowSize.width.toFloat(), rowSize.height + below)) }
+            }
+        } else {
+            null
+        }
+        Unfolding(open, whenUnfolded) {
             DayRangeCalendar(days = days, today = today, entryDays = entryDays, onPick = onSet)
         }
     }

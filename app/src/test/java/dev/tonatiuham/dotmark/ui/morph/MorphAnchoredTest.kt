@@ -662,6 +662,9 @@ class MorphAnchoredTest {
 
     private val dayToggleTag = FILTER_DAY_TAG_PREFIX + "calendar"
 
+    /** On the inner screen there is no circle: the filter is opened from the model, in the corner of its pane. */
+    private fun openFilterFromTheModel() = rule.runOnUiThread { app.viewModel.openFilter() }
+
     private fun dayToggle() = rule.onNodeWithTag(dayToggleTag)
 
     private fun firstCellOfThisMonth() = DAY_RANGE_DAY_TAG_PREFIX + YearMonth.from(app.viewModel.today.value).atDay(1)
@@ -671,10 +674,11 @@ class MorphAnchoredTest {
     }
 
     @Test
-    @Config(qualifiers = "w411dp-h440dp")
+    @Config(qualifiers = "w933dp-h300dp")
     fun unfoldingTheCalendarInAPopoverThatDoesNotFitScrollsTheRowAndTheFirstWeeksIntoViewAndTheSurfaceDoesNotChange() {
-        launch()
-        rule.eachFrame(change = ::tapFilter) {}
+        // A 284 dp popover: the row at 108 dp and the two first weeks under it end past its bottom edge until it scrolls.
+        launch(layout = PaneLayout.TWO)
+        rule.eachFrame(change = ::openFilterFromTheModel) {}
         val rest = checkNotNull(rule.surfaceBounds(FILTER))
         val rowBefore = tagged(dayToggleTag)
 
@@ -689,11 +693,11 @@ class MorphAnchoredTest {
     }
 
     @Test
-    @Config(qualifiers = "w411dp-h440dp")
+    @Config(qualifiers = "w933dp-h300dp")
     fun withReduceMotionTheCalendarArrivesInViewWithNoScrollAnimation() {
         Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        launch()
-        rule.eachFrame(change = ::tapFilter) {}
+        launch(layout = PaneLayout.TWO)
+        rule.eachFrame(change = ::openFilterFromTheModel) {}
         val rowBefore = tagged(dayToggleTag)
 
         val tops = rule.eachFrame(change = { dayToggle().performClick() }) { tagged(dayToggleTag).top }

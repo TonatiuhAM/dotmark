@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,6 +54,7 @@ import dev.tonatiuham.dotmark.ui.motion.Springs
 import dev.tonatiuham.dotmark.ui.motion.motionSpring
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** Test tag of the "Filtros" row of the sidebar's Tags block. */
@@ -150,10 +152,11 @@ internal fun InlineFilter(
 /**
  * [content] unfolds downwards from under what is above it when [open], and folds back, with `spring.snappy` and a fade (spec
  * 18 section 4.3); with reduce motion it takes its place at once and only fades. What is already open when it is composed
- * is open with no animation.
+ * is open with no animation. [onSettled], when it is given, is called once each time it has finished unfolding after being
+ * folded (not for one that was open from the start): the popover of the filter brings the calendar into view then (P-10).
  */
 @Composable
-internal fun ColumnScope.Unfolding(open: Boolean, content: @Composable () -> Unit) {
+internal fun ColumnScope.Unfolding(open: Boolean, onSettled: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val reduceMotion = LocalReduceMotion.current
     val shown = if (reduceMotion) {
         val state = remember { SeekableTransitionState(open) }
@@ -161,6 +164,17 @@ internal fun ColumnScope.Unfolding(open: Boolean, content: @Composable () -> Uni
         rememberTransition(state, label = "inline filter")
     } else {
         updateTransition(open, label = "inline filter")
+    }
+    if (onSettled != null) {
+        val was = remember { mutableStateOf(open) }
+        LaunchedEffect(open) {
+            val wasOpen = was.value
+            was.value = open
+            if (open && !wasOpen) {
+                snapshotFlow { shown.currentState && !shown.isRunning }.first { it }
+                onSettled()
+            }
+        }
     }
     val fade = if (reduceMotion) MotionTokens.FADE_REDUCED_MS else MotionTokens.FADE_MS
     val spring = motionSpring<IntSize>(Springs.snappy)
