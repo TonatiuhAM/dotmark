@@ -206,7 +206,7 @@ class ActionsUiTest {
         assertEquals("the copy and the neighbour are the two pending rows", 2, described("Marcar como hecha"))
         waitForText("Tarea migrada")
         rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.MIGRADAS)) }
-        waitFor { count("a") == 1 && described("Marcar como hecha") == 0 }
+        waitFor { count("a") == 1 && count("b") == 0 }
         assertEquals("Migradas lists the original", 1, count("a"))
         rule.runOnUiThread { viewModel.navigate(Screen.Home) }
         waitForText("Deshacer")

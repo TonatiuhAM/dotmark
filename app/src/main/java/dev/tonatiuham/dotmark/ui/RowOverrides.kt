@@ -55,8 +55,11 @@ internal fun staysOn(key: ViewKey): (RowKind) -> Boolean = when (key) {
 }
 
 private fun staysOnList(screen: ListScreen): (RowKind) -> Boolean = when (screen) {
-    // A migrated original stays only while its copy is pending, which is the state a migrate leaves it in.
-    ListScreen.PENDIENTES -> { kind -> !(kind is RowKind.Task && (kind.state == TaskState.DONE || kind.state == TaskState.CANCELLED)) }
+    // A migrated task is never in Pendientes (ADR-264 D-06): on a right swipe the original leaves at once, with no row in
+    // the migrated state in between, and the pending copy shows when the write ends.
+    ListScreen.PENDIENTES -> { kind ->
+        !(kind is RowKind.Task && (kind.state == TaskState.DONE || kind.state == TaskState.CANCELLED || kind.state == TaskState.MIGRATED))
+    }
     ListScreen.TERMINADAS -> { kind -> kind == RowKind.Task(TaskState.DONE) }
     ListScreen.MIGRADAS -> { kind -> kind == RowKind.Task(TaskState.MIGRATED) }
     ListScreen.CANCELADAS -> { kind -> kind == RowKind.Task(TaskState.CANCELLED) }
