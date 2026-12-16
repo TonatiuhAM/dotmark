@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: "06.1"
 current_phase_name: Day sections and day filter
-current_plan: Not started
-status: planning
-stopped_at: "Phase 06.1 planned: 10 plans, ready to execute"
-last_updated: "2026-12-15T22:06:41.526Z"
+current_plan: 2
+status: executing
+stopped_at: Completed 06.1-01-PLAN.md
+last_updated: "2026-12-16T00:13:34.228Z"
 last_activity: 2026-12-15
-last_activity_desc: Phase 06.1 planned (10 plans)
-state_head: 94e9077d2fd197e6a61dbc23ff953b26c1a728c4
+last_activity_desc: Phase 06.1 execution started
+state_head: bee5c0c9bc4008f42f7a46d5df8d58b67008af23
 progress:
   total_phases: 10
   completed_phases: 6
   total_plans: 118
-  completed_plans: 108
+  completed_plans: 109
   percent: 60
 ---
 
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 
 ## Current Position
 
-Phase: 06.1 (Day sections and day filter) — READY TO EXECUTE
-Current Plan: Not started
+Phase: 06.1 (Day sections and day filter) — EXECUTING
+Current Plan: 2
 Total Plans in Phase: 10
 Status: Ready to execute
-Last activity: 2026-12-15 — Phase 06.1 planned (10 plans)
+Last activity: 2026-12-15 — Phase 06.1 execution started
 
 Progress: [██████░░░░] 60%
 
@@ -167,6 +167,7 @@ Progress: [██████░░░░] 60%
 | Phase 06 P07 | 11 min | 3 tasks | 9 files |
 | Phase 06 P08 | device session | 3 tasks | 16 files |
 | Phase 06 P09 | 10 min | 2 tasks | 12 files |
+| Phase 06.1 P01 | n/a | 4 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -349,6 +350,7 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-09: spec 02 §10 packageScope question stays open; the same IllegalAccessError was seen again on the Fold
 - [Phase 06]: second Fold session (2026-12-15): the counter, «+2», one Recents entry, the double tap, the accent, Automático with the app closed and the cleared filter seen (06-08-SUMMARY, Session 2); tags still accepted on the JVM tests, not seen (ADR-262)
 - [Phase 06]: ADR-263: the splash screen and the window take the app's background by the chosen theme (the user's choice); Claro and Oscuro through SplashScreen.setSplashScreenTheme, Automático through values-night; installed on the Fold and accepted in the user's close-out (2026-12-15)
+- [Phase 06.1]: ADR-264 approved by the user on 2026-12-15 with the full text and no default changed; UI component keeps the name DayHeading
 
 ### Pending Todos
 
@@ -380,6 +382,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-15T22:06:40.691Z
-Stopped at: Phase 06.1 planned: 10 plans, ready to execute
-Resume file: .planning/phases/06.1-day-sections-and-day-filter/06.1-01-PLAN.md
+Last session: 2026-12-16T00:13:33.258Z
+Stopped at: Completed 06.1-01-PLAN.md
+Resume file: None
