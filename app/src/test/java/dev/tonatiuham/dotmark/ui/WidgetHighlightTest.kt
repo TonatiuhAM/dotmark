@@ -21,9 +21,11 @@ import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.components.ENTRY_ROW_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.ACTIVE_DAY_CHIP_TAG
 import dev.tonatiuham.dotmark.ui.filter.ACTIVE_FILTER_ROW_TAG
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SHELL_LIST_TAG
@@ -380,6 +382,51 @@ class WidgetHighlightTest {
         assertEquals("the filter is gone", TagFilter(), viewModel.views.value.getValue(home).filter)
         val offset = (row(key).top - top) / rule.density.density
         assertTrue("its row is the one 60 dp below the top: $offset dp", offset in 59.5f..64.5f)
+        runOutTheFlash()
+        assertNothingWritten()
+    }
+
+    @Test
+    fun aTaskTheDayFilterHidIsReachedInTheListWithNoDayAndNoFrameOfTheOldOne() {
+        loaded(tasks())
+        val key = keyOf("tarea 25")
+        val top = contentTop()
+        // Today is the 2nd and the tasks are of the 1st: «Hoy» hides them all.
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Today, grouped = false) }
+        rule.waitUntil(10_000) { count(ACTIVE_DAY_CHIP_TAG) == 1 && viewModel.current.value?.rows?.none { it.key == key } == true }
+        rule.waitForIdle()
+
+        tapTask(key)
+        frame()
+        stepUntil("a row flashes") {
+            assertEquals("no frame shows the day it had", 0, count(ACTIVE_DAY_CHIP_TAG))
+            flashing().isNotEmpty()
+        }
+
+        assertEquals(listOf(key), flashing())
+        assertNull("the day is gone", viewModel.views.value.getValue(home).days)
+        val offset = (row(key).top - top) / rule.density.density
+        assertTrue("its row is the one 60 dp below the top: $offset dp", offset in 59.5f..64.5f)
+        runOutTheFlash()
+        assertNothingWritten()
+    }
+
+    @Test
+    fun aDayThatDoesNotHideTheTaskStaysAndTheRowBelowItsChipIsTheRightOne() {
+        loaded(tasks())
+        val key = keyOf("tarea 25")
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Yesterday, grouped = false) }
+        rule.waitUntil(10_000) { count(ACTIVE_DAY_CHIP_TAG) == 1 }
+        rule.waitForIdle()
+        val top = contentTop()
+
+        tapTask(key)
+        stepToTheFlash()
+
+        assertEquals(listOf(key), flashing())
+        assertEquals("the day that does not hide it stays", DayFilter.Yesterday, viewModel.views.value.getValue(home).days)
+        val offset = (row(key).top - top) / rule.density.density
+        assertTrue("its own row is the one 60 dp below the top: $offset dp", offset in 59.5f..64.5f)
         runOutTheFlash()
         assertNothingWritten()
     }

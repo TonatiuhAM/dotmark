@@ -29,6 +29,7 @@ import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
@@ -41,6 +42,7 @@ import dev.tonatiuham.dotmark.widget.toWidgetRequest
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -67,6 +69,9 @@ class WidgetRequestUiTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val day = LocalDate.of(2026, 12, 1)
+
+    /** The date the app holds: the day after [day] unless a case sets another. */
+    private var clockDay: LocalDate = day.plusDays(1)
     private lateinit var file: File
     private lateinit var original: ByteArray
     private lateinit var repository: FileRepository
@@ -83,7 +88,7 @@ class WidgetRequestUiTest {
     private fun app() {
         preferences = InMemoryPreferencesStore()
         repository = testRepository(prefs = preferences, watcher = FakeFileWatcher())
-        val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { day.plusDays(1) })
+        val container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { clockDay })
         viewModel = AppViewModel(container)
     }
 
@@ -284,6 +289,187 @@ class WidgetRequestUiTest {
         assertEquals(key, viewModel.scrollTarget.value)
         assertEquals("the filter stays", filter, viewModel.views.value.getValue(home).filter)
         assertNothingWritten()
+    }
+
+    // ---- A day filter on Pendientes (ADR-264 Q-6, ADR-258): each part is asked on its own whether it hides the row ----
+
+    private val dec13 = LocalDate.of(2026, 12, 13)
+    private val dec15 = LocalDate.of(2026, 12, 15)
+
+    /** Today is the 15th. A task of the 13th that has CASA, one of today with TRABAJO and a note of today. */
+    private fun loadedTwoDays() {
+        clockDay = dec15
+        file = folder.newFile("bujo.md")
+        original = listOf(
+            "# 2026", "",
+            dayHeading(dec15), "- [ ] \$TRABAJO: tarea de hoy", "- nota de hoy", "",
+            dayHeading(dec13), "- [ ] \$CASA: tarea del 13",
+        ).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
+        file.writeBytes(original)
+        app()
+        runBlocking { repository.setActiveFile(file.absolutePath) }
+        show()
+        waitFor { count(SHELL_TITLE_TAG) == 1 && viewModel.current.value != null }
+    }
+
+    /** The widget taps the task of the 13th while Pendientes holds [days] and [tags], from the settings, with the group mode on. */
+    private fun tapTheTaskOfThe13th(days: DayFilter?, tags: TagFilter): String {
+        loadedTwoDays()
+        val key = keyOf("tarea del 13")
+        onUi {
+            viewModel.applyView(tags, days, grouped = true)
+            viewModel.navigate(Screen.Settings)
+        }
+        holdTheList()
+
+        request(WidgetRequest.Task(key))
+
+        waitFor("Pendientes") { viewModel.screen.value == Screen.Home }
+        assertEquals("the row is the target", key, viewModel.scrollTarget.value)
+        assertTrue("the group mode stays", viewModel.views.value.getValue(home).grouped)
+        assertNothingWritten()
+        return key
+    }
+
+    @Test
+    fun aDayThatHidesTheTaskGoesAndNothingElseDoes() {
+        tapTheTaskOfThe13th(DayFilter.Today, TagFilter())
+
+        val view = viewModel.views.value.getValue(home)
+        assertNull("«Hoy» hides the task of the 13th, so the day goes", view.days)
+        assertEquals(TagFilter(), view.filter)
+    }
+
+    @Test
+    fun aDayThatHidesTheTaskGoesAndATagThatKeepsItStays() {
+        val casa = TagFilter(included = setOf("CASA"))
+
+        tapTheTaskOfThe13th(DayFilter.Today, casa)
+
+        val view = viewModel.views.value.getValue(home)
+        assertNull("«Hoy» hides the task of the 13th, so the day goes", view.days)
+        assertEquals("CASA does not hide it, so the tag stays", casa, view.filter)
+    }
+
+    @Test
+    fun aDayAndATagThatBothHideTheTaskBothGo() {
+        tapTheTaskOfThe13th(DayFilter.Today, TagFilter(included = setOf("TRABAJO")))
+
+        val view = viewModel.views.value.getValue(home)
+        assertNull("«Hoy» hides it, so the day goes", view.days)
+        assertEquals("TRABAJO hides it too, so the tags go", TagFilter(), view.filter)
+    }
+
+    @Test
+    fun aTagThatHidesTheTaskGoesAndADayThatKeepsItStays() {
+        val range = DayFilter.Range(dec13, dec13)
+
+        tapTheTaskOfThe13th(range, TagFilter(included = setOf("TRABAJO")))
+
+        val view = viewModel.views.value.getValue(home)
+        assertEquals("the range of the 13th does not hide it, so the day stays", range, view.days)
+        assertEquals("TRABAJO hides it, so the tags go", TagFilter(), view.filter)
+    }
+
+    @Test
+    fun aDayThatDoesNotHideTheTaskAndNoTagsChangeNothing() {
+        tapTheTaskOfThe13th(DayFilter.LastSevenDays, TagFilter())
+
+        val view = viewModel.views.value.getValue(home)
+        assertEquals("«Últimos 7 días» includes the 13th, so nothing goes", DayFilter.LastSevenDays, view.days)
+        assertEquals(TagFilter(), view.filter)
+    }
+
+    @Test
+    fun aDayAndATagThatKeepTheTaskStayBoth() {
+        val casa = TagFilter(included = setOf("CASA"))
+
+        tapTheTaskOfThe13th(DayFilter.LastSevenDays, casa)
+
+        val view = viewModel.views.value.getValue(home)
+        assertEquals(DayFilter.LastSevenDays, view.days)
+        assertEquals(casa, view.filter)
+    }
+
+    @Test
+    fun aKeyThatIsNotInPendientesChangesNoPartOfTheFilter() {
+        loadedTwoDays()
+        val casa = TagFilter(included = setOf("CASA"))
+        onUi {
+            viewModel.applyView(casa, DayFilter.Today, grouped = true)
+            viewModel.navigate(Screen.Settings)
+        }
+
+        request(WidgetRequest.Task("not-a-row"))
+
+        waitFor("Pendientes") { viewModel.screen.value == Screen.Home }
+        assertNull("no target for a stale key", viewModel.scrollTarget.value)
+        assertEquals("neither the day, nor the tags, nor the group mode", ScreenView(casa, grouped = true, days = DayFilter.Today), viewModel.views.value.getValue(home))
+        assertNothingWritten()
+    }
+
+    @Test
+    fun theDayFilterOfAnotherListNeverMovesWithTheWidget() {
+        loadedTwoDays()
+        val key = keyOf("tarea del 13")
+        onUi {
+            viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+            viewModel.applyView(TagFilter(), DayFilter.Today, grouped = false)
+            viewModel.navigate(Screen.Home)
+            viewModel.applyView(TagFilter(), DayFilter.Today, grouped = false)
+            viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS))
+        }
+        holdTheList()
+
+        request(WidgetRequest.Task(key))
+
+        waitFor("Pendientes") { viewModel.screen.value == Screen.Home }
+        assertNull(viewModel.views.value.getValue(home).days)
+        assertEquals("the widget never follows or changes another list", DayFilter.Today, viewModel.views.value.getValue(ViewKey.OfList(ListScreen.TERMINADAS)).days)
+        assertNothingWritten()
+    }
+
+    /** What the sidebar remembers of its last tag tap, read from the view model's private field (it has no other trace). */
+    private fun rememberedPanelTag(): Any? =
+        AppViewModel::class.java.getDeclaredField("panelTag").apply { isAccessible = true }.get(viewModel)
+
+    @Test
+    fun theSidebarsMemoryOfATagIsForgottenOnlyWhenTheTagsAreRemoved() {
+        // The day goes, the tag stays: the tap of the sidebar is still the one that made the filter.
+        loadedTwoDays()
+        val key = keyOf("tarea del 13")
+        onUi {
+            viewModel.applyView(TagFilter(), DayFilter.Today, grouped = false)
+            viewModel.onTagTap("CASA")
+            viewModel.navigate(Screen.Settings)
+        }
+        assertNotNull("a tap of the sidebar is remembered", rememberedPanelTag())
+        holdTheList()
+
+        request(WidgetRequest.Task(key))
+
+        waitFor("Pendientes") { viewModel.screen.value == Screen.Home }
+        assertNull("the day went", viewModel.views.value.getValue(home).days)
+        assertEquals(setOf("CASA"), viewModel.views.value.getValue(home).filter.included)
+        assertNotNull("only the day went: the memory of the tag stays", rememberedPanelTag())
+    }
+
+    @Test
+    fun theSidebarsMemoryOfATagIsForgottenWhenTheWidgetRemovesTheTags() {
+        loadedTwoDays()
+        val key = keyOf("tarea del 13")
+        onUi {
+            viewModel.onTagTap("TRABAJO")
+            viewModel.navigate(Screen.Settings)
+        }
+        assertNotNull(rememberedPanelTag())
+        holdTheList()
+
+        request(WidgetRequest.Task(key))
+
+        waitFor("Pendientes") { viewModel.screen.value == Screen.Home }
+        assertFalse(viewModel.views.value.getValue(home).filter.isActive)
+        assertNull("the tags went, so did their memory", rememberedPanelTag())
     }
 
     @Test
