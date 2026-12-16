@@ -1183,22 +1183,32 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /**
      * A task tapped on the widget (D-10, spec 12 §3): every panel closes and Pendientes shows. The row is looked for, by
      * [key], in the unfiltered Pendientes of [model], projected with the stored "Mostrar las notas de hoy en Pendientes" setting as the widget's own
-     * rows are (the keys count notes, research Pitfall 6). When the Pendientes filter hides it, that filter is cleared before
-     * the screen changes, so no frame shows the old filter, and group-by-tag stays (ADR-258, UI-SPEC R-4); a filter that does
-     * not hide it stays. Then the row is the [scrollTarget]. A key that is not there (the widget was stale) only shows
-     * Pendientes: the filter stays and there is no target (UI-SPEC step 4). Only navigation and in-memory state change.
+     * rows are (the keys count notes, research Pitfall 6). Each part of the Pendientes filter is asked on its own whether it
+     * hides the row, over that unfiltered list (ADR-264 Q-6, which modifies ADR-258): the day filter, resolved with the same
+     * `today` the projection was made with, and the tag filter. Only the parts that hide it are removed, in one update of the
+     * view before the screen changes, so no frame shows the old filter: a day that hides it goes and tags that keep it stay; tags that
+     * hide it go and a day that keeps it stays; both go when both hide it; none goes when none does. The memory of the
+     * sidebar's last tag tap is forgotten only when the tags go. The group mode always stays (UI-SPEC R-4), and so does the day
+     * filter of every other list: the widget never follows or changes it. Then the row is the [scrollTarget]. A key that is not
+     * there (the widget was stale) only shows Pendientes: no part of the filter changes and there is no target (UI-SPEC step 4).
+     * Only navigation and in-memory state change.
      */
     private suspend fun showTask(model: JournalModel, key: String) {
         val showNotes = container.preferences.settings().first().showNotes
-        val pending = Projections.forScreen(ListScreen.PENDIENTES, model, ListOptions(showNotes = showNotes, today = container.clock.today()))
+        val today = container.clock.today()
+        val pending = Projections.forScreen(ListScreen.PENDIENTES, model, ListOptions(showNotes = showNotes, today = today))
         val found = pending.rows.any { it.key == key }
         val home = Screen.Home.viewKey
         if (found) {
-            val filter = _views.value.getValue(home).filter
-            val hidden = filter.isActive && filteredBy(pending, filter).rows.none { it.key == key }
-            if (hidden) {
-                _views.update { it + (home to it.getValue(home).copy(filter = TagFilter())) }
-                forgetPanelTag(home)
+            val view = _views.value.getValue(home)
+            val dayHides = view.days != null && applyDayFilter(pending, view.days, today).rows.none { it.key == key }
+            val tagsHide = view.filter.isActive && filteredBy(pending, view.filter).rows.none { it.key == key }
+            if (dayHides || tagsHide) {
+                _views.update { views ->
+                    val now = views.getValue(home)
+                    views + (home to now.copy(days = if (dayHides) null else now.days, filter = if (tagsHide) TagFilter() else now.filter))
+                }
+                if (tagsHide) forgetPanelTag(home)
             }
         }
         closePanels()

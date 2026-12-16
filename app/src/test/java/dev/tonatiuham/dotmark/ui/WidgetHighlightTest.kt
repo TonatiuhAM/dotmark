@@ -388,7 +388,7 @@ class WidgetHighlightTest {
 
     @Test
     fun aTaskTheDayFilterHidIsReachedInTheListWithNoDayAndNoFrameOfTheOldOne() {
-        loaded(tasks())
+        loaded(tasks(tag = "CASA"))
         val key = keyOf("tarea 25")
         val top = contentTop()
         // Today is the 2nd and the tasks are of the 1st: «Hoy» hides them all.
@@ -413,7 +413,7 @@ class WidgetHighlightTest {
 
     @Test
     fun aDayThatDoesNotHideTheTaskStaysAndTheRowBelowItsChipIsTheRightOne() {
-        loaded(tasks())
+        loaded(tasks(tag = "CASA"))
         val key = keyOf("tarea 25")
         rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Yesterday, grouped = false) }
         rule.waitUntil(10_000) { count(ACTIVE_DAY_CHIP_TAG) == 1 }
