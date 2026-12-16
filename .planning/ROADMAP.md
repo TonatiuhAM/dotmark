@@ -47,7 +47,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 5: Inner Screen** - Two-panel layout, fold/unfold continuity and left-handed mode (Fase 4) (completed 2026-12-08)
 - [x] **Phase 05.1: Liquid Glass Navigation** (completed 2026-12-13)
 - [x] **Phase 6: Widget** - Interactive Glance widget with pending tasks and quick entry (Fase 5) (completed 2026-12-15)
-- [ ] **Phase 06.1: Day sections and day filter** - Only today's notes in Pendientes, the other lists in sections by day, and a filter by day that combines with tags (INSERTED)
+- [x] **Phase 06.1: Day sections and day filter** - Only today's notes in Pendientes, the other lists in sections by day, and a filter by day that combines with tags (INSERTED) (completed 2026-12-16)
 - [ ] **Phase 7: Quick Entry, Notifications and DeX** - Quick Settings tile, "Compartir", daily notifications, DeX mouse, keyboard and multi-window (Fase 6)
 - [ ] **Phase 8: Frosted Glass and Visual Polish** - Real blur behind `GlassBackend`, color roles, animation catalogue and design acceptance (Fase 7)
 
@@ -369,7 +369,7 @@ Plans:
   4. A migrated task appears once in Pendientes, as its pending copy; the `[>]` original is seen only in Migradas, and what migrating writes to the file does not change.
   5. Terminadas, Migradas and Canceladas show only tasks, with the notes that hang from them; the renamed notes setting only turns today's notes in Pendientes on or off.
   6. Nothing is written to the file by these changes and the file-integrity tests stay green.
-**Plans:** 10/10 plans executed
+**Plans:** 10/10 plans complete
 
 Plans:
 **Wave 1**
