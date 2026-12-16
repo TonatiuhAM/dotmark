@@ -13,6 +13,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.assertTextEquals
@@ -37,8 +39,16 @@ import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.filter.ACTIVE_DAY_CHIP_TAG
+import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
+import dev.tonatiuham.dotmark.ui.filter.FILTER_DAY_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.FILTER_INCLUDE_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.INLINE_DAY_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.INLINE_INCLUDE_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.NAV_FILTERS_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_MONTH_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
@@ -56,6 +66,7 @@ import dev.tonatiuham.dotmark.ui.sheets.COMPOSER_TEXT_TAG
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -440,5 +451,120 @@ class DayViewTest {
         waitFor { viewModel.repositoryState.value is RepositoryState.ReadOnly }
         waitFor { countTag(SHELL_TITLE_TAG) > 0 }
         rule.onNodeWithTag(SHELL_TITLE_TAG).assertTextEquals("01.Dic.Mar")
+    }
+
+
+    // ---- A day opened from «Fechas» has no day filter, in both surfaces (06.1-07, ADR-264 D-20) -----------------------
+
+    /** What the day part of a filter says: its area label, its shortcuts and the row of the calendar. */
+    private val dayPartTexts = listOf("Día", "Hoy", "Ayer", "Últimos 7 días", "Otro día o rango")
+
+    private val dayPartTags = listOf("today", "yesterday", "last7", "calendar")
+
+    private fun inThePanel(text: String) = hasText(text) and hasAnyAncestor(hasTestTag(NAV_PANE_TAG))
+
+    private fun panelCount(text: String): Int = rule.onAllNodes(inThePanel(text)).fetchSemanticsNodes().size
+
+    private fun viewOfList(list: ListScreen) = viewModel.views.value.getValue(ViewKey.OfList(list))
+
+    private fun expandTheSidebarFilter() {
+        reveal(NAV_FILTERS_TAG)
+        if (rule.onNodeWithTag(NAV_FILTERS_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)?.startsWith("Desplegado") != true) {
+            rule.onNodeWithTag(NAV_FILTERS_TAG).performClick()
+        }
+        rule.waitForIdle()
+    }
+
+    /** The shown day, which is never under a section heading: a heading with a date in it that is not the title. */
+    private val dayHeadingNode = isHeading() and hasText(".Dic.", substring = true) and hasTestTag(SHELL_TITLE_TAG).not()
+
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun onOnePaneTheFilterOfADayHasNoDayPartAndItsTagsStillWork() {
+        launch(onePane = true)
+        // On a list the popover does offer the day part, so that its absence below means something.
+        rule.runOnUiThread { viewModel.openFilter() }
+        waitFor { countTag(FILTER_APPLY_TAG) > 0 }
+        assertEquals(1, count("Día"))
+        assertEquals(dayPartTags.size, dayPartTags.count { countTag(FILTER_DAY_TAG_PREFIX + it) == 1 })
+        rule.runOnUiThread { viewModel.closeFilter() }
+        waitFor { countTag(FILTER_APPLY_TAG) == 0 }
+
+        rule.runOnUiThread { viewModel.navigate(Screen.Day(d1)) }
+        waitFor { viewModel.screen.value == Screen.Day(d1) && viewModel.content.value != null }
+        rule.runOnUiThread { viewModel.openFilter() }
+        waitFor { countTag(FILTER_APPLY_TAG) > 0 }
+
+        for (text in dayPartTexts) assertEquals("«$text» is not offered inside a day", 0, count(text))
+        for (tag in dayPartTags) assertEquals(0, countTag(FILTER_DAY_TAG_PREFIX + tag))
+        assertEquals("the tags are there", listOf(1, 1, 1), listOf("Incluir", "Excluir", "Agrupar por tag").map(::count))
+        rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA").performClick()
+        rule.onNodeWithTag(FILTER_APPLY_TAG).performClick()
+        waitFor { countTag(FILTER_APPLY_TAG) == 0 }
+        assertEquals(ScreenView(TagFilter(setOf("CASA"))), viewModel.views.value.getValue(ViewKey.OfDay))
+        assertEquals("the day shows the rows with the tag", 1, count("d"))
+        assertEquals(0, count("a"))
+    }
+
+    @Test
+    fun onTwoPanesTheSidebarFilterOfADayHasNoDayPartAndTheListHasItBackWithItsDay() {
+        launch()
+        expandTheSidebarFilter()
+        // The baseline: on a list the panel's filter offers the day part, one of each.
+        waitFor { panelCount("Día") == 1 }
+        assertEquals(dayPartTags.size, dayPartTags.count { countTag(INLINE_DAY_TAG_PREFIX + it) == 1 })
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Yesterday, false) }
+        waitFor { count("hoy") == 0 }
+
+        showDay(d1)
+
+        waitFor { panelCount("Día") == 0 }
+        for (text in dayPartTexts) assertEquals("«$text» is not offered inside a day", 0, panelCount(text))
+        for (tag in dayPartTags) assertEquals(0, countTag(INLINE_DAY_TAG_PREFIX + tag))
+        reveal(INLINE_INCLUDE_TAG_PREFIX + "CASA")
+        assertEquals("the tags, the combiner and the group mode are there", listOf(1, 1, 1, 1), listOf("Incluir", "Excluir", "Y (todos)", "Agrupar por tag").map(::panelCount))
+        rule.onNodeWithTag(INLINE_INCLUDE_TAG_PREFIX + "CASA").performClick()
+        waitFor { viewModel.views.value.getValue(ViewKey.OfDay).filter == TagFilter(setOf("CASA")) }
+        assertNull("the day view holds no day", viewModel.views.value.getValue(ViewKey.OfDay).days)
+        assertEquals("Pendientes kept its own", DayFilter.Yesterday, viewOfList(ListScreen.PENDIENTES).days)
+
+        rule.runOnUiThread { viewModel.navigate(Screen.Home) }
+        waitFor { viewModel.screen.value == Screen.Home }
+        reveal(INLINE_DAY_TAG_PREFIX + "yesterday")
+        waitFor { panelCount("Día") == 1 }
+        rule.onNodeWithTag(INLINE_DAY_TAG_PREFIX + "yesterday").assertIsSelected()
+        assertEquals(ScreenView(days = DayFilter.Yesterday), viewOfList(ListScreen.PENDIENTES))
+    }
+
+    @Test
+    fun aDayGivenToTheViewModelWhileADayIsOpenIsNeverKeptAndTheDayShowsAllItsEntries() {
+        launch()
+        showDay(d1)
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Today, false) }
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), grouped = false) }
+        rule.waitForIdle()
+
+        assertEquals(ScreenView(), viewModel.views.value.getValue(ViewKey.OfDay))
+        assertEquals(Screen.Day(d1), viewModel.screen.value)
+        for (row in listOf("a", "b", "c", "d", "hija de d")) assertEquals("$row is shown", 1, count(row))
+        assertEquals(0, countTag(ACTIVE_DAY_CHIP_TAG))
+    }
+
+    @Test
+    fun openingADayFromFechasWhilePendientesHasADayFilterShowsTheWholeDayInFileOrderAndKeepsThatFilter() {
+        launch()
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Today, false) }
+        waitFor { count("hoy") == 1 && count("a") == 0 }
+
+        showDay(d1)
+
+        val shown = listOf("a", "b", "c", "d", "hija de d")
+        for (row in shown) assertEquals("$row is shown", 1, count(row))
+        assertEquals("in file order", shown.sortedBy { topOfText(it) }, shown)
+        assertEquals("no section heading", 0, rule.onAllNodes(dayHeadingNode).fetchSemanticsNodes().size)
+        assertEquals("no day chip", 0, countTag(ACTIVE_DAY_CHIP_TAG))
+        assertEquals("the filter of Pendientes is kept", DayFilter.Today, viewOfList(ListScreen.PENDIENTES).days)
+        assertNull(viewModel.views.value.getValue(ViewKey.OfDay).days)
     }
 }
