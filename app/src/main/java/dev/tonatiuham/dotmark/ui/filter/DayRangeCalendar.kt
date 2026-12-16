@@ -198,7 +198,7 @@ internal fun DayRangeCalendar(
 }
 
 /** The month of a saved text, or null when it is not one: a restored state is data and never throws. */
-private fun parseMonth(text: String): YearMonth? = runCatching { YearMonth.parse(text) }.getOrNull()
+internal fun parseMonth(text: String): YearMonth? = runCatching { YearMonth.parse(text) }.getOrNull()
 
 /**
  * One day of the calendar. In the [range] it is filled with `selection` and square, so consecutive days read as one band

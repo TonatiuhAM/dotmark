@@ -55,6 +55,7 @@ import dev.tonatiuham.dotmark.ui.filter.DAY_RANGE_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.DAY_RANGE_HINT_TAG
 import dev.tonatiuham.dotmark.ui.filter.DAY_RANGE_MONTH_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
+import dev.tonatiuham.dotmark.ui.filter.parseMonth
 import dev.tonatiuham.dotmark.ui.filter.FILTER_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
@@ -510,6 +511,13 @@ class DayFilterUiTest {
         rule.onNodeWithText("Quitar día").performClick()
 
         assertEquals(1, countTag(monthTag(2026, 12)))
+    }
+
+    @Test
+    fun aSavedMonthThatIsNotAMonthIsNoMonthSoTheCalendarOpensByItsRule() {
+        // T-06.1-09: a restored state is data; text that is not a month never throws.
+        assertEquals(YearMonth.of(2026, 12), parseMonth("2026-12"))
+        for (broken in listOf("", "nonsense", "2026-13", "2026-12-15", "12/2026", "\u0000")) assertNull(broken, parseMonth(broken))
     }
 
     // ---- Long texts at the narrowest widths and the largest font ----
