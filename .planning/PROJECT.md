@@ -35,6 +35,7 @@ Full list, spec references and phase traceability: `.planning/REQUIREMENTS.md` (
 - ✓ Glass and motion research documented and its tokens approved (RSRCH) — Phase 1 (`.spec/research/glass-motion.md`; ADR-103 to ADR-107, 2026-12-02)
 - ✓ Parser and line-based writer proven by byte-for-byte round trip (PARSE, EDIT, SC-01, TEST-01) — Phase 2 (pure-JVM `:core` module; real-journal sweep: every action touches only its own lines and undoes exactly; ADR-108 to ADR-118, 2026-12-04)
 - ✓ Outer-screen app: Pendientes, Terminadas, Migradas, Canceladas, Notas, actions, creation, tags, migration ritual, settings (VIEW, ACT, CRE, NOTE, TAG, RIT, LAY-01..03, SET, STATE, ARCH-02, SC-03, SC-04) — Phase 4 (22 plans; UAT 9/9 on the Z Fold; ADR-137 to ADR-180; visual polish deferred to Phase 8 by ADR-178, 2026-12-05)
+- ✓ Lists by day: only today's notes in Pendientes, the other four lists in sections by day, and a filter by day that combines with tags — Phase 06.1 (10 plans; seven checks on the Z Fold; ADR-264, ADR-265, 2026-12-16)
 
 ### Active
 
@@ -196,4 +197,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state.
 
 ---
-*Last updated: 2026-12-05 after Phase 4*
+*Last updated: 2026-12-16 after Phase 06.1*

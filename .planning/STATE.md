@@ -21,10 +21,10 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-05)
+See: .planning/PROJECT.md (updated 2026-12-16)
 
 **Core value:** The user's markdown file is never corrupted and never altered outside the lines of each action.
-**Current focus:** Phase 06.1 — Day sections and day filter
+**Current focus:** Phase 7 — Quick Entry, Notifications and DeX
 
 ## Current Position
 
@@ -379,6 +379,9 @@ None yet.
 - [Phase 4] Boundary to confirm: functional app states (01 §9) and theme/accent selection are needed before Fase 7 (spec 01); mapped to Phase 4 (STATE-01, SET-01) with glass and tokens kept in Phase 8. First-use screen (04 §3.1) is in Phase 4, repository side in Phase 3.
 - [Spec drift] Glossary "Migrar" (today vs tomorrow), tag inheritance wording (09-tags vs ADR-085 union), "today's notes" (00-overview, 08-notes vs ADR-090), glossary ritual actions (vs ADR-093) and glossary widget "2x2" await user approval before the spec text changes.
 - [Ingest] Cross-reference cycles between mutually linked specs were treated as navigational, not blocking (INGEST-CONFLICTS.md WARNING; approved).
+- [Phase 06.1] Two tests failed once in a full run and passed in every later one, cause unknown: `DayViewTest.plusStillCreatesTheEntryUnderTodayNotUnderTheShownDay` (plan 05) and `MorphFullScreenTest.inAReadOnlyFileTheSettingsAreTheirCircleGrown` (2026-12-16, a NullPointerException inside Compose's lookahead layout).
+- [Phase 06.1] The release build on the phone is older than 8c9e5cc (the midnight fix WR-01); install a new one.
+- [Phase 06.1] `06.1-UI-REVIEW.md`: the «Día» block of the filter moves about 24 dp when a day is chosen and a little more when a range completes. The user accepted the look; not changed, for the user to decide.
 
 ### Roadmap Evolution
 
