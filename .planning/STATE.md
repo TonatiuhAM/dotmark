@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: "06.1"
 current_phase_name: Day sections and day filter
-current_plan: 6
+current_plan: 7
 status: executing
-stopped_at: Completed 06.1-05-PLAN.md
-last_updated: "2026-12-16T01:38:28.636Z"
+stopped_at: Completed 06.1-06-PLAN.md
+last_updated: "2026-12-16T01:47:55.516Z"
 last_activity: 2026-12-15
 last_activity_desc: Phase 06.1 execution started
-state_head: 4a9f04b06ee53ef090fb7ceac6d470d9f706c79b
+state_head: 77abe341de99c69fc4b171878154d9c47cc41c84
 progress:
   total_phases: 10
   completed_phases: 6
   total_plans: 118
-  completed_plans: 113
+  completed_plans: 114
   percent: 60
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 06.1 (Day sections and day filter) — EXECUTING
-Current Plan: 6
+Current Plan: 7
 Total Plans in Phase: 10
 Status: Ready to execute
 Last activity: 2026-12-15 — Phase 06.1 execution started
@@ -172,6 +172,7 @@ Progress: [██████░░░░] 60%
 | Phase 06.1 P03 | not measured | 2 tasks | 4 files |
 | Phase 06.1 P04 | not measured | 3 tasks | 24 files |
 | Phase 06.1 P05 | 23min | 3 tasks | 20 files |
+| Phase 06.1 P06 | not measured | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -358,6 +359,7 @@ Recent decisions affecting current work:
 - [Phase 06.1]: 06.1-02: the day is a value of its own beside TagFilter (ScreenView.days), narrowed first in screenContent; Terminadas, Migradas, Canceladas and Notas are read by day when grouping is off
 - [Phase 06.1]: 06.1-04: a [>] task never qualifies for Pendientes and the state lists lose their options; the recent-done block gets its days from a flow of its own (homeDays)
 - [Phase 06.1]: 06.1-05: P-10 brings the toggle row plus the calendar header, weekday row and two weeks into view once the unfolding ends; corrected P-5 built as selection at half strength on the range ends (worst contrast 4.65:1)
+- [Phase 06.1]: 06.1-06: the message above Notas de hoy shows whenever the pending block is empty and the notes block is not; pendingFilteredOut only picks its text
 
 ### Pending Todos
 
@@ -389,6 +391,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T01:38:27.601Z
-Stopped at: Completed 06.1-05-PLAN.md
+Last session: 2026-12-16T01:47:54.484Z
+Stopped at: Completed 06.1-06-PLAN.md
 Resume file: None
