@@ -82,7 +82,7 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 - [ ] Orden del home, terminadas recientes (N configurable) y botón oculto sin terminadas.
 - [ ] Fase 06.1 (ADR-264; cambios aprobados el 2026-12-15, sin implementar): Pendientes sin originales `[>]` (solo como fila de contexto) y con solo las notas de hoy; encabezados de día en Notas, Terminadas, Migradas y Canceladas, sin fecha bajo cada entrada y sin encabezados con «agrupar por tag»; «Notas de hoy» sin fecha y con el estado vacío encima cuando no hay tareas.
 - [ ] Fase 06.1: el filtro por día (accesos, calendario de un día o rango, chip, «Quitar día», «Quitar filtro»), combinado con tags, por pantalla, sin recordarse, conservado al tocar un tag de la barra lateral y ausente en la vista de un día; «Terminadas recientes» filtra por día antes de tomar N; el widget no sigue el filtro por día.
-- [ ] Fase 06.1: ningún cambio de la fase escribe en el archivo; las pruebas de integridad del archivo siguen en verde.
+- [x] Fase 06.1: ningún cambio de la fase escribe en el archivo; las pruebas de integridad del archivo siguen en verde. (NavIntegrityTest, una y dos pantallas, con el día, las secciones, el chip, «Quitar día», «Quitar filtro», los dos calendarios, el paso de la noche, el círculo y el swipe bajo un filtro por día; `core/` sin cambios; puerta completa de 06.1-08 en verde.)
 - [ ] Swipes, toggles, deshacer y soltar antes del umbral.
 - [x] El estado sobrevive al plegar y desplegar.
 - [x] Modo zurdo; ocultar el riel con scroll.
