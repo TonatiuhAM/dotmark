@@ -1141,6 +1141,8 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
     val fixAllConfirm by viewModel.fixAllConfirm.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
+    val daysIndex by viewModel.daysIndex.collectAsStateWithLifecycle()
 
     Held(filterSheet) { state, visible ->
         // The chips are the tags of the file now (a vanished tag leaves the filter); the selection starts from the
@@ -1155,6 +1157,8 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
             // A day opened from «Fechas» has no day filter, only tags (ADR-264 D-20).
             days = view.days,
             showDays = state.key is ViewKey.OfList,
+            today = today,
+            entryDays = daysIndex.months,
             onApply = { filter, days, grouped -> viewModel.applyView(filter, days, grouped) },
             onDismiss = viewModel::closeFilter,
             visible = visible,

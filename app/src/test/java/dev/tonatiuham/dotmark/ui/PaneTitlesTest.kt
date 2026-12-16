@@ -168,6 +168,8 @@ class PaneTitlesTest {
                     tagColor = { Color.Magenta },
                     onApply = { _, _, _ -> },
                     onDismiss = {},
+                    today = java.time.LocalDate.of(2026, 12, 15),
+                    entryDays = emptyList(),
                 )
             }
         }

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.projection.DayFilter
+import dev.tonatiuham.dotmark.domain.projection.MonthGroup
 import dev.tonatiuham.dotmark.domain.projection.dayFilterFromText
 import dev.tonatiuham.dotmark.domain.projection.dayFilterToText
 import dev.tonatiuham.dotmark.domain.tags.Combiner
@@ -29,6 +30,7 @@ import dev.tonatiuham.dotmark.ui.morph.rememberMorphAnchor
 import dev.tonatiuham.dotmark.ui.morph.sheetScroll
 import dev.tonatiuham.dotmark.ui.sheets.ConfirmButton
 import dev.tonatiuham.dotmark.ui.theme.Spacing
+import java.time.LocalDate
 
 /** Test tags of the sheet: one per tag chip and area (prefix plus the tag), the group switch and the confirm button. */
 internal const val FILTER_INCLUDE_TAG_PREFIX = "filterInclude:"
@@ -65,7 +67,9 @@ private val FilterMaxWidth = 320.dp
  *
  * With [showDays] the sheet also offers the day part, first (ADR-264 P-2), and [days] is the day the selection starts from;
  * [onApply] then reports it with the tags and the group mode, null when no day is chosen. The day is part of the draft, so a
- * fold keeps it. A list shows it, a day opened from «Fechas» does not (D-20).
+ * fold keeps it. A list shows it, a day opened from «Fechas» does not (D-20). [today] and [entryDays] (the days of the file that
+ * have any entry, newest month first) are what the calendar of the day part needs, and have no default so that no caller falls
+ * back to another clock than the app's.
  */
 @Composable
 fun TagFilterSheet(
@@ -82,6 +86,8 @@ fun TagFilterSheet(
     onReopen: () -> Unit = {},
     days: DayFilter? = null,
     showDays: Boolean = false,
+    today: LocalDate,
+    entryDays: List<MonthGroup>,
 ) {
     val draft = key(id) { rememberDraft(FilterSelection.from(current, grouped, days.takeIf { showDays })) }
     var selection by draft
@@ -106,7 +112,10 @@ fun TagFilterSheet(
                 excludeTagPrefix = FILTER_EXCLUDE_TAG_PREFIX,
                 groupTag = FILTER_GROUP_TAG,
                 dayBlock = if (showDays) {
-                    { DayFilterBlock(selection.days, { selection = selection.chooseDay(it) }, FILTER_DAY_TAG_PREFIX) }
+                    {
+                        // Under the id of the opening, as the draft is: a new opening starts folded and with nothing pending.
+                        DayFilterBlock(selection.days, { selection = selection.chooseDay(it) }, FILTER_DAY_TAG_PREFIX)
+                    }
                 } else {
                     null
                 },

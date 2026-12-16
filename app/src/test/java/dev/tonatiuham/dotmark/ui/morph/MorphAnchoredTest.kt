@@ -349,7 +349,7 @@ class MorphAnchoredTest {
     ) { open ->
         TagFilterSheet(
             listOf("CASA"), TagFilter(), false, { Color.White }, onApply = { _, _, _ -> }, onDismiss = {}, visible = open,
-            showDays = showDays,
+            showDays = showDays, today = java.time.LocalDate.of(2026, 12, 15), entryDays = emptyList(),
         )
     }
 
