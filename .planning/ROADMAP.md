@@ -369,7 +369,7 @@ Plans:
   4. A migrated task appears once in Pendientes, as its pending copy; the `[>]` original is seen only in Migradas, and what migrating writes to the file does not change.
   5. Terminadas, Migradas and Canceladas show only tasks, with the notes that hang from them; the renamed notes setting only turns today's notes in Pendientes on or off.
   6. Nothing is written to the file by these changes and the file-integrity tests stay green.
-**Plans:** 9/10 plans executed
+**Plans:** 10/10 plans executed
 
 Plans:
 **Wave 1**
@@ -400,7 +400,7 @@ Plans:
 - [x] 06.1-09-PLAN.md — Review on the Z Fold, closed and open, and the values the user changes (needs the user) (wave 9)
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 06.1-10-PLAN.md — Spec close-out: the specs Implementado, ADR-265, the validation map (wave 10)
+- [x] 06.1-10-PLAN.md — Spec close-out: the specs Implementado, ADR-265, the validation map (wave 10)
 
 ### Phase 7: Quick Entry, Notifications and DeX
 **Goal**: With the app already functional, the user can capture from anywhere (Quick Settings tile, "Compartir"), get the three daily reminders, and use the app fully with mouse, keyboard and several windows in Samsung DeX.
