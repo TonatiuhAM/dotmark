@@ -19,9 +19,13 @@ data class DayPick(val days: DayFilter.Range, val pending: LocalDate?)
  * never read from the file; the caller keeps it in composable state.
  */
 fun pickDay(day: LocalDate, days: DayFilter?, pending: LocalDate?): DayPick {
-    val waiting = pending != null && days == DayFilter.Range(pending, pending)
-    if (!waiting) return DayPick(DayFilter.Range(day, day), pending = day)
-    val first = pending!!
+    val first = pending?.takeIf { days.waitsForSecondTap(it) } ?: return DayPick(DayFilter.Range(day, day), pending = day)
     val range = if (day.isBefore(first)) DayFilter.Range(day, first) else DayFilter.Range(first, day)
     return DayPick(range, pending = null)
 }
+
+/**
+ * Whether [this] filter is exactly the one day [pending], the first tap that a second one completes. It is the one check
+ * of "a pending day counts only while the filter is that day", shared by [pickDay] and by the hint under the calendar.
+ */
+fun DayFilter?.waitsForSecondTap(pending: LocalDate?): Boolean = pending != null && this == DayFilter.Range(pending, pending)

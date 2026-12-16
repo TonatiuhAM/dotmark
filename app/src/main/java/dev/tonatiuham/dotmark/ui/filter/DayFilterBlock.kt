@@ -3,6 +3,7 @@ package dev.tonatiuham.dotmark.ui.filter
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,14 +11,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,25 +34,40 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.DAY_LAST_SEVEN_LABEL
 import dev.tonatiuham.dotmark.domain.projection.DAY_TODAY_LABEL
 import dev.tonatiuham.dotmark.domain.projection.DAY_YESTERDAY_LABEL
+import dev.tonatiuham.dotmark.domain.projection.MonthGroup
+import dev.tonatiuham.dotmark.domain.projection.dayFilterLabel
+import dev.tonatiuham.dotmark.ui.components.drawCalendarIcon
+import dev.tonatiuham.dotmark.ui.layout.IconSize
+import dev.tonatiuham.dotmark.ui.layout.IconStroke
 import dev.tonatiuham.dotmark.ui.motion.LocalReduceMotion
 import dev.tonatiuham.dotmark.ui.motion.MotionTokens
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Radii
 import dev.tonatiuham.dotmark.ui.theme.Spacing
+import java.time.LocalDate
 
 /** Area label of the day part of the filter (ADR-264 P-2). */
 internal const val LABEL_DAY = "Día"
+
+/** The label of the row that unfolds the calendar and the button that takes the day out of the draft (ADR-264 P-4, P-8). */
+internal const val LABEL_OTHER_DAY = "Otro día o rango"
+internal const val ACTION_REMOVE_DAY = "Quitar día"
 
 /** Click label of an unselected shortcut chip; the selected one is read with [ACTION_REMOVE_FILTER_TAG] (UI-SPEC "Spoken strings"). */
 internal const val ACTION_CHOOSE_DAY = "Elegir"
 
 /** Test tags of the shortcut chips of the sheet: this prefix plus [DAY_SHORTCUT_IDS] of the chip. */
 internal const val FILTER_DAY_TAG_PREFIX = "filterDay:"
+
+/** The test tags of the toggle row and of «Quitar día»: the tag prefix of the block plus these. */
+internal const val DAY_CALENDAR_TOGGLE_TAG = "calendar"
+internal const val DAY_REMOVE_TAG = "remove"
 
 /** The shortcut chips of the day part, in the order they are drawn (ADR-264 D-04) and the id each one has in a test tag. */
 private val DayShortcuts: List<Triple<DayFilter, String, String>> = listOf(
@@ -58,22 +81,35 @@ private val Target = 48.dp
 private val ChipHeight = 32.dp
 
 /**
- * The «Día» block of the filter options (ADR-264 D-04, P-2, P-3): the area label and the shortcut chips «Hoy», «Ayer» and
- * «Últimos 7 días», mutually exclusive, each drawn neutral (the selected one with the `selection` fill) and with no accent. A
- * tap reports the chip tapped to [onChange]; the shared rules of [FilterSelection.chooseDay] decide that the selected one
- * removes the day. [tagPrefix] is the test tag of this copy plus the id of the chip, so the sheet and the inline filter can
- * be on screen together.
+ * The «Día» block of the filter options (ADR-264 D-04, D-15, P-2 to P-8), top to bottom: the area label with «Quitar día» at
+ * its end while a day is chosen, the shortcut chips «Hoy», «Ayer» and «Últimos 7 días», the row «Otro día o rango» and, under
+ * it, the calendar of [DayRangeCalendar] unfolded. The chips are mutually exclusive, each drawn neutral (the selected one with
+ * the `selection` fill) and with no accent; a tap reports the chip tapped to [onChange], and the shared rules of
+ * [FilterSelection.chooseDay] decide that the selected one removes the day. The calendar and «Quitar día» report the day to
+ * keep, or null, to [onSet]: a pick never toggles. The row is folded each time the block is composed anew, and its state is
+ * saved over a configuration change. With a calendar pick applied a second line under the row says it. [tagPrefix] is the test
+ * tag of this copy plus the id of the chip, so the sheet and the inline filter can be on screen together.
+ *
+ * With [bringIntoView] the row asks the scrolling surface that holds it to show it once the calendar has finished unfolding
+ * (P-10); the sidebar does not scroll inside, so it does not use it. Nothing here writes to the file.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DayFilterBlock(
     days: DayFilter?,
     onChange: (DayFilter) -> Unit,
+    onSet: (DayFilter?) -> Unit,
+    today: LocalDate,
+    entryDays: List<MonthGroup>,
     tagPrefix: String,
     modifier: Modifier = Modifier,
 ) {
+    var open by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxWidth()) {
-        AreaLabel(LABEL_DAY)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            AreaLabel(LABEL_DAY, Modifier.weight(1f))
+            if (days != null) RemoveDayButton(onClick = { onSet(null) }, modifier = Modifier.testTag(tagPrefix + DAY_REMOVE_TAG))
+        }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -87,6 +123,58 @@ internal fun DayFilterBlock(
                     onClick = { onChange(shortcut) },
                 )
             }
+        }
+        CalendarToggleRow(
+            open = open,
+            valueLine = (days as? DayFilter.Range)?.let { dayFilterLabel(it, today) },
+            onToggle = { open = it },
+            modifier = Modifier.padding(top = Spacing.xs).testTag(tagPrefix + DAY_CALENDAR_TOGGLE_TAG),
+        )
+        Unfolding(open) {
+            DayRangeCalendar(days = days, today = today, entryDays = entryDays, onPick = onSet)
+        }
+    }
+}
+
+/** «Quitar día»: a text button, 48 dp tall, at the end of the area label row (P-8). */
+@Composable
+private fun RemoveDayButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .heightIn(min = Target)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Spacing.sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = ACTION_REMOVE_DAY, style = MaterialTheme.typography.labelLarge, color = LocalDotmarkColors.current.textPrimary)
+    }
+}
+
+/**
+ * The row «Otro día o rango» (P-4): 48 dp at least, the whole row one toggle read with «Plegado» or «Desplegado», the label
+ * and, under it, the [valueLine] of the pick that is applied; at the end the calendar icon in a 48 dp box with a round
+ * `selection` fill while it is open. Its text wraps and is never cut.
+ */
+@Composable
+private fun CalendarToggleRow(open: Boolean, valueLine: String?, onToggle: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalDotmarkColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = Target)
+            .semantics { stateDescription = if (open) STATE_EXPANDED else STATE_COLLAPSED }
+            .toggleable(value = open, role = Role.Button, onValueChange = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(text = LABEL_OTHER_DAY, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
+            if (valueLine != null) {
+                Text(text = valueLine, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+            }
+        }
+        Box(Modifier.size(Target), contentAlignment = Alignment.Center) {
+            if (open) Box(Modifier.size(Target - Spacing.xs * 2).background(colors.selection, CircleShape))
+            Canvas(Modifier.size(IconSize)) { drawCalendarIcon(colors.textSecondary, IconStroke.toPx()) }
         }
     }
 }

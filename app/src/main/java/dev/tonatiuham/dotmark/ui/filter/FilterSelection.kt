@@ -50,6 +50,9 @@ internal data class FilterSelection(
     /** [day] as the day of the selection: the one already chosen is removed (as a tag chip is), another one replaces it. */
     fun chooseDay(day: DayFilter): FilterSelection = copy(days = day.takeIf { it != days })
 
+    /** [day] as the day of the selection, whatever there was: what the calendar and «Quitar día» give (null removes it). */
+    fun withDay(day: DayFilter?): FilterSelection = copy(days = day)
+
     /**
      * The filter of this selection over the tags of the file, [available], in their order (ADR-151): a chosen tag that is no
      * longer in [available] is not applied (spec 09 section 6). The group mode is [grouped].

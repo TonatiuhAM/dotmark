@@ -153,7 +153,7 @@ internal fun InlineFilter(
  * is open with no animation.
  */
 @Composable
-private fun ColumnScope.Unfolding(open: Boolean, content: @Composable () -> Unit) {
+internal fun ColumnScope.Unfolding(open: Boolean, content: @Composable () -> Unit) {
     val reduceMotion = LocalReduceMotion.current
     val shown = if (reduceMotion) {
         val state = remember { SeekableTransitionState(open) }

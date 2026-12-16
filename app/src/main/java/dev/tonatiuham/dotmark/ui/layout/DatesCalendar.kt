@@ -54,7 +54,7 @@ internal const val DESCRIPTION_PREVIOUS_MONTH = "Mes anterior"
 internal const val DESCRIPTION_NEXT_MONTH = "Mes siguiente"
 
 /** The weekday row, Monday first, with the abbreviations of spec 03 (ADR-208, Q6). */
-private val Weekdays = listOf("Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom")
+internal val Weekdays = listOf("Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom")
 
 /** The alpha of the accent circle of a day with entries and of the glow behind it (provisional, ADR-178). */
 private const val CIRCLE_ALPHA = 0.30f
@@ -62,6 +62,25 @@ private const val GLOW_ALPHA = 0.45f
 
 /** The circle takes this fraction of the cell's side; the glow fades out to the edge of the cell. */
 private const val CIRCLE_RADIUS_FRACTION = 0.34f
+
+/**
+ * The accent circle of a day with entries with the soft glow behind it, drawn behind the number (ADR-208). The one drawing
+ * of «Fechas» and of the calendar of the day filter, because one meaning has one look (UI-SPEC item 6 of the accent list).
+ */
+internal fun Modifier.entryDayGlow(accent: Color): Modifier = drawBehind {
+    val center = Offset(size.width / 2f, size.height / 2f)
+    val glow = size.minDimension / 2f
+    drawCircle(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(0.55f to accent.copy(alpha = GLOW_ALPHA), 1f to Color.Transparent),
+            center = center,
+            radius = glow,
+        ),
+        radius = glow,
+        center = center,
+    )
+    drawCircle(accent.copy(alpha = CIRCLE_ALPHA), radius = size.minDimension * CIRCLE_RADIUS_FRACTION, center = center)
+}
 
 /**
  * The "Fechas" calendar (C-01, ADR-208): one month at a time, dim, where each day of [days] with at least one valid entry
@@ -166,20 +185,7 @@ private fun HighlightedDay(day: LocalDate, selected: Boolean, label: String, onC
             .testTag(NAV_DAY_TAG_PREFIX + day)
             .clip(RoundedCornerShape(Radii.chip))
             .background(if (selected) colors.selection else Color.Transparent)
-            .drawBehind {
-                val center = Offset(size.width / 2f, size.height / 2f)
-                val glow = size.minDimension / 2f
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colorStops = arrayOf(0.55f to accent.copy(alpha = GLOW_ALPHA), 1f to Color.Transparent),
-                        center = center,
-                        radius = glow,
-                    ),
-                    radius = glow,
-                    center = center,
-                )
-                drawCircle(accent.copy(alpha = CIRCLE_ALPHA), radius = size.minDimension * CIRCLE_RADIUS_FRACTION, center = center)
-            }
+            .entryDayGlow(accent)
             .semantics { contentDescription = label }
             .selectable(selected = selected, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -195,7 +201,7 @@ private fun HighlightedDay(day: LocalDate, selected: Boolean, label: String, onC
  * ([enabled] false) it is drawn in `textDim`, has no click and is exposed as disabled.
  */
 @Composable
-private fun MonthArrow(description: String, enabled: Boolean, pointsRight: Boolean, onClick: () -> Unit) {
+internal fun MonthArrow(description: String, enabled: Boolean, pointsRight: Boolean, onClick: () -> Unit) {
     val colors = LocalDotmarkColors.current
     val color = if (enabled) colors.textSecondary else colors.textDim
     Box(

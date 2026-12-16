@@ -168,6 +168,10 @@ class ArchitectureGuardTest {
             "the fill and the text of a shortcut chip of the day filter, which cross-fade (ADR-264 P-12)",
             "animateColorAsState" to 2,
         ),
+        "filter/DayRangeCalendar.kt" to Motion(
+            "the band, the stronger ends and the outline of today of a day of the calendar of the day filter, which cross-fade (ADR-264 P-12)",
+            "animateColorAsState" to 3,
+        ),
         "lists/RowHighlight.kt" to Motion("the highlight of a task opened from the widget", "Animatable" to 1),
         "nav/SectionCapsule.kt" to Motion("a drag on the capsule", "animateFloatAsState" to 1),
         "nav/SectionIndicatorState.kt" to Motion("the pill of the section", "Animatable" to 2),

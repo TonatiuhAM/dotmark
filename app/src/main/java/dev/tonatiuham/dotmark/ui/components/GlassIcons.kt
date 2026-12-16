@@ -178,10 +178,10 @@ internal fun DrawScope.drawCheckedCircleIcon(color: Color, ink: Color, strokeWid
 }
 
 /**
- * The Pendientes block of the home (spec 05 section 3.1.1, `event_available`): a calendar, its two rings and its top bar, with
- * a check on its page.
+ * A calendar page with its two rings and its top bar: the calendar of [drawCalendarCheckIcon] without the check. It is the
+ * icon of the «Otro día o rango» row of the day filter (ADR-264 P-4), drawn in the project on the same grid and stroke.
  */
-internal fun DrawScope.drawCalendarCheckIcon(color: Color, strokeWidth: Float) {
+internal fun DrawScope.drawCalendarIcon(color: Color, strokeWidth: Float) {
     stroke(
         color,
         strokeWidth,
@@ -201,5 +201,13 @@ internal fun DrawScope.drawCalendarCheckIcon(color: Color, strokeWidth: Float) {
     polyline(color, strokeWidth, 3.5f to 9.5f, 20.5f to 9.5f)
     polyline(color, strokeWidth, 8f to 3f, 8f to 6.5f)
     polyline(color, strokeWidth, 16f to 3f, 16f to 6.5f)
+}
+
+/**
+ * The Pendientes block of the home (spec 05 section 3.1.1, `event_available`): a calendar, its two rings and its top bar, with
+ * a check on its page.
+ */
+internal fun DrawScope.drawCalendarCheckIcon(color: Color, strokeWidth: Float) {
+    drawCalendarIcon(color, strokeWidth)
     polyline(color, strokeWidth, 8.5f to 15f, 11f to 17.5f, 15.5f to 13f)
 }

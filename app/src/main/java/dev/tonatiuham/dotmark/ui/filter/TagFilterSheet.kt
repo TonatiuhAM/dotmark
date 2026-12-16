@@ -114,7 +114,16 @@ fun TagFilterSheet(
                 dayBlock = if (showDays) {
                     {
                         // Under the id of the opening, as the draft is: a new opening starts folded and with nothing pending.
-                        DayFilterBlock(selection.days, { selection = selection.chooseDay(it) }, FILTER_DAY_TAG_PREFIX)
+                        key(id) {
+                            DayFilterBlock(
+                                days = selection.days,
+                                onChange = { selection = selection.chooseDay(it) },
+                                onSet = { selection = selection.withDay(it) },
+                                today = today,
+                                entryDays = entryDays,
+                                tagPrefix = FILTER_DAY_TAG_PREFIX,
+                            )
+                        }
                     }
                 } else {
                     null
