@@ -204,6 +204,26 @@ class WidgetRequestUiTest {
         rule.mainClock.autoAdvance = false
     }
 
+    /**
+     * When Pendientes has no pending task and a message above «Notas de hoy», that message is one more item above the rows:
+     * the list scrolls to the row at the position it really has (ADR-264 Q-1).
+     */
+    @Test
+    fun theRowAskedForIsBroughtIntoViewWhenTheMessageIsAboveTheNotesBlock() {
+        loaded("", dayHeading(day.plusDays(1)), "- nota de hoy")
+        waitFor("the notes of today in Pendientes") { viewModel.content.value?.screen == Screen.Home && viewModel.content.value?.list?.rows?.size == 1 }
+        val list = checkNotNull(viewModel.content.value).list
+        val note = list.rows.single()
+        val section = EntriesSection(Screen.Home, list, null, false, ScreenView(), null, day.plusDays(1))
+        assertTrue("no pending task: the message item is above the block", section.blocks.pending.rows.isEmpty())
+
+        val request = checkNotNull(widgetScrollRequest(section, note.key))
+
+        // title, the message, the header of «Notas de hoy», then the note
+        assertEquals(3, request.index)
+        assertEquals(note.key, request.key)
+    }
+
     private val tagged = arrayOf("- [ ] uno", "- [ ] \$CASA: dos", "- [x] hecha", "- [ ] tres")
 
     @Test

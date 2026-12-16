@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -38,6 +39,9 @@ import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.components.ENTRY_ROW_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.layout.PaneLayout
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
+import dev.tonatiuham.dotmark.ui.lists.EMPTY_STATE_TAG
+import dev.tonatiuham.dotmark.ui.lists.FILTER_EMPTY_CLEAR_TAG
+import dev.tonatiuham.dotmark.ui.lists.FILTER_EMPTY_TAG
 import dev.tonatiuham.dotmark.ui.lists.HOME_DONE_HEADER_TAG
 import dev.tonatiuham.dotmark.ui.lists.HOME_NOTES_HEADER_TAG
 import dev.tonatiuham.dotmark.ui.lists.HOME_PENDING_HEADER_TAG
@@ -150,7 +154,7 @@ class HomeBlocksUiTest {
         val notes = header(HOME_NOTES_HEADER_TAG)
         val done = header(HOME_DONE_HEADER_TAG)
         assertEquals("Pendientes · 3", textOf(pending))
-        assertEquals("Notas · 1", textOf(notes))
+        assertEquals("Notas de hoy · 1", textOf(notes))
         assertEquals("Terminadas recientes · 2", textOf(done))
         assertTrue("block headers are headings for TalkBack", isHeading(pending) && isHeading(notes) && isHeading(done))
 
@@ -326,6 +330,132 @@ class HomeBlocksUiTest {
         rule.onNodeWithText("pendiente de ayer").assertExists()
     }
 
+    // ---- «Notas de hoy» (ADR-264 D-10, D-18, Q-1) ---------------------------------------------------------------------------
+
+    /** How many cards that hold [text] also hold the date line [label]. */
+    private fun cardsWithDate(text: String, label: String): Int = count(
+        rowCard and hasAnyDescendant(hasText(text)) and hasAnyDescendant(hasText(label)),
+    )
+
+    private fun cardsWithDateUnmerged(text: String, label: String): Int = rule.onAllNodes(
+        rowCard and hasAnyDescendant(hasText(text)) and hasAnyDescendant(hasText(label)), useUnmergedTree = true,
+    ).fetchSemanticsNodes().size
+
+    @Test
+    fun theNotesBlockIsCalledNotasDeHoyIsAHeadingAndItsNotesHaveNoDateWhileThePendingTasksKeepTheirs() {
+        launch()
+
+        val notes = header(HOME_NOTES_HEADER_TAG)
+        assertEquals("Notas de hoy · 1", textOf(notes))
+        assertTrue("the header is a heading for TalkBack", isHeading(notes))
+        val label = originalDateLabel(today, today)
+        assertEquals("a pending task keeps its date", 1, cardsWithDateUnmerged("tres", label))
+        assertEquals("the note of the block has no date line", 0, cardsWithDateUnmerged("una nota", label))
+    }
+
+    @Test
+    fun aFirstLevelNoteOfAnotherDayWithAPendingTaskUnderItStaysInPendientesWithItsDateAndIsNotCountedInNotasDeHoy() {
+        launch(
+            listOf("- nota de hoy", "", dayHeading(yesterday), "- nota de ayer", "\t- [ ] tarea bajo la nota"),
+        )
+        rule.waitUntil(5_000) { headers(HOME_NOTES_HEADER_TAG).size == 1 }
+
+        assertEquals("Notas de hoy · 1", textOf(header(HOME_NOTES_HEADER_TAG)))
+        assertEquals("Pendientes · 1", textOf(header(HOME_PENDING_HEADER_TAG)))
+        assertTrue("the note of yesterday is above the block", card("nota de ayer").top < header(HOME_NOTES_HEADER_TAG).boundsInRoot.top)
+        assertEquals("with its date", 1, cardsWithDateUnmerged("nota de ayer", originalDateLabel(yesterday, today)))
+    }
+
+    @Test
+    fun withTodaysNotesAndNoPendingTaskTheEmptyStateShowsAboveTheBlockWithNoPendingHeader() {
+        launch(listOf("- nota de hoy"))
+        rule.waitUntil(5_000) { headers(HOME_NOTES_HEADER_TAG).size == 1 }
+
+        rule.onNodeWithText("No tienes tareas pendientes").assertExists()
+        rule.onNodeWithText("Toca + para agregar una.").assertExists()
+        assertTrue("no pending header", headers(HOME_PENDING_HEADER_TAG).isEmpty())
+        assertEquals("Notas de hoy · 1", textOf(header(HOME_NOTES_HEADER_TAG)))
+        val message = rule.onNodeWithTag(EMPTY_STATE_TAG).fetchSemanticsNode().boundsInRoot
+        assertTrue("the message is above the block's header", message.bottom <= header(HOME_NOTES_HEADER_TAG).boundsInRoot.top + 0.5f)
+        assertEquals("no filter message", 0, count(hasTestTag(FILTER_EMPTY_TAG)))
+    }
+
+    @Test
+    fun aFilterThatLeavesOnlyTodaysNotesShowsTheFilterMessageAboveTheBlockAndQuitarFiltroBringsTheTasksBack() {
+        launch(listOf("- [ ] una tarea", "- \$SOLO: nota de hoy"))
+        rule.waitUntil(5_000) { headers(HOME_NOTES_HEADER_TAG).size == 1 }
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(included = setOf("SOLO")), grouped = false) }
+
+        rule.waitUntil(5_000) { count(hasTestTag(FILTER_EMPTY_TAG)) == 1 }
+        rule.onNodeWithText("Ninguna tarea cumple el filtro").assertExists()
+        val message = rule.onNodeWithTag(FILTER_EMPTY_TAG).fetchSemanticsNode().boundsInRoot
+        assertTrue("the message is above the block's header", message.bottom <= header(HOME_NOTES_HEADER_TAG).boundsInRoot.top + 0.5f)
+        assertTrue("no pending header", headers(HOME_PENDING_HEADER_TAG).isEmpty())
+        assertEquals("the plain empty state is not shown", 0, count(hasTestTag(EMPTY_STATE_TAG)))
+
+        rule.onNodeWithTag(FILTER_EMPTY_CLEAR_TAG).performClick()
+
+        rule.waitUntil(5_000) { headers(HOME_PENDING_HEADER_TAG).size == 1 }
+        rule.onNodeWithText("una tarea").assertExists()
+        assertEquals(0, count(hasTestTag(FILTER_EMPTY_TAG)))
+    }
+
+    @Test
+    fun withTheDayHoyAndPendingTasksOnlyOnOtherDaysTheFilterMessageAndTheBlockShow() {
+        launch(listOf("- nota de hoy", "", dayHeading(yesterday), "- [ ] pendiente de ayer"))
+        rule.waitUntil(5_000) { headers(HOME_NOTES_HEADER_TAG).size == 1 }
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Today, grouped = false) }
+
+        rule.waitUntil(5_000) { count(hasTestTag(FILTER_EMPTY_TAG)) == 1 }
+        rule.onNodeWithText("Ninguna tarea cumple el filtro").assertExists()
+        assertEquals("Notas de hoy · 1", textOf(header(HOME_NOTES_HEADER_TAG)))
+        assertEquals(0, count(hasText("pendiente de ayer")))
+    }
+
+    @Test
+    fun withTheDayAyerThereIsNoNotasDeHoyAndWithTheLastSevenDaysThereAreTheTasksAndTheBlockAndNoMessage() {
+        launch(listOf("- nota de hoy", "", dayHeading(yesterday), "- [ ] pendiente de ayer"))
+        rule.waitUntil(5_000) { headers(HOME_NOTES_HEADER_TAG).size == 1 }
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Yesterday, grouped = false) }
+        rule.waitUntil(5_000) { headers(HOME_NOTES_HEADER_TAG).isEmpty() }
+        assertEquals(0, count(hasTestTag(FILTER_EMPTY_TAG)))
+        assertEquals(0, count(hasTestTag(EMPTY_STATE_TAG)))
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.LastSevenDays, grouped = false) }
+        rule.waitUntil(5_000) { headers(HOME_NOTES_HEADER_TAG).size == 1 }
+        rule.onNodeWithText("pendiente de ayer").assertExists()
+        assertEquals("Pendientes · 1", textOf(header(HOME_PENDING_HEADER_TAG)))
+        assertEquals(0, count(hasTestTag(FILTER_EMPTY_TAG)))
+        assertEquals(0, count(hasTestTag(EMPTY_STATE_TAG)))
+    }
+
+    @Test
+    fun withNothingLeftAtAllTheWholeScreenSaysNingunaEntradaCumpleElFiltro() {
+        launch(listOf("- [ ] tarea de hoy"))
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Yesterday, grouped = false) }
+
+        rule.waitUntil(5_000) { count(hasTestTag(FILTER_EMPTY_TAG)) == 1 }
+        rule.onNodeWithText("Ninguna entrada cumple el filtro").assertExists()
+        assertEquals(0, count(hasText("Ninguna tarea cumple el filtro")))
+    }
+
+    @Test
+    fun withTheGroupByTagModeThereAreNoBlocksAndTodaysNotesAreInTheirSectionWithTheirDate() {
+        launch(listOf("- \$CASA: nota de hoy", "- [ ] \$CASA: tarea"))
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), grouped = true) }
+        rule.waitUntil(5_000) { headers(HOME_NOTES_HEADER_TAG).isEmpty() && count(hasText("nota de hoy")) > 0 }
+
+        assertTrue(headers(HOME_PENDING_HEADER_TAG).isEmpty())
+        assertEquals(0, count(hasText("Notas de hoy · 1")))
+        assertEquals("the note keeps its date in its section", 1, cardsWithDateUnmerged("nota de hoy", originalDateLabel(today, today)))
+    }
+
+
     @Test
     fun theGroupByTagModeGroupsAsBeforeWithoutTheBlocks() {
         launch()
@@ -344,7 +474,7 @@ class HomeBlocksUiTest {
         launch(layout = PaneLayout.TWO)
 
         assertEquals("Pendientes · 3", textOf(header(HOME_PENDING_HEADER_TAG)))
-        assertEquals("Notas · 1", textOf(header(HOME_NOTES_HEADER_TAG)))
+        assertEquals("Notas de hoy · 1", textOf(header(HOME_NOTES_HEADER_TAG)))
         assertEquals("Terminadas recientes · 2", textOf(header(HOME_DONE_HEADER_TAG)))
     }
 
