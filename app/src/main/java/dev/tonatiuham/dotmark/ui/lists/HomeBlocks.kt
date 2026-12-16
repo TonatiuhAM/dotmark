@@ -45,13 +45,15 @@ import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import java.time.LocalDate
 
-// The blocks of the home (spec 05 section 3.1.1, ADR-248): Pendientes, Notas and Terminadas recientes, each under a header
-// with its icon, its title and the count of its visible first-level entries. The values spec 05 leaves open are proposals of
-// the agent, to be confirmed on the Fold (ADR-248): the header style, the 12 % amber tint and the 4 dp gap of the cards.
+// The blocks of the home (spec 05 section 3.1.1, ADR-248): Pendientes, Notas de hoy and Terminadas recientes, each under a
+// header with its icon, its title and the count of its visible first-level entries. The notes block holds only the notes of
+// today and is called so (ADR-264 D-10); its notes carry no date line, since they all are today's. The values spec 05 leaves
+// open are proposals of the agent, to be confirmed on the Fold (ADR-248): the header style, the 12 % amber tint and the 4 dp
+// gap of the cards.
 
-/** The block titles (spec 05 section 3.1.1). */
+/** The block titles (spec 05 section 3.1.1; the notes block says it is today's, ADR-264 D-10). */
 internal const val TITLE_PENDING_BLOCK = "Pendientes"
-internal const val TITLE_NOTES_BLOCK = "Notas"
+internal const val TITLE_NOTES_BLOCK = "Notas de hoy"
 
 /** The title of the recent-done block; its header reads "Terminadas recientes · N", with no "(últimas N)" (ADR-249 (c)). */
 internal const val RECENT_DONE_TITLE = "Terminadas recientes"
@@ -83,6 +85,9 @@ internal fun notesCountAmber(colors: DotmarkColors): Color = if (colors.isDark) 
 /** The notes card: the fill of the row cards (`surface`, the tint of the glass) with the subtle amber over it. */
 internal fun notesCardFill(colors: DotmarkColors): Color = notesAmber(colors).copy(alpha = NOTES_TINT_ALPHA).compositeOver(colors.surface)
 
+/** The date label of the rows of «Notas de hoy»: empty, so the row draws no date line (they are all of today, D-10). */
+private val NoDateLabel: (LocalDate) -> String = { "" }
+
 /** The size of a block's icon. */
 private val BlockIconSize = 24.dp
 
@@ -100,7 +105,7 @@ private const val DONE_HEADER_KEY = "home-block|done"
 
 /**
  * The home in its blocks (spec 05 section 3.1.1): the Pendientes header and its cards, then the notes card, a header and the
- * notes under it in one glass card with the amber tint. A block with no rows is not emitted, header included. The rows are
+ * notes of today under it in one glass card with the amber tint, with no date under them (ADR-264 D-10). A block with no rows is not emitted, header included. The rows are
  * the same items as in any list (gestures, edit morph, animations), keyed by their row keys; the callbacks get the row.
  * [fill] gives a row its fill: the highlight of a task opened from the widget ([RowHighlight]); a note it leaves
  * [Color.Unspecified] keeps the fill of the notes card.
@@ -145,7 +150,7 @@ fun LazyListScope.homeBlockRows(
         val highlight = fill(row)
         EntryItem(
             row = row,
-            dateLabel = dateLabel,
+            dateLabel = NoDateLabel,
             tagColor = tagColor,
             onCircleTap = onCircleTap,
             onSwipe = onSwipe,
@@ -207,7 +212,7 @@ private fun BlockHeader(
 
 /**
  * The top of the notes card (spec 05 section 3.1.1): the card's glass with the amber tint, rounded at its top, the note icon
- * and `· N` in amber and the title "Notas", with no "Nota" chip. In the light theme a thin amber line would not read on the
+ * and `· N` in amber and the title "Notas de hoy" (ADR-264 D-10), with no "Nota" chip. In the light theme a thin amber line would not read on the
  * light card (spec 01 section 4.3), so there the icon is the sheet filled in amber with its lines dark, and the count is in
  * a darker amber that reads on the card ([notesCountAmber], ADR-251 (e)). The [inset] is inside the card: its glass reaches
  * the edges.

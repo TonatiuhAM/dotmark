@@ -77,6 +77,7 @@ import dev.tonatiuham.dotmark.ui.lists.dayRows
 import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.entryRows
 import dev.tonatiuham.dotmark.ui.lists.filterEmptyStateItem
+import dev.tonatiuham.dotmark.ui.lists.pendingMessageItem
 import dev.tonatiuham.dotmark.ui.lists.groupedRows
 import dev.tonatiuham.dotmark.ui.lists.isItemOf
 import dev.tonatiuham.dotmark.ui.lists.listInset
@@ -324,6 +325,7 @@ private fun ContentHost(
                                     loading = loading, sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
                                     thumbSide = thumbSide, form = form, indicator = indicator,
                                     daySections = shownContent.daySections, today = shownContent.today ?: today,
+                                    pendingFilteredOut = shownContent.pendingFilteredOut,
                                 )
                             } else if (loading) {
                                 LoadingBar(Modifier.statusBarsPadding())
@@ -508,7 +510,8 @@ private fun LoadingBar(modifier: Modifier = Modifier) {
  * (or the empty state, or the empty-by-filter state) and, on Pendientes, the recent-done block with "Ver todas".
  * [list] is the projection after the screen's filter; [sections], when not null, are its groups (group-by-tag mode) and
  * are shown instead of the flat rows; [daySections], when not null, are the rows by day (ADR-264 D-03) with their headings
- * made against [today]; [filteredEmpty] says the screen has entries but none meets the filter. [loading]
+ * made against [today]; [filteredEmpty] says the screen has entries but none meets the filter; [pendingFilteredOut], that the
+ * filter left only «Notas de hoy» on Pendientes (ADR-264 Q-1). [loading]
  * adds the progress bar over the rows of [list], which are then the previous content. [recentDone] is null on every
  * screen but Pendientes. [indicator] is the pill state AppRoot hoists for the capsule; a screen composed on its own (a
  * test) derives one from [screen].
@@ -528,6 +531,7 @@ internal fun EntriesScreen(
     indicator: SectionIndicatorState = rememberSectionIndicatorState(screen, form),
     daySections: List<DaySection>? = null,
     today: LocalDate = viewModel.today.value,
+    pendingFilteredOut: Boolean = false,
 ) {
     val conflictFiles by viewModel.conflictFiles.collectAsStateWithLifecycle()
     val formatProblems by viewModel.formatProblems.collectAsStateWithLifecycle()
@@ -548,7 +552,7 @@ internal fun EntriesScreen(
     val editReturn = rememberEditReturn(viewModel)
     val grown = rememberGrownDay(viewModel, screen)
     val home = rememberHomeUnderDay(viewModel, screen, recentDone)
-    val fresh = if (screen == Screen.Home && home != null) home else EntriesSection(screen, list, sections, filteredEmpty, view, recentDone, today, daySections)
+    val fresh = if (screen == Screen.Home && home != null) home else EntriesSection(screen, list, sections, filteredEmpty, view, recentDone, today, daySections, pendingFilteredOut)
     // Everything the rows read, fixed for this section: the list that slides out keeps showing its own snapshot, and so does
     // the one an edit panel goes back to until it is known where (spec 18 section 3.3).
     val section = editReturn.sectionFor(fresh, editTarget, busy)
@@ -676,6 +680,8 @@ internal fun EntriesScreen(
                 )
             } else if (shownScreen == Screen.Home) {
                 // The home in its blocks (spec 05 section 3.1.1, ADR-248); the gestures act on the whole list they come from.
+                // With no pending task left but «Notas de hoy», the message goes above the block (ADR-264 Q-1).
+                if (shown.pendingMessageShown) pendingMessageItem(shown.pendingFilteredOut, viewModel::clearFilter, inset)
                 homeBlockRows(
                     blocks = shown.blocks,
                     dateLabel = viewModel::dateLabel,
@@ -802,6 +808,7 @@ internal fun widgetScrollRequest(section: EntriesSection, key: String): ListScro
         return null
     }
     if (section.screen == Screen.Home) {
+        if (section.pendingMessageShown) index++ // the message above «Notas de hoy»
         for (block in listOf(section.blocks.pending.rows, section.blocks.notes.rows)) {
             if (block.isEmpty()) continue
             index++ // the block's header
@@ -826,7 +833,7 @@ private fun rememberHomeUnderDay(viewModel: AppViewModel, screen: Screen.Listing
     val view = views.getValue(Screen.Home.viewKey)
     val fresh = remember(under, view) {
         under?.let { (home, done) ->
-            EntriesSection(Screen.Home, home.list, home.sections, home.filteredEmpty, view, done, home.today ?: viewModel.today.value, home.daySections)
+            EntriesSection(Screen.Home, home.list, home.sections, home.filteredEmpty, view, done, home.today ?: viewModel.today.value, home.daySections, home.pendingFilteredOut)
         }
     }
     val held = remember { Last<EntriesSection>() }
@@ -852,9 +859,17 @@ internal class EntriesSection(
     val recentDone: ProjectedList?,
     val today: LocalDate,
     val daySections: List<DaySection>? = null,
+    val pendingFilteredOut: Boolean = false,
 ) {
     /** The home's [list] in its blocks (spec 05 section 3.1.1), split once per snapshot and only where it is shown. */
     val blocks: HomeBlocks by lazy(LazyThreadSafetyMode.NONE) { homeBlocks(list) }
+
+    /**
+     * Whether Pendientes in its blocks has a message above «Notas de hoy», for it has no pending task left (ADR-264 Q-1):
+     * [pendingFilteredOut] picks which. Never in the group mode, which has no blocks.
+     */
+    val pendingMessageShown: Boolean
+        get() = screen == Screen.Home && sections == null && !filteredEmpty && blocks.pending.rows.isEmpty() && blocks.notes.rows.isNotEmpty()
 }
 
 /**

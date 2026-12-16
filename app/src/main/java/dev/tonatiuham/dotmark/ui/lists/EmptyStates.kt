@@ -57,20 +57,24 @@ fun EmptyState(screen: ListScreen, modifier: Modifier = Modifier) {
 /** The message of the empty-by-filter state (UI-SPEC "Copywriting Contract", spec 01 section 9). */
 internal const val FILTER_EMPTY_TEXT = "Ninguna entrada cumple el filtro"
 
+/** The heading when a filter hides every pending task and only the notes of today are left (ADR-264 Q-1). */
+internal const val EMPTY_PENDING_BY_FILTER = "Ninguna tarea cumple el filtro"
+
 /** Test tags of the empty-by-filter state and of its action. */
 internal const val FILTER_EMPTY_TAG = "filterEmptyState"
 internal const val FILTER_EMPTY_CLEAR_TAG = "filterEmptyClear"
 
 /**
  * The empty-by-filter state of a screen that has entries but none meets the active filter: the message and the
- * "Quitar filtro" action ([onClear]). Like [EmptyState] it is one more item of the list, never a screen of its own.
+ * "Quitar filtro" action ([onClear]); the [heading] is the message of the whole screen unless a filter only hid the pending
+ * tasks ([EMPTY_PENDING_BY_FILTER]). Like [EmptyState] it is one more item of the list, never a screen of its own.
  */
 @Composable
-fun FilterEmptyState(onClear: () -> Unit, modifier: Modifier = Modifier) {
+fun FilterEmptyState(onClear: () -> Unit, modifier: Modifier = Modifier, heading: String = FILTER_EMPTY_TEXT) {
     val colors = LocalDotmarkColors.current
     Column(modifier = modifier.fillMaxWidth().padding(vertical = Spacing.xxl).testTag(FILTER_EMPTY_TAG)) {
         Text(
-            text = FILTER_EMPTY_TEXT,
+            text = heading,
             style = MaterialTheme.typography.bodyLarge,
             color = colors.textPrimary,
         )

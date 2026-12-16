@@ -26,6 +26,7 @@ import dev.tonatiuham.dotmark.domain.projection.FormatProblemList
 import dev.tonatiuham.dotmark.domain.projection.FormatProblems
 import dev.tonatiuham.dotmark.domain.projection.ListOptions
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.projection.homeBlocks
 import dev.tonatiuham.dotmark.domain.projection.MonthGroup
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.ProblemKind
@@ -1582,7 +1583,9 @@ data class ScreenView(val filter: TagFilter = TagFilter(), val grouped: Boolean 
  * What an entry screen shows once its [ScreenView] is applied: [list] is the projection after the filter, [sections] are
  * its groups when the group mode is on (otherwise null) and [filteredEmpty] tells that the screen has entries but none
  * meets the filter. [daySections] are the rows of [list] by day when the list is one of those read by day and the group mode
- * is off (ADR-264 D-03, D-14), otherwise null; [today] is the date they were made against. [screen] is the one it is of and
+ * is off (ADR-264 D-03, D-14), otherwise null; [today] is the date they were made against. [pendingFilteredOut] is true on
+ * Pendientes in its blocks when the filter took away every pending task and only «Notas de hoy» is left, while the file did
+ * have pending tasks before it (ADR-264 Q-1): the message above the block says so. [screen] is the one it is of and
  * [view] the one it was made with (null for one that was not made from a view), so a screen can tell its rows already follow
  * a view that has just changed. A class, not a data class: equality is identity, so comparing contents never walks the rows.
  */
@@ -1594,6 +1597,7 @@ class ScreenContent(
     val view: ScreenView? = null,
     val today: LocalDate? = null,
     val daySections: List<DaySection>? = null,
+    val pendingFilteredOut: Boolean = false,
 )
 
 /** The days of the "Fechas" calendar ([months], newest first) and the [path] of the file they were computed from. */
@@ -1618,7 +1622,18 @@ internal fun screenContent(unfiltered: ProjectedList, view: ScreenView, screen: 
     val sections = if (view.grouped) groupByTag(filtered, available) else null
     val daySections = if (view.grouped) null else daySectionsOf(filtered, screen)
     val filteredEmpty = (filter.isActive || days != null) && unfiltered.rows.isNotEmpty() && filtered.rows.isEmpty()
-    return ScreenContent(filtered, sections, filteredEmpty, screen, view, today, daySections)
+    return ScreenContent(filtered, sections, filteredEmpty, screen, view, today, daySections, pendingFilteredOut(unfiltered, filtered, screen, view))
+}
+
+/**
+ * Whether the filter emptied the pending block of Pendientes and left only «Notas de hoy» (ADR-264 Q-1): the home is in its
+ * blocks (no group mode), its pending block after the filter is empty, its notes block is not, and before the filter the pending
+ * block had rows.
+ */
+private fun pendingFilteredOut(unfiltered: ProjectedList, filtered: ProjectedList, screen: Screen.Listing, view: ScreenView): Boolean {
+    if (screen != Screen.Home || view.grouped || !view.isActive) return false
+    val after = homeBlocks(filtered)
+    return after.pending.rows.isEmpty() && after.notes.rows.isNotEmpty() && homeBlocks(unfiltered).pending.rows.isNotEmpty()
 }
 
 /** The lists that are read by day (ADR-264 D-03). Pendientes, the day view and the home blocks are not. */

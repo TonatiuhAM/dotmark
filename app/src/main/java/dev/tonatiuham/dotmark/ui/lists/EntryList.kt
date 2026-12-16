@@ -199,6 +199,21 @@ fun LazyListScope.filterEmptyStateItem(onClear: () -> Unit, inset: ListInset = L
     item(key = FILTER_EMPTY_KEY) { FilterEmptyState(onClear, modifier = Modifier.listInset(inset)) }
 }
 
+/**
+ * The message above «Notas de hoy» when Pendientes has no pending task left (ADR-264 Q-1): one item with the key of the empty
+ * state, the empty state of Pendientes, or, when a filter hid the tasks ([filteredOut]), the filter message with "Quitar
+ * filtro" ([onClear]). It takes [inset] (spec 17 §3.6).
+ */
+fun LazyListScope.pendingMessageItem(filteredOut: Boolean, onClear: () -> Unit, inset: ListInset = ListInset.None) {
+    item(key = EMPTY_KEY) {
+        if (filteredOut) {
+            FilterEmptyState(onClear, modifier = Modifier.listInset(inset), heading = EMPTY_PENDING_BY_FILTER)
+        } else {
+            EmptyState(ListScreen.PENDIENTES, modifier = Modifier.listInset(inset))
+        }
+    }
+}
+
 @Composable
 internal fun LazyItemScope.EntryItem(
     row: EntryRow,
