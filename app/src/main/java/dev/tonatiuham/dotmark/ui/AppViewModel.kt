@@ -231,13 +231,17 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     private val _today = MutableStateFlow(container.clock.today())
 
     /**
-     * The date the lists are read against: the day headings, the shortcuts of the day filter (ADR-264 R-3). It is the date on
-     * which this view model was made until a later plan makes it follow the date (midnight, a return to the app).
+     * The date the lists are read against: the day headings, the shortcuts of the day filter (ADR-264 R-3). It follows the
+     * date through [refreshToday].
      */
     val today: StateFlow<LocalDate> = _today.asStateFlow()
 
-    /** Reads the date again (ADR-264 R-3). */
+    /**
+     * Reads the date again (ADR-264 R-3): on every return to the app and at midnight with it open. It is the only writer of
+     * [_today] after its first value, and it touches nothing else: no file, no preference, no loop.
+     */
     fun refreshToday() {
+        _today.value = container.clock.today()
     }
 
     private val _overrides = MutableStateFlow<Map<String, RowOverride>>(emptyMap())

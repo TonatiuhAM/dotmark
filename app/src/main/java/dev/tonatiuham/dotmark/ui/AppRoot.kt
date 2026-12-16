@@ -149,7 +149,8 @@ private val LoadingBarHeight = 2.dp
  * rows and the "+" disabled (ADR-148). While the file loads, the previous content stays on screen under a 2 dp accent
  * progress bar. The storage permission is read again on every resume, so granting or revoking it in the system screen
  * changes the first-use screen without a restart; the repository re-reads the file on every start. Every resume also
- * refreshes the home-screen widget (spec 04 §3.7).
+ * refreshes the home-screen widget (spec 04 §3.7) and reads the date again, so the day headings and the day filter follow it
+ * (ADR-264 R-3).
  */
 @Composable
 fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout()) {
@@ -157,6 +158,7 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshPermission()
         viewModel.refreshWidget()
+        viewModel.refreshToday()
     }
     CompositionLocalProvider(
         LocalHaptics provides rememberViewHaptics(),
