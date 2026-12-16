@@ -369,7 +369,7 @@ Plans:
   4. A migrated task appears once in Pendientes, as its pending copy; the `[>]` original is seen only in Migradas, and what migrating writes to the file does not change.
   5. Terminadas, Migradas and Canceladas show only tasks, with the notes that hang from them; the renamed notes setting only turns today's notes in Pendientes on or off.
   6. Nothing is written to the file by these changes and the file-integrity tests stay green.
-**Plans:** 2/10 plans executed
+**Plans:** 3/10 plans executed
 
 Plans:
 **Wave 1**
@@ -379,7 +379,7 @@ Plans:
 - [x] 06.1-02-PLAN.md — Tracer: «Ayer» from the popover narrows Terminadas to its day section; day headings in the four lists (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 06.1-03-PLAN.md — "Today" follows the date: on every return to the app and at midnight (wave 3)
+- [x] 06.1-03-PLAN.md — "Today" follows the date: on every return to the app and at midnight (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 06.1-04-PLAN.md — What each list holds: today's notes only and no migrated original in Pendientes, only tasks in the state lists, recent done by day (wave 4)
