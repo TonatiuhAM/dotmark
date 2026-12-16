@@ -1558,6 +1558,6 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
 - **Decisión** ([01](01-design.md) §4.4):
   - El icono es la versión B, redibujada como vector: `ic_launcher_foreground`, `ic_launcher_monochrome` (un solo color) y el color `launcher_background`.
   - La pantalla de arranque muestra este icono (precisa ADR-263, que conservaba el que hubiera). Su fondo, su duración y la falta de animación propia no cambian.
-  - Se borran los iconos por defecto en mapa de bits: desde Android 8 se usa el vector, y la app pide Android 12 (ADR-005).
+  - Se borran los iconos por defecto en mapa de bits: desde Android 8 se usa el vector, y la app pide Android 12 (ADR-004).
 - **Descartadas:** la versión A (la lista casi no se distingue a tamaño real); usar la imagen de Gemini tal cual (un icono redondo le corta las esquinas).
 - **Motivo:** que la app se reconozca en el inicio del teléfono y diga qué es: un bullet journal con tareas.
