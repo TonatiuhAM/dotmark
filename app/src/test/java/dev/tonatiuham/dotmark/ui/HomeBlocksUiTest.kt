@@ -283,6 +283,23 @@ class HomeBlocksUiTest {
     }
 
     @Test
+    fun withADayFilterTheNotesOfTodayShowOnlyWhenTheChosenDaysIncludeToday() {
+        launch(listOf("- nota de hoy", "- [ ] pendiente de hoy", "", dayHeading(yesterday), "- [ ] pendiente de ayer"))
+        rule.waitUntil(5_000) { headers(HOME_NOTES_HEADER_TAG).size == 1 }
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Yesterday, grouped = false) }
+
+        rule.waitUntil(5_000) { headers(HOME_NOTES_HEADER_TAG).isEmpty() }
+        assertEquals(0, count(hasText("nota de hoy")))
+        rule.onNodeWithText("pendiente de ayer").assertExists()
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.LastSevenDays, grouped = false) }
+
+        rule.waitUntil(5_000) { headers(HOME_NOTES_HEADER_TAG).size == 1 }
+        assertEquals(1, count(hasText("nota de hoy")))
+    }
+
+    @Test
     fun theBlockUnderTheViewOfADayIsTheOneOfPendientesWithTheSameFilter() {
         launchDays()
         waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes · 3")
