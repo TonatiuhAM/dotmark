@@ -84,6 +84,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
@@ -291,6 +292,33 @@ class DayFilterUiTest {
         assertEquals("Toca otro día para completar el rango.", hint())
         tap(12)
         assertEquals("Toca un día; toca otro para elegir un rango.", hint())
+    }
+
+    /** Spec 01 section 6: at least 48 dp for what the day filter adds; the cells of its calendar are the exception (ADR-264 Q-5 a). */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Real fonts: the width of a chip is the width of its text.
+    fun everyControlOfTheDayFilterButTheCellsOfItsCalendarIsATargetOf48Dp() {
+        val small = mutableListOf<String>()
+        fun assertTarget(name: String, node: SemanticsNode) {
+            val width = node.size.width / rule.density.density
+            val height = node.size.height / rule.density.density
+            if (width < 47.9f || height < 47.9f) small += "$name is $width x $height dp"
+        }
+        launch()
+        openTheFilter()
+        unfoldTheCalendar()
+        tap(8, 12)
+
+        for (id in listOf("today", "yesterday", "last7", "calendar", "remove")) {
+            assertTarget(id, rule.onNodeWithTag(FILTER_DAY_TAG_PREFIX + id).fetchSemanticsNode())
+        }
+        assertTarget("previous month", previousMonth().fetchSemanticsNode())
+        assertTarget("next month", nextMonth().fetchSemanticsNode())
+        apply()
+        assertTarget("the day chip", rule.onNodeWithTag(ACTIVE_DAY_CHIP_TAG).fetchSemanticsNode())
+        assertTarget("the button that clears the filter", rule.onNodeWithTag(CLEAR_FILTER_TAG).fetchSemanticsNode())
+
+        assertEquals("smaller than 48 dp", emptyList<String>(), small)
     }
 
     @Test

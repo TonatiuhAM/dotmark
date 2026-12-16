@@ -61,6 +61,7 @@ import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.filter.ACTIVE_DAY_CHIP_TAG
 import dev.tonatiuham.dotmark.ui.filter.ACTIVE_FILTER_ROW_TAG
+import dev.tonatiuham.dotmark.ui.filter.DAY_RANGE_HINT_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_EXCLUDE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_GROUP_TAG
@@ -569,6 +570,35 @@ class InlineFilterTest {
         assertFalse(checkNotNull(block.host).isAnyOpen)
     }
 
+    /** Spec 18 criterion 17, the day filter's half (ADR-264): the calendar unfolds in line too, with no morph and no scrim. */
+    @Test
+    @Config(qualifiers = TALL_INNER)
+    fun theCalendarOfTheDayFilterUnfoldsAndFoldsInLineWithNoMorphNorScrim() {
+        block.showDays = true
+        showBlock()
+        tapFiltros()
+        rule.waitForIdle()
+        val options = rule.blockHeight()
+        assertEquals("the calendar starts folded", 0, countTag(DAY_RANGE_HINT_TAG))
+        class Frame(val height: Float, val scrims: Int, val morph: Boolean)
+        fun frames() = rule.eachFrame(frames = 60, change = { rule.onNodeWithTag(INLINE_DAY_TAG_PREFIX + "calendar").performClick() }) {
+            Frame(rule.blockHeight(), countTag(SHEET_SCRIM_TAG), checkNotNull(block.host).isAnyOpen)
+        }
+
+        val unfolding = frames()
+        val whole = rule.blockHeight()
+        assertEquals("the calendar is there", 1, countTag(DAY_RANGE_HINT_TAG))
+        val folding = frames()
+
+        assertTrue("the calendar has a height of its own: $options to $whole", whole > options + 100f)
+        assertTrue("it unfolds little by little", unfolding.count { it.height > options + 1f && it.height < whole - 1f } > 5)
+        assertTrue("it folds little by little", folding.count { it.height > options + 1f && it.height < whole - 1f } > 5)
+        assertTrue("no scrim in any frame", (unfolding + folding).all { it.scrims == 0 })
+        assertTrue("no morph in any frame", (unfolding + folding).none { it.morph })
+        assertEquals("it ends folded", options, rule.blockHeight(), 1f)
+        assertEquals(0, countTag(DAY_RANGE_HINT_TAG))
+    }
+
     @Test
     fun unfoldedItStaysSoAfterAFoldOfThePhoneWithNoAnimation() {
         showBlock()
@@ -592,6 +622,9 @@ private const val BELOW_TAG = "inlineFilterBelow"
 private class Block {
     var host: MorphHostState? = null
     var taps = 0
+
+    /** Set before the content: the block offers the day part, as on a list. */
+    var showDays = false
 }
 
 /** The inline filter on its own, with something below it that takes taps. */
@@ -602,7 +635,7 @@ private fun InlineBlock(block: Block, reduceMotion: Boolean) {
             MorphHost {
                 block.host = LocalMorphHost.current
                 Column(Modifier.width(300.dp)) {
-                    InlineFilter(listOf("CASA"), TagFilter(), false, false, true, { Color.Magenta }, onChange = { _, _, _ -> }, today = LocalDate.of(2026, 12, 2), entryDays = emptyList())
+                    InlineFilter(listOf("CASA"), TagFilter(), false, false, true, { Color.Magenta }, onChange = { _, _, _ -> }, today = LocalDate.of(2026, 12, 2), entryDays = emptyList(), showDays = block.showDays)
                     Box(Modifier.fillMaxWidth().height(48.dp).testTag(BELOW_TAG).clickable { block.taps++ })
                 }
             }
