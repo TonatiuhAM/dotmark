@@ -22,7 +22,7 @@ object Projections {
      * The recent-done block (ADR-048, ADR-145): the [count] first-level `[x]` tasks with the newest heading dates
      * (file order within a day), each followed by its done children. [count] <= 0 gives an empty list.
      */
-    fun recentDone(model: JournalModel, count: Int): ProjectedList {
+    fun recentDone(model: JournalModel, count: Int, days: ClosedRange<LocalDate>? = null): ProjectedList {
         if (count <= 0) return ProjectedList(model, emptyList())
         val roots = ArrayList<Int>()
         for (i in 0 until model.size) {

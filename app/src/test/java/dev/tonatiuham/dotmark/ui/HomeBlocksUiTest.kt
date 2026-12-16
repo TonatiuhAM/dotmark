@@ -29,7 +29,9 @@ import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.projection.originalDateLabel
 import dev.tonatiuham.dotmark.domain.settings.Accent
 import dev.tonatiuham.dotmark.domain.settings.ThemeMode
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
@@ -216,6 +218,81 @@ class HomeBlocksUiTest {
         waitForHeader(HOME_PENDING_HEADER_TAG, "Pendientes · 1")
         waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes · 1")
         assertTrue("no note meets the filter, so no Notas block", headers(HOME_NOTES_HEADER_TAG).isEmpty())
+    }
+
+    // ---- Terminadas recientes follows the day filter before it takes the newest N (D-19) -----------------------------------
+
+    private val yesterday = today.minusDays(1)
+
+    /** Four done tasks today (the CASA one is the fourth, outside the newest three), four yesterday (the CASA one is the second). */
+    private val daysJournal = listOf(
+        "- [ ] \$CASA: pendiente de hoy",
+        "- [x] hoy 1", "- [x] hoy 2", "- [x] hoy 3", "- [x] \$CASA: hoy 4",
+        "",
+        dayHeading(yesterday),
+        "- [ ] pendiente de ayer",
+        "- [x] ayer 1", "- [x] \$CASA: ayer 2", "- [x] ayer 3", "- [x] \$CASA: ayer 4",
+    )
+
+    private fun launchDays() {
+        runBlocking { preferences.setRecentDoneCount(3) }
+        launch(daysJournal)
+    }
+
+    private fun doneRows(): List<String> = listOf("hoy 1", "hoy 2", "hoy 3", "hoy 4", "ayer 1", "ayer 2", "ayer 3", "ayer 4")
+        .filter { count(hasText(it)) > 0 }
+
+    @Test
+    fun withADayFilterTheRecentDoneBlockTakesTheDaysFirstAndThenTheNewestNAndKeepsTheDateUnderEachTask() {
+        launchDays()
+        waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes · 3")
+        assertEquals("without a filter: the newest three of the file", listOf("hoy 1", "hoy 2", "hoy 3"), doneRows())
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Yesterday, grouped = false) }
+
+        waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes · 3")
+        rule.waitUntil(5_000) { doneRows() == listOf("ayer 1", "ayer 2", "ayer 3") }
+        // The date is under each done task (D-09) and under the one pending task of the day.
+        assertEquals(4, count(hasText(originalDateLabel(yesterday, today))))
+        assertEquals("the block stays a flat list: no day heading", 0, count(hasText("Ayer · ${originalDateLabel(yesterday, today)}")))
+    }
+
+    @Test
+    fun withOnlyTagsTheBlockTakesTheNewestNFirstAndThenFilters() {
+        launchDays()
+        waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes · 3")
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(included = setOf("CASA")), grouped = false) }
+
+        // The newest three are hoy 1, 2 and 3: none is CASA, so the tagged tasks outside them do not show.
+        rule.waitUntil(5_000) { headers(HOME_DONE_HEADER_TAG).isEmpty() }
+        assertEquals(emptyList<String>(), doneRows())
+        assertEquals(0, count(hasText("Ver todas")))
+    }
+
+    @Test
+    fun withADayAndATagTheDayGoesFirstThenNThenTheTag() {
+        launchDays()
+        waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes · 3")
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(included = setOf("CASA")), DayFilter.Yesterday, grouped = false) }
+
+        // Yesterday, the newest three (ayer 1, 2, 3), the tag: only ayer 2. Tag before N would also show ayer 4.
+        waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes · 1")
+        rule.waitUntil(5_000) { doneRows() == listOf("ayer 2") }
+    }
+
+    @Test
+    fun withNothingDoneInTheChosenDaysThereIsNoBlockAndNoVerTodas() {
+        runBlocking { preferences.setRecentDoneCount(3) }
+        launch(listOf("- [x] hoy", "", dayHeading(yesterday), "- [ ] pendiente de ayer"))
+        waitForHeader(HOME_DONE_HEADER_TAG, "Terminadas recientes · 1")
+
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Yesterday, grouped = false) }
+
+        rule.waitUntil(5_000) { headers(HOME_DONE_HEADER_TAG).isEmpty() }
+        assertEquals(0, count(hasText("Ver todas")))
+        rule.onNodeWithText("pendiente de ayer").assertExists()
     }
 
     @Test

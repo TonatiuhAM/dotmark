@@ -306,6 +306,39 @@ class ProjectionTest {
     }
 
     @Test
+    fun recentDoneKeepsOnlyTheChosenDaysBeforeItTakesTheNewestN() {
+        // D-19: with a day filter the days come first and then N, so the block is full of the chosen days, not of the newest ones.
+        val model = journal(
+            d(1), "- [x] a1", "\t- [x] a1 hija", "- [x] a2", "- [x] a3", "- [x] a4",
+            d(2), "- [x] b1", "- [x] b2", "- [x] b3", "- [x] b4", "- [x] b5",
+            d(3), "- [x] c1",
+        )
+        val first = LocalDate.of(2026, 12, 1)
+        val second = LocalDate.of(2026, 12, 2)
+        val third = LocalDate.of(2026, 12, 3)
+
+        assertEquals("no range: the newest three of the file", listOf("c1", "b1", "b2"), texts(Projections.recentDone(model, 3).rows))
+        assertEquals(listOf("a1", "a1 hija", "a2", "a3"), texts(Projections.recentDone(model, 3, first..first).rows))
+        assertEquals(listOf("b1", "b2", "b3"), texts(Projections.recentDone(model, 3, second..second).rows))
+        assertEquals("one day with one task", listOf("c1"), texts(Projections.recentDone(model, 3, third..third).rows))
+        assertEquals(listOf("c1", "b1"), texts(Projections.recentDone(model, 2, second..third).rows))
+        assertTrue("a range with nothing done is empty", Projections.recentDone(model, 3, LocalDate.of(2026, 12, 9)..LocalDate.of(2026, 12, 9)).rows.isEmpty())
+        assertTrue(Projections.recentDone(model, 0, first..first).rows.isEmpty())
+    }
+
+    @Test
+    fun recentDoneWithARangeKeepsTheKeysOfTheBlock() {
+        val model = journal(d(1), "- [x] a", d(2), "- [x] b")
+        val second = LocalDate.of(2026, 12, 2)
+
+        val ranged = Projections.recentDone(model, 5, second..second).rows
+        val all = Projections.recentDone(model, 5).rows
+
+        assertEquals(all.first { it.text == "b" }.key, ranged.single().key)
+        assertTrue(ranged.single().key.startsWith("recent|"))
+    }
+
+    @Test
     fun recentDoneKeysNeverCollideWithPendientesKeys() {
         val model = journal(d(1), "- [x] padre", "\t- [ ] hijo")
 
