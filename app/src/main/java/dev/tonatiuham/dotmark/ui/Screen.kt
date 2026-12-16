@@ -51,6 +51,13 @@ sealed interface ViewKey {
     data object OfDay : ViewKey
 }
 
+/**
+ * Whether the filter of this view offers the day part (ADR-264 D-20): a list does; a day opened from «Fechas» is already one
+ * day, so its filter has only tags and its slot never holds a day. The popover's host and the sidebar's host both ask this,
+ * so the two surfaces cannot differ.
+ */
+val ViewKey.offersDays: Boolean get() = this is ViewKey.OfList
+
 /** The Spanish name of a list, as shown in the screen title, the "Más" popover and "Pantallas" (spec 17 §3.2). */
 fun ListScreen.displayName(): String = when (this) {
     ListScreen.PENDIENTES -> "Pendientes"

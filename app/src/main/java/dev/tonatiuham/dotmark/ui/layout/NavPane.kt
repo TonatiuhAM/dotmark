@@ -63,6 +63,7 @@ import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.domain.tags.tagAccent
 import dev.tonatiuham.dotmark.ui.AppViewModel
 import dev.tonatiuham.dotmark.ui.Screen
+import dev.tonatiuham.dotmark.ui.offersDays
 import dev.tonatiuham.dotmark.ui.components.OutlinedTagChip
 import dev.tonatiuham.dotmark.ui.components.TagChip
 import dev.tonatiuham.dotmark.ui.displayName
@@ -206,7 +207,8 @@ fun NavPaneHost(viewModel: AppViewModel, indicator: SectionIndicatorState, modif
         inlineGrouped = shownView?.grouped ?: false,
         onInlineFilter = viewModel::applyView,
         inlineDays = shownView?.days,
-        showDays = screen is Screen.Listing,
+        // A day opened from «Fechas» has no day filter, only tags: the same rule as the popover's host (D-20).
+        showDays = (screen as? Screen.Listing)?.viewKey?.offersDays == true,
         today = today,
         indicator = indicator,
     )

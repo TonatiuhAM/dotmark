@@ -1171,7 +1171,7 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
             tagColor = { name -> tagAccent(name).color() },
             // A day opened from «Fechas» has no day filter, only tags (ADR-264 D-20).
             days = view.days,
-            showDays = state.key is ViewKey.OfList,
+            showDays = state.key.offersDays,
             today = today,
             entryDays = daysIndex.months,
             onApply = { filter, days, grouped -> viewModel.applyView(filter, days, grouped) },
