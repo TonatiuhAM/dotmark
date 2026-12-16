@@ -31,6 +31,7 @@ import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +41,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /**
  * ADR-264 R-3, D-12, D-17: "today" follows the date. A return to the app on another day, and a midnight with the app open,
@@ -152,5 +155,53 @@ class TodayRefreshTest {
         waitFor { count("Hoy · 15.Dic.Mar") == 0 }
         rule.onAllNodes(isHeading() and hasText("Ayer · 15.Dic.Mar")).assertCountEquals(1)
         assertTrue(viewModel.today.value == LocalDate.of(2026, 12, 16))
+    }
+
+    // ---- the wait until the next midnight (R-3) ---------------------------------------------------------------------
+
+    private val madrid = ZoneId.of("Europe/Madrid")
+
+    @Test
+    fun millisToNextDayIsTheTimeLeftOfTheLocalDay() {
+        assertEquals(2_000L, millisToNextDay(ZonedDateTime.of(2026, 12, 15, 23, 59, 58, 0, madrid)))
+        assertEquals(86_400_000L, millisToNextDay(ZonedDateTime.of(2026, 12, 15, 0, 0, 0, 0, madrid)))
+        assertEquals(1L, millisToNextDay(ZonedDateTime.of(2026, 12, 15, 23, 59, 59, 999_000_000, madrid)))
+    }
+
+    @Test
+    fun millisToNextDayEndsAtTheNextLocalMidnightOnADayWithAClockChange() {
+        // Havana springs forward at midnight: 2024-03-10 starts at 01:00, so 23:00 of the 9th has one real hour left.
+        val havana = ZoneId.of("America/Havana")
+        assertEquals(3_600_000L, millisToNextDay(ZonedDateTime.of(2024, 3, 9, 23, 0, 0, 0, havana)))
+        // Havana falls back at 01:00 of 2024-11-03: that day has 25 hours, so from 00:30 there are 24 and a half.
+        assertEquals(88_200_000L, millisToNextDay(ZonedDateTime.of(2024, 11, 3, 0, 30, 0, 0, havana)))
+        // Madrid falls back at 03:00 of 2026-10-25: from 01:00 there are 24 real hours left, not 23.
+        assertEquals(24 * 3_600_000L, millisToNextDay(ZonedDateTime.of(2026, 10, 25, 1, 0, 0, 0, madrid)))
+    }
+
+    private fun testNow(start: ZonedDateTime): () -> ZonedDateTime = { start.plusNanos(rule.mainClock.currentTime * 1_000_000L) }
+
+    @Test
+    fun dayChangeEffectCallsBackOnceWhenTheTestClockPassesMidnight() {
+        val start = ZonedDateTime.of(2026, 12, 15, 23, 59, 58, 0, madrid)
+        var calls = 0
+        rule.mainClock.autoAdvance = false
+        rule.setContent { DayChangeEffect({ calls++ }, now = testNow(start)) }
+        rule.mainClock.advanceTimeBy(1_900)
+        assertEquals("nothing before midnight", 0, calls)
+        rule.mainClock.advanceTimeBy(200)
+        assertEquals("one call when midnight passes", 1, calls)
+        rule.mainClock.advanceTimeBy(60_000)
+        assertEquals("then one wait of a whole day, not a loop", 1, calls)
+    }
+
+    @Test
+    fun anAppLeftIdleWithTheEffectRunningDoesNotKeepTheTestsFromGoingIdle() {
+        val start = ZonedDateTime.of(2026, 12, 15, 12, 0, 0, 0, madrid)
+        var calls = 0
+        rule.setContent { DayChangeEffect({ calls++ }, now = testNow(start)) }
+        rule.waitForIdle()
+        rule.waitForIdle()
+        assertFalse("noon is far from midnight", calls > 0)
     }
 }
