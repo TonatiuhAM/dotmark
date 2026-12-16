@@ -174,7 +174,7 @@ internal const val SECTION_LEFT_HANDED = "Modo zurdo"
 internal const val SECTION_THEME = "Tema"
 internal const val SECTION_ACCENT = "Color de acento"
 internal const val SECTION_NOTIFICATIONS = "Notificaciones"
-internal const val SECTION_SHOW_NOTES = "Mostrar notas en las listas"
+internal const val SECTION_SHOW_NOTES = "Mostrar las notas de hoy en Pendientes"
 internal const val SECTION_RECENT_DONE = "Terminadas recientes en el home"
 
 /** What a screen reader says for the "-" and "+" of the stepper (ADR-180). */
@@ -893,7 +893,7 @@ private fun NotificationsCard(
 }
 
 /**
- * Card 5, the lists (spec 15 section 4.1): "Mostrar notas en las listas" with its icon and switch, a fine divider and
+ * Card 5, the lists (spec 15 section 4.1): "Mostrar las notas de hoy en Pendientes" with its icon and switch, a fine divider and
  * "Terminadas recientes en el home" with the glass stepper from 0 to 20; each end disables its own button.
  */
 @Composable

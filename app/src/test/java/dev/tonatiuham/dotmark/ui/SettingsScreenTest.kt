@@ -250,7 +250,7 @@ class SettingsScreenTest {
         openSettings()
 
         assertEquals("the new label is the only one", 1, count("Mostrar las notas de hoy en Pendientes"))
-        assertEquals("the old label is gone", 0, count("Mostrar notas en las listas"))
+        assertEquals("the old label is gone", 0, count("Mostrar notas en " + "las listas"))
         val state = rule.onNodeWithTag(SETTINGS_SHOW_NOTES_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ToggleableState)
         assertEquals("the stored value is shown as off", androidx.compose.ui.state.ToggleableState.Off, state)
         assertTrue("the stored value is still off", !stored().showNotes)

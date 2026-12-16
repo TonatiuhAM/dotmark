@@ -116,7 +116,7 @@ internal fun DrawScope.drawBellIcon(color: Color, strokeWidth: Float) {
     stroke(color, strokeWidth, grid { move(10f, 20.5f); curve(10.5f, 21.7f, 13.5f, 21.7f, 14f, 20.5f) })
 }
 
-/** "Mostrar notas en las listas": a sheet with lines and a pencil. */
+/** "Mostrar las notas de hoy en Pendientes": a sheet with lines and a pencil. */
 internal fun DrawScope.drawNotesIcon(color: Color, strokeWidth: Float) {
     polyline(color, strokeWidth, 11f to 20.5f, 4.5f to 20.5f, 4.5f to 3.5f, 16.5f to 3.5f, 16.5f to 10f)
     polyline(color, strokeWidth, 7.5f to 8f, 13.5f to 8f)

@@ -1176,7 +1176,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     /**
      * A task tapped on the widget (D-10, spec 12 §3): every panel closes and Pendientes shows. The row is looked for, by
-     * [key], in the unfiltered Pendientes of [model], projected with the stored "Mostrar notas" setting as the widget's own
+     * [key], in the unfiltered Pendientes of [model], projected with the stored "Mostrar las notas de hoy en Pendientes" setting as the widget's own
      * rows are (the keys count notes, research Pitfall 6). When the Pendientes filter hides it, that filter is cleared before
      * the screen changes, so no frame shows the old filter, and group-by-tag stays (ADR-258, UI-SPEC R-4); a filter that does
      * not hide it stays. Then the row is the [scrollTarget]. A key that is not there (the widget was stale) only shows
