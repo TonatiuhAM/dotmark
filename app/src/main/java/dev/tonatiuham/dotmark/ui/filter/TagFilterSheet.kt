@@ -131,10 +131,11 @@ private fun rememberDraft(start: FilterSelection): MutableState<FilterSelection>
 internal val SelectionSaver = listSaver<FilterSelection, Any>(
     // The day is saved as its text, "" for none: a saver holds strings and numbers only (ADR-264 T-06.1-05).
     save = { listOf(ArrayList(it.included), ArrayList(it.excluded), it.combiner.name, it.grouped, it.days?.let(::dayFilterToText) ?: "") },
-    restore = { (included, excluded, combiner, grouped, days) ->
+    // A selection saved before the day existed has four values: it restores with no day.
+    restore = { saved ->
         FilterSelection(
-            tags(included), tags(excluded), Combiner.valueOf(combiner as String), grouped as Boolean,
-            dayFilterFromText(days as String),
+            tags(saved[0]), tags(saved[1]), Combiner.valueOf(saved[2] as String), saved[3] as Boolean,
+            (saved.getOrNull(4) as? String)?.let(::dayFilterFromText),
         )
     },
 )

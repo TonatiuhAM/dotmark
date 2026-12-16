@@ -1600,7 +1600,7 @@ internal fun screenContent(unfiltered: ProjectedList, view: ScreenView, screen: 
 
 /** The lists that are read by day (ADR-264 D-03). Pendientes, the day view and the home blocks are not. */
 private fun readByDay(screen: Screen.Listing): Boolean =
-    screen is Screen.Entries && screen.list == ListScreen.TERMINADAS
+    screen is Screen.Entries && screen.list != ListScreen.PENDIENTES
 
 /** [list] by day when [screen] is read by day, otherwise null (nothing to draw as sections). */
 private fun daySectionsOf(list: ProjectedList, screen: Screen.Listing): List<DaySection>? =

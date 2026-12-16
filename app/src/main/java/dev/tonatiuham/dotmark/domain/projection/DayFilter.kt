@@ -18,8 +18,15 @@ sealed interface DayFilter {
     /** Today and the six days before it; days after today are never in it (R-2). */
     data object LastSevenDays : DayFilter
 
-    /** A day or a range of days chosen in the calendar, [from] to [to] both included. */
-    data class Range(val from: LocalDate, val to: LocalDate) : DayFilter
+    /**
+     * A day or a range of days chosen in the calendar, [from] to [to] both included (one day when they are the same). It
+     * always holds the same dates, whatever today is. [from] is never after [to]: such a range cannot be built.
+     */
+    data class Range(val from: LocalDate, val to: LocalDate) : DayFilter {
+        init {
+            require(!from.isAfter(to)) { "a range of days cannot end before it starts" }
+        }
+    }
 }
 
 /** The days [this] covers when today is [today], both ends included. */
@@ -27,7 +34,7 @@ fun DayFilter.resolve(today: LocalDate): ClosedRange<LocalDate> = when (this) {
     DayFilter.Today -> today..today
     DayFilter.Yesterday -> today.minusDays(1)..today.minusDays(1)
     DayFilter.LastSevenDays -> today.minusDays(6)..today
-    is DayFilter.Range -> today..today
+    is DayFilter.Range -> from..to
 }
 
 /**
@@ -46,23 +53,41 @@ internal const val DAY_TODAY_LABEL = "Hoy"
 internal const val DAY_YESTERDAY_LABEL = "Ayer"
 internal const val DAY_LAST_SEVEN_LABEL = "Últimos 7 días"
 
-/** The text of [days] on the chip of the active filter row and on the shortcut chips (UI-SPEC "Copywriting Contract"). */
-fun dayFilterLabel(days: DayFilter, @Suppress("UNUSED_PARAMETER") today: LocalDate): String = when (days) {
+/** A space that does not break the line, so a long chip breaks only where it is meant to. */
+private const val NO_BREAK_SPACE = '\u00A0'
+
+private const val EN_DASH = '\u2013'
+
+private fun String.unbreakable(): String = replace(' ', NO_BREAK_SPACE)
+
+/**
+ * The text of [days] on the chip of the active filter row and on the shortcut chips (UI-SPEC "Copywriting Contract",
+ * ADR-264 D-17). The shortcuts stay «Hoy», «Ayer» and «Últimos 7 días», also after midnight; a pick of the calendar is its
+ * date, which stays a date even when it is today, with ` · AAAA` after each side that is not of the year of [today]
+ * (ADR-147): one day `13.Dic.Dom`, a range `08.Dic.Mar – 12.Dic.Sab`. In a range there is a no-break space inside each side
+ * and before the en dash and a normal space after it, so the text breaks only after the dash.
+ */
+fun dayFilterLabel(days: DayFilter, today: LocalDate): String = when (days) {
     DayFilter.Today -> DAY_TODAY_LABEL
     DayFilter.Yesterday -> DAY_YESTERDAY_LABEL
     DayFilter.LastSevenDays -> DAY_LAST_SEVEN_LABEL
-    is DayFilter.Range -> ""
+    is DayFilter.Range ->
+        if (days.from == days.to) {
+            originalDateLabel(days.from, today)
+        } else {
+            "${originalDateLabel(days.from, today).unbreakable()}$NO_BREAK_SPACE$EN_DASH ${originalDateLabel(days.to, today).unbreakable()}"
+        }
 }
 
 /**
  * [days] as the text a saved instance state holds (the draft of the filter sheet keeps it over a fold): `today`,
- * `yesterday` or `last7`.
+ * `yesterday`, `last7` or `range:FROM:TO` with ISO dates.
  */
 fun dayFilterToText(days: DayFilter): String = when (days) {
     DayFilter.Today -> "today"
     DayFilter.Yesterday -> "yesterday"
     DayFilter.LastSevenDays -> "last7"
-    is DayFilter.Range -> ""
+    is DayFilter.Range -> "range:${days.from}:${days.to}"
 }
 
 /**
@@ -73,8 +98,23 @@ fun dayFilterFromText(text: String): DayFilter? = when (text) {
     "today" -> DayFilter.Today
     "yesterday" -> DayFilter.Yesterday
     "last7" -> DayFilter.LastSevenDays
-    else -> null
+    else -> rangeFromText(text)
 }
 
-/** What a screen reader says of the day chip of the chip row. */
-fun dayFilterSpokenLabel(days: DayFilter, today: LocalDate): String = ""
+private fun rangeFromText(text: String): DayFilter.Range? {
+    val parts = text.split(':')
+    if (parts.size != 3 || parts[0] != "range") return null
+    // A broken date or a range the wrong way round (which cannot be built) is no day, never an exception.
+    return runCatching { DayFilter.Range(LocalDate.parse(parts[1]), LocalDate.parse(parts[2])) }.getOrNull()
+}
+
+/**
+ * What a screen reader says of the day chip of the chip row (UI-SPEC "Spoken strings"): «Filtro por día: Hoy», for one day
+ * «Filtro por día: 13.Dic.Dom» and for a range «Filtro por días: de 08.Dic.Mar a 12.Dic.Sab». With plain spaces: nothing is
+ * drawn from it.
+ */
+fun dayFilterSpokenLabel(days: DayFilter, today: LocalDate): String = when {
+    days is DayFilter.Range && days.from != days.to ->
+        "Filtro por días: de ${originalDateLabel(days.from, today)} a ${originalDateLabel(days.to, today)}"
+    else -> "Filtro por día: ${dayFilterLabel(days, today)}"
+}

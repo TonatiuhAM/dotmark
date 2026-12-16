@@ -45,6 +45,7 @@ import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.HomeBlocks
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.dayFilterLabel
+import dev.tonatiuham.dotmark.domain.projection.dayFilterSpokenLabel
 import dev.tonatiuham.dotmark.domain.projection.homeBlocks
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.tags.TagSection
@@ -630,6 +631,7 @@ internal fun EntriesScreen(
                         modifier = Modifier.listInset(inset),
                         dayLabel = shown.view.days?.let { dayFilterLabel(it, shown.today) },
                         onRemoveDay = viewModel::removeDayFilter,
+                        daySpoken = shown.view.days?.let { dayFilterSpokenLabel(it, shown.today) },
                     )
                 }
             }

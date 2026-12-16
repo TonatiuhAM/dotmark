@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
@@ -55,7 +57,8 @@ private val Target = 48.dp
  * excluded tag and a "Quitar filtro" button. A tap on a chip calls [onChange] with the filter without that tag; the
  * button calls [onClear]. An inactive filter draws nothing, unless there is a day: [dayLabel] is the text of the day chip
  * (ADR-264 D-17), which goes first, neutral and in mixed case, with no combiner between it and the tags; a tap on it calls
- * [onRemoveDay] and removes only the day, while the button removes the day and the tags together.
+ * [onRemoveDay] and removes only the day, while the button removes the day and the tags together. [daySpoken] is what a screen
+ * reader says of the day chip («Filtro por día: Hoy»).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -77,7 +80,7 @@ fun ActiveFilterRow(
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        if (dayLabel != null) DayChip(label = dayLabel, onRemove = onRemoveDay)
+        if (dayLabel != null) DayChip(label = dayLabel, spoken = daySpoken, onRemove = onRemoveDay)
         filter.included.forEachIndexed { at, tag ->
             if (at > 0) {
                 Text(
@@ -115,12 +118,14 @@ private fun RemovableChip(label: String, color: Color, onRemove: () -> Unit) {
 
 /** The chip of the day (ADR-264 D-17, P-9): the geometry of a tag chip, neutral, with the text as it is and no "x". */
 @Composable
-private fun DayChip(label: String, onRemove: () -> Unit) {
+private fun DayChip(label: String, spoken: String?, onRemove: () -> Unit) {
     val colors = LocalDotmarkColors.current
     Box(
         modifier = Modifier
             .heightIn(min = Target)
             .testTag(ACTIVE_DAY_CHIP_TAG)
+            // What a screen reader says instead of the text («Filtro por día: Hoy»); the text is what is seen.
+            .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
             .clickable(onClickLabel = ACTION_REMOVE_FILTER_TAG, role = Role.Button, onClick = onRemove),
         contentAlignment = Alignment.Center,
     ) {
