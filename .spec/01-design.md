@@ -111,7 +111,7 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `type.tag` | `labelMedium` 12/16 sp, peso 500, en mayúsculas | Chip de tag | Propuesta del agente; chip en mayúsculas. [research](research/glass-motion.md) §8.3 |
 | `type.label` | `labelLarge` 14/20 sp, peso 500 | Botones y avisos | Propuesta del agente; etiquetas de control. [research](research/glass-motion.md) §8.3 |
 
-## 6. Espaciado y forma [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+## 6. Espaciado y forma [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 - Esquinas redondeadas en superficies, chips, filas, botones y hojas.
 - Objetivos táctiles de al menos 48dp. Excepción: las celdas del calendario de «Fechas», cuadradas y tan anchas como permite el panel de navegación (unos 29 dp en vertical y unos 39 dp en horizontal, con el margen de 8 dp de la barra lateral flotante); la celda entera de un día resaltado es su área táctil (ADR-208). **El calendario del filtro por día comparte esta excepción** (celdas cuadradas de unos 29 a 41 dp según el ancho que tenga: la hoja del filtro o la barra lateral; la celda entera es su área táctil), y solo ese calendario (ADR-264, Q-5 a).
 - Escala de espaciado y radios: tabla «Tokens de espaciado y radios» de abajo, salida de la investigación de §8.1. Es la misma escala en las dos pantallas; la interior gana espacio con los dos paneles.
@@ -134,7 +134,7 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `radius.sheet` | 28 dp | Hojas | Elegido por el usuario frente a 24 dp. [research](research/glass-motion.md) §7, §8.2 |
 | `radius.pill` | La mitad de la altura (o del ancho) del control | Cápsula de secciones, círculos de Filtros y Configuración y "+"; píldoras de tag, botones de acción y pie del panel de crear y editar (ADR-239) | Propuesta del agente; forma de píldora. [research](research/glass-motion.md) §8.2 |
 
-## 7. Componentes [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+## 7. Componentes [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 | Componente | Descripción | Usado en |
 |---|---|---|
 | `TaskRow` | **Círculo** de estado (tap = marcar) + texto (tap = editar) + chips de tag + fecha original debajo (salvo en las listas por día, donde la fecha es el encabezado, y en las notas de hoy, ADR-264). Indentación para hijos. Admite swipe. | [05](05-views.md), [06](06-task-actions.md) |
@@ -147,8 +147,8 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 | `TagChip` | Tag en MAYÚSCULAS con su color de `tagColors`. | [09](09-tags.md) |
 | `TagFilterSheet` | Contenido del filtro de la lista, el día (`DayFilterBlock`, primero) y el booleano de tags: en un panel, un popover anclado que crece desde el círculo de Filtros ([18](18-morph-transitions.md) §3.4, fila 2); con dos paneles, sus opciones se despliegan en línea (`InlineFilter`). | [09](09-tags.md), [17](17-navigation.md) |
 | `SectionHeader` | Encabezado de grupo en el modo agrupar por tag. | [09](09-tags.md) |
-| `DayHeading` | **Encabezado de día** de Notas, Terminadas, Migradas y Canceladas (ADR-264): `type.label` (14 sp, peso 500) en `textSecondary`, con solo «Hoy» o «Ayer» en `textPrimary`; 16 dp arriba y 8 dp abajo, como `SectionHeader`; no se queda fijo; semántica de encabezado. **El día se oye solo desde el encabezado con TalkBack, ya no en cada entrada (C-3).** | [05](05-views.md) §3.5 |
-| `DayFilterBlock` | Bloque «Día» del filtro, el primero: rótulo «Día» con «Quitar día», los tres accesos (`DayChoiceChip`, chips neutros con relleno `selection` al estar elegidos y borde de 1 dp `overlay`), la fila «Otro día o rango» (con un icono de calendario sin marca) y el calendario (`DayRangeCalendar`); en la hoja y en el filtro en línea, y no en la vista de un día (ADR-264). | [09](09-tags.md) §3.3.1 |
+| `DayHeading` | **Encabezado de día** de Notas, Terminadas, Migradas y Canceladas (ADR-264): `type.label` (14 sp, peso 500) en `textSecondary`, con solo «Hoy» o «Ayer» en `textPrimary`; 16 dp arriba y 8 dp abajo, como `SectionHeader`; no se queda fijo; semántica de encabezado. **El día se oye solo desde el encabezado con TalkBack, ya no en cada entrada (C-3).** Lo dibuja `DayRows` con las secciones de `daySections` ([ADR-265](decisions.md)). | [05](05-views.md) §3.5 |
+| `DayFilterBlock` | Bloque «Día» del filtro, el primero: rótulo «Día» con «Quitar día», los tres accesos (`DayChoiceChip`, chips neutros con relleno `selection` al estar elegidos y borde de 1 dp `overlay`), la fila «Otro día o rango» (con un icono de calendario sin marca) y el calendario (`DayRangeCalendar`); en la hoja y en el filtro en línea, y no en la vista de un día (ADR-264). Sus toques se deciden en `pickDay` (`DayRangePick`), y la barra lateral lo ofrece donde `ViewKey.offersDays` (ADR-265). | [09](09-tags.md) §3.3.1 |
 | `DayRangeCalendar` | Calendario de mes del filtro por día: cualquier día se toca; los días con entradas llevan el círculo de acento de «Fechas»; hoy, un contorno de 1 dp; el rango, una banda `selection` con las puntas redondeadas. Comparte con `DatesCalendar` la excepción a los 48 dp (§6). | [09](09-tags.md) §3.3.1 |
 | `AddButton` | Botón "+" de vidrio con acento, **separado** del riel. | [07](07-create-entries.md), [14](14-foldable-layout.md) |
 | `SectionCapsule` | Cápsula de secciones de vidrio de la pantalla exterior, con Pendientes, Notas, Terminadas y «Más»; sustituye a `ActionRail`. | [17](17-navigation.md) |
@@ -273,7 +273,7 @@ Springs por momento:
 4. **Hápticos:** constantes de Android (`HapticFeedbackConstants`) adecuadas para cada momento de la tabla y sus alternativas según la versión de API.
 5. **Tokens resultantes:** espaciado, radios, escala tipográfica, opacidades y springs, que se escriben en este spec (§3.1, §5, §6, §8) para que el usuario los apruebe.
 
-## 9. Estados vacío, carga y error [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+## 9. Estados vacío, carga y error [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 | Estado | Cuándo | Contenido mínimo |
 |---|---|---|
 | Primer uso | Sin permiso o sin archivo | Explicación y botón para conceder o elegir ([04](04-file-sync.md)). |
@@ -300,7 +300,7 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - **Transición** sin saltos entre ambas.
 - **DeX:** hover, foco en `focus` (Lavender) y menú contextual ([16](16-dex-keyboard.md)).
 
-## 11. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+## 11. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 - [ ] Blur real en la app detrás de `GlassBackend` intercambiable (Haze o nativo); fondo sólido en el widget (ADR-258).
 - [ ] Temas claro, oscuro y automático, elegibles en configuración; acento configurable (Mauve por defecto).
 - [ ] Roles de color según la tabla de §4.2.
@@ -323,5 +323,5 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - **«Borrar» en el tema claro** (ADR-242, 2026-12-09): fondo `error` sólido con texto e icono oscuros; en el oscuro, como la petición. Aprobado en la misma revisión.
 
 ## 13. Estado
-- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229; el valor de `glass.shadow` en ADR-253; la espera de 600 ms del resaltado desde el widget en ADR-262; la pantalla de arranque en ADR-263); los cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar (§4.2, §6, §7, §9 y §11)
-- **Última actualización:** 2026-12-15
+- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229; el valor de `glass.shadow` en ADR-253; la espera de 600 ms del resaltado desde el widget en ADR-262; la pantalla de arranque en ADR-263); los cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16, con sus nombres de código y lo visto en el Fold en ADR-265 (§4.2, §6, §7, §9 y §11); queda sin marcar el criterio de §11 de los objetivos de 48 dp (el calendario del filtro por día no tiene una prueba propia de su tamaño ni una confirmación en el dispositivo)
+- **Última actualización:** 2026-12-16

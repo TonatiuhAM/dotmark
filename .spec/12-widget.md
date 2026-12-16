@@ -21,7 +21,7 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 - Detección de cambios con la app cerrada (ADR-062).
 - Widget específico para la pantalla exterior (no se pidió).
 
-## 3. Comportamiento detallado y flujos de usuario [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+## 3. Comportamiento detallado y flujos de usuario [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 ### Flujo: marcar desde el widget
 1. El usuario toca el checkbox de una tarea.
 2. Mismo caso de uso que el tap en el círculo: `[ ]` → `[x]` ([06](06-task-actions.md)).
@@ -40,7 +40,7 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 - Con la app cerrada no se vigila el archivo: el widget puede mostrar datos atrasados hasta que se abra la app.
 - La actualización la hace la propia app mientras su proceso vive, sin servicio, alarma ni trabajo periódico; eso cuenta como «tras las escrituras» de ADR-062, no como vigilancia con la app cerrada (ADR-261).
 
-## 4. UI e interacción [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+## 4. UI e interacción [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 - Tokens de [01-design.md](01-design.md); fondo sólido del color del panel, esquinas redondeadas, tema claro u oscuro según la configuración de la app (ADR-258).
 - Sin encabezado: solo el «+» de acento arriba a la derecha, también en modo zurdo (ADR-258).
 - En 2x2 el «+» no tiene una franja propia: **flota arriba a la derecha encima de la lista**, y la primera tarea deja libre esa esquina, para que quepan 2 tareas. Al desplazar la lista, las tareas pasan por debajo del «+». En tamaños mayores el «+» sigue en su franja, arriba de la lista (ADR-259).
@@ -90,5 +90,5 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Implementado. El criterio de §7 «Cada tarea con círculo, texto y tags; contador de subtareas pendientes; «+N más» con más de 5» lo dio por bueno el usuario con las pruebas de JVM (ADR-262); el contador y «+N más» los vio en el Fold el 2026-12-15, los tags no. Los demás criterios los vio el usuario en el Fold el 2026-12-14, en debug y en release, con la copia del diario (ADR-259 a ADR-262). Los cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar: el widget no sigue el filtro por día y al abrir una tarea se quita solo el filtro que la oculta.
-- **Última actualización:** 2026-12-15 (los cambios de la fase 06.1, ADR-264, aprobados por el usuario, sin implementar; el contador y «+N más» vistos en el Fold; antes, el 2026-12-14, cierre de la fase 6 de la planificación, ADR-259 a ADR-262)
+- **Estado:** Implementado. El criterio de §7 «Cada tarea con círculo, texto y tags; contador de subtareas pendientes; «+N más» con más de 5» lo dio por bueno el usuario con las pruebas de JVM (ADR-262); el contador y «+N más» los vio en el Fold el 2026-12-15, los tags no. Los demás criterios los vio el usuario en el Fold el 2026-12-14, en debug y en release, con la copia del diario (ADR-259 a ADR-262). Los cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16: el widget no sigue el filtro por día y al abrir una tarea se quita solo el filtro que la oculta.
+- **Última actualización:** 2026-12-16 (los cambios de la fase 06.1, ADR-264, implementados el 2026-12-16; el contador y «+N más» vistos en el Fold; antes, el 2026-12-14, cierre de la fase 6 de la planificación, ADR-259 a ADR-262)

@@ -14,7 +14,7 @@ Hoy los menús, hojas, paneles y pantallas aparecen deslizándose desde abajo o 
 - El velo atenuado, el material durante el vuelo, el atrás predictivo, la interrupción, reducir movimiento y la accesibilidad (§4).
 - **Un solo sistema reutilizable** para todas estas transiciones (§4.1).
 
-### No incluye [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+### No incluye [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 - **Menú contextual de pulsación larga:** lo crea [06](06-task-actions.md) §3.4.4 (ADR-250): la tarjeta se eleva y el menú nace de ella, como un menú anclado.
 - El `ContextMenu` de clic derecho de [16](16-dex-keyboard.md): aún no está implementado; si nace de la fila lo decidirá ese spec (ADR-236). Lo mismo las aperturas por teclado de [16](16-dex-keyboard.md).
 - **Cambios de sección:** la cápsula, las filas de «Pantallas», Migradas y Canceladas desde «Más» y «Ver todas» **conservan el deslizamiento vertical** de [17](17-navigation.md) §4.3 (decisión 4). La píldora tampoco cambia.
@@ -46,7 +46,7 @@ Hoy los menús, hojas, paneles y pantallas aparecen deslizándose desde abajo o 
 6. Si al cerrar la tarjeta **ya no está visible** (la lista se movió) o el cambio la **saca de la sección** (por ejemplo, se marcó como hecha), el panel cierra con un **fundido y una escala corta**, y después se anima la salida de la fila de la lista (la animación de salida de [01](01-design.md) §8).
 7. Tocar el **círculo** de la tarjeta **no** abre el panel: sigue marcando o desmarcando como hoy ([06](06-task-actions.md)).
 
-### 3.4 Superficies por origen [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+### 3.4 Superficies por origen [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 El tipo y el destino vienen del inventario del 2026-12-09 y de las decisiones del usuario. «Sin cambio» = el destino y su contenido son los de hoy; solo cambia cómo nace y cómo se va.
 
 | # | Origen | Abre | Tipo | Un panel: origen y destino | Dos paneles: origen y destino |
@@ -107,7 +107,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 - Mientras algo está abierto, el fondo lleva un **velo atenuado, sin desenfoque** (ADR-238), que se va junto con el cierre (con el mismo avance, también en el atrás predictivo). La atenuación es la de hoy (negro con alfa 0,32, ADR-167, ADR-223). Su alcance (qué cubre) es el de hoy para cada superficie, y sigue siendo un botón «Cerrar» (ADR-180).
 - La expansión en línea de «Filtros» (fila 14) no lleva velo.
 
-### 4.3 Movimiento [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+### 4.3 Movimiento [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 - **Spring en todo**, sin curvas lineales.
 - **Abrir:** unos 350–450 ms con un **rebote ligero**. **Cerrar:** algo más rápido, unos 250–300 ms. Tokens `spring.morph.open` y `spring.morph.close` de [01](01-design.md) §8 (ADR-236). Un vuelo se da por asentado cuando todos los fotogramas siguientes quedan a menos del 1 % del recorrido (ADR-256 (a)).
 - **Anclado:** opciones escalonadas 25 ms; pivote en el centro del origen. El popover de Filtros tiene cinco opciones y después su botón cuando muestra la parte del día, cuatro y el botón cuando no (ADR-264).
@@ -158,7 +158,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 | Ventana de menos de unos 470 dp (círculos ocultos, ADR-232) | No hay círculos que tocar; el filtro y la configuración no se abren desde ahí; si ya estaban abiertos, al cerrarlos usan el fundido y la escala corta (§3.5). |
 | Atajo de teclado o DeX que abre algo ([16](16-dex-keyboard.md)) | Fuera de este spec: lo fija 16, aún sin implementar. |
 
-## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 - [x] 1. Cada uno de los puntos 1 a 13 de §3.4 abre su destino con el morph de su tipo (el 14, en línea: criterio 17); ninguno conserva el deslizamiento desde abajo ni la aparición sin animación de hoy. (MorphMatrixTest.itComesOutOfItsOriginAndGoesBackToIt, una fila por cada punto de §3.4; ArchitectureGuardTest.openingsOnlyThroughMorph)
 - [x] 2. Al abrir, el origen y el destino son una sola superficie: no se ve el origen en su sitio mientras el destino está abierto, y nada a su alrededor se mueve. (MorphHostTest.theSourceIsNotDrawnWhileItsSurfaceIsOpen y theSlotOfTheSourceKeepsItsBoundsInEveryFrame; MorphMatrixTest.itsOriginIsNotDrawnWhileItIsOpen)
 - [x] 3. Al cerrar, el destino se encoge hasta el origen en su posición actual. (MorphHostTest.theSurfaceOpensFromItsSourceAndClosesOnIt; MorphComposerTest.thePlusBecomesTheComposerAndComesBackOnOnePane; MorphEditTest.theCardOfATaskBecomesThePanelAndComesBack; MorphInterruptTest.aSurfaceThatGrewClosesFromItsCurrentBounds)
@@ -199,5 +199,5 @@ Respondidas por el usuario el 2026-12-09 (ADR-236), ya integradas arriba: elemen
 Los valores que se elegían en el Fold los fijó el usuario el 2026-12-09 (ADR-238): el velo no lleva desenfoque (§4.2) y la escala corta es 0,92 (§3.5).
 
 ## 9. Estado
-- **Estado:** Implementado (fase 5.1, 2026-12-12); los cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar
-- **Última actualización:** 2026-12-15
+- **Estado:** Implementado (fase 5.1, 2026-12-12); los cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16 (ADR-265), salvo el criterio 17 de §7, que queda sin marcar: la prueba que cita (`InlineFilterTest.theOptionsUnfoldAndFoldLittleByLittleAndWhatIsBelowFollows`) prueba el despliegue gradual de «Filtros», pero ninguna prueba cubre que el calendario del filtro por día se despliegue en línea en la barra lateral, y el usuario vio la barra lateral en el Fold con una respuesta general, sin hablar de la animación
+- **Última actualización:** 2026-12-16

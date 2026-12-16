@@ -27,7 +27,7 @@ Permitir separar tareas y notas por secciones o temas (p. ej. `PSICO`, `NAVIDAD`
 ### 3.2 Origen de los tags
 - La lista de tags disponibles se **extrae de las entradas del archivo** (no se guarda en otro sitio). Un tag que ya no está en ninguna entrada **desaparece** de la lista y de cualquier filtro activo. Solo cuentan las entradas `Task` y `Note`: un tag que solo está en una entrada con formato incorrecto o sin fecha no se lista (ADR-158).
 
-### 3.3 Filtro booleano [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+### 3.3 Filtro booleano [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 El filtro de una lista tiene **dos partes que se combinan** (D-05): los **tags** (los puntos 2 a 4 y lo que sigue, sin cambios) y el **día** (§3.3.1). Una entrada se ve si cumple las dos.
 1. El usuario pulsa **filtrar** en el riel ([14](14-foldable-layout.md)).
 2. Construye la condición (ADR-092): elige tags **incluidos**, que se combinan con **Y** (todos) u **O** (alguno), y tags **excluidos** (**NO**). Sin paréntesis ni anidación.
@@ -44,7 +44,7 @@ El filtro de una lista tiene **dos partes que se combinan** (D-05): los **tags**
   - La vista de un día tiene un solo filtro compartido por todos los días (ADR-198).
   - Un tag puesto desde el panel que desaparece del archivo devuelve a Pendientes sin filtro **de tags** (el filtro por día se conserva); cualquier otro filtro sigue la poda de §6 (ADR-199, ADR-264).
 
-### 3.3.1 Filtro por día [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+### 3.3.1 Filtro por día [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 Pedido por el usuario el 2026-12-15. Las reglas con una marca D-nn son decisiones suyas; las marcadas R, P o «lectura» son lecturas o propuestas del agente que ADR-264 distingue de ellas y que el usuario aprobó con el texto completo el 2026-12-15 (no comentó ninguna por separado); las marcadas Q son respuestas suyas a preguntas del contrato de diseño. Nada de lo que sigue escribe en el archivo.
 - **Qué es (D-04, D-05).** El filtro por día ofrece tres accesos, «Hoy», «Ayer» y «Últimos 7 días», y un calendario para elegir un día o un rango («Otro día o rango»). Se combina con el filtro de tags (D-05): el de tags no cambia, y el del día es un valor aparte.
 - **Accesos (R-2, R-3, P-3, P-15).** «Últimos 7 días» es hoy y los seis días anteriores, sin días futuros. Los tres significan siempre la fecha actual: pasada la medianoche, «Hoy» es el día nuevo, y su chip conserva su texto. Los accesos y una elección del calendario son **excluyentes**: el filtro tiene un solo valor de día, y lo último que se elige sustituye a lo anterior. Tocar el acceso elegido quita el día.
@@ -81,7 +81,7 @@ Pedido por el usuario el 2026-12-15. Las reglas con una marca D-nn son decisione
 ## 5. Datos y dependencias
 - Parseo: [03](03-markdown-format.md). Pantallas: [05](05-views.md) y [08](08-notes.md). Creación: [07](07-create-entries.md).
 
-## 6. Casos límite y manejo de errores [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+## 6. Casos límite y manejo de errores [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 | Caso | Comportamiento esperado |
 |---|---|
 | `$` en medio del texto | No es tag. |
@@ -93,7 +93,7 @@ Pedido por el usuario el 2026-12-15. Las reglas con una marca D-nn son decisione
 | Pasa la medianoche con «Hoy», «Ayer» o «Últimos 7 días» elegido | El acceso sigue la fecha nueva y su chip no cambia de texto. |
 | Hija bajo un padre con tags | Sus tags efectivos son los suyos más los del padre, al filtrar y al agrupar (ADR-085). |
 
-## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 - [x] Reconoce uno o varios `$NOMBRE: ` al inicio, con espacio obligatorio.
 - [x] Los tags se muestran en MAYÚSCULAS como chips de color.
 - [x] Filtro con incluidos (Y u O) y excluidos (NO), disponible en todas las pantallas de entradas y aplicado solo a la pantalla actual.
@@ -110,7 +110,7 @@ Pedido por el usuario el 2026-12-15. Las reglas con una marca D-nn son decisione
 - [x] Con un filtro por día, «Notas de hoy» solo se ve si los días elegidos incluyen hoy y «Terminadas recientes» filtra por día antes de tomar las N (D-18, D-19; fase 06.1).
 - [x] El filtro por día no escribe nada en el archivo y las pruebas de integridad del archivo siguen en verde (criterio 6 de la fase 06.1). (NavIntegrityTest.onePaneNoDayFilterChoiceOnAnyListChangesAByteOfTheJournal y twoPanesTheSidebarsDayFilterTheTagsAndBothCalendarsChangeNoByteAndGiveThePopoversResult, theNightPassingUnderADayFilterWritesNothing, underADayFilterACircleTapOnTheFirstRowOfASectionChangesOnlyThatTasksLine y underADayFilterARightSwipeChangesOnlyTheLinesThatMigratingChangesToday; `core/` sin cambios)
 
-## 8. Preguntas abiertas [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+## 8. Preguntas abiertas [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 - Ninguna abierta de los cambios de la fase 06.1: el usuario aprobó el texto completo el 2026-12-15 (ADR-264).
 
 ### Resueltas
@@ -118,5 +118,5 @@ Pedido por el usuario el 2026-12-15. Las reglas con una marca D-nn son decisione
 - **Filtro por día** (2026-12-15, ADR-264): se combina con el de tags («Se combinan los filtros»); los accesos son los que sugirió el agente («Los que sugieres»); el calendario resalta los días con cualquier entrada; el botón «Quitar día» existe.
 
 ## 9. Estado
-- **Estado:** Implementado; los cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar (§3.3.1, el filtro por día)
-- **Última actualización:** 2026-12-15
+- **Estado:** Implementado; los cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16 (§3.3.1, el filtro por día), con sus nombres de código y lo visto en el Fold en ADR-265. El usuario lo vio en el Fold el 2026-12-16 con una respuesta general («Asi esta bien») y no comentó ningún valor por separado; los textos con año y un rango de dos años a letra grande no los vio en el teléfono, y los cubren las pruebas. Los criterios de §7 están todos marcados
+- **Última actualización:** 2026-12-16

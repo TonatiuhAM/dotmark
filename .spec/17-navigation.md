@@ -14,7 +14,7 @@ Que la navegación siga el lenguaje de Liquid Glass y se use con el pulgar en el
 - Ocultar al desplazar (D4), modo zurdo (D3), accesibilidad y la transición al plegar o desplegar (D11).
 - Lo que se arrastra de la fase 5: el hueco G-05-1 y ADR-221 (§3.9).
 
-### No incluye [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+### No incluye [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 - Pantallas, opciones de filtro o ajustes nuevos (la fase 06.1 añade al filtro la parte del día, [09](09-tags.md) §3.3.1, ADR-264).
 - Un pager horizontal sobre la lista (descartado en D1): los swipes de fila siguen siendo migrar y cancelar ([06](06-task-actions.md)).
 - Una transición que transforme la cápsula en la barra lateral (morph compartido): descartada por ahora (D11); puede volver en la fase de pulido. Es otra cosa que el morph de lo que se **abre** desde estos controles (menú, filtro, configuración, compositor), que sí se hace y define [18](18-morph-transitions.md) (ADR-235).
@@ -67,7 +67,7 @@ Todo flota **encima** del fondo; en un panel la lista termina antes de la column
 4. Mientras la sección activa es Migradas, Canceladas o el ritual, la píldora está sobre «Más» y ese segmento muestra el icono de la sección activa (D9). Fuera de ese caso la píldora **nunca se posa** sobre «Más»: tocarlo, o soltar un arrastre sobre él, abre el menú y la píldora vuelve a la sección activa (ADR-247). En un panel esto se ve con Migradas y Canceladas: el ritual ocupa toda la pantalla sin controles flotantes (arriba), así que su caso se comprueba con una prueba unitaria del mapeo de la sección a su segmento; en dos paneles la fila del ritual de «Pantallas» lleva la píldora (ADR-232).
 5. El menú se oculta con la cápsula al desplazar la lista (D8).
 
-### 3.3 Pantalla interior (dos paneles) [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+### 3.3 Pantalla interior (dos paneles) [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 La barra lateral es la forma ancha de los controles de §3.2: con dos paneles **no** se muestran la cápsula, los círculos de Filtros y Configuración ni el menú «Más» (D11). El layout se elige por el tamaño de la ventana (`PaneLayout`, 600 x 600 dp, ADR-195), no por el modelo del teléfono, así que funciona en pantalla dividida.
 
 - **Barra lateral flotante:** el panel de navegación es un panel de vidrio con un margen de unos 8–12 dp a su alrededor, esquinas redondeadas y el material de §4.2. **Nada flota encima de ella**: ni burbujas, ni el «+», ni un menú. Conserva la proporción 1/3 – 2/3 (ADR-091) y sus secciones de hoy (Pantallas, Tags, Fechas y Archivos recientes, [14](14-foldable-layout.md) §3.4).
@@ -98,7 +98,7 @@ La barra lateral es la forma ancha de los controles de §3.2: con dos paneles **
 - **Pantalla interior:** la barra lateral va a la derecha como hoy (ADR-188) y el «+» abajo a la izquierda del panel de contenido (ADR-211 Q2).
 - Nada más cambia de lado (ADR-191). El lado se pasa como parámetro, nunca por `CompositionLocal` ni por dirección de layout.
 
-### 3.8 Lo que no cambia [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+### 3.8 Lo que no cambia [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 - La lógica de los tags del filtro, la agrupación y la fila de chips con «Quitar filtro» ([09](09-tags.md), ADR-174); el filtro gana la **parte del día** en las dos formas, la hoja y el filtro en línea (D-04, ADR-264), y la fila de chips y «Quitar filtro» pasan a cubrir día y tags (C-1); la configuración y su contenido ([15](15-settings.md)); la creación desde «+» ([07](07-create-entries.md)).
 - Los swipes de fila (migrar a la derecha, cancelar a la izquierda), el tap en el círculo y en el texto ([06](06-task-actions.md)).
 - La integridad del archivo: ningún control de este spec escribe en el archivo; solo navegan o abren las superficies de siempre ([03](03-markdown-format.md), [04](04-file-sync.md)).
@@ -180,7 +180,7 @@ Tokens y valores en [01-design.md](01-design.md); este spec no los duplica.
 | Archivo de solo lectura | §3.8. |
 | Primer uso, sin permiso, archivo no encontrado o error de lectura | Como hoy: la tarjeta de estado ocupa la pantalla (ADR-177, ADR-201). |
 
-## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16]
 - [x] Pantalla exterior: una cápsula vertical con Pendientes, Notas, Terminadas y Más, con un divisor fino entre Terminadas y Más (ADR-247), sin el botón ≡; Filtros y Configuración en círculos separados de 52 dp arriba a la derecha, arriba del todo y a la altura del título (ADR-250), con un hueco visible; el «+» separado debajo de la cápsula; la cápsula y los círculos a 18 dp del borde, con su eje alineado con el del «+» (ADR-234). (ShellLayoutTest.theCirclesAre52dpTwelveDpApartEighteenDpFromTheEndEdgeAndStartLevelWithTheTitle, theCapsuleIsEighteenDpFromTheEndEdgeTwelveDpAboveThePlusAndThereIsNoPantallasButton y opensOnPendientesWithTheCirclesUnderTheTitleAndTheCapsuleAboveTheAddButton; NavCapsuleTest.theCapsuleIs52By208dpWithFourTabSegmentsOf52dpInOrder; CapsuleNameTest.aThinDividerPartsMasFromTheSectionsAndTheCapsuleKeepsItsSize; LeftHandedTest.rightHandedTheCapsuleTheCirclesAndThePlusShareTheirAxis; los círculos arriba del todo, vistos en el Fold el 2026-12-12 (ADR-250))
 - [x] En una ventana de un panel demasiado baja para que quepan sin solaparse, los círculos de Configuración y Filtros van justo encima de la cápsula, en la misma columna y con los mismos huecos; con una altura normal siguen arriba; si ni la columna apilada cabe sin solaparse (por debajo de unos 470 dp), los círculos se ocultan, solo quedan la cápsula y el «+», y vuelven al crecer la ventana (ADR-232). (ControlsPlacementTest (10 casos); ShellLayoutTest.inAShortWindowTheCirclesSitJustAboveTheCapsuleEighteenDpFromTheEndEdge, inAShortWindowTheCirclesHideAndReturnWithTheBottomStack y inAWindowTooShortForTheStackedColumnTheCirclesHideAndTheCapsuleAndThePlusStay)
 - [x] El botón del filtro se llama «Filtros» y el indicador de filtro activo está en el círculo Filtros (y, en la barra lateral, en el encabezado «Filtros»). (FilterUiTest.filteringPendientesByATagShowsItsRowsAndAChildInheritingItAndMarksTheFiltrosCircle; InlineFilterTest.includingATagInlineAppliesAtOnceMarksTheRowAndGivesTheFilterOfTheSheet; NavRemovalTest.noControlIsAnnouncedAsTheOldRailButtons)
@@ -271,5 +271,5 @@ Petición del usuario del 2026-12-11 («Ajustes a la vista principal», puntos 1
 - **«Más» separado:** divisor fino antes de «···»; la píldora nunca se posa sobre él salvo con Migradas, Canceladas o el ritual (§3.2). El menú que nace del botón ya existía ([18](18-morph-transitions.md)).
 
 ## 9. Estado
-- **Estado:** Implementado (fase 5.1, 2026-12-12; aprobado el 2026-12-08); los cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar
-- **Última actualización:** 2026-12-15
+- **Estado:** Implementado (fase 5.1, 2026-12-12; aprobado el 2026-12-08); los cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16
+- **Última actualización:** 2026-12-16
