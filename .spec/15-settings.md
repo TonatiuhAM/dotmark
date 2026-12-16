@@ -96,7 +96,7 @@ Pedido por el usuario el 2026-12-11 para esta fase, con una imagen de cómo se v
 
 ## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - [x] Se accede desde el círculo de Configuración o el engrane ([17](17-navigation.md); antes, el riel).
-- [ ] Están todas las opciones de la tabla, con sus valores por defecto; la opción de notas se llama «Mostrar las notas de hoy en Pendientes» y solo activa o desactiva el bloque «Notas de hoy» de Pendientes; su valor guardado y su valor por defecto no cambian (D-08, D-11; fase 06.1).
+- [x] Están todas las opciones de la tabla, con sus valores por defecto; la opción de notas se llama «Mostrar las notas de hoy en Pendientes» y solo activa o desactiva el bloque «Notas de hoy» de Pendientes; su valor guardado y su valor por defecto no cambian (D-08, D-11; fase 06.1).
 - [x] Los cambios se aplican al momento y persisten entre sesiones.
 - [ ] Los cambios de notificaciones las reprograman.
 - [x] Los recientes muestran el nombre del archivo y, si dos se llaman igual, también su carpeta (ADR-209).
