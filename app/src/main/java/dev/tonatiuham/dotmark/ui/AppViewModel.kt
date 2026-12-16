@@ -1195,7 +1195,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     private suspend fun showTask(model: JournalModel, key: String) {
         val showNotes = container.preferences.settings().first().showNotes
-        val today = container.clock.today()
+        // The date on screen may be an older one when the widget opens the app: both must read the same.
+        refreshToday()
+        val today = _today.value
         val pending = Projections.forScreen(ListScreen.PENDIENTES, model, ListOptions(showNotes = showNotes, today = today))
         val found = pending.rows.any { it.key == key }
         val home = Screen.Home.viewKey

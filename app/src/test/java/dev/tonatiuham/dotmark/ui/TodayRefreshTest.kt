@@ -225,6 +225,27 @@ class TodayRefreshTest {
         assertEquals("then one wait of a whole day, not a loop", 1, calls)
     }
 
+    /** The wait does not count the time the phone sleeps (code review WR-01), so a return to the app measures it again. */
+    @Test
+    fun theMidnightIsNotMissedWhenThePhoneSleptSinceTheWaitBegan() {
+        var now = ZonedDateTime.of(2026, 12, 15, 9, 0, 0, 0, madrid)
+        var calls = 0
+        rule.setContent { DayChangeEffect({ calls++ }, now = { now }) }
+        rule.waitForIdle()
+
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        rule.waitForIdle()
+        now = ZonedDateTime.of(2026, 12, 15, 23, 59, 50, 0, madrid)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        assertEquals("not midnight yet", 0, calls)
+        rule.mainClock.autoAdvance = false
+        now = ZonedDateTime.of(2026, 12, 16, 0, 0, 0, 0, madrid)
+        rule.mainClock.advanceTimeBy(11_000)
+
+        assertEquals("midnight passes ten seconds after the return", 1, calls)
+    }
+
     @Test
     fun anAppLeftIdleWithTheEffectRunningDoesNotKeepTheTestsFromGoingIdle() {
         val start = ZonedDateTime.of(2026, 12, 15, 12, 0, 0, 0, madrid)
