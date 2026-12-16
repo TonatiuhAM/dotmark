@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
+import dev.tonatiuham.dotmark.domain.projection.dayFilterFromText
+import dev.tonatiuham.dotmark.domain.projection.dayFilterToText
 import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.layout.ThumbSide
@@ -59,6 +62,10 @@ private val FilterMaxWidth = 320.dp
  * starts again, and [onReopen] puts back the one that is closing. The options are the shared [FilterOptions] and every
  * choice follows the rules of [FilterSelection], the same ones as the inline filter of the sidebar (spec 17 section 3.3,
  * ADR-224).
+ *
+ * With [showDays] the sheet also offers the day part, first (ADR-264 P-2), and [days] is the day the selection starts from;
+ * [onApply] then reports it with the tags and the group mode, null when no day is chosen. The day is part of the draft, so a
+ * fold keeps it. A list shows it, a day opened from «Fechas» does not (D-20).
  */
 @Composable
 fun TagFilterSheet(
@@ -66,15 +73,17 @@ fun TagFilterSheet(
     current: TagFilter,
     grouped: Boolean,
     tagColor: (String) -> Color,
-    onApply: (TagFilter, Boolean) -> Unit,
+    onApply: (TagFilter, DayFilter?, Boolean) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
     thumbSide: ThumbSide = ThumbSide.End,
     id: Long = 0,
     onReopen: () -> Unit = {},
+    days: DayFilter? = null,
+    showDays: Boolean = false,
 ) {
-    val draft = key(id) { rememberDraft(FilterSelection.from(current, grouped)) }
+    val draft = key(id) { rememberDraft(FilterSelection.from(current, grouped, days.takeIf { showDays })) }
     var selection by draft
     val anchor = rememberMorphAnchor(MorphKey.Filter, visible, thumbSide, FilterMaxWidth)
     MorphSurface(
@@ -96,13 +105,18 @@ fun TagFilterSheet(
                 includeTagPrefix = FILTER_INCLUDE_TAG_PREFIX,
                 excludeTagPrefix = FILTER_EXCLUDE_TAG_PREFIX,
                 groupTag = FILTER_GROUP_TAG,
+                dayBlock = if (showDays) {
+                    { DayFilterBlock(selection.days, { selection = selection.chooseDay(it) }, FILTER_DAY_TAG_PREFIX) }
+                } else {
+                    null
+                },
             )
             ConfirmButton(
                 label = APPLY_FILTER_LABEL,
                 enabled = true,
                 // Reads the saved selection itself, so a tap right after a choice applies that choice.
-                onClick = { onApply(draft.value.toFilter(available), draft.value.grouped) },
-                modifier = Modifier.morphOption(FILTER_BLOCKS).padding(top = Spacing.lg),
+                onClick = { onApply(draft.value.toFilter(available), draft.value.days.takeIf { showDays }, draft.value.grouped) },
+                modifier = Modifier.morphOption(if (showDays) FILTER_BLOCKS + 1 else FILTER_BLOCKS).padding(top = Spacing.lg),
                 buttonModifier = Modifier.testTag(FILTER_APPLY_TAG),
             )
         }
@@ -115,9 +129,13 @@ private fun rememberDraft(start: FilterSelection): MutableState<FilterSelection>
     rememberSaveable(stateSaver = SelectionSaver) { mutableStateOf(start) }
 
 private val SelectionSaver = listSaver<FilterSelection, Any>(
-    save = { listOf(ArrayList(it.included), ArrayList(it.excluded), it.combiner.name, it.grouped) },
-    restore = { (included, excluded, combiner, grouped) ->
-        FilterSelection(tags(included), tags(excluded), Combiner.valueOf(combiner as String), grouped as Boolean)
+    // The day is saved as its text, "" for none: a saver holds strings and numbers only (ADR-264 T-06.1-05).
+    save = { listOf(ArrayList(it.included), ArrayList(it.excluded), it.combiner.name, it.grouped, it.days?.let(::dayFilterToText) ?: "") },
+    restore = { (included, excluded, combiner, grouped, days) ->
+        FilterSelection(
+            tags(included), tags(excluded), Combiner.valueOf(combiner as String), grouped as Boolean,
+            dayFilterFromText(days as String),
+        )
     },
 )
 

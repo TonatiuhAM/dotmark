@@ -163,6 +163,11 @@ class ArchitectureGuardTest {
         "sheets/TagField.kt" to Motion("the pills as they change order", "animateItem" to 1),
         "lists/EntryList.kt" to Motion("the rows as they change place", "animateItem" to 2),
         "lists/HomeBlocks.kt" to Motion("the headers of the home blocks as the rows change place", "animateItem" to 3),
+        "lists/DayRows.kt" to Motion("the headings of the days as the rows change place (ADR-264 P-1)", "animateItem" to 1),
+        "filter/DayFilterBlock.kt" to Motion(
+            "the fill and the text of a shortcut chip of the day filter, which cross-fade (ADR-264 P-12)",
+            "animateColorAsState" to 2,
+        ),
         "lists/RowHighlight.kt" to Motion("the highlight of a task opened from the widget", "Animatable" to 1),
         "nav/SectionCapsule.kt" to Motion("a drag on the capsule", "animateFloatAsState" to 1),
         "nav/SectionIndicatorState.kt" to Motion("the pill of the section", "Animatable" to 2),

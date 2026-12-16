@@ -18,6 +18,8 @@ import dev.tonatiuham.dotmark.domain.HeadingFixPreview
 import dev.tonatiuham.dotmark.domain.UndoKind
 import dev.tonatiuham.dotmark.domain.entryInputProblem
 import dev.tonatiuham.dotmark.domain.UseCaseResult
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
+import dev.tonatiuham.dotmark.domain.projection.DaySection
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.FormatProblem
 import dev.tonatiuham.dotmark.domain.projection.FormatProblemList
@@ -28,6 +30,8 @@ import dev.tonatiuham.dotmark.domain.projection.MonthGroup
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.domain.projection.Projections
+import dev.tonatiuham.dotmark.domain.projection.applyDayFilter
+import dev.tonatiuham.dotmark.domain.projection.daySections
 import dev.tonatiuham.dotmark.domain.projection.daysWithEntries
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.projection.originalDateLabel
@@ -224,6 +228,14 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         settings.lastRitualDate == container.clock.today()
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    private val _today = MutableStateFlow(container.clock.today())
+
+    /**
+     * The date the lists are read against: the day headings, the shortcuts of the day filter (ADR-264 R-3). It is the date on
+     * which this view model was made until a later plan makes it follow the date (midnight, a return to the app).
+     */
+    val today: StateFlow<LocalDate> = _today.asStateFlow()
+
     private val _overrides = MutableStateFlow<Map<String, RowOverride>>(emptyMap())
 
     /**
@@ -371,9 +383,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * follows the stored "Mostrar notas en las listas" setting. The projection, the filter and the grouping all run off
      * the main thread (T-04-19, T-04-27), never in composition.
      */
-    val content: StateFlow<ScreenContent?> = combine(projection, _overrides, _views) { projected, overrides, views ->
+    val content: StateFlow<ScreenContent?> = combine(projection, _overrides, _views, _today) { projected, overrides, views, today ->
         projected?.let { (screen, list) ->
-            screenContent(applyOverrides(list, overrides, staysOn(screen.viewKey)), views.getValue(screen.viewKey), screen)
+            screenContent(applyOverrides(list, overrides, staysOn(screen.viewKey)), views.getValue(screen.viewKey), screen, today)
         }
     }
         .flowOn(Dispatchers.Default)
@@ -423,10 +435,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         },
         _overrides,
         _views,
-    ) { lists, overrides, views ->
+        _today,
+    ) { lists, overrides, views, today ->
         lists?.let { (list, recentDone) ->
             val key = Screen.Home.viewKey
-            val content = screenContent(applyOverrides(list, overrides, staysOn(key)), views.getValue(key), Screen.Home)
+            val content = screenContent(applyOverrides(list, overrides, staysOn(key)), views.getValue(key), Screen.Home, today)
             content to recentDoneOf(recentDone, overrides, views)
         }
     }
@@ -559,7 +572,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** The date label under an entry (ADR-147): the heading text, with the year only when it is not this year's. */
-    fun dateLabel(date: LocalDate): String = originalDateLabel(date, container.clock.today())
+    fun dateLabel(date: LocalDate): String = originalDateLabel(date, _today.value)
 
     /** "Ver todas" of the recent-done block opens Terminadas (VIEW-03). */
     fun showAll() = navigate(Screen.Entries(ListScreen.TERMINADAS))
@@ -622,18 +635,33 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun applyView(filter: TagFilter, grouped: Boolean) {
         val key = currentViewKey() ?: return
+        applyView(filter, _views.value.getValue(key).days, grouped)
+    }
+
+    /**
+     * [applyView] with the day too (ADR-264 D-05, D-16): the three parts of the screen's view are set together. The day
+     * view that "Fechas" opens never holds a day (D-20), whatever is passed.
+     */
+    fun applyView(filter: TagFilter, days: DayFilter?, grouped: Boolean) {
+        val key = currentViewKey() ?: return
         val available = currentModel()?.let { availableTags(it).toSet() }
         val kept = if (available != null) filter.prunedTo(available) else filter
-        _views.update { it + (key to ScreenView(kept, grouped)) }
+        _views.update { it + (key to ScreenView(kept, grouped, days.takeUnless { key == ViewKey.OfDay })) }
         forgetPanelTag(key)
         dismissed = null
         _filterSheet.value = null
     }
 
-    /** "Quitar filtro": removes the filter of the current screen. The group mode is left as it is. */
+    /** The day chip of the chip row: removes only the day of the current screen; the tags and the group mode stay (D-17). */
+    fun removeDayFilter() {
+        val key = currentViewKey() ?: return
+        _views.update { it + (key to it.getValue(key).copy(days = null)) }
+    }
+
+    /** "Quitar filtro": removes the day and the tags of the current screen. The group mode is left as it is (D-17). */
     fun clearFilter() {
         val key = currentViewKey() ?: return
-        _views.update { it + (key to it.getValue(key).copy(filter = TagFilter())) }
+        _views.update { it + (key to it.getValue(key).copy(filter = TagFilter(), days = null)) }
         forgetPanelTag(key)
     }
 
@@ -1518,17 +1546,22 @@ class HeadingFix(val model: JournalModel, val index: Int, val preview: HeadingFi
 class FixAll(val model: JournalModel, val batch: FixBatch)
 
 /**
- * The tag filter and the group mode of one entry screen (spec 09 sections 3.3 and 3.4). The default is no filter and the
- * group mode off, which is what every screen starts with.
+ * The filter of one entry screen (spec 09 sections 3.3 and 3.4): the tag filter, the group mode and the day ([days], ADR-264
+ * D-05, a part of its own that is never inside the tag filter). The default is no filter and the group mode off, which is
+ * what every screen starts with.
  */
-data class ScreenView(val filter: TagFilter = TagFilter(), val grouped: Boolean = false)
+data class ScreenView(val filter: TagFilter = TagFilter(), val grouped: Boolean = false, val days: DayFilter? = null) {
+    /** Whether the view narrows its list: tags are chosen or a day is (ADR-264 D-17); the group mode only arranges it. */
+    val isActive: Boolean get() = filter.isActive || days != null
+}
 
 /**
  * What an entry screen shows once its [ScreenView] is applied: [list] is the projection after the filter, [sections] are
  * its groups when the group mode is on (otherwise null) and [filteredEmpty] tells that the screen has entries but none
- * meets the filter. [screen] is the one it is of and [view] the one it was made with (null for one that was not made from a
- * view), so a screen can tell its rows already follow a view that has just changed. A class, not a data class: equality is
- * identity, so comparing contents never walks the rows.
+ * meets the filter. [daySections] are the rows of [list] by day when the list is one of those read by day and the group mode
+ * is off (ADR-264 D-03, D-14), otherwise null; [today] is the date they were made against. [screen] is the one it is of and
+ * [view] the one it was made with (null for one that was not made from a view), so a screen can tell its rows already follow
+ * a view that has just changed. A class, not a data class: equality is identity, so comparing contents never walks the rows.
  */
 class ScreenContent(
     val list: ProjectedList,
@@ -1536,6 +1569,8 @@ class ScreenContent(
     val filteredEmpty: Boolean,
     val screen: Screen.Listing? = null,
     val view: ScreenView? = null,
+    val today: LocalDate? = null,
+    val daySections: List<DaySection>? = null,
 )
 
 /** The days of the "Fechas" calendar ([months], newest first) and the [path] of the file they were computed from. */
@@ -1544,16 +1579,32 @@ data class DatesIndex(val path: String?, val months: List<MonthGroup>)
 /** The open filter sheet: [id] is unique per opening and [key] is the view (a list or the day slot) it filters. */
 data class FilterSheetState(val id: Long, val key: ViewKey)
 
-/** Applies [view] to [unfiltered], the rows of [screen]: the filter, pruned to the tags of the file, then the grouping when it is on. */
-internal fun screenContent(unfiltered: ProjectedList, view: ScreenView, screen: Screen.Listing): ScreenContent {
-    if (!view.filter.isActive && !view.grouped) return ScreenContent(unfiltered, null, filteredEmpty = false, screen, view)
+/**
+ * Applies [view] to [unfiltered], the rows of [screen]: the day (against [today]), then the tag filter, pruned to the tags of
+ * the file, then the grouping when it is on (ADR-264 D-05, D-14). The day view of "Fechas" has no day filter (D-20). Without
+ * the group mode, the lists that are read by day get their [ScreenContent.daySections].
+ */
+internal fun screenContent(unfiltered: ProjectedList, view: ScreenView, screen: Screen.Listing, today: LocalDate): ScreenContent {
+    if (!view.isActive && !view.grouped) {
+        return ScreenContent(unfiltered, null, filteredEmpty = false, screen, view, today, daySectionsOf(unfiltered, screen))
+    }
     val available = availableTags(unfiltered.model)
     val filter = view.filter.prunedTo(available.toSet())
-    val filtered = applyFilter(unfiltered, filter)
+    val days = view.days.takeIf { screen is Screen.Entries }
+    val filtered = applyFilter(applyDayFilter(unfiltered, days, today), filter)
     val sections = if (view.grouped) groupByTag(filtered, available) else null
-    val filteredEmpty = filter.isActive && unfiltered.rows.isNotEmpty() && filtered.rows.isEmpty()
-    return ScreenContent(filtered, sections, filteredEmpty, screen, view)
+    val daySections = if (view.grouped) null else daySectionsOf(filtered, screen)
+    val filteredEmpty = (filter.isActive || days != null) && unfiltered.rows.isNotEmpty() && filtered.rows.isEmpty()
+    return ScreenContent(filtered, sections, filteredEmpty, screen, view, today, daySections)
 }
+
+/** The lists that are read by day (ADR-264 D-03). Pendientes, the day view and the home blocks are not. */
+private fun readByDay(screen: Screen.Listing): Boolean =
+    screen is Screen.Entries && screen.list == ListScreen.TERMINADAS
+
+/** [list] by day when [screen] is read by day, otherwise null (nothing to draw as sections). */
+private fun daySectionsOf(list: ProjectedList, screen: Screen.Listing): List<DaySection>? =
+    if (readByDay(screen)) daySections(list) else null
 
 /** [list] with only the rows that meet [filter] (pruned to the tags of the file); an inactive filter returns [list]. */
 internal fun filteredBy(list: ProjectedList, filter: TagFilter): ProjectedList =

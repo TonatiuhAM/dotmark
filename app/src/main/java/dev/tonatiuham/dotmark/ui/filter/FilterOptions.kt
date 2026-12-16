@@ -31,7 +31,10 @@ import dev.tonatiuham.dotmark.ui.morph.morphOption
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 
-/** How many options [FilterOptions] is for the surface that shows it ([morphOption]). */
+/**
+ * How many tag options [FilterOptions] is for the surface that shows it ([morphOption]). When the day block is drawn it is
+ * the first option and these move one place, so the button of the sheet takes [FILTER_BLOCKS] plus one then.
+ */
 internal const val FILTER_BLOCKS = 4
 
 /** The 48 dp touch target of every control of the filter (spec 01 section 6). */
@@ -44,7 +47,10 @@ private val Target = 48.dp
  * [onChange] as the next selection, built by the shared rules of [FilterSelection]. The filter sheet keeps the selection
  * until "Aplicar filtro", and its blocks appear one after another in it ([morphOption]); the inline filter of the sidebar applies each one at once (spec 17 section 3.3, ADR-224).
  * [includeTagPrefix], [excludeTagPrefix] and [groupTag] are the test tags of each copy, so the sheet and the inline filter
- * can be on screen together. With no [available] tags the two areas are empty, with no text (ADR-174).
+ * can be on screen together. With no [available] tags the two areas are empty, with no text (ADR-174). [dayBlock], when it is
+ * not null, is the «Día» block (ADR-264 P-2): it is drawn first, as the first option, and the four blocks of the tags move
+ * to the options 1 to 4 with «Incluir» 16 dp below it; null (the inline filter, until it has the day) leaves everything as
+ * it was.
  */
 @Composable
 internal fun FilterOptions(
@@ -56,18 +62,22 @@ internal fun FilterOptions(
     excludeTagPrefix: String,
     groupTag: String,
     modifier: Modifier = Modifier,
+    dayBlock: (@Composable () -> Unit)? = null,
 ) {
+    // The options are numbered from the first one drawn: the day block moves the tags' four one place down.
+    val first = if (dayBlock != null) 1 else 0
     Column(modifier.fillMaxWidth()) {
-        Column(Modifier.morphOption(0)) {
+        if (dayBlock != null) Column(Modifier.morphOption(0)) { dayBlock() }
+        Column(Modifier.morphOption(first).then(if (dayBlock != null) Modifier.padding(top = Spacing.lg) else Modifier)) {
             AreaLabel(LABEL_INCLUDE)
             TagChoices(available, selection.included, tagColor, includeTagPrefix) { onChange(selection.toggleInclude(it)) }
         }
-        CombinerChoice(selection.combiner, Modifier.morphOption(1), onChange = { onChange(selection.withCombiner(it)) })
-        Column(Modifier.morphOption(2).padding(top = Spacing.lg)) {
+        CombinerChoice(selection.combiner, Modifier.morphOption(first + 1), onChange = { onChange(selection.withCombiner(it)) })
+        Column(Modifier.morphOption(first + 2).padding(top = Spacing.lg)) {
             AreaLabel(LABEL_EXCLUDE)
             TagChoices(available, selection.excluded, tagColor, excludeTagPrefix) { onChange(selection.toggleExclude(it)) }
         }
-        GroupSwitch(selection.grouped, groupTag, Modifier.morphOption(3), onChange = { onChange(selection.withGrouped(it)) })
+        GroupSwitch(selection.grouped, groupTag, Modifier.morphOption(first + 3), onChange = { onChange(selection.withGrouped(it)) })
     }
 }
 

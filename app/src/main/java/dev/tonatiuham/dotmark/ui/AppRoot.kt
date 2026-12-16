@@ -40,9 +40,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.tonatiuham.dotmark.data.RepositoryState
 import dev.tonatiuham.dotmark.domain.projection.ProblemKind
+import dev.tonatiuham.dotmark.domain.projection.DaySection
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.HomeBlocks
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
+import dev.tonatiuham.dotmark.domain.projection.dayFilterLabel
 import dev.tonatiuham.dotmark.domain.projection.homeBlocks
 import dev.tonatiuham.dotmark.domain.projection.RowKind
 import dev.tonatiuham.dotmark.domain.tags.TagSection
@@ -70,6 +72,7 @@ import dev.tonatiuham.dotmark.ui.layout.rememberPaneLayout
 import dev.tonatiuham.dotmark.ui.layout.sectionTransform
 import dev.tonatiuham.dotmark.ui.layout.thumbSideOf
 import dev.tonatiuham.dotmark.ui.lists.TaskOptionsMenu
+import dev.tonatiuham.dotmark.ui.lists.dayRows
 import dev.tonatiuham.dotmark.ui.lists.emptyStateItem
 import dev.tonatiuham.dotmark.ui.lists.entryRows
 import dev.tonatiuham.dotmark.ui.lists.filterEmptyStateItem
@@ -127,6 +130,7 @@ import dev.tonatiuham.dotmark.ui.sheets.MalformedFixSheet
 import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import dev.tonatiuham.dotmark.ui.theme.color
+import java.time.LocalDate
 
 /** Accessibility label of the loading indicator; it has no visible text (UI-SPEC "Copywriting Contract"). */
 internal const val DESCRIPTION_LOADING = "Cargando"
@@ -268,6 +272,7 @@ private fun ContentHost(
     val reduceMotion = LocalReduceMotion.current
     val transform = sectionTransform()
     val host = LocalMorphHost.current
+    val today by viewModel.today.collectAsStateWithLifecycle()
     // The last content that was not null: while there is no list on screen nothing is projected, and once there is one again
     // its projection takes a while off the main thread. Meanwhile the frame shows the last rows it had instead of nothing.
     val heldContent = remember { Last<ScreenContent>() }
@@ -302,7 +307,10 @@ private fun ContentHost(
                             // Loaded and reloading reach the one entry frame below, so a reload never re-creates it and the
                             // loading bar stays in the frame's overlay, never inside the sliding list.
                             val loading = state == RepositoryState.Loading
-                            val previous = lastContent?.let { ScreenContent(it, null, filteredEmpty = false) }
+                            // The rows it kept while the file reloads: with their headings, when it kept them (ADR-264, spec 01 section 9).
+                            val previous = lastContent?.let { list ->
+                                heldContent.value?.takeIf { it.list === list } ?: ScreenContent(list, null, filteredEmpty = false, today = today)
+                            }
                             val shownContent = if (loading) previous else content ?: heldContent.value ?: previous
                             if (shown == Screen.Ritual) {
                                 RitualHost(viewModel, thumbSide)
@@ -311,6 +319,7 @@ private fun ContentHost(
                                     viewModel, shown, shownContent.list, if (loading) null else recentDone ?: heldRecentDone.value, menuOpen,
                                     loading = loading, sections = shownContent.sections, filteredEmpty = shownContent.filteredEmpty,
                                     thumbSide = thumbSide, form = form, indicator = indicator,
+                                    daySections = shownContent.daySections, today = shownContent.today ?: today,
                                 )
                             } else if (loading) {
                                 LoadingBar(Modifier.statusBarsPadding())
@@ -494,7 +503,8 @@ private fun LoadingBar(modifier: Modifier = Modifier) {
  * One entry screen in the shell: the banners in the top slot, the title, the chip row of an active filter, then the rows
  * (or the empty state, or the empty-by-filter state) and, on Pendientes, the recent-done block with "Ver todas".
  * [list] is the projection after the screen's filter; [sections], when not null, are its groups (group-by-tag mode) and
- * are shown instead of the flat rows; [filteredEmpty] says the screen has entries but none meets the filter. [loading]
+ * are shown instead of the flat rows; [daySections], when not null, are the rows by day (ADR-264 D-03) with their headings
+ * made against [today]; [filteredEmpty] says the screen has entries but none meets the filter. [loading]
  * adds the progress bar over the rows of [list], which are then the previous content. [recentDone] is null on every
  * screen but Pendientes. [indicator] is the pill state AppRoot hoists for the capsule; a screen composed on its own (a
  * test) derives one from [screen].
@@ -512,6 +522,8 @@ internal fun EntriesScreen(
     thumbSide: ThumbSide = ThumbSide.End,
     form: NavForm = NavForm.ONE_PANE,
     indicator: SectionIndicatorState = rememberSectionIndicatorState(screen, form),
+    daySections: List<DaySection>? = null,
+    today: LocalDate = viewModel.today.value,
 ) {
     val conflictFiles by viewModel.conflictFiles.collectAsStateWithLifecycle()
     val formatProblems by viewModel.formatProblems.collectAsStateWithLifecycle()
@@ -532,7 +544,7 @@ internal fun EntriesScreen(
     val editReturn = rememberEditReturn(viewModel)
     val grown = rememberGrownDay(viewModel, screen)
     val home = rememberHomeUnderDay(viewModel, screen, recentDone)
-    val fresh = if (screen == Screen.Home && home != null) home else EntriesSection(screen, list, sections, filteredEmpty, view, recentDone)
+    val fresh = if (screen == Screen.Home && home != null) home else EntriesSection(screen, list, sections, filteredEmpty, view, recentDone, today, daySections)
     // Everything the rows read, fixed for this section: the list that slides out keeps showing its own snapshot, and so does
     // the one an edit panel goes back to until it is known where (spec 18 section 3.3).
     val section = editReturn.sectionFor(fresh, editTarget, busy)
@@ -585,7 +597,7 @@ internal fun EntriesScreen(
                 is Screen.Day -> viewModel.dateLabel(shownScreen.date)
             }
         },
-        filterActive = view.filter.isActive,
+        filterActive = view.isActive,
         indicator = indicator,
         onSection = { viewModel.navigate(Screen.Entries(it)) },
         onMore = viewModel::openMenu,
@@ -608,7 +620,7 @@ internal fun EntriesScreen(
         // on the row it shows, with the list it belongs to (T-05.1-06).
         list = { shown ->
             val shownList = shown.list
-            if (shown.view.filter.isActive) {
+            if (shown.view.isActive) {
                 item(key = "active-filter", contentType = "active-filter") {
                     ActiveFilterRow(
                         filter = shown.view.filter,
@@ -616,6 +628,8 @@ internal fun EntriesScreen(
                         onChange = { viewModel.applyView(it, shown.view.grouped) },
                         onClear = viewModel::clearFilter,
                         modifier = Modifier.listInset(inset),
+                        dayLabel = shown.view.days?.let { dayFilterLabel(it, shown.today) },
+                        onRemoveDay = viewModel::removeDayFilter,
                     )
                 }
             }
@@ -632,6 +646,20 @@ internal fun EntriesScreen(
                 groupedRows(
                     sections = shownSections,
                     dateLabel = viewModel::dateLabel,
+                    tagColor = tagColor,
+                    onCircleTap = { row -> viewModel.onCircleTap(shownList, row) },
+                    onSwipe = { row, action -> viewModel.onSwipe(shownList, row, action) },
+                    onBodyClick = { row -> viewModel.openEdit(shownList, row) },
+                    inset = inset,
+                    opens = shownScreen == screen,
+                    onLongPress = { row -> viewModel.openOptions(shownList, row) },
+                    fill = fill,
+                )
+            } else if (shown.daySections != null) {
+                // The lists read by day (ADR-264 D-03): a heading for each day and its cards, with no date of their own.
+                dayRows(
+                    sections = shown.daySections,
+                    today = shown.today,
                     tagColor = tagColor,
                     onCircleTap = { row -> viewModel.onCircleTap(shownList, row) },
                     onSwipe = { row, action -> viewModel.onSwipe(shownList, row, action) },
@@ -757,7 +785,7 @@ internal fun widgetScrollRequest(section: EntriesSection, key: String): ListScro
     val row = list.rows.firstOrNull { it.key == key }
     if (section.filteredEmpty || row == null) return null
     var index = 1 // the screen title
-    if (section.view.filter.isActive) index++ // the chip row of the filter
+    if (section.view.isActive) index++ // the chip row of the filter
     val sections = section.sections
     if (sections != null) {
         for (group in sections) {
@@ -792,7 +820,9 @@ private fun rememberHomeUnderDay(viewModel: AppViewModel, screen: Screen.Listing
     val views by viewModel.views.collectAsStateWithLifecycle()
     val view = views.getValue(Screen.Home.viewKey)
     val fresh = remember(under, view) {
-        under?.let { (home, done) -> EntriesSection(Screen.Home, home.list, home.sections, home.filteredEmpty, view, done) }
+        under?.let { (home, done) ->
+            EntriesSection(Screen.Home, home.list, home.sections, home.filteredEmpty, view, done, home.today ?: viewModel.today.value, home.daySections)
+        }
     }
     val held = remember { Last<EntriesSection>() }
     if (fresh != null) held.value = fresh
@@ -803,8 +833,9 @@ private fun rememberHomeUnderDay(viewModel: AppViewModel, screen: Screen.Listing
 
 /**
  * The immutable snapshot of one entry section that [ListFrame] slides: the [screen], its rows after the filter ([list]),
- * its groups ([sections]), whether the filter left it empty, its own filter and group mode ([view]) and, on Pendientes,
- * the recent-done block. Identity equality on purpose: a new snapshot of the same screen re-composes the rows without a
+ * its groups ([sections]), whether the filter left it empty, its own filter, day and group mode ([view]) and, on Pendientes,
+ * the recent-done block. [daySections] are its rows by day, when it is one of the lists read by day, and [today] the date
+ * their headings were made against. Identity equality on purpose: a new snapshot of the same screen re-composes the rows without a
  * transition, and comparing the projections deeply on every frame would cost for nothing.
  */
 internal class EntriesSection(
@@ -814,6 +845,8 @@ internal class EntriesSection(
     val filteredEmpty: Boolean,
     val view: ScreenView,
     val recentDone: ProjectedList?,
+    val today: LocalDate,
+    val daySections: List<DaySection>? = null,
 ) {
     /** The home's [list] in its blocks (spec 05 section 3.1.1), split once per snapshot and only where it is shown. */
     val blocks: HomeBlocks by lazy(LazyThreadSafetyMode.NONE) { homeBlocks(list) }
@@ -1114,7 +1147,10 @@ private fun Sheets(viewModel: AppViewModel, thumbSide: ThumbSide, editTarget: Ed
             current = view.filter,
             grouped = view.grouped,
             tagColor = { name -> tagAccent(name).color() },
-            onApply = viewModel::applyView,
+            // A day opened from «Fechas» has no day filter, only tags (ADR-264 D-20).
+            days = view.days,
+            showDays = state.key is ViewKey.OfList,
+            onApply = { filter, days, grouped -> viewModel.applyView(filter, days, grouped) },
             onDismiss = viewModel::closeFilter,
             visible = visible,
             thumbSide = thumbSide,

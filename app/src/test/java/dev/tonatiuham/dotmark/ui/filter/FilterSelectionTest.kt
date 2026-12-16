@@ -1,5 +1,6 @@
 package dev.tonatiuham.dotmark.ui.filter
 
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import org.junit.Assert.assertEquals
@@ -54,6 +55,36 @@ class FilterSelectionTest {
         assertTrue(next.grouped)
         assertFalse(next.withGrouped(false).grouped)
         assertEquals(Combiner.AND, next.withCombiner(Combiner.AND).combiner)
+    }
+
+    @Test
+    fun choosingADaySetsItChoosingTheSameOneRemovesItAndAnotherOneReplacesIt() {
+        val chosen = FilterSelection().chooseDay(DayFilter.Yesterday)
+        assertEquals(DayFilter.Yesterday, chosen.days)
+
+        assertEquals(null, chosen.chooseDay(DayFilter.Yesterday).days)
+        assertEquals(DayFilter.LastSevenDays, chosen.chooseDay(DayFilter.LastSevenDays).days)
+    }
+
+    @Test
+    fun theDayAndTheTagsDoNotTouchEachOther() {
+        val start = FilterSelection(included = listOf("CASA"), excluded = listOf("PSICO"), combiner = Combiner.OR, grouped = true)
+
+        val withDay = start.chooseDay(DayFilter.Today)
+
+        assertEquals(start, withDay.copy(days = null))
+        assertEquals(DayFilter.Today, withDay.toggleInclude("AMIGOS").toggleExclude("CASA").withCombiner(Combiner.AND).withGrouped(false).days)
+        assertEquals(null, withDay.chooseDay(DayFilter.Today).copy(days = null).days)
+        assertEquals(start, withDay.chooseDay(DayFilter.Today))
+    }
+
+    @Test
+    fun fromTakesTheDayAndToFilterLeavesItOut() {
+        val selection = FilterSelection.from(TagFilter(setOf("CASA")), grouped = false, days = DayFilter.LastSevenDays)
+
+        assertEquals(DayFilter.LastSevenDays, selection.days)
+        assertEquals(TagFilter(setOf("CASA")), selection.toFilter(available))
+        assertEquals(null, FilterSelection.from(TagFilter(), grouped = false).days)
     }
 
     @Test

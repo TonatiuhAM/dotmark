@@ -13,12 +13,14 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.components.SectionHeader
 import dev.tonatiuham.dotmark.ui.filter.ACTIVE_FILTER_ROW_TAG
 import dev.tonatiuham.dotmark.ui.filter.ActiveFilterRow
 import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
+import dev.tonatiuham.dotmark.ui.filter.FILTER_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_EXCLUDE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_GROUP_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_INCLUDE_TAG_PREFIX
@@ -43,6 +45,7 @@ class TagFilterSheetTest {
     @get:Rule val rule = createComposeRule()
 
     private val applied = mutableListOf<Pair<TagFilter, Boolean>>()
+    private val appliedDays = mutableListOf<DayFilter?>()
     private val changed = mutableListOf<TagFilter>()
     private var cleared = 0
 
@@ -50,6 +53,8 @@ class TagFilterSheetTest {
         available: List<String> = listOf("CASA", "PSICO"),
         current: TagFilter = TagFilter(),
         grouped: Boolean = false,
+        days: DayFilter? = null,
+        showDays: Boolean = false,
     ) {
         rule.setContent {
             DotmarkTheme {
@@ -58,8 +63,13 @@ class TagFilterSheetTest {
                     current = current,
                     grouped = grouped,
                     tagColor = { Color.Magenta },
-                    onApply = { filter, group -> applied += filter to group },
+                    onApply = { filter, day, group ->
+                        applied += filter to group
+                        appliedDays += day
+                    },
                     onDismiss = {},
+                    days = days,
+                    showDays = showDays,
                 )
             }
         }
@@ -100,6 +110,53 @@ class TagFilterSheetTest {
         include("CASA").assertIsOff()
         exclude("CASA").assertIsOff()
         rule.onNodeWithTag(FILTER_GROUP_TAG).assertIsOff()
+    }
+
+    @Test
+    fun withShowDaysTheDiaBlockIsAboveIncluirAndWithoutItThereIsNoDiaText() {
+        showSheet(showDays = true)
+
+        val dia = rule.onNodeWithText("Día").fetchSemanticsNode().boundsInRoot.top
+        val incluir = rule.onNodeWithText("Incluir").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("«Día» is above «Incluir»", dia < incluir)
+        rule.onNodeWithText("Hoy").assertIsDisplayed()
+        rule.onNodeWithText("Ayer").assertIsDisplayed()
+        rule.onNodeWithText("Últimos 7 días").assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutShowDaysThereIsNoDiaBlock() {
+        showSheet(showDays = false)
+
+        rule.onNodeWithText("Día").assertDoesNotExist()
+        rule.onNodeWithText("Ayer").assertDoesNotExist()
+        rule.onNodeWithTag(FILTER_DAY_TAG_PREFIX + "yesterday").assertDoesNotExist()
+    }
+
+    @Test
+    fun choosingAShortcutAppliesNothingUntilAplicarFiltroWhichReportsTheDayWithTheTagsAndTheGroupMode() {
+        showSheet(showDays = true)
+
+        rule.onNodeWithText("Ayer").performClick()
+        include("CASA").performClick()
+        rule.onNodeWithTag(FILTER_GROUP_TAG).performClick()
+        assertTrue("nothing is applied yet", applied.isEmpty())
+        apply()
+
+        assertEquals(listOf(TagFilter(setOf("CASA")) to true), applied)
+        assertEquals(listOf<DayFilter?>(DayFilter.Yesterday), appliedDays)
+    }
+
+    @Test
+    fun theDayOfTheCurrentViewStartsSelectedAndATapOnItRemovesIt() {
+        showSheet(days = DayFilter.Today, showDays = true)
+
+        rule.onNodeWithText("Hoy").assertIsSelected()
+        rule.onNodeWithText("Ayer").assertIsNotSelected()
+        rule.onNodeWithText("Hoy").performClick()
+        apply()
+
+        assertEquals(listOf<DayFilter?>(null), appliedDays)
     }
 
     @Test

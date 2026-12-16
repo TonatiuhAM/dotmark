@@ -166,7 +166,7 @@ class PaneTitlesTest {
                     current = TagFilter(),
                     grouped = false,
                     tagColor = { Color.Magenta },
-                    onApply = { _, _ -> },
+                    onApply = { _, _, _ -> },
                     onDismiss = {},
                 )
             }

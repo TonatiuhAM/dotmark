@@ -346,7 +346,7 @@ class MorphAnchoredTest {
             )
         },
     ) { open ->
-        TagFilterSheet(listOf("CASA"), TagFilter(), false, { Color.White }, onApply = { _, _ -> }, onDismiss = {}, visible = open)
+        TagFilterSheet(listOf("CASA"), TagFilter(), false, { Color.White }, onApply = { _, _, _ -> }, onDismiss = {}, visible = open)
     }
 
     /** When, in milliseconds, what goes from 0 to 1 in [seen] is half seen, between one frame and the next. */
