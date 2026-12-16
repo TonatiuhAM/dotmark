@@ -14,6 +14,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
@@ -39,8 +40,17 @@ import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
+import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.components.SwipeAction
+import dev.tonatiuham.dotmark.ui.filter.ACTIVE_DAY_CHIP_TAG
 import dev.tonatiuham.dotmark.ui.filter.CLEAR_FILTER_TAG
+import dev.tonatiuham.dotmark.ui.filter.DAY_CALENDAR_TOGGLE_TAG
+import dev.tonatiuham.dotmark.ui.filter.DAY_RANGE_DAY_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.DAY_REMOVE_TAG
+import dev.tonatiuham.dotmark.ui.filter.FILTER_DAY_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.INLINE_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_EXCLUDE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_INCLUDE_TAG_PREFIX
@@ -67,6 +77,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -100,6 +111,10 @@ class NavIntegrityTest {
 
     private val today = LocalDate.of(2026, 12, 2)
     private val day1 = LocalDate.of(2026, 12, 1)
+    private val day0 = LocalDate.of(2026, 11, 30)
+
+    /** The date the app holds: [today] unless a case lets a night pass ([refreshToday]). */
+    private var clockToday: LocalDate = today
 
     private lateinit var file: File
     private lateinit var container: AppContainer
@@ -111,8 +126,11 @@ class NavIntegrityTest {
     /** The window width the composition sees; 0 keeps the one of the test window (as SectionCapsuleDragTest). */
     private var configWidthDp by mutableIntStateOf(0)
 
-    /** Tagged pending and done tasks, a plain task, a note, enough tasks to scroll, and today's heading with one task. */
-    private val journal = listOf("# 2026", "", dayHeading(day1)) +
+    /**
+     * A second day with an entry of every list (pending, done, migrated, cancelled and a note), then tagged pending and done
+     * tasks, a plain task, a note, enough tasks to scroll, and today's heading with one task.
+     */
+    private val journal = listOf("# 2026", "", dayHeading(day0), "- [ ] pendiente antes", "- [x] hecha antes", "- [>] migrada antes", "- [-] cancelada antes", "- nota antes", "", dayHeading(day1)) +
         listOf("- [ ] \$CASA: limpiar", "- [ ] \$TRABAJO: informe", "- [x] \$CASA: lavar", "- [x] \$TRABAJO: enviar", "- [ ] suelta", "- nota") +
         (1..30).map { "- [ ] tarea $it" } +
         listOf("", dayHeading(today), "- [ ] hoy")
@@ -125,7 +143,7 @@ class NavIntegrityTest {
         val preferences = InMemoryPreferencesStore()
         val repository = testRepository(prefs = preferences, watcher = FakeFileWatcher(), debounceMillis = 50)
         runBlocking { repository.setActiveFile(file.absolutePath) }
-        container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { today })
+        container = AppContainer(repository, preferences, PermissionChecker { true }, Clock { clockToday })
         viewModel = AppViewModel(container)
         rule.setContent {
             val base = LocalConfiguration.current
@@ -374,6 +392,236 @@ class NavIntegrityTest {
         assertJournalUnchanged("filtering inline and through the sheet")
 
         assertNothingWasWritten()
+    }
+
+    // ---- The day filter and the day sections (ADR-264): reading by day never touches the journal ----
+
+    private val allLists = listOf(ListScreen.PENDIENTES, ListScreen.NOTAS, ListScreen.TERMINADAS, ListScreen.MIGRADAS, ListScreen.CANCELADAS)
+
+    private fun showList(list: ListScreen) {
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(list)) }
+        waitFor { shown() == Screen.Entries(list) }
+        rule.waitForIdle()
+    }
+
+    private fun viewOf(list: ListScreen) = viewModel.views.value.getValue(ViewKey.OfList(list))
+
+    private fun openTheSheet() {
+        rule.onNodeWithContentDescription("Filtros").performClick()
+        waitFor { count(FILTER_APPLY_TAG) > 0 }
+    }
+
+    private fun applyTheSheet() {
+        rule.onNodeWithTag(FILTER_APPLY_TAG).performScrollTo().performClick()
+        waitFor { count(FILTER_APPLY_TAG) == 0 }
+    }
+
+    private fun inTheSheet(tag: String) = rule.onNodeWithTag(tag).performScrollTo().performClick()
+
+    private fun onePaneDayFlowsOf(list: ListScreen) {
+        val name = list.name
+        listOf("today" to DayFilter.Today, "yesterday" to DayFilter.Yesterday, "last7" to DayFilter.LastSevenDays).forEach { (id, days) ->
+            openTheSheet()
+            inTheSheet(FILTER_DAY_TAG_PREFIX + id)
+            applyTheSheet()
+            assertEquals(days, viewOf(list).days)
+            assertJournalUnchanged("$name: the shortcut $id")
+        }
+
+        // A range of the calendar: the first tap and the second one.
+        openTheSheet()
+        inTheSheet(FILTER_DAY_TAG_PREFIX + DAY_CALENDAR_TOGGLE_TAG)
+        waitFor { count(DAY_RANGE_DAY_TAG_PREFIX + day1) > 0 }
+        inTheSheet(DAY_RANGE_DAY_TAG_PREFIX + day1)
+        inTheSheet(DAY_RANGE_DAY_TAG_PREFIX + today)
+        applyTheSheet()
+        assertEquals(DayFilter.Range(day1, today), viewOf(list).days)
+        assertJournalUnchanged("$name: a range of the calendar")
+
+        // The day chip takes out only the day.
+        waitFor { count(ACTIVE_DAY_CHIP_TAG) == 1 }
+        tap(ACTIVE_DAY_CHIP_TAG)
+        waitFor { viewOf(list).days == null }
+        assertJournalUnchanged("$name: the day chip")
+
+        // «Quitar día» of the filter.
+        openTheSheet()
+        inTheSheet(FILTER_DAY_TAG_PREFIX + "yesterday")
+        applyTheSheet()
+        openTheSheet()
+        inTheSheet(FILTER_DAY_TAG_PREFIX + DAY_REMOVE_TAG)
+        applyTheSheet()
+        assertNull(viewOf(list).days)
+        assertJournalUnchanged("$name: «Quitar día»")
+
+        // A day with a tag, and «Quitar filtro» takes both.
+        openTheSheet()
+        inTheSheet(FILTER_DAY_TAG_PREFIX + "yesterday")
+        inTheSheet(FILTER_INCLUDE_TAG_PREFIX + "CASA")
+        applyTheSheet()
+        assertEquals(DayFilter.Yesterday, viewOf(list).days)
+        assertEquals(setOf("CASA"), viewOf(list).filter.included)
+        assertJournalUnchanged("$name: a day and a tag")
+        waitFor { count(CLEAR_FILTER_TAG) > 0 }
+        tap(CLEAR_FILTER_TAG)
+        waitFor { viewOf(list).days == null && !viewOf(list).filter.isActive }
+        assertJournalUnchanged("$name: «Quitar filtro»")
+    }
+
+    @Test
+    fun onePaneNoDayFilterChoiceOnAnyListChangesAByteOfTheJournal() {
+        launchOnePane()
+
+        allLists.forEach { list ->
+            showList(list)
+            assertJournalUnchanged("showing ${list.name} with its day sections")
+            onePaneDayFlowsOf(list)
+        }
+
+        assertNothingWasWritten()
+    }
+
+    private fun navList() = rule.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag(NAV_PANE_TAG)))
+
+    /** The node tagged [tag] of the sidebar, scrolled to as the panel is a lazy column. */
+    private fun inPanel(tag: String): SemanticsNodeInteraction {
+        navList().performScrollToNode(hasTestTag(tag))
+        rule.waitForIdle()
+        return rule.onNodeWithTag(tag)
+    }
+
+    private fun tapInPanel(tag: String) {
+        inPanel(tag).performClick()
+        rule.waitForIdle()
+    }
+
+    @Test
+    @Config(qualifiers = TALL_INNER)
+    fun twoPanesTheSidebarsDayFilterTheTagsAndBothCalendarsChangeNoByteAndGiveThePopoversResult() {
+        launch(PaneLayout.TWO)
+        waitFor { count(NAV_FILTERS_TAG) > 0 && count(NAV_TAG_TAG_PREFIX + "CASA") > 0 }
+        val list = ListScreen.TERMINADAS
+        tap(NAV_SCREEN_TAG_PREFIX + list.name)
+        assertEquals(Screen.Entries(list), shown())
+
+        tapInPanel(NAV_FILTERS_TAG)
+        waitFor { count(INLINE_DAY_TAG_PREFIX + "today") > 0 }
+        assertJournalUnchanged("the sidebar's filter unfolded")
+        listOf("today" to DayFilter.Today, "yesterday" to DayFilter.Yesterday, "last7" to DayFilter.LastSevenDays).forEach { (id, days) ->
+            tapInPanel(INLINE_DAY_TAG_PREFIX + id)
+            assertEquals(days, viewOf(list).days)
+            assertJournalUnchanged("the sidebar's shortcut $id")
+        }
+
+        // The filter's calendar, and a day of «Fechas» in between: neither changes the other, and neither writes.
+        tapInPanel(INLINE_DAY_TAG_PREFIX + DAY_CALENDAR_TOGGLE_TAG)
+        waitFor { count(DAY_RANGE_DAY_TAG_PREFIX + day1) > 0 }
+        tapInPanel(DAY_RANGE_DAY_TAG_PREFIX + day1)
+        tapInPanel(DAY_RANGE_DAY_TAG_PREFIX + today)
+        assertEquals(DayFilter.Range(day1, today), viewOf(list).days)
+        assertJournalUnchanged("the sidebar's calendar")
+        tapInPanel(NAV_DAY_TAG_PREFIX + day1)
+        assertEquals(Screen.Day(day1), shown())
+        assertEquals("a tap in Fechas never changes the filter of a list", DayFilter.Range(day1, today), viewOf(list).days)
+        assertJournalUnchanged("a day of Fechas")
+        tap(NAV_SCREEN_TAG_PREFIX + list.name)
+        assertEquals(Screen.Entries(list), shown())
+        assertEquals("the list kept its day", DayFilter.Range(day1, today), viewOf(list).days)
+
+        // A tag of the «Tags» block keeps the day, and the second tap takes out only the tags.
+        tapInPanel(NAV_TAG_TAG_PREFIX + "CASA")
+        assertEquals(setOf("CASA"), viewOf(list).filter.included)
+        assertEquals(DayFilter.Range(day1, today), viewOf(list).days)
+        assertJournalUnchanged("a tag of the Tags block with a day")
+        tapInPanel(NAV_TAG_TAG_PREFIX + "CASA")
+        assertFalse(viewOf(list).filter.isActive)
+        assertEquals(DayFilter.Range(day1, today), viewOf(list).days)
+        assertJournalUnchanged("the second tap on the tag")
+
+        tapInPanel(INLINE_DAY_TAG_PREFIX + DAY_REMOVE_TAG)
+        assertNull(viewOf(list).days)
+        assertJournalUnchanged("«Quitar día» of the sidebar")
+
+        // The same choices through the sidebar and through the popover give the same view and the same rows.
+        tapInPanel(INLINE_DAY_TAG_PREFIX + "yesterday")
+        tapInPanel(INLINE_INCLUDE_TAG_PREFIX + "CASA")
+        waitFor { viewOf(list).days == DayFilter.Yesterday && viewOf(list).filter.isActive }
+        val inlineView = viewOf(list)
+        val inlineRows = shownEntries()
+        assertEquals("the day and the tag narrow the list", listOf("lavar"), inlineRows)
+        tap(CLEAR_FILTER_TAG)
+        waitFor { !viewOf(list).isActive }
+        assertJournalUnchanged("«Quitar filtro» of the sidebar")
+
+        rule.runOnUiThread { viewModel.openFilter() }
+        waitFor { count(FILTER_APPLY_TAG) > 0 }
+        inTheSheet(FILTER_DAY_TAG_PREFIX + "yesterday")
+        inTheSheet(FILTER_INCLUDE_TAG_PREFIX + "CASA")
+        applyTheSheet()
+        waitFor { viewOf(list).isActive }
+        assertEquals("the popover gives the same filter", inlineView, viewOf(list))
+        assertEquals("and the same rows", inlineRows, shownEntries())
+        assertJournalUnchanged("the same choices through the popover")
+
+        assertNothingWasWritten()
+    }
+
+    @Test
+    fun theNightPassingUnderADayFilterWritesNothing() {
+        launchOnePane()
+        showList(ListScreen.TERMINADAS)
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Today, grouped = false) }
+        waitFor { viewOf(ListScreen.TERMINADAS).days == DayFilter.Today }
+
+        clockToday = today.plusDays(1)
+        rule.runOnUiThread { viewModel.refreshToday() }
+        waitFor { viewModel.today.value == today.plusDays(1) }
+        rule.waitForIdle()
+
+        assertEquals("the shortcut is still «Hoy»", DayFilter.Today, viewOf(ListScreen.TERMINADAS).days)
+        assertJournalUnchanged("refreshToday")
+        assertNothingWasWritten()
+    }
+
+    @Test
+    fun underADayFilterACircleTapOnTheFirstRowOfASectionChangesOnlyThatTasksLine() {
+        launchOnePane()
+        showList(ListScreen.TERMINADAS)
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Yesterday, grouped = false) }
+        waitFor { viewOf(ListScreen.TERMINADAS).days == DayFilter.Yesterday && viewModel.content.value?.daySections?.size == 1 }
+        val shownList = checkNotNull(viewModel.current.value)
+        val first = checkNotNull(viewModel.content.value?.daySections).single().rows.first()
+        assertEquals("the first row of the only section is the first of the list", shownList.rows.first().key, first.key)
+
+        rule.runOnUiThread { viewModel.onCircleTap(shownList, first) }
+        waitForBytes()
+
+        val old = ByteDiff.lines(before)
+        val new = ByteDiff.lines(file.readBytes())
+        val diff = ByteDiff.diff(before, file.readBytes())
+        assertEquals("only the line of that task changed", listOf(old.indexOf("- [x] \$CASA: lavar\n")), diff.removed)
+        assertEquals("and it was replaced by one line", listOf("- [ ] \$CASA: lavar\n"), diff.added.map { new[it] })
+    }
+
+    @Test
+    fun underADayFilterARightSwipeChangesOnlyTheLinesThatMigratingChangesToday() {
+        launchOnePane()
+        rule.runOnUiThread { viewModel.applyView(TagFilter(), DayFilter.Yesterday, grouped = false) }
+        waitFor { viewOf(ListScreen.PENDIENTES).days == DayFilter.Yesterday && count(ACTIVE_DAY_CHIP_TAG) == 1 }
+        val shownList = checkNotNull(viewModel.current.value)
+        val first = shownList.rows.first { it.text == "limpiar" }
+
+        rule.runOnUiThread { viewModel.onSwipe(shownList, first, SwipeAction.MIGRATE) }
+        waitForBytes()
+
+        val old = ByteDiff.lines(before)
+        val new = ByteDiff.lines(file.readBytes())
+        val diff = ByteDiff.diff(before, file.readBytes())
+        assertEquals("only the swiped row's line changed", listOf(old.indexOf("- [ ] \$CASA: limpiar\n")), diff.removed)
+        val added = diff.added.map { new[it] }
+        assertEquals("the row is now migrated", 1, added.count { it == "- [>] \$CASA: limpiar\n" })
+        assertEquals("the copy is a pending task", 1, added.count { it == "- [ ] \$CASA: limpiar\n" })
+        assertTrue("nothing else but the copy's heading and blank separators was added (lines ${diff.added})", added.all { it in setOf("- [>] \$CASA: limpiar\n", "- [ ] \$CASA: limpiar\n", dayHeading(today.plusDays(1)) + "\n", "\n") })
     }
 
     // ---- The actions that write still change only their own lines ----

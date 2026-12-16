@@ -4,6 +4,7 @@ import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.LineKind
 import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.data.SyntheticJournal
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
 import dev.tonatiuham.dotmark.domain.projection.FormatProblems
 import dev.tonatiuham.dotmark.domain.projection.ListOptions
@@ -11,7 +12,12 @@ import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.ProblemKind
 import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.projection.RowKind
+import dev.tonatiuham.dotmark.domain.projection.applyDayFilter
+import dev.tonatiuham.dotmark.domain.projection.homeBlocks
 import dev.tonatiuham.dotmark.domain.projection.originalDateLabel
+import dev.tonatiuham.dotmark.ui.Screen
+import dev.tonatiuham.dotmark.ui.ScreenView
+import dev.tonatiuham.dotmark.ui.screenContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -518,6 +524,44 @@ class ProjectionTest {
         assertTrue(sizes.getValue(ListScreen.PENDIENTES) > 0)
         assertTrue(sizes.getValue(ListScreen.TERMINADAS) > 0)
         assertTrue(sizes.getValue(ListScreen.NOTAS) > 0)
+    }
+
+    /**
+     * The whole chain of a list on a big file (ADR-264, roadmap criterion of 06.1): the projection, the day filter, the split into
+     * day sections and the blocks of the home, for each of the five lists, with 10 000 lines and today at 2026-12-02, whose last
+     * seven days are in the file.
+     */
+    @Test
+    fun projectingFilteringByDayAndSplittingIntoSectionsOfTenThousandLinesStaysUnderOneSecond() {
+        val model = modelOf(SyntheticJournal.text(10_000))
+        val today = LocalDate.of(2026, 12, 2)
+        val options = ListOptions(showNotes = true, today = today)
+        val sevenDays = ScreenView(days = DayFilter.LastSevenDays)
+        val noDay = ScreenView()
+
+        fun everything(): Map<ListScreen, Int> = ListScreen.entries.associateWith { list ->
+            val projected = Projections.forScreen(list, model, options)
+            val screen = Screen.Entries(list)
+            // Narrowed to seven days, and then the whole list split by day (the heaviest case: no day narrows it).
+            val narrowed = screenContent(projected, sevenDays, screen, today)
+            val whole = screenContent(projected, noDay, screen, today)
+            if (list == ListScreen.PENDIENTES) {
+                homeBlocks(narrowed.list)
+                homeBlocks(whole.list)
+            }
+            applyDayFilter(projected, DayFilter.LastSevenDays, today).rows.size
+        }
+        everything() // warm-up
+
+        val start = System.nanoTime()
+        val kept = everything()
+        val millis = (System.nanoTime() - start) / 1_000_000
+        println("MEASURED day chain over 10000 lines: $millis ms")
+
+        assertTrue("projecting, filtering by day and splitting into sections took $millis ms", millis < 1000)
+        assertTrue("seven days of the synthetic file have pending tasks", kept.getValue(ListScreen.PENDIENTES) > 0)
+        assertTrue("and done ones", kept.getValue(ListScreen.TERMINADAS) > 0)
+        assertTrue("the seven days narrow the list", kept.getValue(ListScreen.TERMINADAS) < Projections.forScreen(ListScreen.TERMINADAS, model, options).rows.size)
     }
 
     // ---- original date label (ADR-147) ---------------------------------------------------------------------------
