@@ -1,6 +1,8 @@
 package dev.tonatiuham.dotmark.domain
 
 import dev.tonatiuham.dotmark.domain.projection.MonthGroup
+import dev.tonatiuham.dotmark.domain.projection.dayFilterMonths
+import dev.tonatiuham.dotmark.domain.projection.dayFilterOpeningMonth
 import dev.tonatiuham.dotmark.domain.projection.daysIn
 import dev.tonatiuham.dotmark.domain.projection.initialMonth
 import dev.tonatiuham.dotmark.domain.projection.monthWeeks
@@ -121,5 +123,87 @@ class MonthCalendarTest {
             daysIn(index, YearMonth.of(2026, 12)),
         )
         assertTrue(daysIn(index, YearMonth.of(2026, 11)).isEmpty())
+    }
+
+    // The months of the day filter's calendar (ADR-264 D-15, UI-SPEC "Month rules"): month by month, empty months too.
+
+    private val today = LocalDate.of(2026, 12, 15)
+
+    @Test
+    fun theMonthsOfTheDayFilterGoFromTheOldestMonthWithEntriesToTheLaterOfTheNewestAndToday() {
+        val index = octoberAndDecember
+
+        assertEquals(YearMonth.of(2026, 10)..YearMonth.of(2026, 12), dayFilterMonths(index, today, null))
+        // The newest month with entries is later than today's: the future migration month is reachable.
+        assertEquals(
+            YearMonth.of(2026, 10)..YearMonth.of(2027, 2),
+            dayFilterMonths(listOf(group(2027, 2, 3)) + octoberAndDecember, today, null),
+        )
+    }
+
+    @Test
+    fun theMonthsAlwaysHoldTheMonthOfTodayWithNoEntries() {
+        assertEquals(YearMonth.of(2026, 12)..YearMonth.of(2026, 12), dayFilterMonths(emptyList(), today, null))
+    }
+
+    @Test
+    fun theMonthsAlwaysHoldTheMonthOfTodayWithEntriesOnlyInTheFuture() {
+        val index = listOf(group(2027, 3, 1), group(2027, 1, 9))
+
+        assertEquals(YearMonth.of(2026, 12)..YearMonth.of(2027, 3), dayFilterMonths(index, today, null))
+    }
+
+    @Test
+    fun theMonthsAlwaysHoldTheMonthOfTodayWithEntriesOnlyInThePast() {
+        val index = listOf(group(2026, 3, 1), group(2026, 1, 9))
+
+        assertEquals(YearMonth.of(2026, 1)..YearMonth.of(2026, 12), dayFilterMonths(index, today, null))
+    }
+
+    @Test
+    fun anAppliedRangeOutsideTheMonthsWidensThemToHoldIt() {
+        val index = octoberAndDecember
+
+        val before = dayFilterMonths(index, today, LocalDate.of(2025, 11, 20)..LocalDate.of(2025, 12, 2))
+        val after = dayFilterMonths(index, today, LocalDate.of(2027, 5, 1)..LocalDate.of(2027, 6, 30))
+
+        assertEquals(YearMonth.of(2025, 11)..YearMonth.of(2026, 12), before)
+        assertEquals(YearMonth.of(2026, 10)..YearMonth.of(2027, 6), after)
+    }
+
+    @Test
+    fun anAppliedRangeInsideTheMonthsLeavesThemAsTheyWere() {
+        val index = octoberAndDecember
+
+        assertEquals(
+            dayFilterMonths(index, today, null),
+            dayFilterMonths(index, today, LocalDate.of(2026, 11, 3)..LocalDate.of(2026, 11, 9)),
+        )
+    }
+
+    @Test
+    fun theMonthsAreArithmeticOnYearMonthSoAFarDateCostsNothing() {
+        val index = listOf(group(2026, 12, 1))
+
+        val months = dayFilterMonths(index, today, LocalDate.of(1900, 1, 1)..LocalDate.of(3000, 1, 1))
+
+        assertEquals(YearMonth.of(1900, 1)..YearMonth.of(3000, 1), months)
+    }
+
+    @Test
+    fun theCalendarOpensOnTheMonthOfTheEndOfTheAppliedRange() {
+        assertEquals(
+            YearMonth.of(2026, 12),
+            dayFilterOpeningMonth(LocalDate.of(2026, 11, 28)..LocalDate.of(2026, 12, 3), today),
+        )
+        assertEquals(
+            YearMonth.of(2025, 3),
+            dayFilterOpeningMonth(LocalDate.of(2025, 3, 7)..LocalDate.of(2025, 3, 7), today),
+        )
+    }
+
+    @Test
+    fun withNoDayTheCalendarOpensOnTheMonthOfToday() {
+        assertEquals(YearMonth.of(2026, 12), dayFilterOpeningMonth(null, today))
     }
 }

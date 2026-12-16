@@ -43,3 +43,8 @@ fun initialMonth(shownDay: LocalDate?, index: List<MonthGroup>): YearMonth? {
 /** The days of [month] that have entries (ADR-208 highlights each with a glowing circle). */
 fun daysIn(index: List<MonthGroup>, month: YearMonth): Set<LocalDate> =
     index.firstOrNull { it.month == month }?.days?.toSet() ?: emptySet()
+
+fun dayFilterMonths(index: List<MonthGroup>, today: LocalDate, applied: ClosedRange<LocalDate>?): ClosedRange<YearMonth> =
+    YearMonth.from(today)..YearMonth.from(today)
+
+fun dayFilterOpeningMonth(applied: ClosedRange<LocalDate>?, today: LocalDate): YearMonth = YearMonth.from(today)
