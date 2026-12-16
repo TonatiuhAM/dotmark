@@ -92,7 +92,13 @@ Paleta base: **Catppuccin Mocha**. Asignación de roles según la **guía de est
 - Contraste: los acentos de Mocha son pastel. En el tema claro se usan como **relleno** (chips, fondos de iconos, botón "+") con el contenido encima en color oscuro, nunca como color de texto fino sobre fondo claro (aprobado en la ronda 2).
   - **Excepción (ADR-251 (e)):** el contador de la tarjeta de notas del inicio va en un ámbar más oscuro que se lee sobre su fondo claro ([05](05-views.md) §3.1.1).
 - El tema se elige en configuración: claro, oscuro o automático ([15](15-settings.md)).
-- **Pantalla de arranque** (ADR-263): la que Android muestra al abrir dotmark lleva de fondo el `background` del tema elegido en configuración: oscuro con Oscuro y claro con Claro, aunque el sistema esté en el otro modo, y el del sistema con Automático (límites de Android, en ADR-263). Conserva el icono y la duración de Android, sin animación propia.
+- **Pantalla de arranque** (ADR-263): la que Android muestra al abrir dotmark lleva de fondo el `background` del tema elegido en configuración: oscuro con Oscuro y claro con Claro, aunque el sistema esté en el otro modo, y el del sistema con Automático (límites de Android, en ADR-263). Muestra el icono de la app (§4.4) y conserva la duración de Android, sin animación propia.
+
+### 4.4 Icono de la app (ADR-266)
+- **Dibujo:** una libreta cerrada vista de frente, con su banda elástica a la derecha y, en la portada, una lista de tres filas: una marca, un punto lleno y un círculo vacío, cada uno con su línea.
+- **Colores**, iguales en el tema claro y en el oscuro: libreta Mauve (`#cba6f7`) con un brillo diagonal suave, dibujo en Base (`#1e1e2e`) y fondo liso Surface0 (`#313244`).
+- **Tamaño:** el dibujo cabe entero en el círculo de 66 dp que ninguna forma de icono de Android recorta.
+- **Iconos temáticos de Android:** una versión de un solo color, con la banda y la lista como huecos; el color lo pone Android.
 
 ## 5. Tipografía
 - **Tipografía del sistema** (ADR-023).
@@ -313,6 +319,7 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - [x] El panel de crear y editar sigue §7.2 en los dos temas: píldoras legibles, botones de acción tonales y pie con «Borrar» y «Guardar cambios» (ADR-239). (`ActionPillTest` y `TagRowTest`, `theValuesTheUserChoseOnTheFold`; visto en el Fold en la revisión del plan 05.1-32, 2026-12-09.)
 - [x] Existe `.spec/research/glass-motion.md` y sus tokens están aprobados.
 - [ ] Existen todos los estados de §9.
+- [x] La app tiene su propio icono (§4.4), entero con cualquier forma, y su versión de un solo color (ADR-266). (`AppIconTest`)
 - [x] El encabezado de día (`DayHeading`) tiene el aspecto y los tamaños de §7, y el círculo de acento marca los días con entradas de los dos calendarios (ADR-264; fase 06.1).
 
 ## 12. Preguntas abiertas
@@ -323,5 +330,5 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - **«Borrar» en el tema claro** (ADR-242, 2026-12-09): fondo `error` sólido con texto e icono oscuros; en el oscuro, como la petición. Aprobado en la misma revisión.
 
 ## 13. Estado
-- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229; el valor de `glass.shadow` en ADR-253; la espera de 600 ms del resaltado desde el widget en ADR-262; la pantalla de arranque en ADR-263); los cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16, con sus nombres de código y lo visto en el Fold en ADR-265 (§4.2, §6, §7, §9 y §11); queda sin marcar el criterio de §11 de los objetivos de 48 dp (vale para toda la app; de la fase 06.1 está probado que los controles del filtro por día miden al menos 48 dp, `DayFilterUiTest.everyControlOfTheDayFilterButTheCellsOfItsCalendarIsATargetOf48Dp`, pero ninguna prueba recorre el resto de la app)
+- **Estado:** Aprobado (tokens de vidrio, espaciado y radios, tipografía, springs y movimiento y hápticos aprobados en ADR-103 a ADR-107; `glass.shadow` y `press.scale.control` en ADR-229; el valor de `glass.shadow` en ADR-253; la espera de 600 ms del resaltado desde el widget en ADR-262; la pantalla de arranque en ADR-263; el icono de la app en ADR-266, implementado el 2026-12-16); los cambios de la fase 06.1 (ADR-264), implementados el 2026-12-16, con sus nombres de código y lo visto en el Fold en ADR-265 (§4.2, §6, §7, §9 y §11); queda sin marcar el criterio de §11 de los objetivos de 48 dp (vale para toda la app; de la fase 06.1 está probado que los controles del filtro por día miden al menos 48 dp, `DayFilterUiTest.everyControlOfTheDayFilterButTheCellsOfItsCalendarIsATargetOf48Dp`, pero ninguna prueba recorre el resto de la app)
 - **Última actualización:** 2026-12-16

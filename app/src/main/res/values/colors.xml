@@ -12,4 +12,7 @@
     <color name="app_background_dark">#FF1E1E2E</color>
     <!-- The one of the system's mode; values-night has the dark one. -->
     <color name="app_background">@color/app_background_light</color>
+
+    <!-- Behind the app icon (ADR-266): Surface0 of Mocha. -->
+    <color name="launcher_background">#FF313244</color>
 </resources>

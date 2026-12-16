@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon in one colour, for the themed icons of Android (ADR-266): the band and the list are holes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1932"
+    android:viewportHeight="1932">
+    <group
+        android:pivotX="966"
+        android:pivotY="966"
+        android:scaleX="0.84"
+        android:scaleY="0.84">
+        <path
+            android:pathData="M610,386h712a65,65 0 0,1 65,65v1029a65,65 0 0,1 -65,65h-712a65,65 0 0,1 -65,-65v-1029a65,65 0 0,1 65,-65ZM1213,386h47v1159h-47ZM645.9,733.7L672,758.9L738.4,688.3A20.5,20.5 0 0,1 768.2,716.3L687.6,802.1A20.5,20.5 0 0,1 658.4,802.8L617.4,763.1A20.5,20.5 0 0,1 645.9,733.7ZM640.6,966a52.5,52.5 0 1,0 105,0a52.5,52.5 0 1,0 -105,0ZM620.2,1186.2a73,73 0 1,0 145.9,0a73,73 0 1,0 -145.9,0ZM650.9,1186.2a42.2,42.2 0 1,0 84.5,0a42.2,42.2 0 1,0 -84.5,0ZM848,724.7H1127a21.1,21.1 0 0,1 0,42.2H848a21.1,21.1 0 0,1 0,-42.2ZM848,944.9H1127a21.1,21.1 0 0,1 0,42.2H848a21.1,21.1 0 0,1 0,-42.2ZM848,1165H1127a21.1,21.1 0 0,1 0,42.2H848a21.1,21.1 0 0,1 0,-42.2Z"
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd" />
+    </group>
+</vector>

@@ -1550,3 +1550,14 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
     - **El usuario no quiere más comprobaciones en el dispositivo** para esta fase: «Ya instala la version final funciona bien, ya no mas pruebas».
 - **Descartadas:** añadir un día de 2025 a la copia del usuario para ver los textos con año (lo rechazó el usuario); el plan de reserva con `View.postDelayed` para la medianoche (no hizo falta); guardar el primer toque del calendario; que el widget siga el filtro por día.
 - **Motivo:** los specs son la única fuente de verdad: quien lea las decisiones debe saber qué se construyó, con qué nombres, quién decidió cada cosa y qué vio el usuario. Fuentes: `.planning/phases/06.1-day-sections-and-day-filter/06.1-01-SUMMARY.md` a `06.1-09-SUMMARY.md`.
+
+### ADR-266 — El icono de la app: una libreta con una lista de tareas
+- **Estado:** Aprobada por el usuario el 2026-12-16.
+- **Contexto:** la app llevaba el icono por defecto de Android Studio y ningún spec hablaba del icono. El usuario: «ahoirta tiene el por defecto de Android y no me gusta, quisiera ver si se le puede poner otro más bonito»; y sobre el dibujo: «Quiero que sea una combinación entre una libreta (por bullet journal) y una lista de tareas».
+- **Respuesta del usuario:** «B», a la vista previa con dos versiones: (A) fiel a la imagen que el usuario generó con Gemini, con la libreta más pequeña para que quepa en un icono redondo, y (B) igual que la A con la lista un 28 % mayor. La pregunta incluía anotarlo en los specs, cambiar el icono con su versión temática y la pantalla de arranque, e instalar la app.
+- **Decisión** ([01](01-design.md) §4.4):
+  - El icono es la versión B, redibujada como vector: `ic_launcher_foreground`, `ic_launcher_monochrome` (un solo color) y el color `launcher_background`.
+  - La pantalla de arranque muestra este icono (precisa ADR-263, que conservaba el que hubiera). Su fondo, su duración y la falta de animación propia no cambian.
+  - Se borran los iconos por defecto en mapa de bits: desde Android 8 se usa el vector, y la app pide Android 12 (ADR-005).
+- **Descartadas:** la versión A (la lista casi no se distingue a tamaño real); usar la imagen de Gemini tal cual (un icono redondo le corta las esquinas).
+- **Motivo:** que la app se reconozca en el inicio del teléfono y diga qué es: un bullet journal con tareas.
