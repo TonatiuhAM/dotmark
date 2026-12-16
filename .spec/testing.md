@@ -78,9 +78,9 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 - [x] Archivo no UTF-8 → solo lectura.
 - [x] Rendimiento: un archivo sintético de 10.000 líneas se parsea sin retraso perceptible (referencia real: ~1.000 líneas); objetivo: leer y parsear en 100 ms o menos (mediana) en el Z Fold (ADR-133).
 
-### 4.6 UI, widget, plegable y DeX [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+### 4.6 UI, widget, plegable y DeX [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - [ ] Orden del home, terminadas recientes (N configurable) y botón oculto sin terminadas.
-- [ ] Fase 06.1 (ADR-264; cambios en Borrador hasta que el usuario los apruebe): Pendientes sin originales `[>]` (solo como fila de contexto) y con solo las notas de hoy; encabezados de día en Notas, Terminadas, Migradas y Canceladas, sin fecha bajo cada entrada y sin encabezados con «agrupar por tag»; «Notas de hoy» sin fecha y con el estado vacío encima cuando no hay tareas.
+- [ ] Fase 06.1 (ADR-264; cambios aprobados el 2026-12-15, sin implementar): Pendientes sin originales `[>]` (solo como fila de contexto) y con solo las notas de hoy; encabezados de día en Notas, Terminadas, Migradas y Canceladas, sin fecha bajo cada entrada y sin encabezados con «agrupar por tag»; «Notas de hoy» sin fecha y con el estado vacío encima cuando no hay tareas.
 - [ ] Fase 06.1: el filtro por día (accesos, calendario de un día o rango, chip, «Quitar día», «Quitar filtro»), combinado con tags, por pantalla, sin recordarse, conservado al tocar un tag de la barra lateral y ausente en la vista de un día; «Terminadas recientes» filtra por día antes de tomar N; el widget no sigue el filtro por día.
 - [ ] Fase 06.1: ningún cambio de la fase escribe en el archivo; las pruebas de integridad del archivo siguen en verde.
 - [ ] Swipes, toggles, deshacer y soltar antes del umbral.
@@ -108,5 +108,5 @@ Cada test comprueba con **diff** que solo cambian las líneas esperadas:
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Aprobado (§4.1–§4.5 implementados; de §4.6, el widget hecho en la fase 6 de la planificación, el 2026-12-14; lo que queda de §4.6 sigue para las fases de UI, plegable y DeX); los cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe (§4.6)
+- **Estado:** Aprobado (§4.1–§4.5 implementados; de §4.6, el widget hecho en la fase 6 de la planificación, el 2026-12-14; lo que queda de §4.6 sigue para las fases de UI, plegable y DeX); los cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar (§4.6)
 - **Última actualización:** 2026-12-15

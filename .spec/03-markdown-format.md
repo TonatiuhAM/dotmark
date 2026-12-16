@@ -139,7 +139,7 @@ Al migrar una tarea (ADR-041, [06](06-task-actions.md)):
 - Si cualquier corrección de la lista se descarta (aviso con «Ver qué pasó»): «Corregir todo», la corrección de un encabezado, «Pasar a nivel superior» o «Hacer subtarea de la anterior», la lista «Problemas de formato» se cierra para que el aviso sea visible (ADR-221, ampliada por ADR-232; [14](14-foldable-layout.md) §6). Implementado en la fase 5.1 (plan 05.1-02, `FormatFixAllTest`).
 - La corrección es una edición normal: pasa por la verificación de [04](04-file-sync.md) y no ofrece «Deshacer» ([06](06-task-actions.md) §3.5, ADR-138).
 
-### 3.9.1 Relación entre la original migrada y su copia (ADR-086) [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+### 3.9.1 Relación entre la original migrada y su copia (ADR-086) [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 Se usa para des-migrar ([06](06-task-actions.md)). Ya **no decide qué se ve en Pendientes**: la `[>]` original no se muestra allí, aunque su copia siga pendiente; se ve en Migradas y solo como fila de contexto de un hijo pendiente ([05](05-views.md) §3.1; D-06, ADR-264).
 - La **copia** de una `[>]` del día d es la tarea de primer nivel, en cualquier estado y bajo un heading válido, con **el mismo texto exacto (tags incluidos)** en un día **posterior** a d, o en d **después de la original**; entre varias, la de fecha más temprana y, con la misma fecha, la primera del archivo (ADR-086, ADR-116, ADR-123).
 - Si no se encuentra ninguna (p. ej. migrada a mano en nvim sin copia), la original no tiene copia.
@@ -325,5 +325,5 @@ Capa sin UI. La representación de cada tipo (incluido el aviso de formato incor
 - **Migrar con el día destino ya con una línea idéntica:** migrar inserta una copia más (no fusiona) y §3.9.1 toma como copia la más temprana, que puede ser la línea que ya existía; al des-migrar se borra esa. ¿Debe fusionarse o contarse como copia la recién insertada?
 
 ## 9. Estado
-- **Estado:** Implementado (la conversión de ADR-240, en la fase 5.1); los cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe (§3.9.1: la relación original–copia sirve para des-migrar, ya no para decidir qué se ve en Pendientes)
+- **Estado:** Implementado (la conversión de ADR-240, en la fase 5.1); los cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar (§3.9.1: la relación original–copia sirve para des-migrar, ya no para decidir qué se ve en Pendientes)
 - **Última actualización:** 2026-12-15

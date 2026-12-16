@@ -22,7 +22,7 @@ Mostrar las tareas del archivo como una lista bonita al estilo Reminders o Todoi
 - Estado "agendada" (fuera de alcance, ADR-029).
 
 ## 3. Comportamiento detallado y flujos de usuario
-### 3.1 Pendientes (home) [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+### 3.1 Pendientes (home) [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - Es la pantalla que se ve **siempre al abrir la app**.
 - Contenido:
   - **Todas las tareas pendientes** `[ ]` del archivo, de **todos los días** (incluidos días futuros creados al migrar).
@@ -37,7 +37,7 @@ Mostrar las tareas del archivo como una lista bonita al estilo Reminders o Todoi
 - **Al final:** las **terminadas más recientes**, por fecha de heading (las de días más nuevos), atenuadas y **tachadas**. El bloque cuenta solo las tareas `[x]` de **primer nivel**, cada una con sus hijas hechas debajo (ADR-145). Por defecto son **5**, configurable de 0 a 20 en [15](15-settings.md); con 0 no se muestra el bloque (ADR-048, ADR-097). Sigue siendo una lista plana, con la fecha bajo cada tarea (D-09). Con un filtro por día, el bloque **filtra primero por día y después toma las N**; con solo tags, toma las N y luego filtra, como hasta ahora (D-19; con día y tags a la vez: día, N, tags). Debajo, un **botón "ver todas"** que abre Terminadas; **se oculta si no hay terminadas**.
 - Al marcar una tarea como hecha, sale de la lista y, si corresponde, entra al bloque de terminadas recientes con animación.
 
-#### 3.1.1 Bloques del inicio (Implementado, 2026-12-11, fase 5.1, ADR-248; visto por el usuario en el Fold el 2026-12-11, ADR-249, y sus detalles respondidos el 2026-12-12, ADR-251; sustituye aquí la lista plana de ADR-051) [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+#### 3.1.1 Bloques del inicio (Implementado, 2026-12-11, fase 5.1, ADR-248; visto por el usuario en el Fold el 2026-12-11, ADR-249, y sus detalles respondidos el 2026-12-12, ADR-251; sustituye aquí la lista plana de ADR-051) [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 Pedido por el usuario el 2026-12-11 con un mockup y respondido con sus cuatro elecciones. Cambia la presentación del inicio, no qué tareas o notas se ven ni el orden dentro de cada bloque, salvo lo que cambia la fase 06.1: el bloque de notas pasa a ser el de las **notas de hoy** y no lleva fecha bajo cada nota, y la original `[>]` ya no se ve en el bloque de pendientes (§3.1).
 - El inicio se divide en hasta tres **bloques**, de arriba abajo. Cada uno tiene un **encabezado** con icono, título y contador (`· N`):
   1. **Pendientes** (icono de calendario con marca): todo lo que hoy muestra el inicio, menos las notas que pasan al bloque de notas, en el orden de §3.1. El contador cuenta las tareas de primer nivel.
@@ -49,17 +49,17 @@ Pedido por el usuario el 2026-12-11 con un mockup y respondido con sus cuatro el
 - **Tarjetas de las filas (todas las listas):** cada entrada de primer nivel, con sus hijos, es una tarjeta de vidrio con esquinas redondeadas, separada de la siguiente por un hueco pequeño. Sustituye a ADR-171 y ADR-178 en lo de las filas sin hueco. Los encabezados de bloque son solo del inicio; las demás listas no los llevan (llevan encabezados de día, §3.5).
 - Los gestos, el swipe, el toque en el círculo, la edición con morph, el filtro por tags, «agrupar por tag» y las animaciones de entrada y salida siguen como hoy. Con un filtro activo (día o tags), los contadores cuentan lo que se ve. En el modo «agrupar por tag» el inicio se agrupa como hoy, sin los bloques y sin encabezados de día (propuesta del agente, ADR-248, por confirmar en el Fold); las notas de hoy aparecen dentro de sus secciones de tag y la fecha vuelve bajo cada entrada (D-14).
 
-### 3.2 Terminadas [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+### 3.2 Terminadas [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - Todas las tareas `[x]`, en **secciones por día**, el día más reciente arriba (por fecha de heading), con las reglas de §3.5 y **sin la fecha bajo cada tarea** (D-03). Solo tareas, con las notas que cuelgan de ellas (D-07).
 
-### 3.3 Migradas [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+### 3.3 Migradas [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - Todas las tareas `[>]`, en **secciones por día**, con las reglas de §3.5. La sección de cada una es **el día de la original `[>]`** (R-5). Solo tareas, con las notas que cuelgan de ellas (D-07).
 - Es el **único sitio donde se listan las originales `[>]`** (D-06): des-migrar con el swipe se hace desde aquí ([06](06-task-actions.md) §3.2). El aviso «Deshacer» justo después de migrar sigue donde estaba.
 
-### 3.4 Canceladas [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+### 3.4 Canceladas [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - Todas las tareas `[-]` y `[/]`, en **secciones por día**, con las reglas de §3.5 y sin la fecha bajo cada tarea (D-03). Solo tareas, con las notas que cuelgan de ellas (D-07).
 
-### 3.5 Común a todas [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+### 3.5 Común a todas [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - **Secciones por día** (Notas [08](08-notes.md), Terminadas, Migradas y Canceladas; D-03): un **encabezado por cada día** que tiene al menos una entrada en esa lista, el día más nuevo arriba y, dentro del día, las entradas en el orden del archivo. Una sección nunca está vacía: un día sin entradas en la lista no tiene encabezado.
   - **Texto del encabezado** (D-12): «Hoy · 15.Dic.Mar» para hoy, «Ayer · 14.Dic.Lun» para ayer y solo la fecha («13.Dic.Dom») para cualquier otro día; otro año añade ` · 2025` (ADR-147), también a «Ayer» al cruzar el año: «Ayer · 31.Dic.Jue · 2026». Sin contador. Pasada la medianoche con la app abierta, «Hoy» y «Ayer» pasan a los días nuevos (R-3).
   - **No se queda fijo** (D-13): se va con la lista al desplazarla. TalkBack lo lee como encabezado, para saltar de día en día (P-1).
@@ -91,7 +91,7 @@ Pedido por el usuario el 2026-12-11 con un mockup y respondido con sus cuatro el
 - Modelo de [03](03-markdown-format.md): estado, fecha, tags (con herencia), jerarquía y orden.
 - Fuente y actualización: [04](04-file-sync.md). Acciones: [06](06-task-actions.md). Ajustes: [15](15-settings.md).
 
-## 6. Casos límite y manejo de errores [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+## 6. Casos límite y manejo de errores [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 | Caso | Comportamiento esperado |
 |---|---|
 | No hay pendientes | Estado vacío de Pendientes (con acceso a "+"); las terminadas recientes se muestran si existen. |
@@ -111,7 +111,7 @@ Pedido por el usuario el 2026-12-11 con un mockup y respondido con sus cuatro el
 
 Esta tabla es la lista completa de casos límite de las pantallas de tareas; no se implementa ninguna otra clase de caso (ADR-155).
 
-## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - [x] La app abre siempre en Pendientes.
 - [ ] Pendientes muestra todas las `[ ]` y las `UNKNOWN`, ordenadas por fecha descendente, y no muestra ninguna `[>]` original salvo como fila de contexto (con el icono de migrada) de un hijo pendiente: una tarea migrada se ve una sola vez (D-06; fase 06.1).
 - [ ] Pendientes, las terminadas recientes y el modo «agrupar por tag» llevan la fecha original debajo de cada tarea, más pequeña y menos viva; Terminadas, Migradas, Canceladas y Notas llevan un encabezado por día y ninguna fecha bajo cada entrada (D-03, D-09, D-14; fase 06.1).
@@ -135,10 +135,11 @@ Esta tabla es la lista completa de casos límite de las pantallas de tareas; no 
 - [ ] Con «agrupar por tag» no hay encabezados de día ni bloques y la fecha vuelve bajo cada entrada; «Terminadas recientes» sigue plana y con fecha (D-09, D-14).
 - [ ] Cualquier lista se puede recortar por día y por tag a la vez; el filtro por día no escribe nada en el archivo y las pruebas de integridad del archivo siguen en verde (criterios 3 y 6 de la fase 06.1; mecánica en [09](09-tags.md) §3.3 y §7).
 
-## 8. Preguntas abiertas [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
-- **Por confirmar con el usuario antes de implementar los cambios de la fase 06.1** (ADR-264 (b) y (c)): el contador «Notas de hoy · N»; una nota suelta con una tarea hecha, migrada o cancelada debajo, como fila de contexto; una `UNKNOWN` bajo una nota como algo pendiente; «Ayer · 31.Dic.Jue · 2026» al cruzar el año; TalkBack dice el día solo en el encabezado (C-3); el texto «Ninguna tarea cumple el filtro» y los demás propuestos para el filtro ([09](09-tags.md) §8).
+## 8. Preguntas abiertas [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
+- Ninguna abierta de los cambios de la fase 06.1: el usuario aprobó el texto completo el 2026-12-15 (ADR-264).
 
 ### Resueltas
+- **Lecturas y propuestas de la fase 06.1** (2026-12-15, ADR-264): el usuario las aprobó «con el texto completo»; no comentó ninguna por separado, y ningún valor por defecto cambió. Son: el contador «Notas de hoy · N»; una nota suelta con una tarea hecha, migrada o cancelada debajo, como fila de contexto; una `UNKNOWN` bajo una nota como algo pendiente; «Ayer · 31.Dic.Jue · 2026» al cruzar el año; TalkBack dice el día solo en el encabezado (C-3); el texto «Ninguna tarea cumple el filtro» y los demás del filtro ([09](09-tags.md) §8).
 - **Pedido de la fase 06.1** (2026-12-15, ADR-264): con notas de hoy y ninguna tarea se ven siempre («Si siempre de muestran»); la fecha bajo cada entrada se quita y queda el encabezado; también en Migradas y Canceladas; una tarea migrada no se muestra dos veces en Pendientes.
 - **Estado vacío con solo notas de hoy** (Q-1, 2026-12-15): el mensaje del estado vacío se ve encima del bloque «Notas de hoy».
 - **Contador de «Notas» en el tema claro** (ADR-251 (e), 2026-12-12): «Ámbar también en claro», en un ámbar más oscuro que se lea sobre la tarjeta.
@@ -146,5 +147,5 @@ Esta tabla es la lista completa de casos límite de las pantallas de tareas; no 
 - **Título de las terminadas recientes** (ADR-249, 2026-12-11): «Quita lo de (ultimas N)»; el encabezado es «Terminadas recientes · N».
 
 ## 9. Estado
-- **Estado:** Implementado (los bloques de §3.1.1 y las filas en tarjetas, el 2026-12-11; vistos en el Fold, ADR-249, y las preguntas de §8 respondidas, ADR-249 y ADR-251; el resaltado de una tarea abierta desde el widget, con el widget, visto por el usuario en el Fold el 2026-12-14, ADR-262); los cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe
+- **Estado:** Implementado (los bloques de §3.1.1 y las filas en tarjetas, el 2026-12-11; vistos en el Fold, ADR-249, y las preguntas de §8 respondidas, ADR-249 y ADR-251; el resaltado de una tarea abierta desde el widget, con el widget, visto por el usuario en el Fold el 2026-12-14, ADR-262); los cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar
 - **Última actualización:** 2026-12-15

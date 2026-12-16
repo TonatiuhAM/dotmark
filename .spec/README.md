@@ -22,7 +22,7 @@ Fuente de verdad del proyecto desde 2026-12-01. El documento original (`../dotma
 | [02-architecture.md](02-architecture.md) | Stack, capas, módulos, flujo de datos y dependencias. |
 | [03-markdown-format.md](03-markdown-format.md) | Gramática de tareas, notas, tags y headings; reglas del parser, la reescritura y la inserción. |
 | [04-file-sync.md](04-file-sync.md) | Permisos, selección de archivo, lectura, escritura atómica, detección de cambios externos y conflictos. |
-| [05-views.md](05-views.md) | Pantallas Pendientes (home), Terminadas, Migradas y Canceladas; desde la fase 06.1 (ADR-264, en Borrador), las tres últimas y Notas por días. |
+| [05-views.md](05-views.md) | Pantallas Pendientes (home), Terminadas, Migradas y Canceladas; desde la fase 06.1 (ADR-264, aprobada el 2026-12-15, sin implementar), las tres últimas y Notas por días. |
 | [06-task-actions.md](06-task-actions.md) | Acciones: círculo = hecha, texto = editar, swipes migrar/cancelar (toggle), borrar y deshacer. |
 | [07-create-entries.md](07-create-entries.md) | Compositor (selector Tarea / Nota, tags) e hijos de un nivel; siempre con fecha de hoy. |
 | [08-notes.md](08-notes.md) | Pantalla de notas: ver, editar y convertir en tarea. |
@@ -56,7 +56,7 @@ Todos los specs están en **Aprobado** (2026-12-01, ADR-102).
 
 [12-widget.md](12-widget.md) está en **Implementado** (2026-12-14, fase 6 de la planificación; aprobado el 2026-12-13), con sus ADR-258 a ADR-262. Los tags de las tareas no se vieron en el Fold: el usuario los dio por buenos con las pruebas de JVM (ADR-262).
 
-**Cambios de la fase 06.1** (ADR-264, 2026-12-15): cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe, en [05](05-views.md) (Pendientes sin originales `[>]` y con solo las notas de hoy; Notas, Terminadas, Migradas y Canceladas por días), [08](08-notes.md), [09](09-tags.md) (filtro por día), [12](12-widget.md), [14](14-foldable-layout.md), [15](15-settings.md) («Mostrar las notas de hoy en Pendientes»), [17](17-navigation.md), [18](18-morph-transitions.md), [01](01-design.md), [00](00-overview.md), [03](03-markdown-format.md), [06](06-task-actions.md), [glosario](glossary.md) y [testing](testing.md). Los specs que no se tocan siguen en el estado de arriba.
+**Cambios de la fase 06.1** (ADR-264, 2026-12-15): cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar, en [05](05-views.md) (Pendientes sin originales `[>]` y con solo las notas de hoy; Notas, Terminadas, Migradas y Canceladas por días), [08](08-notes.md), [09](09-tags.md) (filtro por día), [12](12-widget.md), [14](14-foldable-layout.md), [15](15-settings.md) («Mostrar las notas de hoy en Pendientes»), [17](17-navigation.md), [18](18-morph-transitions.md), [01](01-design.md), [00](00-overview.md), [03](03-markdown-format.md), [06](06-task-actions.md), [glosario](glossary.md) y [testing](testing.md). Los specs que no se tocan siguen en el estado de arriba.
 
 El **rediseño de la configuración en tarjetas de vidrio** (2026-12-11, fase 5.1) está implementado según [15](15-settings.md) §4.1, con ADR-245 y ADR-246, y el usuario lo vio en el Fold ese día (ADR-249).
 

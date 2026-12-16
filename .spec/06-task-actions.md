@@ -28,7 +28,7 @@ Permitir cambiar el estado de una tarea con gestos rápidos al estilo BuJo, edit
 - **Padre con hijos:** al completar un padre, sus hijos **pendientes** también pasan a `[x]`; al desmarcarlo, solo cambia el padre (ADR-089).
 - Una fila que sale de una lista se lleva durante un fotograma las filas anidadas bajo ella, antes de que llegue la proyección: un padre completado oculta de inmediato a sus hijas pendientes (ADR-172).
 
-### 3.2 Swipe derecha: migrar ↔ pendiente (toggle) [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+### 3.2 Swipe derecha: migrar ↔ pendiente (toggle) [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - Sobre una pendiente: **migrar** ([03](03-markdown-format.md) §3.8.1):
   - La original y sus subtareas pendientes pasan a `[>]`; la original **sale de Pendientes al momento** y se ve en Migradas (D-06, ADR-264).
   - Se insertan copias `[ ]` (padre + subtareas pendientes + notas hijas) bajo **mañana**, el día siguiente a hoy (ADR-041).
@@ -80,7 +80,7 @@ De arriba abajo:
 
 Aspecto: [01](01-design.md) §7.2. Qué hace «Guardar cambios» y cuándo está desactivado cada botón no cambian. **«Añadir subtarea» o «Añadir subnota» guarda primero** los cambios del panel, como «Convertir» (§3.4.2), y luego abre el panel del hijo; sin cambios no se escribe nada (ADR-251 (c)). Ese guardado no ofrece «Deshacer», como cualquier otro guardado de la edición (§3.5), y con un texto que no se puede guardar (vacío o que es solo un prefijo de tag) los dos botones están desactivados, como «Convertir» (ADR-257 (e)). La hoja de crear, en [07](07-create-entries.md).
 
-#### 3.4.2 Convertir (ADR-240) [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+#### 3.4.2 Convertir (ADR-240) [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - **«Convertir en nota»** en una tarea **pendiente** `[ ]`, de cualquier nivel: `- [ ] texto` → `- texto` ([03](03-markdown-format.md) §3.11). **No se ofrece** en una hecha, migrada o cancelada: perderían su estado. Tampoco en una `UNKNOWN`, que perdería su carácter.
 - **«Convertir en tarea»** en una nota ([08](08-notes.md)).
 - **Guarda lo que haya sin guardar:** si el texto o los tags cambiaron en el panel, se escriben **en la misma escritura** que la conversión, sobre la misma línea. Está desactivado cuando lo estaría «Guardar cambios»: texto vacío o que es solo un prefijo de tag, o una escritura en curso. Lo que quede escrito en el campo «Tags» se descarta (ADR-243).
@@ -126,7 +126,7 @@ Pedido por el usuario el 2026-12-12: con la mano derecha el círculo de marcar q
 - Ediciones: [03](03-markdown-format.md) §3.4, §3.8.1 y §3.11. Escritura y conflictos: [04](04-file-sync.md) §3.4–§3.5.
 - Pantallas: [05](05-views.md). Widget: [12](12-widget.md).
 
-## 6. Casos límite y manejo de errores [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+## 6. Casos límite y manejo de errores [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 | Caso | Comportamiento esperado |
 |---|---|
 | La línea cambió por fuera | Se descarta y se avisa ([04](04-file-sync.md) §3.5). |
@@ -193,5 +193,5 @@ Respuestas a la verificación (ADR-257):
 - **El texto «Convertida en tarea», la regla de coincidencia y los valores visuales de ADR-242 (b) a (d)** (2026-12-09, revisión del Fold del plan 05.1-32): el usuario vio el panel tal como estaba construido y respondió «esta bien y continua»; quedan como se propusieron (ADR-242, Aprobada; [01](01-design.md) §7.2).
 
 ## 9. Estado
-- **Estado:** Implementado. El panel de edición de la fase 5.1 (§3.4.1 a §3.4.3) lo revisó el usuario en el Fold el 2026-12-09 (plan 05.1-32); el menú de pulsación larga (§3.4.4, ADR-250 (c)) se implementó el 2026-12-12 y el usuario lo aprobó en el Fold ese día; las respuestas de ADR-251 (§3.4, §3.4.1 y §3.5), el 2026-12-12; las de ADR-257 (a), (b), (c) y (e) (§3.4, §3.4.1, §3.4.2 y §3.5), el 2026-12-12, que responden también las dos preguntas de §8 sobre «Añadir subtarea»; los cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe (una migrada `[>]` original ya no sale en Pendientes, y des-migrar se hace desde Migradas).
+- **Estado:** Implementado. El panel de edición de la fase 5.1 (§3.4.1 a §3.4.3) lo revisó el usuario en el Fold el 2026-12-09 (plan 05.1-32); el menú de pulsación larga (§3.4.4, ADR-250 (c)) se implementó el 2026-12-12 y el usuario lo aprobó en el Fold ese día; las respuestas de ADR-251 (§3.4, §3.4.1 y §3.5), el 2026-12-12; las de ADR-257 (a), (b), (c) y (e) (§3.4, §3.4.1, §3.4.2 y §3.5), el 2026-12-12, que responden también las dos preguntas de §8 sobre «Añadir subtarea»; los cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar (una migrada `[>]` original ya no sale en Pendientes, y des-migrar se hace desde Migradas).
 - **Última actualización:** 2026-12-15

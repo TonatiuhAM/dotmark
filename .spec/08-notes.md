@@ -18,7 +18,7 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 - Marcar notas como hechas: las notas no son interactivas como tareas.
 - Mostrar las **notas de hoy** dentro de Pendientes, en el bloque «Notas de hoy» (ADR-090, ADR-264): [05](05-views.md) (ajuste en [15](15-settings.md)). Las demás listas no mezclan notas sueltas: se ven aquí (D-07).
 
-## 3. Comportamiento detallado y flujos de usuario [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+## 3. Comportamiento detallado y flujos de usuario [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 ### Flujo: ver notas
 1. El usuario abre "Notas" desde el menú de pantallas ([14](14-foldable-layout.md)).
 2. Ve todas las notas, en secciones por día con las más recientes arriba y un encabezado por día con el texto de [05](05-views.md) §3.5 («Hoy · 15.Dic.Mar», «Ayer · 14.Dic.Lun», «13.Dic.Dom»), sin fecha bajo cada nota, con sus tags y sus hijas indentadas. Con el modo «agrupar por tag» no hay encabezados de día y la fecha vuelve bajo cada nota ([09](09-tags.md); D-14). Una nota que cuelga de una tarea se lista sin indentación (profundidad 0): la indentación cuenta solo los ancestros que son notas (ADR-155).
@@ -46,7 +46,7 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 - Modelo `Note` (texto, tags, fecha, jerarquía): [03](03-markdown-format.md).
 - Ediciones: [03](03-markdown-format.md) §3.11. Escritura: [04](04-file-sync.md).
 
-## 6. Casos límite y manejo de errores [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+## 6. Casos límite y manejo de errores [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 | Caso | Comportamiento esperado |
 |---|---|
 | Guardar vacía | No se permite. |
@@ -57,7 +57,7 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 | Filtro por tag y una nota hija que cumple cuyo padre no | El padre se muestra como fila de contexto, como en [09](09-tags.md) §3.3 (ADR-158). |
 | Filtro por día | Solo se ven las secciones de los días elegidos, con sus notas; los hijos siguen el día de su padre ([05](05-views.md) §3.5, R-1). Sin notas esos días, estado vacío por filtro (ADR-264). |
 
-## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - [ ] Existe una pantalla con todas las notas, en secciones por día con un encabezado por día y sin fecha bajo cada nota, y con sus hijas (D-03; fase 06.1).
 - [x] Se pueden editar el texto y los tags; no se puede guardar vacía.
 - [x] Convertir en tarea sin otros cambios solo inserta `[ ] ` y conserva la fecha.
@@ -72,5 +72,5 @@ Ver todas las notas del archivo (líneas `- texto` sin checkbox) y poder modific
 - Ninguna por ahora.
 
 ## 9. Estado
-- **Estado:** Implementado (ADR-240 y ADR-241, en la fase 5.1); los cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe
+- **Estado:** Implementado (ADR-240 y ADR-241, en la fase 5.1); los cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar
 - **Última actualización:** 2026-12-15

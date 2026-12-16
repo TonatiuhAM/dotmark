@@ -36,7 +36,7 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 - En la pantalla exterior, al hacer scroll hacia abajo en una lista, la cápsula, los círculos, el "+" y, si está abierto, el menú «Más» **se ocultan** con una animación elástica (bouncy, tipo spring de Android), con la estética de vidrio. **Reaparecen** al hacer scroll hacia arriba **y** cuando el scroll se detiene (ADR-091); no se quedan ocultos tras un tiempo sin actividad (ADR-166). En la pantalla interior el «+» se oculta y reaparece con la lista de contenido y la barra lateral nunca se oculta ([17](17-navigation.md) §3.4).
 - El margen inferior de la lista forma parte del contenido desplazable (ADR-170), así que una lista corta puede necesitar scroll solo por ese margen; entonces los controles se ocultan al desplazarse hacia abajo como en cualquier lista (ADR-171).
 
-### 3.4 Pantalla interior (abierto) [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+### 3.4 Pantalla interior (abierto) [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - **Dos paneles:**
   - **Izquierda** (navegación, ADR-064):
     1. **Pantallas** (las cinco listas y el ritual; sus filas cambian la sección y la activa lleva la píldora, [17](17-navigation.md) §3.3).
@@ -58,7 +58,7 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 - La entrada "Ritual de migración" muestra "✓ hecho hoy" cuando corresponde ([10](10-migration-ritual.md)).
 - En lugar del riel, el panel de navegación es una **barra lateral** de vidrio flotante, con un margen alrededor y esquinas redondeadas: el engrane de Configuración va en su encabezado, a la derecha del título «Pantallas», y Filtros se despliega en línea en el bloque de Tags; nada flota encima de ella. El «+» se queda abajo en el panel de contenido, del lado del pulgar ([17](17-navigation.md) §3.3, ADR-211).
 
-### 3.5 Continuidad al abrir o cerrar [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+### 3.5 Continuidad al abrir o cerrar [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - Se **mantienen** la pantalla actual, la posición de scroll, la selección, el filtro activo (tags y día; el filtro por día se conserva al plegar y desplegar, D-16) y las hojas abiertas, para que el cambio sea lo más seamless posible. Un toque pendiente del calendario del filtro por día no se conserva.
 - Al cerrar: se vuelve al layout de un panel con el contenido que estaba en el panel derecho.
   - Una hoja abierta conserva su contenido y pasa a ancho completo (ADR-194); una vista de un día abierta se sigue mostrando en la pantalla exterior (ADR-184).
@@ -81,7 +81,7 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 - Filtro: [09](09-tags.md). Configuración: [15](15-settings.md). Archivos recientes: [04](04-file-sync.md).
 - El estado de la UI sobrevive a los cambios de configuración ([02](02-architecture.md)).
 
-## 6. Casos límite y manejo de errores [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+## 6. Casos límite y manejo de errores [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 | Caso | Comportamiento esperado |
 |---|---|
 | Abrir o cerrar con una hoja abierta | La hoja se conserva con su contenido. |
@@ -93,7 +93,7 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 | Cualquier corrección de la lista «Problemas de formato» («Corregir todo», la de un encabezado, «Pasar a nivel superior» o «Hacer subtarea de la anterior») se descarta con la lista abierta | La lista se cierra para que se vea el aviso con «Ver qué pasó» (ADR-221, ampliada por ADR-232; implementado en la fase 5.1, plan 05.1-02, `FormatFixAllTest`). |
 | Archivo de solo lectura ([01](01-design.md) §9) | La cápsula, los círculos y la barra lateral se conservan para poder abrir la configuración y cambiar de archivo; el «+» queda desactivado; el filtro abre sobre una lista vacía y sin tags; la opción del ritual de «Más» solo cierra el menú y la fila del ritual de la barra lateral sigue inerte, porque el ritual necesita un archivo cargado ([17](17-navigation.md) §3.8, ADR-201); el título es el de la pantalla mostrada; no se muestran los banners de `.sync-conflict` ni de formato (ADR-177). |
 
-## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe]
+## 7. Criterios de aceptación [cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar]
 - [x] Pantalla exterior: lista a pantalla completa, sin barra inferior, con el "+" separado y el riel (pantallas, filtrar, configuración) abajo a la derecha. (sustituido por [17](17-navigation.md) §7, fase 5.1)
 - [x] El menú de pantallas se abre a un lado con vidrio y animación, e incluye las 5 pantallas y el ritual. (sustituido por [17](17-navigation.md) §7, fase 5.1)
 - [x] El riel y el "+" se ocultan al hacer scroll hacia abajo y reaparecen al subir o al detenerse, con animación elástica. (sustituido por [17](17-navigation.md) §7, fase 5.1)
@@ -112,5 +112,5 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 - **Lista de formato abierta sobre el aviso tras descartar «Corregir todo» (o una corrección de heading):** resuelta el 2026-12-08 (ADR-221): la lista «Problemas de formato» **se cierra** al descartarse el lote o la corrección, para que el aviso con «Ver qué pasó» sea visible ([03](03-markdown-format.md) §3.9, ADR-210). El 2026-12-08 el usuario la amplió a cualquier corrección de la lista que se descarte, también «Pasar a nivel superior» y «Hacer subtarea de la anterior» (ADR-232). Implementado en la fase 5.1 (plan 05.1-02), con pruebas en `FormatFixAllTest` (ver §6).
 
 ## 9. Estado
-- **Estado:** Implementado; los cambios de la fase 06.1 (ADR-264), en Borrador hasta que el usuario los apruebe
+- **Estado:** Implementado; los cambios de la fase 06.1 (ADR-264), aprobados el 2026-12-15, sin implementar
 - **Última actualización:** 2026-12-15
