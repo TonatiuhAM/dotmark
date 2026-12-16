@@ -313,7 +313,7 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - [x] El panel de crear y editar sigue §7.2 en los dos temas: píldoras legibles, botones de acción tonales y pie con «Borrar» y «Guardar cambios» (ADR-239). (`ActionPillTest` y `TagRowTest`, `theValuesTheUserChoseOnTheFold`; visto en el Fold en la revisión del plan 05.1-32, 2026-12-09.)
 - [x] Existe `.spec/research/glass-motion.md` y sus tokens están aprobados.
 - [ ] Existen todos los estados de §9.
-- [ ] El encabezado de día (`DayHeading`) tiene el aspecto y los tamaños de §7, y el círculo de acento marca los días con entradas de los dos calendarios (ADR-264; fase 06.1).
+- [x] El encabezado de día (`DayHeading`) tiene el aspecto y los tamaños de §7, y el círculo de acento marca los días con entradas de los dos calendarios (ADR-264; fase 06.1).
 
 ## 12. Preguntas abiertas
 - Ninguna por ahora.
