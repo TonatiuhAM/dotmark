@@ -15,12 +15,12 @@ class HomeBlocks(val pending: ProjectedList, val notes: ProjectedList) {
 }
 
 /**
- * The blocks of [list], the Pendientes projection after the filter: every first-level note with nothing pending under it,
- * with the rows under it, goes to the notes block; every other row stays in the pending block. A first-level note with a
- * pending task anywhere under it stays in the pending block with all it has under it, since what is pending is always seen
- * in Pendientes (ADR-249 (b)). Nothing is added, dropped or reordered: the notes are the ones the projection shows (ADR-053,
- * ADR-155), newest day first and in file order within a day, and a note child of a task is under its task, so it stays in
- * the pending block.
+ * The blocks of [list], the Pendientes projection after the filter: every first-level note with nothing pending or unknown
+ * under it, with the rows under it, goes to the notes block; every other row stays in the pending block. A first-level note
+ * with a pending or unknown-state task anywhere under it stays in the pending block with all it has under it, whatever its
+ * day, since what is pending is always seen in Pendientes (ADR-249 (b), ADR-264 R-7); so the notes block only holds the notes
+ * of today (D-01). Nothing is added, dropped or reordered: the notes are the ones the projection shows, in file order, and a
+ * note child of a task is under its task, so it stays in the pending block.
  */
 fun homeBlocks(list: ProjectedList): HomeBlocks {
     val pending = ArrayList<EntryRow>(list.rows.size)
@@ -31,7 +31,7 @@ fun homeBlocks(list: ProjectedList): HomeBlocks {
         var end = start + 1
         while (end < list.rows.size && list.rows[end].depth != 0) end++
         val group = list.rows.subList(start, end)
-        val toNotes = group.first().kind == RowKind.Note && group.none { it.kind == RowKind.Task(TaskState.PENDING) }
+        val toNotes = group.first().kind == RowKind.Note && group.none { it.kind == RowKind.Task(TaskState.PENDING) || it.kind == RowKind.Task(TaskState.UNKNOWN) }
         if (toNotes) notes += group else pending += group
         start = end
     }

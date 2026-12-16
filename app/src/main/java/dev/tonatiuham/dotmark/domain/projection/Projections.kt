@@ -3,18 +3,20 @@ package dev.tonatiuham.dotmark.domain.projection
 import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.LineKind
 import dev.tonatiuham.dotmark.core.model.TaskState
-import dev.tonatiuham.dotmark.core.model.findMigrationCopy
 import java.time.LocalDate
 
 /** Pure view projections over a [JournalModel] (spec 05); no Android, no I/O. */
 object Projections {
     /**
-     * Pendientes (spec 05 section 3.1): every `[ ]` and UNKNOWN task, every `[>]` original whose copy is still
-     * `[ ]`, every MalformedEntry and, with [ListOptions.showNotes], each day's notes next to that day's visible
-     * tasks; hierarchy per ADR-144. Entries without a date are never shown.
+     * Pendientes (spec 05 section 3.1, ADR-264 D-01, D-02, D-06, D-08): every `[ ]` and UNKNOWN task of every day, every
+     * MalformedEntry and, with [ListOptions.showNotes] ("Notas de hoy"), the first-level notes of [ListOptions.today]
+     * in file order, also when today has no task. A migrated `[>]` task never qualifies: the task is there once, as its
+     * pending copy, and the original is listed only in Migradas; as the ancestor of a pending task it is a context row.
+     * A first-level note of another day is there only as the context of a pending task under it (R-7). A note that
+     * hangs from a shown entry stays under it; hierarchy per ADR-144. Entries without a date are never shown.
      */
     fun pendientes(model: JournalModel, options: ListOptions): ProjectedList =
-        buildList(model, ListScreen.PENDIENTES, options)
+        buildList(model, ListScreen.PENDIENTES, notesOf = options.today.takeIf { options.showNotes })
 
     /**
      * The recent-done block (ADR-048, ADR-145): the [count] first-level `[x]` tasks with the newest heading dates
@@ -45,17 +47,18 @@ object Projections {
         return ProjectedList(model, rows)
     }
 
-    /** Terminadas (spec 05 section 3.2): every `[x]` task, newest heading date first, hierarchy per ADR-144. */
-    fun terminadas(model: JournalModel): ProjectedList =
-        buildList(model, ListScreen.TERMINADAS, ListOptions(today = LocalDate.MIN))
+    /**
+     * Terminadas (spec 05 section 3.2, ADR-264 D-07): every `[x]` task, newest heading date first, hierarchy per ADR-144.
+     * Only tasks: the notes that hang from a listed task and, as context, the note above it; no loose note, whatever its
+     * day and whatever the "Notas de hoy" setting says (D-08).
+     */
+    fun terminadas(model: JournalModel): ProjectedList = buildList(model, ListScreen.TERMINADAS, notesOf = null)
 
-    /** Migradas (spec 05 section 3.3): every `[>]` task, with or without a copy. */
-    fun migradas(model: JournalModel): ProjectedList =
-        buildList(model, ListScreen.MIGRADAS, ListOptions(today = LocalDate.MIN))
+    /** Migradas (spec 05 section 3.3, ADR-264 D-07): every `[>]` task, with or without a copy, as Terminadas holds tasks only. */
+    fun migradas(model: JournalModel): ProjectedList = buildList(model, ListScreen.MIGRADAS, notesOf = null)
 
-    /** Canceladas (spec 05 section 3.4): every `[-]` and `[/]` task. */
-    fun canceladas(model: JournalModel): ProjectedList =
-        buildList(model, ListScreen.CANCELADAS, ListOptions(today = LocalDate.MIN))
+    /** Canceladas (spec 05 section 3.4, ADR-264 D-07): every `[-]` and `[/]` task, as Terminadas holds tasks only. */
+    fun canceladas(model: JournalModel): ProjectedList = buildList(model, ListScreen.CANCELADAS, notesOf = null)
 
     /**
      * Notas (spec 08 section 3): every dated note, first level and children, newest heading date first and file
@@ -75,8 +78,9 @@ object Projections {
     /**
      * The day view (D-01, spec 05): every valid Task and Note under the heading of [date], in file order as in the
      * `.md` (one day, so no newest-first), each followed by its children at depth + 1. A MalformedEntry is left out
-     * (Q5, spec 03); no context rows. Notes are always shown: the "Mostrar notas en las listas" setting applies to
-     * the five lists only (ADR-207 reading b), so there is no [ListOptions] parameter. Rows come from the same
+     * (Q5, spec 03); no context rows. Notes are always shown: the "Mostrar las notas de hoy en Pendientes" setting
+     * (ADR-264 D-08) only turns today's first-level notes of Pendientes on or off (ADR-207 reading b), so there is no
+     * [ListOptions] parameter. Rows come from the same
      * [RowFactory] as the lists, so their keys match and the optimistic overrides apply.
      */
     fun day(model: JournalModel, date: LocalDate): ProjectedList {
@@ -94,7 +98,7 @@ object Projections {
         return ProjectedList(model, rows)
     }
 
-    /** Dispatches to the projection of [screen]; [options] only matters for the four task lists. */
+    /** Dispatches to the projection of [screen]; [options] only matters for Pendientes (D-08). */
     fun forScreen(screen: ListScreen, model: JournalModel, options: ListOptions): ProjectedList =
         when (screen) {
             ListScreen.PENDIENTES -> pendientes(model, options)
@@ -117,17 +121,15 @@ object Projections {
     /**
      * One pass over the model for which lines qualify, a reverse pass that pulls the ancestors of every qualifying
      * task (ADR-144 context rows), then a block per first-level root, newest date first and file order within a
-     * day. `findMigrationCopy` runs once per `[>]` task and only for Pendientes.
+     * day. [notesOf] is the one day whose first-level notes are roots of their own (Pendientes with the setting on, D-01);
+     * null for every other list, where a first-level note is a root only as the context of a listed task.
      */
-    private fun buildList(model: JournalModel, screen: ListScreen, options: ListOptions): ProjectedList {
+    private fun buildList(model: JournalModel, screen: ListScreen, notesOf: LocalDate?): ProjectedList {
         val size = model.size
         val qualifies = BooleanArray(size)
-        val visibleDays = HashSet<LocalDate>()
         for (i in 0 until size) {
-            val date = model.dateOf(i) ?: continue
-            val q = qualifiesFor(model, screen, i)
-            qualifies[i] = q
-            if (q && model.kindAt(i) is LineKind.Task) visibleDays += date
+            if (model.dateOf(i) == null) continue
+            qualifies[i] = qualifiesFor(model, screen, i)
         }
         // A qualifying entry needs its whole ancestor chain; parents have a smaller index than their children.
         val needed = BooleanArray(size)
@@ -140,7 +142,7 @@ object Projections {
             val date = model.dateOf(i) ?: continue
             val show = when (model.kindAt(i)) {
                 is LineKind.Task -> model.isFirstLevel(i) && needed[i]
-                is LineKind.Note -> model.isFirstLevel(i) && (needed[i] || (options.showNotes && date in visibleDays))
+                is LineKind.Note -> model.isFirstLevel(i) && (needed[i] || date == notesOf)
                 is LineKind.MalformedEntry -> qualifies[i]
                 else -> false
             }
@@ -162,7 +164,7 @@ object Projections {
         for (r in newestFirst(model, roots)) {
             val context = when (model.kindAt(r)) {
                 is LineKind.Task -> !qualifies[r]
-                is LineKind.Note -> !(options.showNotes && model.dateOf(r)!! in visibleDays)
+                is LineKind.Note -> model.dateOf(r) != notesOf
                 else -> false
             }
             emit(r, depth = 0, context = context)
@@ -176,8 +178,8 @@ object Projections {
             ListScreen.PENDIENTES -> when (kind) {
                 is LineKind.Task -> when (kind.state) {
                     TaskState.PENDING, TaskState.UNKNOWN -> true
-                    TaskState.MIGRATED -> copyIsPending(model, i)
-                    TaskState.DONE, TaskState.CANCELLED -> false
+                    // D-06: the pending copy is the one listed; the original is only in Migradas.
+                    TaskState.MIGRATED, TaskState.DONE, TaskState.CANCELLED -> false
                 }
                 is LineKind.MalformedEntry -> true
                 else -> false
@@ -187,11 +189,6 @@ object Projections {
             ListScreen.CANCELADAS -> kind is LineKind.Task && kind.state == TaskState.CANCELLED
             ListScreen.NOTAS -> kind is LineKind.Note
         }
-    }
-
-    private fun copyIsPending(model: JournalModel, i: Int): Boolean {
-        val copy = model.findMigrationCopy(i) ?: return false
-        return (model.kindAt(copy) as? LineKind.Task)?.state == TaskState.PENDING
     }
 
     /** [indices] ordered by heading date descending, then line index ascending. */

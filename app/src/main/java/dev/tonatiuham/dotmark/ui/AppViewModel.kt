@@ -389,7 +389,8 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     /**
      * What the current entry screen shows, or null while the file is not loaded: the projection with the optimistic
      * [overrides], then the screen's tag filter ([views]) and, when its group mode is on, the sections. [ListOptions.showNotes]
-     * follows the stored "Mostrar notas en las listas" setting. The projection, the filter and the grouping all run off
+     * follows the stored "Mostrar las notas de hoy en Pendientes" setting, which only reaches Pendientes
+     * (ADR-264 D-08), and [ListOptions.today] is the date the app holds. The projection, the filter and the grouping all run off
      * the main thread (T-04-19, T-04-27), never in composition.
      */
     val content: StateFlow<ScreenContent?> = combine(projection, _overrides, _views, _today) { projected, overrides, views, today ->

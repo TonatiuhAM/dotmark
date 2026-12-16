@@ -38,8 +38,9 @@ data class WidgetRow(
  * a later change of the home order carries over. Only open `[ ]` first-level tasks count: a done task with pending subtasks,
  * a `[?]` task, a `[>]` original and a note are not rows, and subtasks never are. The first [MAX_ROWS], future days included;
  * the overflow is how many more there are (D-06). Uppercasing the tags is the widget's drawing, not this function's.
- * The projection uses the stored "show notes" setting, as the app does, because the row keys count notes too (research
- * Pitfall 6). Pure Kotlin (domainIsPure).
+ * The projection uses the stored "Mostrar las notas de hoy en Pendientes" setting and [today], as the app does, because the
+ * row keys count the notes of today too (research Pitfall 6, ADR-264 R-6): the rows are the ones the app shows for the same
+ * day. The app's day filter never reaches the widget. Pure Kotlin (domainIsPure).
  */
 object WidgetTasks {
     const val MAX_ROWS = 5

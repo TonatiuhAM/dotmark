@@ -191,7 +191,7 @@ class ProjectionTest {
         val model = journal(d(1), "- [ ] t", "- nota de ayer", d(3), "- nota de mañana")
 
         assertEquals(listOf("t"), texts(pend(model).rows))
-        assertEquals(listOf("nota de mañana"), texts(pend(model, today = LocalDate.of(2026, 12, 3)).rows))
+        assertEquals(listOf("nota de mañana", "t"), texts(pend(model, today = LocalDate.of(2026, 12, 3)).rows))
     }
 
     @Test
