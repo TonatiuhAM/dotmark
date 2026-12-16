@@ -160,6 +160,7 @@ fun AppRoot(viewModel: AppViewModel, paneLayout: PaneLayout = rememberPaneLayout
         viewModel.refreshWidget()
         viewModel.refreshToday()
     }
+    DayChangeEffect(viewModel::refreshToday)
     CompositionLocalProvider(
         LocalHaptics provides rememberViewHaptics(),
         LocalReduceMotion provides rememberSystemReduceMotion(),
