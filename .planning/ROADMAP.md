@@ -369,7 +369,7 @@ Plans:
   4. A migrated task appears once in Pendientes, as its pending copy; the `[>]` original is seen only in Migradas, and what migrating writes to the file does not change.
   5. Terminadas, Migradas and Canceladas show only tasks, with the notes that hang from them; the renamed notes setting only turns today's notes in Pendientes on or off.
   6. Nothing is written to the file by these changes and the file-integrity tests stay green.
-**Plans:** 8/10 plans executed
+**Plans:** 9/10 plans executed
 
 Plans:
 **Wave 1**
@@ -397,7 +397,7 @@ Plans:
 - [x] 06.1-08-PLAN.md — The day filter per screen, with the sidebar's tags, the fold and the widget's taps; proof that nothing is written (wave 8)
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 06.1-09-PLAN.md — Review on the Z Fold, closed and open, and the values the user changes (needs the user) (wave 9)
+- [x] 06.1-09-PLAN.md — Review on the Z Fold, closed and open, and the values the user changes (needs the user) (wave 9)
 
 **Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 06.1-10-PLAN.md — Spec close-out: the specs Implementado, ADR-265, the validation map (wave 10)
