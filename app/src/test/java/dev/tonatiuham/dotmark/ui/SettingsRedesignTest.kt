@@ -27,6 +27,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.ui.settings.SETTINGS_SHOW_NOTES_TAG
+import org.junit.Assert.assertFalse
+import org.robolectric.RuntimeEnvironment
 import androidx.compose.ui.unit.toSize
 import dev.tonatiuham.dotmark.data.RecentFile
 import dev.tonatiuham.dotmark.domain.settings.Accent
@@ -137,13 +144,44 @@ class SettingsRedesignTest {
             SettingsCard.PREFERENCES to listOf("Modo zurdo", "Tema", "Claro", "Oscuro", "Automático"),
             SettingsCard.ACCENT to listOf("Color de acento"),
             SettingsCard.NOTIFICATIONS to listOf("Notificaciones", "Ritual de migración", "Revisión de la tarde", "Revisión de la noche"),
-            SettingsCard.LISTS to listOf("Mostrar notas en las listas", "Terminadas recientes en el home"),
+            SettingsCard.LISTS to listOf("Mostrar las notas de hoy en Pendientes", "Terminadas recientes en el home"),
             SettingsCard.STORAGE to listOf("Permiso de almacenamiento", "Concedido"),
         )
         holds.forEach { (card, texts) ->
             val box = cards[card.ordinal]
             texts.forEach { assertTrue("$it is in the card $card", box.contains(text(it).placed().center)) }
         }
+    }
+
+    /**
+     * The row of «Mostrar las notas de hoy en Pendientes» at font scale 1.3 on the width of the outer screen (ADR-264 D-11): the
+     * text may wrap, so the row grows in height and nothing is cut. Robolectric lays glyphs out about one pixel wide, so the
+     * real wrap is checked on the device; what is fixed here is that the text is told to wrap and not to cut, and that it stays
+     * in its card, clear of the switch.
+     */
+    @Test
+    @Config(qualifiers = "w344dp-h891dp")
+    fun theNotesRowLabelWrapsAndIsNeverCutAtFontScaleOnePointThreeOnTheOuterScreen() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        show()
+        val label = "Mostrar las notas de hoy en Pendientes"
+        rule.onNodeWithText(label, useUnmergedTree = true).performScrollTo()
+        rule.waitForIdle()
+
+        val node = rule.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
+        val results = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val layout = results.first()
+        for (line in 0 until layout.lineCount) assertFalse("line $line is not ellipsized", layout.isLineEllipsized(line))
+        assertFalse("no line is cut at the bottom", layout.didOverflowHeight)
+        assertEquals("it may wrap onto as many lines as it needs", Int.MAX_VALUE, layout.layoutInput.maxLines)
+        assertTrue("it wraps instead of being cut", layout.layoutInput.softWrap && layout.layoutInput.overflow != TextOverflow.Ellipsis)
+        assertEquals("at the font scale asked for", 1.3f, rule.density.fontScale, 0.001f)
+        val box = card(SettingsCard.LISTS).placed()
+        assertTrue("the label is inside its card: ${node.boundsInRoot} in $box", node.boundsInRoot.left >= box.left && node.boundsInRoot.right <= box.right)
+        val row = rule.onNodeWithTag(SETTINGS_SHOW_NOTES_TAG).placed()
+        assertTrue("the label ends before the 50 dp switch at the end of the row", node.boundsInRoot.right <= row.right - rule.density.run { 50.dp.toPx() })
+        assertTrue("the row holds the whole label", node.boundsInRoot.bottom <= row.bottom + 0.5f && node.boundsInRoot.top >= row.top - 0.5f)
     }
 
     @Test

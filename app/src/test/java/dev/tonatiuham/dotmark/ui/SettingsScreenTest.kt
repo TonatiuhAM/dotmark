@@ -182,7 +182,7 @@ class SettingsScreenTest {
         rule.onNodeWithText("Configuración").assertIsDisplayed()
         val sections = listOf(
             "Archivo activo", "Modo zurdo", "Tema", "Color de acento", "Notificaciones",
-            "Mostrar notas en las listas", "Terminadas recientes en el home", "Permiso de almacenamiento",
+            "Mostrar las notas de hoy en Pendientes", "Terminadas recientes en el home", "Permiso de almacenamiento",
         )
         val tops = sections.map(::top)
         assertEquals("top to bottom, in the order of the table", tops.sorted(), tops)
@@ -239,6 +239,40 @@ class SettingsScreenTest {
         back()
         waitFor { count("nota del día") == 0 && count("Ver todas") == 0 }
         rule.onNodeWithText("tarea del día").assertIsDisplayed()
+    }
+
+    @Test
+    fun aStoredOffStillMeansOffUnderTheNewLabelOfTheNotesSetting() {
+        launch("- [ ] tarea del día", "- nota del día")
+        runBlocking { preferences.setShowNotes(false) }
+        waitFor { !viewModel.settings.value.showNotes }
+
+        openSettings()
+
+        assertEquals("the new label is the only one", 1, count("Mostrar las notas de hoy en Pendientes"))
+        assertEquals("the old label is gone", 0, count("Mostrar notas en las listas"))
+        val state = rule.onNodeWithTag(SETTINGS_SHOW_NOTES_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ToggleableState)
+        assertEquals("the stored value is shown as off", androidx.compose.ui.state.ToggleableState.Off, state)
+        assertTrue("the stored value is still off", !stored().showNotes)
+        back()
+        waitFor { count("nota del día") == 0 }
+        rule.onNodeWithText("tarea del día").assertIsDisplayed()
+    }
+
+    @Test
+    fun theNotesSwitchHidesTodaysNotesInPendientesAndChangesNothingInNotas() {
+        launch("- [ ] tarea del día", "- nota del día")
+        openSettings()
+
+        click(SETTINGS_SHOW_NOTES_TAG)
+        assertTrue(!stored().showNotes)
+        back()
+        waitFor { count("nota del día") == 0 }
+        rule.onNodeWithText("tarea del día").assertIsDisplayed()
+
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.NOTAS)) }
+        waitFor { count("nota del día") > 0 }
+        rule.onNodeWithText("nota del día").assertIsDisplayed()
     }
 
     @Test
