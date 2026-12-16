@@ -68,7 +68,7 @@ class TasksWidgetContentTest {
     private fun d(day: Int): String = dayHeading(LocalDate.of(2026, 12, day))
 
     private fun snapshotOf(vararg lines: String): WidgetSnapshot.Tasks =
-        WidgetTasks.contentOf(UseCaseFixture(folder, listOf("# 2026", "") + lines).repository.state.value, showNotes = true)
+        WidgetTasks.contentOf(UseCaseFixture(folder, listOf("# 2026", "") + lines).repository.state.value, showNotes = true, today = LocalDate.of(2026, 12, 2))
             as WidgetSnapshot.Tasks
 
     /** A day of [count] first-level open tasks named t1, t2, …, with nothing else. */
@@ -135,7 +135,7 @@ class TasksWidgetContentTest {
                 d(2), "- [ ] segunda", "\t- [ ] subtarea de la segunda", "- nota del día",
             ),
         )
-        val snapshot = WidgetTasks.contentOf(fixture.repository.state.value, showNotes = true)
+        val snapshot = WidgetTasks.contentOf(fixture.repository.state.value, showNotes = true, today = LocalDate.of(2026, 12, 2))
 
         runGlanceAppWidgetUnitTest {
             setContext(RuntimeEnvironment.getApplication())

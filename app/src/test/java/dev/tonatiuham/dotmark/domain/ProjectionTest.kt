@@ -25,7 +25,8 @@ class ProjectionTest {
     private fun journal(vararg lines: String): JournalModel =
         modelOf((listOf("# 2026", "") + lines).joinToString("\n") + "\n")
 
-    private fun pend(model: JournalModel, showNotes: Boolean = true) = Projections.pendientes(model, ListOptions(showNotes))
+    private fun pend(model: JournalModel, showNotes: Boolean = true, today: LocalDate = LocalDate.of(2026, 12, 2)) =
+        Projections.pendientes(model, ListOptions(showNotes, today))
 
     private fun texts(rows: List<EntryRow>) = rows.map { it.text }
 
@@ -79,33 +80,45 @@ class ProjectionTest {
     }
 
     @Test
-    fun migratedOriginalIsShownOnlyWhilePendingCopyExists() {
+    fun aMigratedOriginalIsNeverInPendientesOnlyItsPendingCopyIs() {
+        // D-06: the task is once in Pendientes, as the copy; the [>] original is listed only in Migradas.
         val withCopy = journal(d(1), "- [>] mover", "- [>] sin copia", d(2), "- [ ] mover")
         val rows = pend(withCopy).rows
-        assertEquals(listOf("mover", "mover"), texts(rows))
-        assertEquals(
-            listOf(RowKind.Task(TaskState.PENDING), RowKind.Task(TaskState.MIGRATED)),
-            rows.map { it.kind },
-        )
-        assertEquals(listOf(LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 1)), rows.map { it.date })
+        assertEquals(listOf("mover"), texts(rows))
+        assertEquals(listOf(RowKind.Task(TaskState.PENDING)), rows.map { it.kind })
+        assertEquals(listOf(LocalDate.of(2026, 12, 2)), rows.map { it.date })
+        assertEquals(listOf("mover", "sin copia"), texts(Projections.migradas(withCopy).rows))
 
         val copyDone = journal(d(1), "- [>] mover", d(2), "- [x] mover")
         assertTrue(pend(copyDone).rows.isEmpty())
     }
 
     @Test
-    fun taskMigratedSeveralTimesShowsOnlyTheOriginalWhoseCopyIsPending() {
+    fun taskMigratedSeveralTimesShowsOnlyTheCopyThatIsPending() {
         val model = journal(d(1), "- [>] m", d(2), "- [>] m", d(3), "- [ ] m")
 
         val rows = pend(model).rows
 
-        assertEquals(
-            listOf(
-                LocalDate.of(2026, 12, 3) to RowKind.Task(TaskState.PENDING),
-                LocalDate.of(2026, 12, 2) to RowKind.Task(TaskState.MIGRATED),
-            ),
-            rows.map { it.date to it.kind },
-        )
+        assertEquals(listOf(LocalDate.of(2026, 12, 3) to RowKind.Task(TaskState.PENDING)), rows.map { it.date to it.kind })
+        assertEquals(2, Projections.migradas(model).rows.size)
+    }
+
+    @Test
+    fun aMigratedSubtaskIsNotShownUnderItsPendingParent() {
+        val model = journal(d(1), "- [ ] padre", "\t- [>] hija migrada", "\t- [ ] hija pendiente")
+
+        assertEquals(listOf("padre", "hija pendiente"), texts(pend(model).rows))
+    }
+
+    @Test
+    fun aMigratedParentWithAPendingChildStaysAsTheContextOfThatChild() {
+        val model = journal(d(1), "- [>] padre migrado", "\t- [ ] hija pendiente", "\t- [>] hija migrada")
+
+        val rows = pend(model).rows
+
+        assertEquals(listOf("padre migrado", "hija pendiente"), texts(rows))
+        assertEquals(listOf(true, false), rows.map { it.isContext })
+        assertEquals(RowKind.Task(TaskState.MIGRATED), rows[0].kind)
     }
 
     @Test
@@ -162,14 +175,59 @@ class ProjectionTest {
     // ---- day notes (ADR-090) ----------------------------------------------------------------------------------
 
     @Test
-    fun dayNotesAppearInFileOrderOnlyOnDaysWithAVisibleTask() {
+    fun onlyTodaysFirstLevelNotesAppearInFileOrderAlsoWhenTodayHasNoTask() {
+        // D-01: with today = 2026-12-02 the notes of the 2nd show, the task of the 1st shows, the notes of the 1st do not.
         val model = journal(
             d(1), "- nota previa", "- [ ] t", "- nota siguiente",
-            d(2), "- [x] hecha", "- nota sin tarea visible",
+            d(2), "- nota de hoy", "- [x] hecha", "- otra nota de hoy",
         )
 
-        assertEquals(listOf("nota previa", "t", "nota siguiente"), texts(pend(model, showNotes = true).rows))
+        assertEquals(listOf("nota de hoy", "otra nota de hoy", "t"), texts(pend(model).rows))
         assertEquals(listOf("t"), texts(pend(model, showNotes = false).rows))
+    }
+
+    @Test
+    fun aNoteOfAnotherDayDoesNotShowEvenNextToAPendingTaskOfItsDay() {
+        val model = journal(d(1), "- [ ] t", "- nota de ayer", d(3), "- nota de mañana")
+
+        assertEquals(listOf("t"), texts(pend(model).rows))
+        assertEquals(listOf("nota de mañana"), texts(pend(model, today = LocalDate.of(2026, 12, 3)).rows))
+    }
+
+    @Test
+    fun aChildNoteOfAPendingTaskOfAnyDayShows() {
+        val model = journal(d(1), "- [ ] t", "\t- nota hija")
+
+        assertEquals(listOf("t", "nota hija"), texts(pend(model).rows))
+    }
+
+    @Test
+    fun withTheSettingOffNoFirstLevelNoteShowsAndTheChildNotesStill() {
+        val model = journal(d(2), "- nota de hoy", "- [ ] t", "\t- nota hija")
+
+        val rows = pend(model, showNotes = false).rows
+
+        assertEquals(listOf("t", "nota hija"), texts(rows))
+    }
+
+    @Test
+    fun aNoteOfAnotherDayWithAPendingTaskUnderItShowsAsContextWithWhatHangsFromIt() {
+        val model = journal(d(1), "- nota de ayer", "\t- subnota", "\t- [ ] tarea de la nota", "- otra nota de ayer", d(2), "- nota de hoy")
+
+        val rows = pend(model).rows
+
+        assertEquals(listOf("nota de hoy", "nota de ayer", "subnota", "tarea de la nota"), texts(rows))
+        assertEquals(listOf(false, true, false, false), rows.map { it.isContext })
+        assertEquals(listOf(0, 0, 1, 1), rows.map { it.depth })
+    }
+
+    @Test
+    fun aNoteOfTodayThatIsAlsoNeededAsAnAncestorIsNotAContextRow() {
+        val model = journal(d(2), "- nota de hoy", "\t- [ ] tarea de la nota")
+
+        assertEquals(listOf(false, false), pend(model).rows.map { it.isContext })
+        // With the setting off the note is there only for the task under it: a context row.
+        assertEquals(listOf(true, false), pend(model, showNotes = false).rows.map { it.isContext })
     }
 
     @Test
@@ -316,26 +374,53 @@ class ProjectionTest {
     }
 
     @Test
-    fun dayNotesFollowTheSameRuleInEveryList() {
+    fun theStateListsHoldNoLooseNoteWhateverItsDay() {
+        // D-07, D-08: the setting and the day of a note do not reach Terminadas, Migradas and Canceladas.
         val model = journal(
-            d(1), "- [x] h", "- nota del dia",
-            d(2), "- [ ] p", "- nota otro dia",
+            d(1), "- [x] h", "- [>] m", "- [-] c", "- nota del dia",
+            d(2), "- [ ] p", "- nota de hoy", "- [x] h2",
         )
 
-        assertEquals(listOf("h", "nota del dia"), texts(Projections.terminadas(model, ListOptions(showNotes = true)).rows))
-        assertEquals(listOf("h"), texts(Projections.terminadas(model, ListOptions(showNotes = false)).rows))
-        assertTrue(Projections.canceladas(model, ListOptions(showNotes = true)).rows.isEmpty())
+        assertEquals(listOf("h2", "h"), texts(Projections.terminadas(model).rows))
+        assertEquals(listOf("m"), texts(Projections.migradas(model).rows))
+        assertEquals(listOf("c"), texts(Projections.canceladas(model).rows))
+    }
+
+    @Test
+    fun theNotesThatHangFromAListedTaskShowAndTheNoteAboveItIsItsContext() {
+        val model = journal(
+            d(1), "- nota madre", "\t- [x] hecha", "\t\t- nota de la hecha", "- nota suelta",
+            "- [x] hecha de primer nivel", "\t- nota hija",
+        )
+
+        val rows = Projections.terminadas(model).rows
+
+        assertEquals(listOf("nota madre", "hecha", "nota de la hecha", "hecha de primer nivel", "nota hija"), texts(rows))
+        assertEquals(listOf(true, false, false, false, false), rows.map { it.isContext })
+    }
+
+    @Test
+    fun theSettingDoesNotChangeAnyListButPendientes() {
+        val model = journal(d(2), "- nota de hoy", "- [x] h", "- [>] m", "- [-] c", "- [ ] p")
+        val on = ListOptions(showNotes = true, today = LocalDate.of(2026, 12, 2))
+        val off = on.copy(showNotes = false)
+
+        for (screen in ListScreen.entries - ListScreen.PENDIENTES) {
+            assertEquals("$screen", Projections.forScreen(screen, model, on).rows, Projections.forScreen(screen, model, off).rows)
+        }
+        assertEquals(listOf("nota de hoy", "p"), texts(Projections.forScreen(ListScreen.PENDIENTES, model, on).rows))
+        assertEquals(listOf("p"), texts(Projections.forScreen(ListScreen.PENDIENTES, model, off).rows))
     }
 
     @Test
     fun forScreenDispatchesToTheFiveProjections() {
         val model = mixedModel()
-        val options = ListOptions(showNotes = true)
+        val options = ListOptions(showNotes = true, today = LocalDate.of(2026, 12, 2))
 
         assertEquals(Projections.pendientes(model, options).rows, Projections.forScreen(ListScreen.PENDIENTES, model, options).rows)
-        assertEquals(Projections.terminadas(model, options).rows, Projections.forScreen(ListScreen.TERMINADAS, model, options).rows)
-        assertEquals(Projections.migradas(model, options).rows, Projections.forScreen(ListScreen.MIGRADAS, model, options).rows)
-        assertEquals(Projections.canceladas(model, options).rows, Projections.forScreen(ListScreen.CANCELADAS, model, options).rows)
+        assertEquals(Projections.terminadas(model).rows, Projections.forScreen(ListScreen.TERMINADAS, model, options).rows)
+        assertEquals(Projections.migradas(model).rows, Projections.forScreen(ListScreen.MIGRADAS, model, options).rows)
+        assertEquals(Projections.canceladas(model).rows, Projections.forScreen(ListScreen.CANCELADAS, model, options).rows)
         assertEquals(Projections.notas(model).rows, Projections.forScreen(ListScreen.NOTAS, model, options).rows)
     }
 
@@ -387,7 +472,7 @@ class ProjectionTest {
     @Test
     fun projectingTenThousandLinesStaysUnderOneSecond() {
         val model = modelOf(SyntheticJournal.text(10_000))
-        val options = ListOptions(showNotes = true)
+        val options = ListOptions(showNotes = true, today = LocalDate.of(2026, 12, 2))
         ListScreen.entries.forEach { Projections.forScreen(it, model, options) } // warm-up
 
         val start = System.nanoTime()

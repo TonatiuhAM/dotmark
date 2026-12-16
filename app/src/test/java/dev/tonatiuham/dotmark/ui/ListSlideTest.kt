@@ -333,7 +333,7 @@ class ListSlideTest {
         // through it (ListScreensTest.theLoadingIndicatorShowsOverThePreviousRows): the screen the root renders in that case
         // is composed directly with the previous projection, and the section is changed under it.
         val viewModel = AppViewModel(container(journal))
-        val previous = Projections.pendientes(modelOf(journal.joinToString("\n", postfix = "\n")))
+        val previous = Projections.pendientes(modelOf(journal.joinToString("\n", postfix = "\n")), ListOptions(today = LocalDate.now()))
         var screen by mutableStateOf<Screen.Listing>(Screen.Home)
         rule.setContent { EntriesScreen(viewModel, screen, previous, recentDone = null, menuOpen = false, loading = true) }
         rule.waitForIdle()
@@ -362,7 +362,7 @@ class ListSlideTest {
         // screen changed: the outgoing list must keep sliding out with its own rows (RESEARCH Pitfall 2).
         val viewModel = AppViewModel(container(journal))
         val model = modelOf(journal.joinToString("\n", postfix = "\n"))
-        val pendientes = Projections.pendientes(model)
+        val pendientes = Projections.pendientes(model, ListOptions(today = LocalDate.now()))
         var screen by mutableStateOf<Screen.Listing>(Screen.Home)
         var rows by mutableStateOf(pendientes)
         rule.setContent { EntriesScreen(viewModel, screen, rows, recentDone = null, menuOpen = false) }
@@ -370,7 +370,7 @@ class ListSlideTest {
 
         pausedChange(millis = 48) { screen = Screen.Entries(ListScreen.NOTAS) }
         assertEquals(2, titles().size)
-        pausedChange(millis = 48) { rows = Projections.forScreen(ListScreen.NOTAS, model, ListOptions()) }
+        pausedChange(millis = 48) { rows = Projections.forScreen(ListScreen.NOTAS, model, ListOptions(today = LocalDate.now())) }
 
         assertEquals("the slide goes on after the new rows arrive", 2, titles().size)
         assertEquals("the outgoing list keeps its own rows", 1, count("tarea 1"))

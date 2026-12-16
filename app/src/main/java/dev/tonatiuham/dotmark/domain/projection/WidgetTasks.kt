@@ -4,6 +4,7 @@ import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.core.model.LineKind
 import dev.tonatiuham.dotmark.core.model.TaskState
 import dev.tonatiuham.dotmark.data.RepositoryState
+import java.time.LocalDate
 
 /** What the home-screen widget shows (spec 12 §2 and §6, ADR-258): nothing yet, a message, or its task rows. */
 sealed interface WidgetSnapshot {
@@ -43,7 +44,7 @@ data class WidgetRow(
 object WidgetTasks {
     const val MAX_ROWS = 5
 
-    fun contentOf(state: RepositoryState, showNotes: Boolean): WidgetSnapshot = when (state) {
+    fun contentOf(state: RepositoryState, showNotes: Boolean, today: LocalDate): WidgetSnapshot = when (state) {
         RepositoryState.Loading -> WidgetSnapshot.Loading
         RepositoryState.NoFile -> WidgetSnapshot.Message(WidgetMessage.NO_FILE)
         RepositoryState.NoPermission -> WidgetSnapshot.Message(WidgetMessage.NO_PERMISSION)
@@ -52,7 +53,7 @@ object WidgetTasks {
         is RepositoryState.ReadOnly -> WidgetSnapshot.Message(WidgetMessage.READ_ONLY)
         is RepositoryState.Loaded -> {
             val model = state.model
-            val pending = homeBlocks(Projections.pendientes(model, ListOptions(showNotes = showNotes))).pending
+            val pending = homeBlocks(Projections.pendientes(model, ListOptions(showNotes = showNotes, today = today))).pending
             val open = pending.rows.filter { it.depth == 0 && it.kind == RowKind.Task(TaskState.PENDING) && !it.isContext }
             val rows = open.take(MAX_ROWS).map {
                 WidgetRow(

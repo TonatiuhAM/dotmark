@@ -68,7 +68,7 @@ class WidgetTickTest {
 
     /** The reference of the [nth] widget row with [text], drawn from the container's state as the widget draws it. */
     private fun drawn(container: AppContainer, text: String, nth: Int = 0): WidgetTaskRef {
-        val content = WidgetTasks.contentOf(container.repository.state.value, showNotes = true)
+        val content = WidgetTasks.contentOf(container.repository.state.value, showNotes = true, today = today)
         assertTrue("expected the task rows, got $content", content is WidgetSnapshot.Tasks)
         return (content as WidgetSnapshot.Tasks).rows.filter { it.text == text }[nth].ref
     }

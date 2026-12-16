@@ -32,7 +32,7 @@ data class EntryRow(
 data class ProjectedList(val model: JournalModel, val rows: List<EntryRow>)
 
 /** Options that change which rows a list projection includes. */
-data class ListOptions(val showNotes: Boolean = true)
+data class ListOptions(val showNotes: Boolean = true, val today: LocalDate)
 
 /** The five entry screens (VIEW-01..03, NOTE-01). */
 enum class ListScreen { PENDIENTES, TERMINADAS, MIGRADAS, CANCELADAS, NOTAS }

@@ -2,6 +2,7 @@ package dev.tonatiuham.dotmark.domain
 
 import dev.tonatiuham.dotmark.core.model.JournalModel
 import dev.tonatiuham.dotmark.domain.projection.EntryRow
+import dev.tonatiuham.dotmark.domain.projection.ListOptions
 import dev.tonatiuham.dotmark.domain.projection.ProjectedList
 import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.settings.Accent
@@ -26,7 +27,9 @@ class TagFilterTest {
     private fun journal(vararg lines: String): JournalModel =
         modelOf((listOf("# 2026", "") + lines).joinToString("\n") + "\n")
 
-    private fun pend(model: JournalModel): ProjectedList = Projections.pendientes(model)
+    /** Today is the day of the fixtures, which have no migrated original and no loose note of another day. */
+    private fun pend(model: JournalModel): ProjectedList =
+        Projections.pendientes(model, ListOptions(today = LocalDate.of(2026, 12, 1)))
 
     private fun texts(list: ProjectedList) = list.rows.map { it.text }
 

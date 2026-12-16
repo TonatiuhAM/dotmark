@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /**
  * Pushes the widget's current content to the launcher. In the app it is [WidgetDraw], which returns once the launcher has
@@ -59,6 +60,7 @@ class WidgetRefresher(
     private val state: Flow<RepositoryState>,
     private val settings: Flow<AppSettings>,
     private val updater: WidgetUpdater,
+    private val today: () -> LocalDate,
     private val ticking: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
 ) {
     /** What the widget is drawn from: its content, and the settings it shows. */
@@ -69,7 +71,7 @@ class WidgetRefresher(
 
     fun start(scope: CoroutineScope): Job = scope.launch {
         val display = settings.map { Display(it.themeMode, it.accent, it.showNotes) }.distinctUntilChanged()
-        combine(state, display) { state, shown -> Shown(WidgetTasks.contentOf(state, shown.showNotes), shown) }
+        combine(state, display) { state, shown -> Shown(WidgetTasks.contentOf(state, shown.showNotes, today()), shown) }
             .distinctUntilChanged()
             .collect { if (ticking.value.isEmpty()) updater.refreshOrSkip() }
     }

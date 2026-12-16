@@ -85,7 +85,7 @@ class AppContainer(
             val container = AppContainer(repository, preferences, permission, SystemClock, WidgetDraw(app))
             // The widget follows every change of the file and of its display settings while the process lives (ADR-062);
             // while a row is being ticked, the tick's own final render draws the change.
-            WidgetRefresher(repository.state, preferences.settings(), container.widgetUpdater, container.widgetTicks.keys)
+            WidgetRefresher(repository.state, preferences.settings(), container.widgetUpdater, { container.clock.today() }, container.widgetTicks.keys)
                 .start(scope)
             return container
         }

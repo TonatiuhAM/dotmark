@@ -23,7 +23,8 @@ class HomeBlocksTest {
 
     private fun journal(vararg lines: String): JournalModel = modelOf((listOf("# 2026", "") + lines).joinToString("\n") + "\n")
 
-    private fun pend(model: JournalModel, showNotes: Boolean = true) = Projections.pendientes(model, ListOptions(showNotes))
+    private fun pend(model: JournalModel, showNotes: Boolean = true, today: LocalDate = LocalDate.of(2026, 12, 2)) =
+        Projections.pendientes(model, ListOptions(showNotes, today))
 
     private fun texts(rows: List<EntryRow>) = rows.map { it.text }
 
@@ -38,7 +39,23 @@ class HomeBlocksTest {
         val blocks = homeBlocks(pend(journal(*day)))
 
         assertEquals(listOf("a", "subnota de a", "b", "c"), texts(blocks.pending.rows))
-        assertEquals(listOf("nota del día", "hija de la nota", "nota vieja"), texts(blocks.notes.rows))
+        // The notes block holds only the notes of today (D-01): "nota vieja" (day 1) and "nota sin tareas" (day 3) are not shown.
+        assertEquals(listOf("nota del día", "hija de la nota"), texts(blocks.notes.rows))
+    }
+
+    @Test
+    fun aNoteOfAnotherDayWithAPendingOrUnknownTaskUnderItGoesToThePendingBlock() {
+        val model = journal(
+            d(1), "- nota con pendiente", "\t- [ ] tarea", "- nota con dudosa", "\t- [?] rara", "- nota de ayer sola",
+            d(2), "- nota de hoy",
+        )
+
+        val blocks = homeBlocks(pend(model))
+
+        assertEquals(listOf("nota con pendiente", "tarea", "nota con dudosa", "rara"), texts(blocks.pending.rows))
+        assertEquals(listOf("nota de hoy"), texts(blocks.notes.rows))
+        assertEquals(2, blocks.pendingCount)
+        assertEquals(1, blocks.notesCount)
     }
 
     @Test
@@ -56,7 +73,7 @@ class HomeBlocksTest {
         val blocks = homeBlocks(pend(journal(*day)))
 
         assertEquals(3, blocks.pendingCount)
-        assertEquals(2, blocks.notesCount)
+        assertEquals(1, blocks.notesCount)
     }
 
     @Test

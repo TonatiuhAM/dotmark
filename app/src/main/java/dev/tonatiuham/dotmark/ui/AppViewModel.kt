@@ -373,10 +373,11 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         if (shownVanished) _screen.value = Screen.Home
     }
 
-    private val projection = combine(container.repository.state, _screen, settings) { state, screen, settings ->
+    // The date is an input of the projection too: Pendientes shows only today's notes, so a change of date projects again.
+    private val projection = combine(container.repository.state, _screen, settings, _today) { state, screen, settings, today ->
         if (state is RepositoryState.Loaded && screen is Screen.Listing) {
             val rows = when (screen) {
-                is Screen.Entries -> Projections.forScreen(screen.list, state.model, ListOptions(showNotes = settings.showNotes))
+                is Screen.Entries -> Projections.forScreen(screen.list, state.model, ListOptions(showNotes = settings.showNotes, today = today))
                 is Screen.Day -> Projections.day(state.model, screen.date)
             }
             screen to rows
@@ -433,9 +434,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      * other screen and while the file is not loaded.
      */
     val homeUnderDay: StateFlow<Pair<ScreenContent, ProjectedList>?> = combine(
-        combine(container.repository.state, _screen, settings) { state, screen, settings ->
+        combine(container.repository.state, _screen, settings, _today) { state, screen, settings, today ->
             if (state is RepositoryState.Loaded && screen is Screen.Day) {
-                Projections.forScreen(Screen.Home.list, state.model, ListOptions(showNotes = settings.showNotes)) to
+                Projections.forScreen(Screen.Home.list, state.model, ListOptions(showNotes = settings.showNotes, today = today)) to
                     Projections.recentDone(state.model, settings.recentDoneCount)
             } else {
                 null
@@ -1168,7 +1169,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     private suspend fun showTask(model: JournalModel, key: String) {
         val showNotes = container.preferences.settings().first().showNotes
-        val pending = Projections.forScreen(ListScreen.PENDIENTES, model, ListOptions(showNotes = showNotes))
+        val pending = Projections.forScreen(ListScreen.PENDIENTES, model, ListOptions(showNotes = showNotes, today = container.clock.today()))
         val found = pending.rows.any { it.key == key }
         val home = Screen.Home.viewKey
         if (found) {

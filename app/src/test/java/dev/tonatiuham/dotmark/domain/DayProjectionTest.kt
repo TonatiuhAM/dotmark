@@ -80,7 +80,7 @@ class DayProjectionTest {
         val model = journal(d(1), "- [ ] a", "\t- [ ] b", "- [ ] a", d(2), "- [ ] c")
 
         val day = Projections.day(model, dec1).rows
-        val pend = Projections.pendientes(model).rows.filter { it.date == dec1 }
+        val pend = Projections.pendientes(model, ListOptions(today = dec1)).rows.filter { it.date == dec1 }
 
         assertEquals(3, day.size)
         assertEquals(pend.associate { it.index to it.key }, day.associate { it.index to it.key })
@@ -90,7 +90,7 @@ class DayProjectionTest {
     @Test
     fun notesAreShownEvenWhenPendientesHidesThem() {
         val model = journal(d(1), "- [ ] tarea", "- nota del dia")
-        val hidden = Projections.pendientes(model, ListOptions(showNotes = false)).rows
+        val hidden = Projections.pendientes(model, ListOptions(showNotes = false, today = dec1)).rows
 
         val rows = Projections.day(model, dec1).rows
 

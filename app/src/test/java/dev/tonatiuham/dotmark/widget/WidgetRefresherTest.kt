@@ -114,7 +114,7 @@ class WidgetRefresherTest {
         tasks = TaskUseCases(repository, undo, Clock { today })
         entries = EntryUseCases(repository, undo, Clock { today })
         runBlocking { repository.setActiveFile(journal.absolutePath) }
-        val job = WidgetRefresher(repository.state, preferences.settings(), updater, ticking).start(scope)
+        val job = WidgetRefresher(repository.state, preferences.settings(), updater, { today }, ticking).start(scope)
         settle()
         return job
     }

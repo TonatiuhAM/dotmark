@@ -101,7 +101,7 @@ class WidgetDrawTest {
     /** The reference the widget's row for [text] carries, with the stored "mostrar notas", as the widget draws it. */
     private fun refOf(container: AppContainer, text: String): WidgetTaskRef {
         val showNotes = runBlocking { container.preferences.settings().first().showNotes }
-        val content = WidgetTasks.contentOf(container.repository.state.value, showNotes) as WidgetSnapshot.Tasks
+        val content = WidgetTasks.contentOf(container.repository.state.value, showNotes, today) as WidgetSnapshot.Tasks
         return content.rows.single { it.text == text }.ref
     }
 

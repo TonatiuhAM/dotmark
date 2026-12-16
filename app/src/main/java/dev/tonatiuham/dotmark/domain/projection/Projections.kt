@@ -13,7 +13,7 @@ object Projections {
      * `[ ]`, every MalformedEntry and, with [ListOptions.showNotes], each day's notes next to that day's visible
      * tasks; hierarchy per ADR-144. Entries without a date are never shown.
      */
-    fun pendientes(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList =
+    fun pendientes(model: JournalModel, options: ListOptions): ProjectedList =
         buildList(model, ListScreen.PENDIENTES, options)
 
     /**
@@ -46,16 +46,16 @@ object Projections {
     }
 
     /** Terminadas (spec 05 section 3.2): every `[x]` task, newest heading date first, hierarchy per ADR-144. */
-    fun terminadas(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList =
-        buildList(model, ListScreen.TERMINADAS, options)
+    fun terminadas(model: JournalModel): ProjectedList =
+        buildList(model, ListScreen.TERMINADAS, ListOptions(today = LocalDate.MIN))
 
     /** Migradas (spec 05 section 3.3): every `[>]` task, with or without a copy. */
-    fun migradas(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList =
-        buildList(model, ListScreen.MIGRADAS, options)
+    fun migradas(model: JournalModel): ProjectedList =
+        buildList(model, ListScreen.MIGRADAS, ListOptions(today = LocalDate.MIN))
 
     /** Canceladas (spec 05 section 3.4): every `[-]` and `[/]` task. */
-    fun canceladas(model: JournalModel, options: ListOptions = ListOptions()): ProjectedList =
-        buildList(model, ListScreen.CANCELADAS, options)
+    fun canceladas(model: JournalModel): ProjectedList =
+        buildList(model, ListScreen.CANCELADAS, ListOptions(today = LocalDate.MIN))
 
     /**
      * Notas (spec 08 section 3): every dated note, first level and children, newest heading date first and file
@@ -95,12 +95,12 @@ object Projections {
     }
 
     /** Dispatches to the projection of [screen]; [options] only matters for the four task lists. */
-    fun forScreen(screen: ListScreen, model: JournalModel, options: ListOptions = ListOptions()): ProjectedList =
+    fun forScreen(screen: ListScreen, model: JournalModel, options: ListOptions): ProjectedList =
         when (screen) {
             ListScreen.PENDIENTES -> pendientes(model, options)
-            ListScreen.TERMINADAS -> terminadas(model, options)
-            ListScreen.MIGRADAS -> migradas(model, options)
-            ListScreen.CANCELADAS -> canceladas(model, options)
+            ListScreen.TERMINADAS -> terminadas(model)
+            ListScreen.MIGRADAS -> migradas(model)
+            ListScreen.CANCELADAS -> canceladas(model)
             ListScreen.NOTAS -> notas(model)
         }
 

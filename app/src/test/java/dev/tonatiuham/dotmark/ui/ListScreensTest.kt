@@ -23,6 +23,7 @@ import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
 import dev.tonatiuham.dotmark.domain.modelOf
+import dev.tonatiuham.dotmark.domain.projection.ListOptions
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.Projections
 import dev.tonatiuham.dotmark.domain.projection.originalDateLabel
@@ -275,7 +276,7 @@ class ListScreensTest {
         // staged through it; the screen the root renders in that case is composed directly with the previous projection.
         val container = container()
         viewModel = AppViewModel(container)
-        val previous = Projections.pendientes(modelOf(String(journal("- [ ] fila previa"), Charsets.UTF_8)))
+        val previous = Projections.pendientes(modelOf(String(journal("- [ ] fila previa"), Charsets.UTF_8)), ListOptions(today = LocalDate.now()))
         rule.mainClock.autoAdvance = false
         rule.setContent { EntriesScreen(viewModel, Screen.Home, previous, recentDone = null, menuOpen = false, loading = true) }
         rule.mainClock.advanceTimeBy(100)
