@@ -104,7 +104,7 @@ Pedido por el usuario el 2026-12-15. Las reglas con una marca D-nn son decisione
 - [x] En el modo agrupar, una entrada con varios tags aparece en todos sus grupos.
 - [ ] El filtro por día ofrece «Hoy», «Ayer», «Últimos 7 días» (hoy y los seis días anteriores, sin futuros) y un calendario para un día o un rango, y se combina con el filtro de tags sin cambiar el de tags (D-04, D-05, R-2; fase 06.1).
 - [ ] En el calendario, el primer toque elige un día, el segundo completa el rango (dándole la vuelta si es anterior), el tercero empieza de nuevo; se puede tocar cualquier día y los días con entradas se resaltan (D-15, Q-3; fase 06.1).
-- [ ] El chip del día va el primero en la fila de chips, tocarlo quita solo el día y «Quitar filtro» quita el día y los tags; con solo un día activo la fila se ve (D-17; fase 06.1).
+- [x] El chip del día va el primero en la fila de chips, tocarlo quita solo el día y «Quitar filtro» quita el día y los tags; con solo un día activo la fila se ve (D-17; fase 06.1).
 - [ ] Cada pantalla tiene su filtro por día, no se recuerda al cerrar la app, y tocar un tag de la barra lateral conserva el día de esa lista (D-16, D-21; fase 06.1).
 - [ ] La vista de un día abierta desde «Fechas» ofrece solo tags y nunca guarda un filtro por día (D-20; fase 06.1).
 - [ ] Con un filtro por día, «Notas de hoy» solo se ve si los días elegidos incluyen hoy y «Terminadas recientes» filtra por día antes de tomar las N (D-18, D-19; fase 06.1).

@@ -305,7 +305,7 @@ Detalle en [14-foldable-layout.md](14-foldable-layout.md). La navegación la def
 - [ ] Temas claro, oscuro y automático, elegibles en configuración; acento configurable (Mauve por defecto).
 - [ ] Roles de color según la tabla de §4.2.
 - [ ] Tipografía del sistema.
-- [ ] La fecha original, donde se muestra (Pendientes, terminadas recientes y modo agrupar por tag), va en Subtext0 y más pequeña; las terminadas recientes en Overlay1 y tachadas; en Notas, Terminadas, Migradas y Canceladas el día va en el encabezado (ADR-264).
+- [x] La fecha original, donde se muestra (Pendientes, terminadas recientes y modo agrupar por tag), va en Subtext0 y más pequeña; las terminadas recientes en Overlay1 y tachadas; en Notas, Terminadas, Migradas y Canceladas el día va en el encabezado (ADR-264).
 - [ ] Las migradas muestran la flecha (en Migradas y como fila de contexto en Pendientes); las desconocidas, el icono genérico.
 - [x] Sin barra inferior; "+" y riel flotantes en la zona del pulgar, que se ocultan al hacer scroll con spring bouncy.
 - [ ] Objetivos táctiles de al menos 48dp, salvo las celdas del calendario de «Fechas» (ADR-208) y las del calendario del filtro por día (ADR-264, Q-5 a).
