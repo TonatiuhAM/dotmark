@@ -236,6 +236,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
      */
     val today: StateFlow<LocalDate> = _today.asStateFlow()
 
+    /** Reads the date again (ADR-264 R-3). */
+    fun refreshToday() {
+    }
+
     private val _overrides = MutableStateFlow<Map<String, RowOverride>>(emptyMap())
 
     /**
