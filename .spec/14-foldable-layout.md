@@ -102,7 +102,7 @@ Adaptar la app al Galaxy Z Fold, un plegable tipo pasaporte: en la pantalla exte
 - [x] «Fechas» es un calendario de mes que resalta los días con entradas y pasa solo entre meses con entradas (ADR-208).
 - [x] Al abrir o cerrar se conservan la pantalla, el scroll, la selección, el filtro y las hojas abiertas.
 - [x] En «Filtros» de la barra lateral hay también la parte del día; «Fechas» sigue abriendo el día entero y no es el filtro por día; en una vista de un día abierta, «Filtros» ofrece solo tags (D-04, D-20; fase 06.1). (InlineFilterTest.tappingFiltrosShowsTheSheetsOptionsInItsOrderAboveTheTagChips; DayFilterUiTest.aTapInTheFiltersCalendarNeverOpensADayAndOneInFechasNeverChangesTheFilter; DayViewTest.onTwoPanesTheSidebarFilterOfADayHasNoDayPartAndTheListHasItBackWithItsDay)
-- [ ] Tocar un tag de la barra lateral conserva el filtro por día de esa lista y el filtro por día se conserva al plegar y desplegar (D-16, D-21; fase 06.1).
+- [x] Tocar un tag de la barra lateral conserva el filtro por día de esa lista y el filtro por día se conserva al plegar y desplegar (D-16, D-21; fase 06.1). (DayFilterUiTest.aTapOnATagChipOfTheTagsBlockKeepsTheDayOfTheListAndTheSecondTapTakesOutOnlyTheTags en dos paneles; ContinuityTest.theDayOfEachListSurvivesTheFlipWithItsChipAndNothingIsWritten y theDayChosenInTheOpenPopoverSurvivesTheFlipBothWaysButNotTheTapThatWasWaiting; LeftPanelSelectionTest.aTagTapOnAListWithADayKeepsTheDayAndReplacesOnlyTheTags)
 - [x] El modo zurdo pasa el "+", el riel y el menú a la izquierda en la pantalla exterior; en la interior el "+" queda abajo a la izquierda del contenido y el riel va con el panel de navegación, que pasa a la derecha (ADR-211). (sustituido por [17](17-navigation.md) §7, fase 5.1)
 
 ## 8. Preguntas abiertas

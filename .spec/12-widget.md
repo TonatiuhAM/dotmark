@@ -80,7 +80,7 @@ Ver las tareas pendientes y marcarlas desde la pantalla de inicio sin abrir la a
 - [x] El checkbox marca sin abrir la app y la tarea desaparece al momento.
 - [x] Botón de entrada rápida que abre el compositor.
 - [x] Tocar una tarea abre Pendientes con esa tarea resaltada.
-- [ ] Tocar una tarea que oculta un filtro quita solo el filtro que la oculta (el del día primero, el de tags solo si también la oculta), deja la agrupación y resalta la tarea; el widget no sigue el filtro por día (Q-6, ADR-264; fase 06.1).
+- [x] Tocar una tarea que oculta un filtro quita solo el filtro que la oculta (el del día primero, el de tags solo si también la oculta), deja la agrupación y resalta la tarea; el widget no sigue el filtro por día (Q-6, ADR-264; fase 06.1). (WidgetRequestUiTest: las cinco combinaciones de día y tags, aKeyThatIsNotInPendientesChangesNoPartOfTheFilter, theDayFilterOfAnotherListNeverMovesWithTheWidget y las dos de la memoria del tag de la barra lateral; WidgetHighlightTest.aTaskTheDayFilterHidIsReachedInTheListWithNoDayAndNoFrameOfTheOldOne y aDayThatDoesNotHideTheTaskStaysAndTheRowBelowItsChipIsTheRightOne; el paquete `widget` no cambió y no nombra `DayFilter` ni `ScreenView`)
 - [x] Fondo sólido del color del panel con los colores del tema (ADR-258).
 - [x] Cada tarea con círculo, texto y tags; contador de subtareas pendientes; «+N más» con más de 5 (ADR-258). (Cubierto por las pruebas de JVM, `TasksWidgetContentTest` y `WidgetTasksTest`; el usuario lo dio por bueno con esas pruebas el 2026-12-14, ADR-262, y vio el contador y «+N más» en el Fold el 2026-12-15; los tags no se vieron.)
 - [x] En 2x2, una línea por tarea sin tags ni contador; en mayores, hasta 2 líneas (ADR-258).
