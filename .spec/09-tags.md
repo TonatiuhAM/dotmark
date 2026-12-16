@@ -106,7 +106,7 @@ Pedido por el usuario el 2026-12-15. Las reglas con una marca D-nn son decisione
 - [x] En el calendario, el primer toque elige un día, el segundo completa el rango (dándole la vuelta si es anterior), el tercero empieza de nuevo; se puede tocar cualquier día y los días con entradas se resaltan (D-15, Q-3; fase 06.1).
 - [x] El chip del día va el primero en la fila de chips, tocarlo quita solo el día y «Quitar filtro» quita el día y los tags; con solo un día activo la fila se ve (D-17; fase 06.1).
 - [ ] Cada pantalla tiene su filtro por día, no se recuerda al cerrar la app, y tocar un tag de la barra lateral conserva el día de esa lista (D-16, D-21; fase 06.1).
-- [ ] La vista de un día abierta desde «Fechas» ofrece solo tags y nunca guarda un filtro por día (D-20; fase 06.1).
+- [x] La vista de un día abierta desde «Fechas» ofrece solo tags y nunca guarda un filtro por día (D-20; fase 06.1). (DayViewTest.onOnePaneTheFilterOfADayHasNoDayPartAndItsTagsStillWork, onTwoPanesTheSidebarFilterOfADayHasNoDayPartAndTheListHasItBackWithItsDay y aDayGivenToTheViewModelWhileADayIsOpenIsNeverKeptAndTheDayShowsAllItsEntries)
 - [x] Con un filtro por día, «Notas de hoy» solo se ve si los días elegidos incluyen hoy y «Terminadas recientes» filtra por día antes de tomar las N (D-18, D-19; fase 06.1).
 - [ ] El filtro por día no escribe nada en el archivo y las pruebas de integridad del archivo siguen en verde (criterio 6 de la fase 06.1).
 
