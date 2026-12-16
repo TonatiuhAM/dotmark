@@ -83,6 +83,20 @@ class TodayRefreshTest {
         waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
     }
 
+    /** Opens the app on Pendientes, where it opens, with no navigation. */
+    private fun launchHome(vararg lines: String) {
+        file = folder.newFile("bujo.md")
+        file.writeBytes((listOf("# 2026", "") + lines).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8))
+        val repository = testRepository(prefs = preferences, watcher = watcher, debounceMillis = 50)
+        runBlocking { repository.setActiveFile(file.absolutePath) }
+        viewModel = AppViewModel(AppContainer(repository, preferences, PermissionChecker { true }, clock))
+        shown.value = viewModel
+        rule.setContent {
+            shown.value?.let { current -> key(current) { DotmarkTheme { AppRoot(current) } } }
+        }
+        waitFor { countTag(SHELL_TITLE_TAG) > 0 }
+    }
+
     private fun count(text: String): Int = rule.onAllNodesWithText(text).fetchSemanticsNodes().size
 
     private fun countTag(tag: String): Int = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().size
@@ -116,6 +130,22 @@ class TodayRefreshTest {
         assertEquals("no row grows a date line", 0, rule.onAllNodes(hasText("15.Dic.Mar") and isHeading().not()).fetchSemanticsNodes().size)
         assertEquals(1, count("hecha de hoy"))
         assertEquals(LocalDate.of(2026, 12, 16), viewModel.today.value)
+        assertArrayEquals("a change of day writes nothing", before, file.readBytes())
+    }
+
+    @Test
+    fun theNoteOfTodayLeavesPendientesWhenTheDayChangesAndStaysInNotas() {
+        launchHome(d(15), "- nota de hoy", "- [ ] tarea")
+        waitFor { count("nota de hoy") > 0 }
+        val before = file.readBytes()
+
+        clock.date = LocalDate.of(2026, 12, 16)
+        rule.runOnUiThread { viewModel.refreshToday() }
+
+        waitFor { count("nota de hoy") == 0 }
+        assertEquals("the pending task of the day before stays", 1, count("tarea"))
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.NOTAS)) }
+        waitFor { viewModel.screen.value == Screen.Entries(ListScreen.NOTAS) && count("nota de hoy") == 1 }
         assertArrayEquals("a change of day writes nothing", before, file.readBytes())
     }
 

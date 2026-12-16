@@ -45,6 +45,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * ACT-01..03, ACT-05 and the action side of STATE-01 end to end over real temp files: the circle tap and the swipes
@@ -175,6 +177,51 @@ class ActionsUiTest {
         assertEquals(lines.indexOf(dayHeading(tomorrow)) + 1, lines.indexOf("- [ ] a"))
         waitForText("Tarea migrada")
         rule.onNodeWithText("Deshacer").assertExists()
+    }
+
+    @Test
+    fun aRightSwipeTakesTheOriginalOutOfPendientesAtOnceAndTheTaskShowsOnceAsItsCopy() {
+        // D-06: while the write is held back, the swiped row is already gone (no row in state migrated, no flash of it);
+        // when the write ends, the task shows once, as the pending copy, and Migradas lists the original.
+        val faulty = FaultyFileOps()
+        launch("- [ ] a", "- [ ] b", ops = faulty)
+        val original = file.readBytes()
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        faulty.beforeWriteNew = {
+            entered.countDown()
+            check(release.await(10, TimeUnit.SECONDS)) { "the write was never released" }
+        }
+
+        swipeRow("a", 0.6f)
+        assertTrue("the write started", entered.await(10, TimeUnit.SECONDS))
+        rule.waitForIdle()
+
+        assertTrue("nothing is written yet", file.readBytes().contentEquals(original))
+        assertEquals("the swiped row left Pendientes at once", 0, count("a"))
+        assertEquals("the neighbour stays", 1, count("b"))
+        release.countDown()
+        waitForBytes(original)
+        waitFor { count("a") == 1 }
+        assertEquals("the copy and the neighbour are the two pending rows", 2, described("Marcar como hecha"))
+        waitForText("Tarea migrada")
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.MIGRADAS)) }
+        waitFor { count("a") == 1 && described("Marcar como hecha") == 0 }
+        assertEquals("Migradas lists the original", 1, count("a"))
+        rule.runOnUiThread { viewModel.navigate(Screen.Home) }
+        waitForText("Deshacer")
+        rule.onNodeWithText("Deshacer").performClick()
+        waitFor { file.readBytes().contentEquals(original) }
+        waitFor { described("Marcar como hecha") == 2 }
+        assertEquals("the row is back", 1, count("a"))
+    }
+
+    @Test
+    fun aPendingChildUnderAMigratedParentKeepsTheParentAboveItAsContext() {
+        launch("- [>] padre", "\t- [ ] hijo", "- [ ] otra")
+
+        assertEquals(1, count("padre"))
+        assertEquals(1, count("hijo"))
     }
 
     @Test

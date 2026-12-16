@@ -232,7 +232,8 @@ class ListScreensTest {
 
     @Test
     fun notesFollowTheShowNotesSettingLive() {
-        launch("- [ ] tarea del día", "- nota del día")
+        // The note is under the heading of today: Pendientes only shows today's notes (ADR-264 D-01).
+        launch("- [ ] tarea del día", "", dayHeading(today), "- nota del día")
         rule.onNodeWithText("nota del día").assertIsDisplayed()
 
         runBlocking { preferences.setShowNotes(false) }
@@ -242,6 +243,34 @@ class ListScreensTest {
         // Notas itself is not affected by the setting (spec 08 section 3).
         show(ListScreen.NOTAS)
         rule.onNodeWithText("nota del día").assertIsDisplayed()
+    }
+
+    @Test
+    fun aNoteOfTodayShowsInPendientesEvenWithNoTaskAndANoteOfYesterdayDoesNot() {
+        launch("- nota de ayer", "", dayHeading(today), "- nota de hoy")
+
+        rule.onNodeWithText("nota de hoy").assertIsDisplayed()
+        assertEquals("yesterday's note is not in Pendientes", 0, count("nota de ayer"))
+        show(ListScreen.NOTAS)
+        rule.onNodeWithText("nota de hoy").assertIsDisplayed()
+        rule.onNodeWithText("nota de ayer").assertIsDisplayed()
+    }
+
+    @Test
+    fun theNotesSettingHidesTodaysNoteInPendientesAndChangesNothingInTerminadas() {
+        launch("- [x] hecha", "", dayHeading(today), "- nota de hoy", "- [x] hecha de hoy")
+        show(ListScreen.TERMINADAS)
+        val before = listOf(count("hecha"), count("hecha de hoy"), count("nota de hoy"))
+        assertEquals("Terminadas holds no loose note", 0, before[2])
+
+        runBlocking { preferences.setShowNotes(false) }
+        rule.waitForIdle()
+
+        assertEquals(before, listOf(count("hecha"), count("hecha de hoy"), count("nota de hoy")))
+        show(ListScreen.PENDIENTES)
+        assertEquals(0, count("nota de hoy"))
+        runBlocking { preferences.setShowNotes(true) }
+        waitForText("nota de hoy")
     }
 
     @Test
