@@ -162,7 +162,7 @@ internal fun InlineFilter(
                 excludeTagPrefix = INLINE_EXCLUDE_TAG_PREFIX,
                 groupTag = INLINE_GROUP_TAG,
                 modifier = Modifier.padding(bottom = Spacing.sm),
-                dayBlock = if (RED_STUB && showDays) {
+                dayBlock = if (showDays) {
                     {
                         // Under the view key, so another list never gets the unfolded calendar or the tap that was waiting.
                         key(blockKey) {
@@ -221,6 +221,3 @@ internal fun ColumnScope.Unfolding(open: Boolean, onSettled: (() -> Unit)? = nul
         exit = fadeOut(tween(fade)) + if (reduceMotion) ExitTransition.None else shrinkVertically(spring, shrinkTowards = Alignment.Top),
     ) { content() }
 }
-
-/** Compile stub of the RED commit: the day block of the sidebar is not drawn yet. */
-private const val RED_STUB = false
