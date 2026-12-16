@@ -128,7 +128,7 @@ fun TagFilterSheet(
 private fun rememberDraft(start: FilterSelection): MutableState<FilterSelection> =
     rememberSaveable(stateSaver = SelectionSaver) { mutableStateOf(start) }
 
-private val SelectionSaver = listSaver<FilterSelection, Any>(
+internal val SelectionSaver = listSaver<FilterSelection, Any>(
     // The day is saved as its text, "" for none: a saver holds strings and numbers only (ADR-264 T-06.1-05).
     save = { listOf(ArrayList(it.included), ArrayList(it.excluded), it.combiner.name, it.grouped, it.days?.let(::dayFilterToText) ?: "") },
     restore = { (included, excluded, combiner, grouped, days) ->

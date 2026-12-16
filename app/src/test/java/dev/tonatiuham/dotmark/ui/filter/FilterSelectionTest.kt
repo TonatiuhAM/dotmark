@@ -1,5 +1,6 @@
 package dev.tonatiuham.dotmark.ui.filter
 
+import androidx.compose.runtime.saveable.SaverScope
 import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
@@ -7,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.util.Locale
 import kotlin.random.Random
 
@@ -85,6 +87,40 @@ class FilterSelectionTest {
         assertEquals(DayFilter.LastSevenDays, selection.days)
         assertEquals(TagFilter(setOf("CASA")), selection.toFilter(available))
         assertEquals(null, FilterSelection.from(TagFilter(), grouped = false).days)
+    }
+
+    private val canSave = SaverScope { true }
+
+    private fun saved(selection: FilterSelection): Any = with(SelectionSaver) { canSave.save(selection) }!!
+
+    @Test
+    fun aSelectionWithADayIsTheSameAfterItIsSavedAndRestored() {
+        val days = listOf(DayFilter.Today, DayFilter.Yesterday, DayFilter.LastSevenDays, DayFilter.Range(LocalDate.of(2026, 12, 8), LocalDate.of(2026, 12, 12)))
+
+        days.forEach { day ->
+            val selection = FilterSelection(listOf("CASA"), listOf("PSICO"), Combiner.OR, grouped = true, days = day)
+
+            assertEquals(selection, SelectionSaver.restore(saved(selection)))
+        }
+        val none = FilterSelection(listOf("CASA"))
+        assertEquals(none, SelectionSaver.restore(saved(none)))
+    }
+
+    @Test
+    fun aSavedSelectionWithNoDayStillRestores() {
+        // The shape the draft was saved in before the day existed: tags, combiner and group mode only.
+        val before = listOf(arrayListOf("CASA"), arrayListOf("PSICO"), "OR", true)
+
+        val restored = runCatching { SelectionSaver.restore(before) }.getOrNull()
+
+        assertEquals(FilterSelection(listOf("CASA"), listOf("PSICO"), Combiner.OR, grouped = true), restored)
+    }
+
+    @Test
+    fun aSavedDayThatIsNotADayRestoresAsNoDay() {
+        val broken = listOf(arrayListOf("CASA"), arrayListOf<String>(), "AND", false, "range:ayer:hoy")
+
+        assertEquals(FilterSelection(listOf("CASA")), runCatching { SelectionSaver.restore(broken) }.getOrNull())
     }
 
     @Test

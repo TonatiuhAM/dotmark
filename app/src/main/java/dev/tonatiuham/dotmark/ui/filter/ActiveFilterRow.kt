@@ -67,6 +67,7 @@ fun ActiveFilterRow(
     modifier: Modifier = Modifier,
     dayLabel: String? = null,
     onRemoveDay: () -> Unit = {},
+    daySpoken: String? = null,
 ) {
     if (!filter.isActive && dayLabel == null) return
     val colors = LocalDotmarkColors.current

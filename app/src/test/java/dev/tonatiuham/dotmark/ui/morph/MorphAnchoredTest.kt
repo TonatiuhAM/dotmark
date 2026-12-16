@@ -331,13 +331,14 @@ class MorphAnchoredTest {
         },
     ) { open -> MorePopover(open, Screen.Home, false, true, ThumbSide.End, onSelect = {}, onRitual = {}, onDismiss = {}) }
 
-    private fun blockFrames(reduceMotion: Boolean) = optionFrames(
+    private fun blockFrames(reduceMotion: Boolean, showDays: Boolean = false) = optionFrames(
         MorphKey.Filter,
         FILTER,
         reduceMotion,
         narrower = false,
         options = {
-            listOf(
+            // With the day part it is the first option, above «Incluir» (ADR-264 P-2).
+            listOfNotNull(rule.onNodeWithText("Día").takeIf { showDays }?.fetchSemanticsNode()?.boundsInRoot) + listOf(
                 rule.onNodeWithText("Incluir").fetchSemanticsNode().boundsInRoot,
                 rule.onNodeWithText("Y (todos)").fetchSemanticsNode().boundsInRoot,
                 rule.onNodeWithText("Excluir").fetchSemanticsNode().boundsInRoot,
@@ -346,7 +347,10 @@ class MorphAnchoredTest {
             )
         },
     ) { open ->
-        TagFilterSheet(listOf("CASA"), TagFilter(), false, { Color.White }, onApply = { _, _, _ -> }, onDismiss = {}, visible = open)
+        TagFilterSheet(
+            listOf("CASA"), TagFilter(), false, { Color.White }, onApply = { _, _, _ -> }, onDismiss = {}, visible = open,
+            showDays = showDays,
+        )
     }
 
     /** When, in milliseconds, what goes from 0 to 1 in [seen] is half seen, between one frame and the next. */
@@ -598,6 +602,19 @@ class MorphAnchoredTest {
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun withReduceMotionTheBlocksOfTheFilterAppearTogether() = assertTogether(blockFrames(reduceMotion = true))
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun withTheDayPartTheSixOptionsOfTheFilterAppearOneAfterAnother25MillisecondsApart() {
+        val frames = blockFrames(reduceMotion = false, showDays = true)
+
+        assertEquals("the day, the four blocks and the button", 6, frames.first().second.size)
+        assertOneAfterAnother(frames)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun withTheDayPartAndReduceMotionTheOptionsAppearTogether() = assertTogether(blockFrames(reduceMotion = true, showDays = true))
 
     private fun includeCasa() = rule.onNodeWithTag(FILTER_INCLUDE_TAG_PREFIX + "CASA")
 

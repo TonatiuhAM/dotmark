@@ -17,6 +17,9 @@ sealed interface DayFilter {
 
     /** Today and the six days before it; days after today are never in it (R-2). */
     data object LastSevenDays : DayFilter
+
+    /** A day or a range of days chosen in the calendar, [from] to [to] both included. */
+    data class Range(val from: LocalDate, val to: LocalDate) : DayFilter
 }
 
 /** The days [this] covers when today is [today], both ends included. */
@@ -24,6 +27,7 @@ fun DayFilter.resolve(today: LocalDate): ClosedRange<LocalDate> = when (this) {
     DayFilter.Today -> today..today
     DayFilter.Yesterday -> today.minusDays(1)..today.minusDays(1)
     DayFilter.LastSevenDays -> today.minusDays(6)..today
+    is DayFilter.Range -> today..today
 }
 
 /**
@@ -47,6 +51,7 @@ fun dayFilterLabel(days: DayFilter, @Suppress("UNUSED_PARAMETER") today: LocalDa
     DayFilter.Today -> DAY_TODAY_LABEL
     DayFilter.Yesterday -> DAY_YESTERDAY_LABEL
     DayFilter.LastSevenDays -> DAY_LAST_SEVEN_LABEL
+    is DayFilter.Range -> ""
 }
 
 /**
@@ -57,6 +62,7 @@ fun dayFilterToText(days: DayFilter): String = when (days) {
     DayFilter.Today -> "today"
     DayFilter.Yesterday -> "yesterday"
     DayFilter.LastSevenDays -> "last7"
+    is DayFilter.Range -> ""
 }
 
 /**
@@ -69,3 +75,6 @@ fun dayFilterFromText(text: String): DayFilter? = when (text) {
     "last7" -> DayFilter.LastSevenDays
     else -> null
 }
+
+/** What a screen reader says of the day chip of the chip row. */
+fun dayFilterSpokenLabel(days: DayFilter, today: LocalDate): String = ""

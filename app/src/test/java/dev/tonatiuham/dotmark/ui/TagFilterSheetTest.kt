@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -75,7 +76,9 @@ class TagFilterSheetTest {
         }
     }
 
-    private fun showRow(filter: TagFilter) {
+    private var removedDay = 0
+
+    private fun showRow(filter: TagFilter, dayLabel: String? = null, daySpoken: String? = null) {
         rule.setContent {
             DotmarkTheme {
                 ActiveFilterRow(
@@ -83,6 +86,9 @@ class TagFilterSheetTest {
                     tagColor = { Color.Magenta },
                     onChange = { changed += it },
                     onClear = { cleared++ },
+                    dayLabel = dayLabel,
+                    onRemoveDay = { removedDay++ },
+                    daySpoken = daySpoken,
                 )
             }
         }
@@ -304,6 +310,44 @@ class TagFilterSheetTest {
 
         rule.onAllNodesWithTag(ACTIVE_FILTER_ROW_TAG).assertCountEquals(0)
         rule.onAllNodesWithText("Quitar filtro").assertCountEquals(0)
+    }
+
+    @Test
+    fun theRowShowsWithOnlyADayAndItsChipIsTheOneThatRemovesIt() {
+        showRow(TagFilter(), dayLabel = "Ayer")
+
+        rule.onAllNodesWithTag(ACTIVE_FILTER_ROW_TAG).assertCountEquals(1)
+        rule.onNodeWithText("Ayer").assertIsDisplayed()
+        rule.onNodeWithText("Quitar filtro").assertIsDisplayed()
+        rule.onNodeWithText("Ayer").performClick()
+
+        assertEquals("only the day is removed", 1, removedDay)
+        assertEquals(0, cleared)
+        assertTrue(changed.isEmpty())
+    }
+
+    @Test
+    fun theDayChipGoesFirstWithNoCombinerBetweenItAndTheTagsAndQuitarFiltroClearsEverything() {
+        showRow(TagFilter(setOf("CASA", "PSICO"), Combiner.AND, emptySet()), dayLabel = "08.Dic.Mar\u00A0– 12.Dic.Sab")
+
+        val day = rule.onNodeWithText("08.Dic.Mar\u00A0– 12.Dic.Sab").fetchSemanticsNode().boundsInRoot
+        val casa = rule.onNodeWithText("CASA").fetchSemanticsNode().boundsInRoot
+        assertTrue("the day chip is before the tags", day.top < casa.top || (day.top == casa.top && day.left < casa.left))
+        rule.onAllNodesWithText("Y").assertCountEquals(1)
+        rule.onNodeWithText("Quitar filtro").performClick()
+
+        assertEquals(1, cleared)
+        assertEquals(0, removedDay)
+    }
+
+    @Test
+    fun theDayChipIsSpokenWithItsFilterNameAndNotInUppercase() {
+        showRow(TagFilter(), dayLabel = "Hoy", daySpoken = "Filtro por día: Hoy")
+
+        rule.onNodeWithContentDescription("Filtro por día: Hoy").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Hoy").assertIsDisplayed()
+
+        assertEquals(1, removedDay)
     }
 
     @Test
