@@ -2,9 +2,11 @@ package dev.tonatiuham.dotmark.ui
 
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -25,9 +27,14 @@ import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.settings.AppSettings
+import dev.tonatiuham.dotmark.domain.tags.Combiner
+import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.filter.ACTIVE_DAY_CHIP_TAG
 import dev.tonatiuham.dotmark.ui.filter.ACTIVE_FILTER_ROW_TAG
+import dev.tonatiuham.dotmark.ui.filter.CLEAR_FILTER_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_EXCLUDE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_GROUP_TAG
@@ -40,6 +47,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -79,9 +87,12 @@ class FilterUiTest {
     }
 
     /** Opens the app on a file with [lines] under the heading of 2026-12-01 and waits for the title. */
-    private fun launch(vararg lines: String) {
+    private fun launch(vararg lines: String) = launchOver(journal(*lines))
+
+    /** [launch] over the whole [bytes] of the file, for a journal with more than one day. */
+    private fun launchOver(bytes: ByteArray) {
         file = folder.newFile("bujo.md")
-        file.writeBytes(journal(*lines))
+        file.writeBytes(bytes)
         viewModel = newViewModel()
         shown.value = viewModel
         rule.setContent {
@@ -383,5 +394,170 @@ class FilterUiTest {
         assertEquals(Screen.Home, viewModel.screen.value)
         assertNotNull(viewModel.content.value)
         rule.onNodeWithText("comprar pan").assertExists()
+    }
+
+    // ---- The day filter (ADR-264 D-05, D-16, D-17, D-21) ----
+
+    /** Two days: today (the 2nd) and yesterday (the 1st), with tasks, done tasks and notes in each. */
+    private fun twoDays(withCasa: Boolean = true): ByteArray {
+        val casa = if (withCasa) "\$CASA: " else ""
+        return listOf(
+            "# 2026", "",
+            dayHeading(today), "- [ ] ${casa}hoy casa", "- [ ] \$PSICO: hoy psico", "- [x] hecha hoy",
+            dayHeading(day1), "- [ ] ${casa}ayer casa", "- [ ] ayer suelta", "- [x] hecha ayer", "- nota ayer",
+        ).joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
+    }
+
+    private fun viewOf(list: ListScreen): ScreenView = viewModel.views.value.getValue(ViewKey.OfList(list))
+
+    private fun applyDay(days: DayFilter?, filter: TagFilter = TagFilter(), grouped: Boolean = false) {
+        rule.runOnUiThread { viewModel.applyView(filter, days, grouped) }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun aDayOnTerminadasDoesNotReachNotasAndIsThereOnReturn() {
+        launchOver(twoDays())
+        showScreen(ListScreen.TERMINADAS)
+        waitForText("hecha ayer")
+
+        applyDay(DayFilter.Today)
+
+        waitForNoText("hecha ayer")
+        assertEquals("only the day of today is left", 1, count("hecha hoy"))
+        assertEquals(DayFilter.Today, viewOf(ListScreen.TERMINADAS).days)
+
+        showScreen(ListScreen.NOTAS)
+
+        waitForText("nota ayer")
+        assertEquals("no chip row on another list", 0, countTag(ACTIVE_FILTER_ROW_TAG))
+        assertEquals(0, countTag(ACTIVE_DAY_CHIP_TAG))
+        assertFalse(filtrosCircleIsMarkedActive())
+        assertNull("Notas has no day", viewOf(ListScreen.NOTAS).days)
+        assertNull("Pendientes has no day", viewOf(ListScreen.PENDIENTES).days)
+
+        showScreen(ListScreen.TERMINADAS)
+
+        waitForNoText("hecha ayer")
+        assertEquals(1, countTag(ACTIVE_DAY_CHIP_TAG))
+        rule.onNodeWithTag(ACTIVE_DAY_CHIP_TAG).assert(hasText("Hoy"))
+        assertEquals(DayFilter.Today, viewOf(ListScreen.TERMINADAS).days)
+    }
+
+    @Test
+    fun aNewViewModelStartsWithNoDayAndNothingWasStored() {
+        launchOver(twoDays())
+        val settingsBefore = runBlocking { preferences.settings().first() }
+        applyDay(DayFilter.Yesterday)
+        waitForNoText("hoy casa")
+        assertEquals(DayFilter.Yesterday, viewOf(ListScreen.PENDIENTES).days)
+
+        restart()
+
+        waitForText("hoy casa")
+        assertEquals(1, count("ayer casa"))
+        assertEquals(0, countTag(ACTIVE_DAY_CHIP_TAG))
+        assertEquals(0, countTag(ACTIVE_FILTER_ROW_TAG))
+        assertFalse(filtrosCircleIsMarkedActive())
+        assertTrue("no list starts with a day", viewModel.views.value.values.all { it.days == null })
+        assertEquals("the day is not persisted", settingsBefore, runBlocking { preferences.settings().first() })
+        assertEquals(AppSettings(), settingsBefore)
+    }
+
+    @Test
+    fun withADayAndTwoTagsTheRowShowsTheDayFirstThenTheTagsWithTheirCombinerAndQuitarFiltro() {
+        launchOver(twoDays())
+        applyDay(DayFilter.Today, TagFilter(included = linkedSetOf("CASA", "PSICO"), combiner = Combiner.OR))
+        waitForNoText("ayer casa")
+
+        assertEquals(1, countTag(ACTIVE_DAY_CHIP_TAG))
+        assertEquals(1, chipCount("CASA"))
+        assertEquals(1, chipCount("PSICO"))
+        assertEquals("the combiner between the two tags", 1, chipCount("O"))
+        assertEquals(1, countTag(CLEAR_FILTER_TAG))
+        val day = rule.onNodeWithTag(ACTIVE_DAY_CHIP_TAG).fetchSemanticsNode().boundsInRoot
+        val casa = chipsInRow("CASA").onFirst().fetchSemanticsNode().boundsInRoot
+        val psico = chipsInRow("PSICO").onFirst().fetchSemanticsNode().boundsInRoot
+        fun before(first: androidx.compose.ui.geometry.Rect, second: androidx.compose.ui.geometry.Rect) =
+            first.top < second.top || (first.top == second.top && first.left < second.left)
+        assertTrue("the day chip is first, before the tags", before(day, casa) && before(day, psico))
+        assertTrue("the tags keep their order", before(casa, psico))
+        assertTrue(filtrosCircleIsMarkedActive())
+    }
+
+    @Test
+    fun aTapOnTheDayChipKeepsTheTagsAndQuitarFiltroTakesBothAndLeavesTheGroupMode() {
+        launchOver(twoDays())
+        val tags = TagFilter(included = linkedSetOf("CASA"))
+        applyDay(DayFilter.Today, tags, grouped = true)
+        waitForNoText("ayer casa")
+
+        rule.onNodeWithTag(ACTIVE_DAY_CHIP_TAG).performClick()
+
+        waitFor { countTag(ACTIVE_DAY_CHIP_TAG) == 0 }
+        assertNull("only the day goes", viewOf(ListScreen.PENDIENTES).days)
+        assertEquals("the tags stay", tags, viewOf(ListScreen.PENDIENTES).filter)
+        assertTrue("the group mode stays", viewOf(ListScreen.PENDIENTES).grouped)
+        assertEquals(1, chipCount("CASA"))
+        waitForText("ayer casa")
+
+        applyDay(DayFilter.Today, tags, grouped = true)
+        waitForNoText("ayer casa")
+        rule.onNodeWithTag(CLEAR_FILTER_TAG).performClick()
+
+        waitFor { countTag(ACTIVE_FILTER_ROW_TAG) == 0 }
+        assertNull(viewOf(ListScreen.PENDIENTES).days)
+        assertFalse(viewOf(ListScreen.PENDIENTES).filter.isActive)
+        assertTrue("the group mode is left as it was", viewOf(ListScreen.PENDIENTES).grouped)
+        assertFalse(filtrosCircleIsMarkedActive())
+        waitForText("hoy psico")
+        assertEquals(1, count("ayer casa"))
+    }
+
+    @Test
+    fun aDayAloneMarksTheFiltrosCircleAndShowsOnlyTheDayChip() {
+        launchOver(twoDays())
+        assertFalse(filtrosCircleIsMarkedActive())
+
+        applyDay(DayFilter.Yesterday)
+
+        waitForNoText("hoy casa")
+        assertTrue("a day alone lights the circle", filtrosCircleIsMarkedActive())
+        assertEquals(1, countTag(ACTIVE_FILTER_ROW_TAG))
+        assertEquals(1, countTag(ACTIVE_DAY_CHIP_TAG))
+        assertFalse("no tag chip", viewOf(ListScreen.PENDIENTES).filter.isActive)
+        assertEquals(0, chipCount("CASA"))
+    }
+
+    @Test
+    fun theDayChipIsReadAsFiltroPorDiaAyerWithTheClickLabelQuitar() {
+        launchOver(twoDays())
+        applyDay(DayFilter.Yesterday)
+        waitForNoText("hoy casa")
+
+        val chip = rule.onNodeWithTag(ACTIVE_DAY_CHIP_TAG)
+        chip.assertContentDescriptionEquals("Filtro por día: Ayer")
+        chip.assert(hasText("Ayer"))
+        assertEquals("Quitar", chip.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+    }
+
+    @Test
+    fun aTagThatLeavesTheFileGoesFromTheRowAndTheDayStays() {
+        launchOver(twoDays())
+        applyDay(DayFilter.Today, TagFilter(included = linkedSetOf("CASA")))
+        waitForNoText("hoy psico")
+        assertEquals(1, chipCount("CASA"))
+        rule.waitUntil(5_000) { watcher.isStarted }
+
+        file.writeBytes(twoDays(withCasa = false))
+        watcher.emit(null)
+
+        waitFor { chipCount("CASA") == 0 }
+        assertEquals("the day chip stays", 1, countTag(ACTIVE_DAY_CHIP_TAG))
+        assertEquals(DayFilter.Today, viewOf(ListScreen.PENDIENTES).days)
+        assertFalse(viewOf(ListScreen.PENDIENTES).filter.isActive)
+        waitForText("hoy psico")
+        assertEquals("the day still narrows the list", 0, count("ayer suelta"))
+        assertTrue(filtrosCircleIsMarkedActive())
     }
 }
