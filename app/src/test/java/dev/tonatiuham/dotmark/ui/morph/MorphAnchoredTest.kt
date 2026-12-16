@@ -1,6 +1,7 @@
 package dev.tonatiuham.dotmark.ui.morph
 
 import android.graphics.Bitmap
+import android.provider.Settings
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
@@ -21,6 +22,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
@@ -45,7 +48,9 @@ import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.settings.ThemeMode
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.Screen
+import dev.tonatiuham.dotmark.ui.filter.DAY_RANGE_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
+import dev.tonatiuham.dotmark.ui.filter.FILTER_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_GROUP_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_INCLUDE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.TagFilterSheet
@@ -65,6 +70,7 @@ import dev.tonatiuham.dotmark.ui.nav.MorePopover
 import dev.tonatiuham.dotmark.ui.nav.SECTION_CAPSULE_TAG
 import dev.tonatiuham.dotmark.ui.sheets.SHEET_SCRIM_TAG
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
+import java.time.YearMonth
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.Assert.assertArrayEquals
@@ -650,6 +656,90 @@ class MorphAnchoredTest {
         tapFilter()
         rule.waitForIdle()
         includeCasa().assertIsOff()
+    }
+
+    // ---- The calendar of the day part inside the popover (ADR-264 D-15, P-10) ----
+
+    private val dayToggleTag = FILTER_DAY_TAG_PREFIX + "calendar"
+
+    private fun dayToggle() = rule.onNodeWithTag(dayToggleTag)
+
+    private fun firstCellOfThisMonth() = DAY_RANGE_DAY_TAG_PREFIX + YearMonth.from(app.viewModel.today.value).atDay(1)
+
+    private fun assertInside(what: String, bounds: Rect, surface: Rect) {
+        assertTrue("$what is inside the surface: $bounds in $surface", bounds.top >= surface.top - 1f && bounds.bottom <= surface.bottom + 1f)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h440dp")
+    fun unfoldingTheCalendarInAPopoverThatDoesNotFitScrollsTheRowAndTheFirstWeeksIntoViewAndTheSurfaceDoesNotChange() {
+        launch()
+        rule.eachFrame(change = ::tapFilter) {}
+        val rest = checkNotNull(rule.surfaceBounds(FILTER))
+        val rowBefore = tagged(dayToggleTag)
+
+        dayToggle().performClick()
+        rule.waitForIdle()
+
+        val surface = checkNotNull(rule.surfaceBounds(FILTER))
+        assertBounds("the popover does not change size", rest, surface)
+        assertInside("the row", tagged(dayToggleTag), surface)
+        assertInside("the first week", tagged(firstCellOfThisMonth()), surface)
+        assertTrue("it scrolled to bring them: ${tagged(dayToggleTag)} from $rowBefore", tagged(dayToggleTag).top < rowBefore.top)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h440dp")
+    fun withReduceMotionTheCalendarArrivesInViewWithNoScrollAnimation() {
+        Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        launch()
+        rule.eachFrame(change = ::tapFilter) {}
+        val rowBefore = tagged(dayToggleTag)
+
+        val tops = rule.eachFrame(change = { dayToggle().performClick() }) { tagged(dayToggleTag).top }
+
+        // The row stays where it is, then goes once to its place: no frame in between.
+        assertEquals("the row only jumps once: $tops", 2, tops.distinct().size)
+        assertEquals(rowBefore.top, tops.first(), 1f)
+        val surface = checkNotNull(rule.surfaceBounds(FILTER))
+        assertInside("the row", tagged(dayToggleTag), surface)
+        assertInside("the first week", tagged(firstCellOfThisMonth()), surface)
+    }
+
+    @Test
+    fun aPopoverClosedAndPutBackKeepsTheDayOfItsDraft() {
+        launch()
+        rule.eachFrame(change = ::tapFilter) {}
+        val rest = checkNotNull(rule.surfaceBounds(FILTER))
+        rule.onNodeWithTag(FILTER_DAY_TAG_PREFIX + "yesterday").performClick()
+        rule.waitForIdle()
+        val id = app.viewModel.filterSheet.value?.id
+        fun tap() = rule.onNodeWithTag(SHEET_SCRIM_TAG).performTouchInput {
+            down(bottomLeft + Offset(4f, -4f))
+            up()
+        }
+        rule.mainClock.autoAdvance = false
+        tap()
+        repeat(6) {
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeByFrame()
+        }
+        assertTrue("it is closing", checkNotNull(rule.surfaceBounds(FILTER)).width < rest.width - 1f)
+
+        tap()
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+
+        assertEquals("it is the same one", id, app.viewModel.filterSheet.value?.id)
+        rule.onNodeWithTag(FILTER_DAY_TAG_PREFIX + "yesterday").assertIsSelected()
+        rule.onNodeWithText("Quitar día").assertIsDisplayed()
+        // Nothing was applied by closing it, and a new opening starts again with no day.
+        assertNull(app.viewModel.views.value.values.firstNotNullOfOrNull { it.days })
+        rule.runOnUiThread { app.viewModel.closeFilter() }
+        rule.waitForIdle()
+        tapFilter()
+        rule.waitForIdle()
+        rule.onNodeWithTag(FILTER_DAY_TAG_PREFIX + "yesterday").assertIsNotSelected()
     }
 
     @Test

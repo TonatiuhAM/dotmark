@@ -9,6 +9,8 @@ import dev.tonatiuham.dotmark.domain.settings.Accent
 import dev.tonatiuham.dotmark.ui.components.TagPillKind
 import dev.tonatiuham.dotmark.ui.components.pillFill
 import dev.tonatiuham.dotmark.ui.components.pillInk
+import dev.tonatiuham.dotmark.ui.filter.rangeEndLayer
+import dev.tonatiuham.dotmark.ui.glass.glassTintFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -153,6 +155,28 @@ class ThemeTokensTest {
         }
         assertEquals(lightInk, inkOn(Color.Black))
         assertEquals(darkInk, inkOn(Color.White))
+    }
+
+    /**
+     * The corrected P-5 of ADR-264: the number over the first and the last day of a range, which have the band of `selection`
+     * and a second layer of half its strength, over the glass of the popover over each of the three backgrounds, is at least
+     * 4.5 to 1 in both themes. The numbers are printed for the SUMMARY, with the full-strength layer the first P-5 had.
+     */
+    @Test
+    fun theNumberOverTheEndsOfARangeHasAtLeastFourPointFiveToOneOverTheGlassOfThePopoverInBothThemes() {
+        for (dark in listOf(true, false)) {
+            val colors = dotmarkColors(dark = dark, accent = Accent.MAUVE)
+            val backdrops = listOf("background" to colors.background, "surface" to colors.surface, "backgroundSecondary" to colors.backgroundSecondary)
+            for ((name, backdrop) in backdrops) {
+                val glass = glassTintFor(colors, accentTint = false).compositeOver(backdrop)
+                val band = colors.selection.compositeOver(glass)
+                val end = rangeEndLayer(colors).compositeOver(band)
+                val full = colors.selection.compositeOver(band)
+                val ratio = contrast(colors.textPrimary, end)
+                println("CONTRAST dark=$dark over $name: end ${"%.2f".format(ratio)}, band only ${"%.2f".format(contrast(colors.textPrimary, band))}, full-strength end ${"%.2f".format(contrast(colors.textPrimary, full))}")
+                assertTrue("dark=$dark over $name: $ratio", ratio >= 4.5f)
+            }
+        }
     }
 
     @Test
