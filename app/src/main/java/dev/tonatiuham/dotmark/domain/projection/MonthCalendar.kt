@@ -44,7 +44,21 @@ fun initialMonth(shownDay: LocalDate?, index: List<MonthGroup>): YearMonth? {
 fun daysIn(index: List<MonthGroup>, month: YearMonth): Set<LocalDate> =
     index.firstOrNull { it.month == month }?.days?.toSet() ?: emptySet()
 
-fun dayFilterMonths(index: List<MonthGroup>, today: LocalDate, applied: ClosedRange<LocalDate>?): ClosedRange<YearMonth> =
-    YearMonth.from(today)..YearMonth.from(today)
+/**
+ * The months the calendar of the day filter can reach (ADR-264 D-15, UI-SPEC P-6): from the oldest month with entries to
+ * the later of the newest month with entries and the month of [today], widened to hold the month of [today] (also with no
+ * entries, or with entries only in the future) and the whole [applied] range when it lies outside them. It is arithmetic
+ * on [YearMonth], with no list of months, so a date far in the past or the future costs nothing.
+ */
+fun dayFilterMonths(index: List<MonthGroup>, today: LocalDate, applied: ClosedRange<LocalDate>?): ClosedRange<YearMonth> {
+    val months = index.map { it.month } + YearMonth.from(today) +
+        listOfNotNull(applied?.start?.let { YearMonth.from(it) }, applied?.endInclusive?.let { YearMonth.from(it) })
+    return months.min()..months.max()
+}
 
-fun dayFilterOpeningMonth(applied: ClosedRange<LocalDate>?, today: LocalDate): YearMonth = YearMonth.from(today)
+/**
+ * The month the calendar of the day filter opens on: the month of the end of the [applied] range, or the month of
+ * [today] when no day is chosen (a shortcut arrives here already resolved against today).
+ */
+fun dayFilterOpeningMonth(applied: ClosedRange<LocalDate>?, today: LocalDate): YearMonth =
+    YearMonth.from(applied?.endInclusive ?: today)
