@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.ui.components.OutlinedTagChip
@@ -49,8 +50,9 @@ private val Target = 48.dp
  * [includeTagPrefix], [excludeTagPrefix] and [groupTag] are the test tags of each copy, so the sheet and the inline filter
  * can be on screen together. With no [available] tags the two areas are empty, with no text (ADR-174). [dayBlock], when it is
  * not null, is the «Día» block (ADR-264 P-2): it is drawn first, as the first option, and the four blocks of the tags move
- * to the options 1 to 4 with «Incluir» 16 dp below it; null (the inline filter, until it has the day) leaves everything as
- * it was.
+ * to the options 1 to 4 with «Incluir» 16 dp below it; null leaves everything as
+ * it was. [inset] is the horizontal room each block leaves at its sides, none by default (the sheet): the blocks apply it to
+ * themselves, so the day block can keep it off its calendar, which takes the whole width it is given (ADR-264 P-11).
  */
 @Composable
 internal fun FilterOptions(
@@ -63,21 +65,27 @@ internal fun FilterOptions(
     groupTag: String,
     modifier: Modifier = Modifier,
     dayBlock: (@Composable () -> Unit)? = null,
+    inset: Dp = 0.dp,
 ) {
     // The options are numbered from the first one drawn: the day block moves the tags' four one place down.
     val first = if (dayBlock != null) 1 else 0
     Column(modifier.fillMaxWidth()) {
         if (dayBlock != null) Column(Modifier.morphOption(0)) { dayBlock() }
-        Column(Modifier.morphOption(first).then(if (dayBlock != null) Modifier.padding(top = Spacing.lg) else Modifier)) {
+        Column(
+            Modifier
+                .morphOption(first)
+                .padding(horizontal = inset)
+                .then(if (dayBlock != null) Modifier.padding(top = Spacing.lg) else Modifier),
+        ) {
             AreaLabel(LABEL_INCLUDE)
             TagChoices(available, selection.included, tagColor, includeTagPrefix) { onChange(selection.toggleInclude(it)) }
         }
-        CombinerChoice(selection.combiner, Modifier.morphOption(first + 1), onChange = { onChange(selection.withCombiner(it)) })
-        Column(Modifier.morphOption(first + 2).padding(top = Spacing.lg)) {
+        CombinerChoice(selection.combiner, Modifier.morphOption(first + 1).padding(horizontal = inset), onChange = { onChange(selection.withCombiner(it)) })
+        Column(Modifier.morphOption(first + 2).padding(horizontal = inset).padding(top = Spacing.lg)) {
             AreaLabel(LABEL_EXCLUDE)
             TagChoices(available, selection.excluded, tagColor, excludeTagPrefix) { onChange(selection.toggleExclude(it)) }
         }
-        GroupSwitch(selection.grouped, groupTag, Modifier.morphOption(first + 3), onChange = { onChange(selection.withGrouped(it)) })
+        GroupSwitch(selection.grouped, groupTag, Modifier.morphOption(first + 3).padding(horizontal = inset), onChange = { onChange(selection.withGrouped(it)) })
     }
 }
 

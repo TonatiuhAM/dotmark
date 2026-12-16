@@ -368,6 +368,7 @@ class NavPaneTest {
                     activePath = recents.first().path,
                     onRecent = {},
                     onRemoveRecent = {},
+                    today = LocalDate.of(2026, 12, 15),
                 )
             }
         }
@@ -405,6 +406,7 @@ class NavPaneTest {
                     activePath = activePath,
                     onRecent = onRecent,
                     onRemoveRecent = {},
+                    today = LocalDate.of(2026, 12, 15),
                 )
             }
         }
@@ -1196,6 +1198,7 @@ class NavPaneTest {
                     activePath = activePath,
                     onRecent = {},
                     onRemoveRecent = {},
+                    today = LocalDate.of(2026, 12, 15),
                 )
             }
         }
@@ -1245,6 +1248,7 @@ class NavPaneTest {
                     activePath = state.third,
                     onRecent = {},
                     onRemoveRecent = {},
+                    today = LocalDate.of(2026, 12, 15),
                     datesPath = state.second,
                 )
             }

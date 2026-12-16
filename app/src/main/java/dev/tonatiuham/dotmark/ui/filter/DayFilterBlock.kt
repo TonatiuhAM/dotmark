@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.tonatiuham.dotmark.domain.projection.DayFilter
@@ -106,7 +107,8 @@ private val ChipHeight = 32.dp
  * tag of this copy plus the id of the chip, so the sheet and the inline filter can be on screen together.
  *
  * With [bringIntoView] the row asks the scrolling surface that holds it to show it once the calendar has finished unfolding
- * (P-10); the sidebar does not scroll inside, so it does not use it. Nothing here writes to the file.
+ * (P-10); the sidebar does not scroll inside, so it does not use it. [inset] is the room the sidebar leaves at the sides of the label, the
+ * chips and the row; the calendar never takes it, so it is as wide as the one of «Fechas» (P-11). Nothing here writes to the file.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -119,6 +121,7 @@ internal fun DayFilterBlock(
     tagPrefix: String,
     modifier: Modifier = Modifier,
     bringIntoView: Boolean = false,
+    inset: Dp = 0.dp,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     val requester = remember { BringIntoViewRequester() }
@@ -126,12 +129,12 @@ internal fun DayFilterBlock(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = inset), verticalAlignment = Alignment.CenterVertically) {
             AreaLabel(LABEL_DAY, Modifier.weight(1f))
             if (days != null) RemoveDayButton(onClick = { onSet(null) }, modifier = Modifier.testTag(tagPrefix + DAY_REMOVE_TAG))
         }
         FlowRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = inset),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
@@ -150,6 +153,7 @@ internal fun DayFilterBlock(
             onToggle = { open = it },
             modifier = Modifier
                 .padding(top = Spacing.xs)
+                .padding(horizontal = inset)
                 .onSizeChanged { rowSize = it }
                 .bringIntoViewRequester(requester)
                 .testTag(tagPrefix + DAY_CALENDAR_TOGGLE_TAG),

@@ -29,6 +29,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -54,15 +55,18 @@ import dev.tonatiuham.dotmark.data.testRepository
 import dev.tonatiuham.dotmark.di.AppContainer
 import dev.tonatiuham.dotmark.domain.Clock
 import dev.tonatiuham.dotmark.domain.dayHeading
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.tags.Combiner
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
+import dev.tonatiuham.dotmark.ui.filter.ACTIVE_DAY_CHIP_TAG
 import dev.tonatiuham.dotmark.ui.filter.ACTIVE_FILTER_ROW_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_EXCLUDE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_GROUP_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_INCLUDE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.INLINE_EXCLUDE_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.INLINE_DAY_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.INLINE_GROUP_TAG
 import dev.tonatiuham.dotmark.ui.filter.INLINE_INCLUDE_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.InlineFilter
@@ -86,6 +90,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -230,6 +235,7 @@ class InlineFilterTest {
 
         val positions = listOf(
             "Filtros row" to top(NAV_FILTERS_TAG),
+            "Día" to topOfText("Día"),
             "Incluir" to topOfText("Incluir"),
             "include chips" to top(INLINE_INCLUDE_TAG_PREFIX + "AMIGOS"),
             "Y / O" to topOfText("Y (todos)"),
@@ -243,6 +249,50 @@ class InlineFilterTest {
         assertEquals(3, countPrefix(INLINE_EXCLUDE_TAG_PREFIX))
         assertEquals("no Aplicar filtro button inline", 0, count("Aplicar filtro"))
         assertEquals("the Tags chips are still there", 3, countPrefix(NAV_TAG_TAG_PREFIX))
+        assertEquals("the day part is the same as the popover's", listOf("today", "yesterday", "last7", "calendar"), listOf("today", "yesterday", "last7", "calendar").filter { countTag(INLINE_DAY_TAG_PREFIX + it) == 1 })
+    }
+
+    @Test
+    fun aShortcutNarrowsTheListAtOnceLightsTheRowWithNoTagAndTheSameChipTakesTheDayOut() {
+        // One task on the day before today and one older: «Ayer» keeps only the first (today is 2026-12-02).
+        launch(bytes = bytesOf(listOf("# 2026", "", dayHeading(LocalDate.of(2026, 11, 20)), "- [ ] vieja", dayHeading(d1), "- [ ] informe")))
+        val before = file.readBytes()
+        expand()
+        assertFalse(stateOfRow()!!.contains("Filtro activo"))
+
+        tap(INLINE_DAY_TAG_PREFIX + "yesterday")
+
+        waitFor { count("vieja") == 0 }
+        assertEquals(1, count("informe"))
+        assertEquals(DayFilter.Yesterday, pendientesView().days)
+        assertEquals("no tag was chosen", TagFilter(), pendientesView().filter)
+        assertTrue("the row says the filter is active with no tag", stateOfRow()!!.contains("Filtro activo"))
+        rule.onNodeWithTag(ACTIVE_DAY_CHIP_TAG).assert(hasText("Ayer"))
+        assertEquals("one chip row", 1, countTag(ACTIVE_FILTER_ROW_TAG))
+
+        tap(INLINE_DAY_TAG_PREFIX + "yesterday")
+
+        waitFor { count("vieja") == 1 }
+        assertNull(pendientesView().days)
+        assertEquals(0, countTag(ACTIVE_DAY_CHIP_TAG))
+        assertFalse(stateOfRow()!!.contains("Filtro activo"))
+        assertArrayEquals("an inline change never writes", before, file.readBytes())
+    }
+
+    @Test
+    fun aDayAndATagCombineAndATagTapKeepsTheDay() {
+        launch(bytes = bytesOf(listOf("# 2026", "", dayHeading(LocalDate.of(2026, 11, 20)), "- [ ] \$CASA: vieja", dayHeading(d1), "- [ ] \$CASA: limpiar", "- [ ] \$TRABAJO: informe")))
+        expand()
+        tap(INLINE_DAY_TAG_PREFIX + "yesterday")
+        waitFor { count("vieja") == 0 }
+
+        tap(INLINE_INCLUDE_TAG_PREFIX + "CASA")
+
+        waitFor { count("informe") == 0 }
+        assertEquals(1, count("limpiar"))
+        assertEquals(ScreenView(TagFilter(setOf("CASA")), grouped = false, days = DayFilter.Yesterday), pendientesView())
+        assertEquals("one chip row for both parts", 1, countTag(ACTIVE_FILTER_ROW_TAG))
+        assertEquals("one day chip", 1, countTag(ACTIVE_DAY_CHIP_TAG))
     }
 
     @Test
@@ -360,13 +410,25 @@ class InlineFilterTest {
 
         expand()
 
-        for (label in listOf("Incluir", "Excluir", "Y (todos)", "O (alguno)", "Agrupar por tag")) {
+        for (label in listOf("Día", "Hoy", "Ayer", "Últimos 7 días", "Otro día o rango", "Incluir", "Excluir", "Y (todos)", "O (alguno)", "Agrupar por tag")) {
             assertEquals("$label is shown", 1, count(label))
         }
         assertEquals("no chip in either area", 0, countPrefix(INLINE_INCLUDE_TAG_PREFIX) + countPrefix(INLINE_EXCLUDE_TAG_PREFIX))
         tap(INLINE_GROUP_TAG)
         assertTrue(pendientesView().grouped)
         assertArrayEquals("nothing was written", bytes, file.readBytes())
+    }
+
+    @Test
+    fun aFileWithNoTagsStillOffersTheDayPart() {
+        launch(bytes = bytesOf(listOf("# 2026", "", dayHeading(d1), "- [ ] suelta")))
+
+        expand()
+
+        for (label in listOf("Día", "Hoy", "Ayer", "Últimos 7 días", "Otro día o rango")) assertEquals("$label is shown", 1, count(label))
+        assertEquals(0, countPrefix(INLINE_INCLUDE_TAG_PREFIX))
+        tap(INLINE_DAY_TAG_PREFIX + "today")
+        assertEquals(DayFilter.Today, pendientesView().days)
     }
 
     // ---- Backstop E11: long text at the 234.7 dp pane --------------------------------------------------------------
@@ -386,7 +448,7 @@ class InlineFilterTest {
         launch(fontScale = fontScale)
         assertEquals("the composition uses the font scale", fontScale, seenFontScale, 0.001f)
         expand()
-        for (label in listOf("Y (todos)", "O (alguno)", "Agrupar por tag")) {
+        for (label in listOf("Últimos 7 días", "Otro día o rango", "Y (todos)", "O (alguno)", "Agrupar por tag")) {
             rule.onNodeWithText(label, useUnmergedTree = true).performScrollTo()
             rule.waitForIdle()
             val node = rule.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
@@ -540,7 +602,7 @@ private fun InlineBlock(block: Block, reduceMotion: Boolean) {
             MorphHost {
                 block.host = LocalMorphHost.current
                 Column(Modifier.width(300.dp)) {
-                    InlineFilter(listOf("CASA"), TagFilter(), false, false, true, { Color.Magenta }, onChange = { _, _ -> })
+                    InlineFilter(listOf("CASA"), TagFilter(), false, false, true, { Color.Magenta }, onChange = { _, _, _ -> }, today = LocalDate.of(2026, 12, 2), entryDays = emptyList())
                     Box(Modifier.fillMaxWidth().height(48.dp).testTag(BELOW_TAG).clickable { block.taps++ })
                 }
             }

@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,6 +43,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
+import dev.tonatiuham.dotmark.domain.projection.MonthGroup
 import dev.tonatiuham.dotmark.domain.tags.TagFilter
 import dev.tonatiuham.dotmark.ui.layout.IconSize
 import dev.tonatiuham.dotmark.ui.layout.IconStroke
@@ -56,6 +59,7 @@ import dev.tonatiuham.dotmark.ui.theme.LocalDotmarkColors
 import dev.tonatiuham.dotmark.ui.theme.Spacing
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 /** Test tag of the "Filtros" row of the sidebar's Tags block. */
 internal const val NAV_FILTERS_TAG = "navFilters"
@@ -64,6 +68,9 @@ internal const val NAV_FILTERS_TAG = "navFilters"
 internal const val INLINE_INCLUDE_TAG_PREFIX = "inlineInclude:"
 internal const val INLINE_EXCLUDE_TAG_PREFIX = "inlineExclude:"
 internal const val INLINE_GROUP_TAG = "inlineGroup"
+
+/** Test tag of the «Día» block of the inline filter: this prefix plus what [DayFilterBlock] adds to its own tags. */
+internal const val INLINE_DAY_TAG_PREFIX = "inlineDay:"
 
 /** The label of the row (spec 17 section 4.5, UI-SPEC "Copywriting Contract") and its spoken states (P-10). */
 internal const val LABEL_FILTERS = "Filtros"
@@ -77,9 +84,13 @@ private val RowTarget = 48.dp
  * The inline filter of the sidebar (spec 17 section 3.3, D7, ADR-224; UI-SPEC "Inline filter in the Tags block"): a 48 dp
  * "Filtros" row that is one toggle, with the label at the start and the filter_list icon at the end (a round `selection`
  * fill while expanded, the accent dot while [filterActive]). Collapsed by default; expanded, it unfolds below it the shared
- * [FilterOptions] of the filter sheet for [filter] and [grouped], over the [available] tags of the file. Every choice is
- * reported at once to [onChange] as the filter and group mode [FilterSelection] gives for it, so the result is the one the
- * sheet would give; there is no "Aplicar filtro". The row is read "Filtros" with the state "Plegado" or "Desplegado", plus
+ * [FilterOptions] of the filter sheet for [filter], [days] and [grouped], over the [available] tags of the file. Every choice is
+ * reported at once to [onChange] as the filter, the day and the group mode [FilterSelection] gives for it, so the result is the
+ * one the sheet would give; there is no "Aplicar filtro", and there is no draft either: the selection is built from the applied
+ * values each time. With [showDays] the «Día» block comes first (ADR-264 D-04, ADR-224), and [today] and [entryDays] are what
+ * its calendar needs; a day opened from «Fechas» has none of it (D-20), so [days] is ignored and reported as null then. The
+ * block is kept per [blockKey] (the view key of the screen shown): another list has its own state, and a first tap that was
+ * waiting never goes to it. The row is read "Filtros" with the state "Plegado" or "Desplegado", plus
  * "Filtro activo" while the filter is active. Without [enabled] (the settings or the ritual are shown, screens with no filter)
  * the row is folded, drawn in `textDim` and ignores taps (R-7, ADR-230). It never writes to the file.
  */
@@ -91,8 +102,13 @@ internal fun InlineFilter(
     filterActive: Boolean,
     enabled: Boolean,
     tagColor: (String) -> Color,
-    onChange: (TagFilter, Boolean) -> Unit,
+    onChange: (TagFilter, DayFilter?, Boolean) -> Unit,
+    today: LocalDate,
+    entryDays: List<MonthGroup>,
     modifier: Modifier = Modifier,
+    days: DayFilter? = null,
+    showDays: Boolean = false,
+    blockKey: Any = Unit,
 ) {
     val colors = LocalDotmarkColors.current
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -134,16 +150,37 @@ internal fun InlineFilter(
                 }
             }
         }
+        val selection = FilterSelection.from(filter, grouped, days.takeIf { showDays })
+        val change = { next: FilterSelection -> onChange(next.toFilter(available), next.days.takeIf { showDays }, next.grouped) }
         Unfolding(open) {
             FilterOptions(
                 available = available,
-                selection = FilterSelection.from(filter, grouped),
+                selection = selection,
                 tagColor = tagColor,
-                onChange = { next -> onChange(next.toFilter(available), next.grouped) },
+                onChange = change,
                 includeTagPrefix = INLINE_INCLUDE_TAG_PREFIX,
                 excludeTagPrefix = INLINE_EXCLUDE_TAG_PREFIX,
                 groupTag = INLINE_GROUP_TAG,
-                modifier = Modifier.padding(horizontal = Spacing.md).padding(bottom = Spacing.sm),
+                modifier = Modifier.padding(bottom = Spacing.sm),
+                dayBlock = if (RED_STUB && showDays) {
+                    {
+                        // Under the view key, so another list never gets the unfolded calendar or the tap that was waiting.
+                        key(blockKey) {
+                            DayFilterBlock(
+                                days = selection.days,
+                                onChange = { change(selection.chooseDay(it)) },
+                                onSet = { change(selection.withDay(it)) },
+                                today = today,
+                                entryDays = entryDays,
+                                tagPrefix = INLINE_DAY_TAG_PREFIX,
+                                inset = Spacing.md,
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+                inset = Spacing.md,
             )
         }
     }
@@ -184,3 +221,6 @@ internal fun ColumnScope.Unfolding(open: Boolean, onSettled: (() -> Unit)? = nul
         exit = fadeOut(tween(fade)) + if (reduceMotion) ExitTransition.None else shrinkVertically(spring, shrinkTowards = Alignment.Top),
     ) { content() }
 }
+
+/** Compile stub of the RED commit: the day block of the sidebar is not drawn yet. */
+private const val RED_STUB = false

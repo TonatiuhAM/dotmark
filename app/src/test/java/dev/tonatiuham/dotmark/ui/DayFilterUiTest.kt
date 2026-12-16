@@ -22,7 +22,12 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -56,8 +61,13 @@ import dev.tonatiuham.dotmark.ui.filter.DAY_RANGE_HINT_TAG
 import dev.tonatiuham.dotmark.ui.filter.DAY_RANGE_MONTH_TAG_PREFIX
 import dev.tonatiuham.dotmark.ui.filter.FILTER_APPLY_TAG
 import dev.tonatiuham.dotmark.ui.filter.parseMonth
+import dev.tonatiuham.dotmark.ui.filter.DAY_CALENDAR_TOGGLE_TAG
+import dev.tonatiuham.dotmark.ui.filter.DAY_REMOVE_TAG
 import dev.tonatiuham.dotmark.ui.filter.FILTER_DAY_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.INLINE_DAY_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.filter.NAV_FILTERS_TAG
 import dev.tonatiuham.dotmark.ui.layout.NAV_DAY_TAG_PREFIX
+import dev.tonatiuham.dotmark.ui.layout.NAV_PANE_TAG
 import dev.tonatiuham.dotmark.ui.layout.SHELL_TITLE_TAG
 import dev.tonatiuham.dotmark.ui.theme.DotmarkTheme
 import kotlinx.coroutines.runBlocking
@@ -77,10 +87,14 @@ import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
 
+/** The open Fold's inner screen, tall enough for the panel with its filter unfolded. */
+private const val TWO_PANES = "w933dp-h1600dp-xhdpi"
+
 /**
  * ADR-264 D-04, D-15, D-17 end to end over real temp files, one pane, today fixed at 2026-12-15: in the popover the user
  * unfolds «Otro día o rango», taps a day and another, and «Aplicar filtro» narrows the list to that range. The calendar is
- * drawn from the pure rule `pickDay`; nothing is applied before the button and nothing here writes to the file.
+ * drawn from the pure rule `pickDay`; nothing is applied before the button and nothing here writes to the file. The last tests are
+ * the same filter in the sidebar of two panes, where every tap applies at once (06.1-07).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w411dp-h1400dp-xhdpi")
@@ -617,5 +631,139 @@ class DayFilterUiTest {
         assertEquals(1, countTag(ACTIVE_DAY_CHIP_TAG))
         assertEquals(1, text.count { it == ' ' })
         assertTrue(text.contains("\u00A0\u2013 "))
+    }
+
+    // ---- The same day filter in the sidebar of the open Fold (06.1-07, ADR-224, D-04, D-15, D-17) -----------------------
+
+    private fun navList() = rule.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag(NAV_PANE_TAG)))
+
+    /** Scrolls the panel to the node tagged [tag], as the panel is a lazy column. */
+    private fun inPanel(tag: String): SemanticsNodeInteraction {
+        navList().performScrollToNode(hasTestTag(tag))
+        rule.waitForIdle()
+        return rule.onNodeWithTag(tag)
+    }
+
+    private val inlineToggle = INLINE_DAY_TAG_PREFIX + DAY_CALENDAR_TOGGLE_TAG
+
+    private fun unfoldTheSidebarFilter() {
+        inPanel(NAV_FILTERS_TAG).performClick()
+        waitFor { countTag(inlineToggle) > 0 }
+    }
+
+    private fun unfoldTheSidebarCalendar() {
+        inPanel(inlineToggle).performClick()
+        waitFor { countTag(DAY_RANGE_MONTH_TAG_PREFIX + YearMonth.of(2026, 12)) > 0 }
+    }
+
+    private fun sidebarCell(n: Int) = inPanel(DAY_RANGE_DAY_TAG_PREFIX + day(n))
+
+    private fun tapInTheSidebar(vararg days: Int) = days.forEach {
+        sidebarCell(it).performClick()
+        rule.waitForIdle()
+    }
+
+    private fun viewOf(list: ListScreen) = viewModel.views.value.getValue(ViewKey.OfList(list))
+
+    private fun showsOnly(vararg kept: Int) {
+        for (n in listOf(7, 8, 10, 12, 13)) waitFor { count("hecha $n") == (if (n in kept) 1 else 0) }
+    }
+
+    @Test
+    @Config(qualifiers = TWO_PANES)
+    fun inTheSidebarTheFirstTapNarrowsTheListAtOnceTheSecondCompletesTheRangeAndTheThirdStartsAgain() {
+        launch()
+        val before = file.readBytes()
+        unfoldTheSidebarFilter()
+        unfoldTheSidebarCalendar()
+        assertEquals("Toca un día; toca otro para elegir un rango.", hintOfTheSidebar())
+
+        tapInTheSidebar(10)
+
+        showsOnly(10)
+        assertEquals(DayFilter.Range(day(10), day(10)), viewOf(ListScreen.TERMINADAS).days)
+        assertEquals("the hint asks for another day", "Toca otro día para completar el rango.", hintOfTheSidebar())
+        tapInTheSidebar(12)
+        showsOnly(10, 12)
+        assertEquals(DayFilter.Range(day(10), day(12)), viewOf(ListScreen.TERMINADAS).days)
+        tapInTheSidebar(7)
+        showsOnly(7)
+        assertEquals("the third tap starts again", DayFilter.Range(day(7), day(7)), viewOf(ListScreen.TERMINADAS).days)
+
+        inPanel(INLINE_DAY_TAG_PREFIX + DAY_REMOVE_TAG).performClick()
+        showsOnly(7, 8, 10, 12, 13)
+        assertNull(viewOf(ListScreen.TERMINADAS).days)
+        assertEquals("no day left, no «Quitar día»", 0, countTag(INLINE_DAY_TAG_PREFIX + DAY_REMOVE_TAG))
+        assertArrayEquals("nothing here writes to the file", before, file.readBytes())
+    }
+
+    private fun hintOfTheSidebar(): String =
+        inPanel(DAY_RANGE_HINT_TAG).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("") { it.text }
+
+    @Test
+    @Config(qualifiers = TWO_PANES)
+    fun aDayAloneLightsTheFiltrosRowAndEachListKeepsItsOwnDayWithNoTapWaitingOnTheOther() {
+        launch()
+        unfoldTheSidebarFilter()
+        unfoldTheSidebarCalendar()
+        assertFalse(stateOfTheRow().contains("Filtro activo"))
+
+        tapInTheSidebar(10)
+        showsOnly(10)
+        assertTrue("a day alone lights the dot", stateOfTheRow().contains("Filtro activo"))
+        assertEquals("the tags are not touched", TagFilter(), viewOf(ListScreen.TERMINADAS).filter)
+
+        // Another list has its own day, and the tap that was waiting on this one does not complete a range there.
+        rule.runOnUiThread { viewModel.navigate(Screen.Home) }
+        waitFor { viewModel.screen.value == Screen.Home }
+        assertNull("Pendientes has no day", viewOf(ListScreen.PENDIENTES).days)
+        assertFalse(stateOfTheRow().contains("Filtro activo"))
+        unfoldTheSidebarCalendar()
+        tapInTheSidebar(12)
+        assertEquals(DayFilter.Range(day(12), day(12)), viewOf(ListScreen.PENDIENTES).days)
+        assertEquals("Terminadas kept its own", DayFilter.Range(day(10), day(10)), viewOf(ListScreen.TERMINADAS).days)
+
+        // Back on Terminadas the tap that was waiting is gone: the next one is a first tap.
+        rule.runOnUiThread { viewModel.navigate(Screen.Entries(ListScreen.TERMINADAS)) }
+        waitFor { viewModel.screen.value == Screen.Entries(ListScreen.TERMINADAS) }
+        unfoldTheSidebarCalendar()
+        tapInTheSidebar(13)
+        assertEquals(DayFilter.Range(day(13), day(13)), viewOf(ListScreen.TERMINADAS).days)
+        assertEquals(DayFilter.Range(day(12), day(12)), viewOf(ListScreen.PENDIENTES).days)
+    }
+
+    private fun stateOfTheRow(): String =
+        inPanel(NAV_FILTERS_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription).orEmpty()
+
+    @Test
+    @Config(qualifiers = TWO_PANES)
+    fun aTapInTheFiltersCalendarNeverOpensADayAndOneInFechasNeverChangesTheFilter() {
+        launch()
+        unfoldTheSidebarFilter()
+        unfoldTheSidebarCalendar()
+
+        tapInTheSidebar(8)
+        assertEquals("still the list, not a day", Screen.Entries(ListScreen.TERMINADAS), viewModel.screen.value)
+
+        inPanel(NAV_DAY_TAG_PREFIX + day(12)).performClick()
+        waitFor { viewModel.screen.value == Screen.Day(day(12)) }
+        assertEquals("the filter of the list was not changed by «Fechas»", DayFilter.Range(day(8), day(8)), viewOf(ListScreen.TERMINADAS).days)
+        assertNull("and the day view holds no day", viewModel.views.value.getValue(ViewKey.OfDay).days)
+    }
+
+    @Test
+    @Config(qualifiers = TWO_PANES)
+    fun theCalendarOfTheFilterStartsAtTheSameEdgeAndIsAsWideAsTheOneOfFechas() {
+        launch()
+        unfoldTheSidebarFilter()
+        unfoldTheSidebarCalendar()
+
+        val own = sidebarCell(8).fetchSemanticsNode()
+        val fechas = inPanel(NAV_DAY_TAG_PREFIX + day(8)).fetchSemanticsNode()
+        val own2 = sidebarCell(8).fetchSemanticsNode()
+
+        assertEquals("the same left edge", fechas.boundsInRoot.left, own2.boundsInRoot.left, 1f)
+        assertEquals("the same width", fechas.boundsInRoot.width, own2.boundsInRoot.width, 1f)
+        assertTrue("a cell has a width", own.boundsInRoot.width > 10f)
     }
 }

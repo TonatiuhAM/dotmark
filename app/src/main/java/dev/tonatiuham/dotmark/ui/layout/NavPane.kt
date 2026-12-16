@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tonatiuham.dotmark.data.RecentFile
 import dev.tonatiuham.dotmark.data.RepositoryState
+import dev.tonatiuham.dotmark.domain.projection.DayFilter
 import dev.tonatiuham.dotmark.domain.projection.ListScreen
 import dev.tonatiuham.dotmark.domain.projection.MonthGroup
 import dev.tonatiuham.dotmark.domain.recentLabels
@@ -173,9 +174,10 @@ fun NavPaneHost(viewModel: AppViewModel, indicator: SectionIndicatorState, modif
         ?: emptySet()
     // The "Filtros" row shows the active-filter state of the screen shown; a read-only file has no list to filter (ADR-148).
     val filterActive = state !is RepositoryState.ReadOnly &&
-        ((screen as? Screen.Listing)?.let { views.getValue(it.viewKey).filter.isActive } ?: false)
+        ((screen as? Screen.Listing)?.let { views.getValue(it.viewKey).isActive } ?: false)
     // The inline filter of the Tags block edits the filter and group mode of the screen shown (spec 17 section 3.3, ADR-224).
     val shownView = (screen as? Screen.Listing)?.let { views.getValue(it.viewKey) }
+    val today by viewModel.today.collectAsStateWithLifecycle()
     NavPane(
         shown = screen,
         ritualDoneToday = ritualDoneToday,
@@ -203,6 +205,9 @@ fun NavPaneHost(viewModel: AppViewModel, indicator: SectionIndicatorState, modif
         inlineFilter = shownView?.filter ?: TagFilter(),
         inlineGrouped = shownView?.grouped ?: false,
         onInlineFilter = viewModel::applyView,
+        inlineDays = shownView?.days,
+        showDays = screen is Screen.Listing,
+        today = today,
         indicator = indicator,
     )
 }
@@ -226,7 +231,8 @@ fun NavPaneHost(viewModel: AppViewModel, indicator: SectionIndicatorState, modif
  * mark fit a 234 dp pane. With [inert] (a sheet or "Ver qué pasó" is open over the content pane) the whole panel, header
  * included, stays drawn but ignores every tap and scroll and has no node for accessibility services (Q10, ADR-204). The
  * "Tags" section opens with the inline filter ([InlineFilter], spec 17 section 3.3): it edits [inlineFilter] and
- * [inlineGrouped], the filter and group mode of the screen [shown], and reports each change at once to [onInlineFilter];
+ * [inlineDays] (with [showDays]) and [inlineGrouped], the view of the screen [shown], and reports each change at once to
+ * [onInlineFilter]; the calendar of its day part is drawn from [today] and the [days] with entries.
  * [filterActive] puts the active-filter state on its row. On a screen with no filter (the settings, the ritual) the row is
  * folded and inert (R-7).
  */
@@ -255,7 +261,10 @@ fun NavPane(
     datesPath: String? = activePath,
     inlineFilter: TagFilter = TagFilter(),
     inlineGrouped: Boolean = false,
-    onInlineFilter: (TagFilter, Boolean) -> Unit = { _, _ -> },
+    onInlineFilter: (TagFilter, DayFilter?, Boolean) -> Unit = { _, _, _ -> },
+    inlineDays: DayFilter? = null,
+    showDays: Boolean = false,
+    today: LocalDate,
     indicator: SectionIndicatorState = rememberSectionIndicatorState(shown, NavForm.SIDEBAR),
 ) {
     val colors = LocalDotmarkColors.current
@@ -295,6 +304,11 @@ fun NavPane(
                                         enabled = shown is Screen.Listing,
                                         tagColor = tagColor,
                                         onChange = onInlineFilter,
+                                        today = today,
+                                        entryDays = days,
+                                        days = inlineDays,
+                                        showDays = showDays,
+                                        blockKey = (shown as? Screen.Listing)?.viewKey ?: Unit,
                                     )
                                 }
                                 datesSection(shown, days, datesPath, dateLabel, onDay)
