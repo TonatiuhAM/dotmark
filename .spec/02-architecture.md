@@ -114,9 +114,11 @@ nvim → Syncthing reemplaza el archivo → `FileObserver` (app abierta) o resum
 - [ ] El fixture real no está versionado.
 
 ## 10. Preguntas abiertas
-- [ ] La compilación `release` de `app/` (`app/build.gradle.kts`) activa R8 con `optimization { packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**") }`. En el spike de la fase 0, esa misma configuración hizo que el APK se cerrara al arrancar en el Z Fold 8 (Android 17) con `IllegalAccessError` en `ProcessLifecycleInitializer` (una clase de `kotlin.collections` reubicada dejó de ser accesible desde su subclase de la app); se resolvió quitando `packageScope` del spike ([research/glass-motion.md](research/glass-motion.md) §6.2). No se ha comprobado si la compilación `release` de la app real falla igual. ¿Se prueba la `release` en el dispositivo y se mantiene, se cambia o se quita `packageScope`? Descubierto al cerrar la fase 0; el agente no ha tocado `app/` (CLAUDE.md, regla 6).
-  - **Nota (2026-12-14, revisión del widget en el Fold, plan 06-08):** la pregunta sigue abierta. En esa sesión, la compilación `release` con el `packageScope` del repositorio volvió a cerrarse al arrancar con el mismo `IllegalAccessError`, esta vez sobre una clase de `kotlin.sequences`, en el `SessionWorker` de Glance. La `release` que funciona sigue siendo la de R8 completo hecha con el script de inicio que está fuera del repositorio (sin `packageScope`). Ver ADR-218 y ADR-261.
+- Ninguna por ahora.
+
+### Resueltas
+- **`packageScope` en la compilación `release`** (ADR-267, 2026-12-22): se quitó de `app/build.gradle.kts`. R8 optimiza todo el APK, como en la `release` que el usuario usa en el Fold. Con `packageScope`, la app se cerraba al arrancar con `IllegalAccessError`: en el spike de la fase 0 sobre `kotlin.collections` ([research/glass-motion.md](research/glass-motion.md) §6.2) y en la app real sobre `kotlin.sequences` (2026-12-14 y 2026-12-16).
 
 ## 11. Estado
 - **Estado:** Aprobado
-- **Última actualización:** 2026-12-14 (nota en §10)
+- **Última actualización:** 2026-12-22 (§10, ADR-267)

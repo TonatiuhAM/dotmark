@@ -1561,3 +1561,11 @@ La inserción de entradas, la copia al migrar, el repositorio de archivo y la es
   - Se borran los iconos por defecto en mapa de bits: desde Android 8 se usa el vector, y la app pide Android 12 (ADR-004).
 - **Descartadas:** la versión A (la lista casi no se distingue a tamaño real); usar la imagen de Gemini tal cual (un icono redondo le corta las esquinas).
 - **Motivo:** que la app se reconozca en el inicio del teléfono y diga qué es: un bullet journal con tareas.
+
+### ADR-267 — La compilación `release` sin `packageScope` (resuelve la pregunta de [02](02-architecture.md) §10)
+- **Estado:** Aprobada por el usuario el 2026-12-22.
+- **Pregunta:** «¿Quito `packageScope` de `app/build.gradle.kts`, lo anoto en el spec y subo todo a la rama `gsd/phase-03-context` en GitHub antes de que empieces la fase 7?»
+- **Respuesta del usuario:** «Si».
+- **Decisión:** la compilación `release` de `app/` activa R8 sobre todo el APK, sin `packageScope`. Es la misma compilación que antes se hacía con un script de inicio fuera del repositorio, y la que el usuario usa a diario en el Fold desde el 2026-12-16.
+- **Descartadas:** mantener `packageScope` (la app se cerraba al arrancar con `IllegalAccessError`: en el spike de la fase 0 y el 2026-12-14 y 2026-12-16 en el Fold); seguir compilando con el script de fuera del repositorio (una copia limpia del repositorio no podía dar una `release` que abriera).
+- **Motivo:** que `:app:assembleRelease` del repositorio dé, sin pasos ocultos, una app que abre. Esto modifica la nota de ADR-218: ya no hace falta el script.
